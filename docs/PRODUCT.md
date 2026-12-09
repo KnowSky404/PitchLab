@@ -1,0 +1,49 @@
+# Product specification
+
+Status: proposed baseline, pre-implementation.
+
+## Goals and non-goals
+
+Build an accessible browser-based tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and cloud synchronization are not initial requirements.
+
+## P0 — Pitch Direction (v0.1)
+
+- Generate a randomized pair of sequential tones; learner selects higher or lower relative to the first.
+- Difficulty presets: 1200, 700, 400, 200, 100, 50, 25 and 10 cents. Start with large intervals; do not assume all users pass any preset.
+- Use fixed tone duration, gap and waveform within a standard protocol. Draw both frequencies inside the configured bounds. Balance direction across a completed test and avoid systematically different first-tone distributions by direction.
+- Use a moderate starting band (e.g. 110–880 Hz configurable); fixed gain initially, with separately labelled level-roving variants later. Equal digital gain is not equal perceived loudness.
+- Practice: replay permitted, immediate correct answer and signed interval after response. Assessment: fixed trial count (default 20), no answer hints, standardized replay policy (default no replay), delayed feedback.
+- Explicit start, play, response, next and finish states. Do not enable answers during playback; rapid clicks must not cause overlap or double scoring. Changes to protocol start a new session.
+- Store trial count, correct count, accuracy, response time, signed interval and condition metadata. Report unfinished or invalid trials separately.
+- Acceptance: a novice can complete a 20-trial assessment with no music vocabulary; every answer is derived from actual generated frequencies; replay does not regenerate a trial; accuracy matches the persisted valid trials.
+
+## P0 — Tone Explorer (v0.1)
+
+- Virtual chromatic keyboard with octave navigation, note names, optional fixed-do labels and Hz display.
+- Default tuning A4=440 Hz in 12-tone equal temperament. Show C4=261.63 Hz and A4=440 Hz (rounded only for display).
+- Tap/click/keyboard controls play a bounded, softly enveloped tone. Show the active note and frequency. Provide audio unlock and playback failure states.
+- Acceptance: note frequencies match the domain conversion functions; octave navigation doubles/halves frequency for the same pitch class; no microphone or prior music knowledge is required.
+
+## P0 — Note Identification (v0.2)
+
+- Learning mode: show and play known notes.
+- Reference-assisted mode: play a labelled reference and a target, then choose from a configurable note set within a known octave or explicit range. Start with a small set of well-separated notes.
+- Optional unreferenced mode: explicitly distinguish it from reference-assisted recognition; do not require it for progression or treat it as a clinical absolute-pitch test.
+- Feedback and metrics by protocol, reference, note set, octave and mode. Do not pool accuracy across different chance levels.
+- Acceptance: correct answer is hidden before submission; target stays fixed on replay; reference-assisted and unreferenced results are separately reported.
+
+## P0 — Vocal Pitch Matching (v0.3)
+
+- Play a target in a user-selected comfortable range, stop it, then capture voice. Default to sequential playback/capture to reduce reference leakage.
+- Provide a free pitch monitor, directional glides, guided matching and no-visual-feedback assessment as separate modes.
+- Display estimated F0, signed cents error and an optional pitch trajectory. For octave mistakes retain the actual error; do not silently fold it into a single pitch class.
+- Ignore unvoiced/low-confidence frames, handle permission failures and allow explicit stop. Never treat missing measurements as zero error.
+- Configurable tolerance and hold duration; initial practice target ±50 cents for 2 seconds is a product heuristic, not a clinical standard.
+- Acceptance: known synthetic test signals pass detector benchmarks; raw microphone data stays local and is discarded by default; UI explains invalid input and releases tracks promptly; report initial error, final error, stability and time to target when measurable.
+
+## Data and UX
+
+- Local-first records and export (JSON first, CSV/Markdown later), with explicit reset/delete. Export only on user action.
+- The initial UI is Simplified Chinese with English terminology where useful; responsive layout, keyboard controls, non-color feedback and readable chart labels.
+- No public/private learner data is committed to Git. Real recordings are not required for the default workflow.
+- Future features: interval and beat training, scales, melody matching, adaptive difficulty and effective vocal range measurement.
