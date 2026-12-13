@@ -1,0 +1,277 @@
+import {
+  ArrowUp,
+  ArrowDown,
+  Play,
+  RotateCcw,
+  Headphones,
+  CircleCheck,
+  CircleX,
+  Square,
+} from "lucide-react";
+import { useState, useRef, useEffect, useReducer } from "react";
+import { Link, useSearchParams } from "react-router";
+import {
+  protocol,
+  direction,
+  difficulty,
+  levels,
+  type Mode,
+  type Answer,
+} from "../domain/training/protocol";
+import { Training, type Trial } from "../domain/training/session";
+import { useData } from "../app/data";
+import { audio } from "../audio/engine";
+import { Button } from "../components/Button";
+import { modes, audioError, answers, statuses } from "../i18n/zh";
+import { Summary } from "./History";
+
+function feedback(trial: Trial) {
+  return (
+    <div className="feedback" role="status">
+      <strong className={trial.correct ? "success" : "wrong"}>
+        {trial.correct ? <CircleCheck /> : <CircleX />}
+        {trial.correct ? "回答正确" : "回答错误"}
+      </strong>
+      第二个音{answers[direction(trial)]}（{trial.signedCents > 0 ? "+" : ""}
+      {trial.signedCents} 音分）
+      <small>
+        {trial.firstHz.toFixed(2)} Hz → {trial.secondHz.toFixed(2)} Hz · 频率越高，音越高。
+      </small>
+    </div>
+  );
+}
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+export function Direction() {
+  const { settings, save, sessions, error } = useData();
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>("practice");
+  const [level, setLevel] = useState(
+    difficulty.safeParse(Number(params.get("level"))).data ?? settings.difficulty,
+  );
+  const [session, setSession] = useState<Training>();
+  const [, refresh] = useReducer((n) => n + 1, 0);
+  const active = useRef<Training | undefined>(undefined);
+  const persist = useRef(save);
+  persist.current = save;
+  function sync(s: Training) {
+    persist.current(s.snapshot());
+    refresh();
+  }
+  useEffect(() => {
+    function leave() {
+      const s = active.current;
+      if (!s || s.state === "finished") return;
+      s.stop("abandoned");
+      audio.stop();
+      persist.current(s.snapshot());
+      refresh();
+    }
+    function hidden() {
+      if (document.hidden) leave();
+    }
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hidden);
+      leave();
+    };
+  }, []);
+  useEffect(() => {
+    if (session && session.volume !== settings.volume && session.state !== "finished") {
+      session.changeVolume(settings.volume);
+      audio.stop();
+      persist.current(session.snapshot());
+      refresh();
+    }
+  }, [settings.volume, session]);
+  async function play(s: Training) {
+    const trial = s.play();
+    if (!trial) return;
+    sync(s);
+    const result = await audio.play([trial.firstHz, trial.secondHz], s.volume, s.protocol);
+    if (s.state !== "playing") return;
+    if (result === "ended") s.played();
+    else s.stop(result === "error" ? "audio" : "cancelled");
+    sync(s);
+  }
+  function start() {
+    if (active.current && active.current.state !== "finished") return;
+    const s = new Training(
+      protocol(mode, level),
+      settings.volume,
+      crypto.randomUUID?.() ??
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+          n.toString(16).padStart(2, "0"),
+        ).join(""),
+      random,
+      {
+        now: () => performance.now(),
+        iso: () => new Date().toISOString(),
+      },
+    );
+    active.current = s;
+    setSession(s);
+    void play(s);
+  }
+  function answer(choice: Answer) {
+    if (session?.state !== "waiting") return;
+    session.answer(choice);
+    sync(session);
+  }
+  function cancel() {
+    if (!session) return;
+    session.stop(session.state === "playing" ? "cancelled" : "abandoned");
+    audio.stop();
+    sync(session);
+  }
+  const p = session?.protocol;
+  const phase = session?.state;
+  const current = session?.current;
+  return (
+    <div className="narrow stack">
+      <h1>音高辨别</h1>
+      {!session || !p ? (
+        <section className="panel stack setup">
+          <div>
+            <h2>第二个音更高还是更低？</h2>
+            <p>先调低音量，依次听两个音。注意声音的高低，不用猜音名，也不用比较响度。</p>
+          </div>
+          <div className="toggle">
+            {(["practice", "assessment"] as const).map((m) => (
+              <button
+                type="button"
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setLevel(m === "assessment" ? 1200 : settings.difficulty);
+                }}
+              >
+                {modes[m]}模式
+              </button>
+            ))}
+          </div>
+          <p>
+            {mode === "assessment"
+              ? "共 20 题，每题只能听一次。全部答完后统一显示结果。"
+              : "共 10 题，可重播，每题作答后立即查看答案。"}
+          </p>
+          <div>
+            <h3>选择音高差</h3>
+            <p>音分越小，两个音越接近。初次练习建议从 1200 音分开始。</p>
+          </div>
+          <div className="levels">
+            {levels.map((l) => (
+              <button type="button" key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>
+                {l} <span>音分</span>
+              </button>
+            ))}
+          </div>
+          <small>当前音量 {settings.volume}%。切到后台、离开页面或更改音量将中止本组训练。</small>
+          <Button onClick={start}>
+            <Play fill="currentColor" />
+            开始{modes[mode]}
+          </Button>
+        </section>
+      ) : phase === "finished" ? (
+        <section className="panel stack">
+          <h2>
+            {modes[p.mode]}
+            {statuses[session.snapshot().status]}
+          </h2>
+          {current?.reason === "audio" && <div role="alert">{audioError}</div>}
+          {session.snapshot().status === "completed" ? (
+            <>
+              {p.replay && current && feedback(current)}
+              {sessions.some((s) => s.sessionId === session.id && s.status === "completed") ? (
+                <Summary s={session.snapshot()} />
+              ) : (
+                <p>{error ? "训练结果未保存" : "正在保存结果…"}</p>
+              )}
+              {p.mode === "assessment" && (
+                <p>
+                  两种选项随机猜对的概率为 50%。本次测评仅描述这 20 题的表现，不能确定听辨阈值。
+                </p>
+              )}
+            </>
+          ) : (
+            <p>训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。</p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => setSession(undefined)}>重新选择</Button>
+            <Button asChild variant="outline">
+              <Link to="/history">查看训练记录</Link>
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <section className="panel stack exercise">
+          <div className="line">
+            <strong>
+              {modes[p.mode]} · {p.difficulty} 音分
+            </strong>
+            <span>
+              第 {session.index} / {p.trialCount} 题
+            </span>
+          </div>
+          <progress
+            aria-label="作答进度"
+            value={session.snapshot().summary.answered}
+            max={p.trialCount}
+          />
+          <div className="listen">
+            <Headphones size={44} />
+            <h2>第二个音更高还是更低？</h2>
+            <div aria-live="polite">
+              {phase === "playing"
+                ? "正在播放，请仔细听…"
+                : phase === "waiting"
+                  ? "播放完毕，请选择答案"
+                  : phase === "ready"
+                    ? "答案已提交，准备下一题"
+                    : "已作答"}
+            </div>
+          </div>
+          <div className="choices">
+            {(["higher", "lower"] as const).map((choice) => (
+              <Button
+                key={choice}
+                variant="outline"
+                disabled={phase !== "waiting"}
+                onClick={() => answer(choice)}
+              >
+                {choice === "higher" ? <ArrowUp /> : <ArrowDown />}
+                {answers[choice]}
+              </Button>
+            ))}
+          </div>
+          {phase === "feedback" && current && feedback(current)}
+          <div className="line">
+            <Button variant="ghost" onClick={cancel}>
+              <Square />
+              {phase === "playing" ? "取消播放" : "结束训练"}
+            </Button>
+            {phase === "waiting" && p.replay && (
+              <Button variant="outline" onClick={() => play(session)}>
+                <RotateCcw />
+                重播
+              </Button>
+            )}
+            {(phase === "ready" || phase === "feedback") && (
+              <Button
+                onClick={() => {
+                  session.next();
+                  void play(session);
+                }}
+              >
+                <Play />
+                播放下一题
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

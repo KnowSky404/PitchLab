@@ -43,6 +43,7 @@ export interface Session {
   protocol: Protocol;
   volume: number;
   gain: number;
+  volumeChange: { to: number; atMs: number } | null;
   startedAt: string;
   endedAt: string | null;
   durationMs: number;
@@ -72,6 +73,7 @@ export class Training {
   private startedAt: string;
   private answeredFrom = 0;
   private result?: Session;
+  private volumeChange: Session["volumeChange"] = null;
   constructor(
     readonly protocol: Protocol,
     readonly volume: number,
@@ -133,6 +135,11 @@ export class Training {
   next() {
     if (this.phase === "feedback") this.phase = "ready";
   }
+  changeVolume(to: number) {
+    if (this.phase === "finished" || this.volume === to) return;
+    this.volumeChange = { to, atMs: this.clock.now() - this.started };
+    this.stop("abandoned");
+  }
   stop(reason: "cancelled" | "abandoned" | "audio") {
     if (this.phase === "finished") return;
     if (this.current && !this.current.response) {
@@ -154,6 +161,7 @@ export class Training {
       module: "direction",
       protocol: this.protocol,
       volume: this.volume,
+      volumeChange: this.volumeChange,
       gain: (this.protocol.peakGain * this.volume) / 100,
       startedAt: this.startedAt,
       endedAt: null,

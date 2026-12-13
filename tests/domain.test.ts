@@ -1,3 +1,4 @@
+import { trends, recommend } from "../src/domain/training/analytics";
 import { expect, test } from "bun:test";
 import {
   midiToHz,
@@ -130,4 +131,28 @@ test("standard assessment, comparability and scoring", () => {
     { protocol: protocol("assessment", 25, { minHz: 220, maxHz: 800 }) },
   ])
     expect(comparable(a, { ...a, ...b })).toBe(false);
+});
+test("trends and recommendation require comparable completed results", () => {
+  const session = (volume: number, correct: number) => {
+    const s = new Training(protocol("practice", 200), volume, "test", seeded(), clock);
+    for (let i = 0; i < 10; i++) {
+      const pair = s.play();
+      if (!pair) throw new Error("Expected stimulus");
+      const answer = direction(pair);
+      s.played();
+      s.answer(i < correct ? answer : answer === "higher" ? "lower" : "higher");
+      s.next();
+    }
+    return s.snapshot();
+  };
+  const a = session(30, 9),
+    b = session(30, 10),
+    c = session(40, 10);
+  const rows = [a, c, b];
+  expect(trends(rows)).toEqual([[a, b]]);
+  expect(recommend(rows, 90).next).toBe(100);
+  expect(recommend(rows, 100).next).toBe(200);
+  expect(recommend([a, c], 90).next).toBe(200);
+  expect(recommend([a, { ...b, status: "incomplete" }], 90).next).toBe(200);
+  expect(recommend([], 90).next).toBe(1200);
 });

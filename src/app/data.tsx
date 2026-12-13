@@ -1,0 +1,111 @@
+import { useCallback, createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session } from "../domain/training/session";
+import { repository } from "../storage";
+import type { Settings } from "../storage/schema";
+const db = repository("pitchlab", () =>
+  window.alert("请关闭其他 PitchLab 标签页后刷新，以升级数据库。"),
+);
+type Data = Awaited<ReturnType<typeof db.load>>;
+interface Store extends Data {
+  configure: (patch: Partial<Settings>) => void;
+  save: (s: Session) => void;
+  remove: (id?: string) => void;
+  download: () => void;
+  error: string;
+}
+const Context = createContext<Store | null>(null);
+export function useData() {
+  const data = useContext(Context);
+  if (!data) throw new Error("Missing store");
+  return data;
+}
+export function Provider({ children }: { children: ReactNode }) {
+  const [data, set] = useState<Data>();
+  const [error, report] = useState("");
+  const fail = useCallback(
+    (e: unknown) =>
+      report(
+        e instanceof DOMException && e.name === "QuotaExceededError"
+          ? "本机存储空间不足，记录未保存。请释放空间后重试。"
+          : "本机数据库读写失败，最新更改可能未保存。请检查浏览器存储权限并刷新。",
+      ),
+    [],
+  );
+  useEffect(() => {
+    void db.load().then(set).catch(fail);
+  }, [fail]);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = data?.settings.theme ?? "system";
+      document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [data?.settings.theme]);
+  if (!data)
+    return (
+      <main>
+        {error || "正在读取本机记录…"}
+        {error && (
+          <button type="button" onClick={() => location.reload()}>
+            重新加载
+          </button>
+        )}
+      </main>
+    );
+  function update(work: Promise<unknown>) {
+    void work
+      .then(() => db.load())
+      .then(set)
+      .catch(fail);
+  }
+  const store: Store = {
+    ...data,
+    error,
+    save(session) {
+      const write = db.save(session);
+      if (session.status === "incomplete") void write.catch(fail);
+      else update(write);
+    },
+    configure(patch) {
+      const settings = { ...data.settings, ...patch };
+      set({ ...data, settings });
+      void db.configure(settings).catch(fail);
+    },
+    remove(id) {
+      if (
+        window.confirm(
+          id
+            ? "确定删除这次训练记录？此操作无法撤销。"
+            : "确定清空所有本机训练记录？此操作无法撤销，设置将保留。",
+        )
+      )
+        update(db.remove(id));
+    },
+    download() {
+      void db
+        .export()
+        .then((json) => {
+          const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "pitchlab-v1.json";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        })
+        .catch(fail);
+    },
+  };
+  return (
+    <Context.Provider value={store}>
+      {error && <div role="alert">{error}</div>}
+      {data.skipped > 0 && (
+        <div role="alert">有 {data.skipped} 条记录无法验证，已从统计和导出中排除。</div>
+      )}
+      {children}
+    </Context.Provider>
+  );
+}

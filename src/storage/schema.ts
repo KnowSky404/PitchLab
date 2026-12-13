@@ -47,6 +47,7 @@ const record = z.object({
   protocol: conditions,
   volume,
   gain: z.number(),
+  volumeChange: z.strictObject({ to: volume, atMs: z.number().nonnegative() }).nullable(),
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime().nullable(),
   durationMs: z.number().nonnegative(),
@@ -65,6 +66,7 @@ export function parseSession(input: unknown): Session {
     Object.entries(p).some(([key, value]) => s.protocol[key] !== value) ||
     s.gain !== (p.peakGain * s.volume) / 100 ||
     s.trials.length > p.trialCount ||
+    (s.volumeChange !== null && (s.status !== "abandoned" || s.volumeChange.atMs > s.durationMs)) ||
     (s.status === "incomplete") !== (s.endedAt === null)
   )
     invalid();

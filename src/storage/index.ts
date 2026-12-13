@@ -6,16 +6,18 @@ interface Database extends DBSchema {
   settings: { value: Settings; key: string };
 }
 export function repository(name = "pitchlab", blocked?: () => void) {
-  const db = openDB<Database>(name, 2, {
-    upgrade(database, old) {
-      if (old < 1) database.createObjectStore("sessions", { keyPath: "sessionId" });
-      if (old < 2) database.createObjectStore("settings");
-    },
-    blocked,
-    blocking() {
-      void db.then((connection) => connection.close());
-    },
-  });
+  const db = Promise.resolve().then(() =>
+    openDB<Database>(name, 2, {
+      upgrade(database, old) {
+        if (old < 1) database.createObjectStore("sessions", { keyPath: "sessionId" });
+        if (old < 2) database.createObjectStore("settings");
+      },
+      blocked,
+      blocking() {
+        void db.then((connection) => connection.close());
+      },
+    }),
+  );
   return {
     async load() {
       const connection = await db;
