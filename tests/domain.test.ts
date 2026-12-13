@@ -1,0 +1,133 @@
+import { expect, test } from "bun:test";
+import {
+  midiToHz,
+  hzToMidi,
+  cents,
+  transpose,
+  semitones,
+  note,
+  nearest,
+} from "../src/domain/music";
+import { protocol, levels, generate, direction } from "../src/domain/training/protocol";
+import { Training, comparable, summarize } from "../src/domain/training/session";
+
+test("12-TET, fixed do and octave-sensitive error", () => {
+  expect(note(60)).toMatchObject({ name: "C4", solfege: "Do", pitchClass: 0, octave: 4 });
+  expect(note(60).frequency).toBeCloseTo(261.6255653, 6);
+  expect(note(69).frequency).toBe(440);
+  expect(note(81).frequency).toBe(880);
+  expect(midiToHz(69, 442)).toBe(442);
+  expect(cents(880, 440)).toBe(1200);
+  expect(cents(220, 440)).toBe(-1200);
+  expect(nearest(880).pitchClass).toBe(nearest(440).pitchClass);
+  expect(nearest(transpose(440, -24)).errorCents).toBeCloseTo(-24, 10);
+  expect(nearest(semitones(440, 1)).name).toBe("A♯4");
+  expect(nearest(transpose(440, 51)).errorCents).toBeCloseTo(-49, 9);
+  expect(note(0).name).toBe("C-1");
+  expect(note(127).name).toBe("G9");
+  for (let m = 0; m <= 127; m += 0.25) expect(hzToMidi(midiToHz(m))).toBeCloseTo(m, 10);
+  for (const f of [0, -1, Infinity, NaN, -Infinity]) {
+    expect(() => hzToMidi(f)).toThrow();
+    expect(() => cents(440, f)).toThrow();
+    expect(() => transpose(f, 5)).toThrow();
+    expect(() => midiToHz(69, f)).toThrow();
+  }
+  for (const n of [-1, 128, 0.1, Infinity, NaN]) expect(() => note(n)).toThrow();
+});
+function seeded(seed = 12) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+for (const level of levels)
+  test(`independent references, balanced directions at ${level}`, () => {
+    const p = protocol("assessment", level);
+    expect(generate(p, seeded())).toEqual(generate(p, seeded()));
+    // Vary only the shuffle. Identical draws must give identical references regardless of sign.
+    const draws = seeded();
+    const fixed = Array.from({ length: 20 }, draws);
+    const sample = (shuffle: number) => {
+      let i = -19;
+      return generate(p, () => (i++ < 0 ? shuffle : fixed[i - 1]));
+    };
+    const a = sample(0),
+      b = sample(0.999);
+    expect(a.map(direction)).not.toEqual(b.map(direction));
+    expect(a.map((t) => t.firstHz)).toEqual(b.map((t) => t.firstHz));
+    for (const random of [seeded(), () => 0, () => 1 - Number.EPSILON]) {
+      const trials = generate(p, random);
+      expect(trials.filter((t) => direction(t) === "higher")).toHaveLength(10);
+      for (const t of trials) {
+        expect(Math.min(t.firstHz, t.secondHz)).toBeGreaterThanOrEqual(110);
+        expect(Math.max(t.firstHz, t.secondHz)).toBeLessThanOrEqual(880);
+        expect(cents(t.secondHz, t.firstHz)).toBeCloseTo(t.signedCents, 8);
+        expect(Math.abs(t.signedCents)).toBe(level);
+      }
+    }
+  });
+test("custom ranges must have common support", () => {
+  expect(() => protocol("practice", 1200, { minHz: 220, maxHz: 440 })).toThrow();
+  expect(
+    generate(protocol("practice", 100, { minHz: 300, maxHz: 400 }), seeded()).every(
+      (t) => t.secondHz >= 300 && t.secondHz <= 400,
+    ),
+  ).toBe(true);
+});
+let now = 0;
+const clock = { now: () => now, iso: () => new Date(now).toISOString() };
+test("practice replay preserves stimuli, ignores duplicates and separates omissions", () => {
+  const s = new Training(protocol("practice", 50), 35, "id", seeded(), clock);
+  s.answer("lower");
+  const t = s.play();
+  expect(s.play()).toBeUndefined();
+  s.answer("lower");
+  expect(t?.response).toBeNull();
+  s.played();
+  expect(s.play()).toBe(t);
+  s.played();
+  now += 150;
+  s.answer("higher");
+  s.answer("lower");
+  expect(s.current).toMatchObject({ response: "higher", replayCount: 1, responseTimeMs: 150 });
+  expect(s.state).toBe("feedback");
+  s.next();
+  s.play();
+  s.stop("cancelled");
+  s.played();
+  expect(s.snapshot().status).toBe("invalid");
+  expect(s.snapshot().summary).toMatchObject({ answered: 1, omissions: 9, invalid: 1 });
+  expect(summarize([], 10).accuracy).toBeNull();
+  expect(summarize(s.snapshot().trials.slice(1), 1).accuracy).toBeNull();
+});
+test("standard assessment, comparability and scoring", () => {
+  const s = new Training(protocol("assessment", 25), 35, "id", seeded(), clock);
+  for (let i = 0; i < 20; i++) {
+    expect(s.state).toBe("ready");
+    s.play();
+    s.played();
+    expect(s.play()).toBeUndefined();
+    now += 100 + i;
+    s.answer("higher");
+    s.answer("lower");
+  }
+  s.stop("abandoned");
+  const a = s.snapshot();
+  expect(a.summary).toMatchObject({
+    accuracy: 0.5,
+    correct: 10,
+    medianMs: 109.5,
+    meanMs: 109.5,
+    omissions: 0,
+  });
+  expect(a.durationMs).toBe(2190);
+  expect(comparable(a, a)).toBe(true);
+  for (const b of [
+    { volume: 40 },
+    { status: "abandoned" as const },
+    { protocol: protocol("practice", 25) },
+    { protocol: protocol("assessment", 50) },
+    { protocol: protocol("assessment", 25, { minHz: 220, maxHz: 800 }) },
+  ])
+    expect(comparable(a, { ...a, ...b })).toBe(false);
+});
