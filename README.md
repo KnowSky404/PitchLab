@@ -10,16 +10,16 @@ Make musical perception and vocal pitch control learnable, measurable and access
 
 ## Project status
 
-Early planning and repository bootstrap. The application is not implemented or deployed yet.
+v0.1.0 is implemented on the MVP branch. Release and physical-device audio verification are pending. The browser UI is in Simplified Chinese.
 
-| Module | Scope | Status |
-| --- | --- | --- |
-| Pitch Direction | Compare two tones: higher or lower | Planned, v0.1 |
-| Tone Explorer | Play notes and inspect pitch, octave and frequency | Planned, v0.1 |
-| Note Identification | Reference-assisted identification; optional unreferenced mode | Planned, v0.2 |
-| Vocal Pitch Matching | Microphone-based pitch feedback and correction | Planned, v0.3 |
-| Training Analytics | Local records, comparable metrics and export | Planned, incremental |
-| Rhythm, intervals and melodies | Further ear and singing exercises | Planned |
+| Module                         | Scope                                                         | Status                 |
+| ------------------------------ | ------------------------------------------------------------- | ---------------------- |
+| Pitch Direction                | Compare two tones: higher or lower                            | Implemented, v0.1      |
+| Tone Explorer                  | Play notes and inspect pitch, octave and frequency            | Implemented, v0.1      |
+| Note Identification            | Reference-assisted identification; optional unreferenced mode | Planned, v0.2          |
+| Vocal Pitch Matching           | Microphone-based pitch feedback and correction                | Planned, v0.3          |
+| Training Analytics             | Local records, comparable metrics and export                  | Basic features in v0.1 |
+| Rhythm, intervals and melodies | Further ear and singing exercises                             | Planned                |
 
 ## Design principles
 
@@ -31,7 +31,28 @@ Early planning and repository bootstrap. The application is not implemented or d
 
 ## Development
 
-The proposed stack is TypeScript, React, Vite, Bun and Web Audio API. See [architecture](docs/ARCHITECTURE.md). Runnable setup commands and dependency lockfiles will be introduced with the first implementation PR.
+Install Bun 1.4.4 and Node 24. No account or API key is needed.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open the printed localhost URL. Start with 音高辨别 → 练习模式 → 开始练习 for a ten-trial practice session. Choose 测评模式 for a twenty-trial assessment with delayed feedback. In 音符探索, click keys or play A W S E D F T G Y H U J from left to right. 音符探索 does not record sessions.
+
+| Command                                             | Purpose                                               |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| `bun run check`                                     | Non-mutating format, lint, strict types and Bun tests |
+| `bun run format`, `bun run format:check`            | Write formatting or verify it                         |
+| `bun run lint`, `bun run typecheck`, `bun run test` | Individual checks                                     |
+| `bun run build`, `bun run preview`                  | Build and serve the static bundle                     |
+| `bun run test:e2e`                                  | Build and test against local Wrangler with Playwright |
+| `bun run deploy:dry-run`                            | Validate Workers Static Assets without publishing     |
+| `bun run deploy`                                    | Publish manually only after release approval          |
+
+Read [validation and device checklist](docs/VALIDATION.md) for browser prerequisites and [Workers deployment](docs/DEPLOYMENT.md) for credential handling. See [architecture](docs/ARCHITECTURE.md) and [measurement protocol](docs/MEASUREMENT.md).
+
+Settings and records are scoped to a browser origin. Clearing site data or ending private browsing can erase them. Export JSON from history or settings before clearing storage. There is no import, cloud synchronization, microphone, telemetry or external asset dependency. The app cannot verify audibility or measure calibrated loudness. Compare results under similar listening conditions.
 
 Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted development: see [AGENTS.md](AGENTS.md).
 
