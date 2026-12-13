@@ -1,0 +1,130 @@
+import { Minus, Plus, Square } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useData } from "../app/data";
+import { audio } from "../audio/engine";
+import { note } from "../domain/music";
+import { Button } from "../components/Button";
+import { audioError } from "../i18n/zh";
+const shortcuts = "awsedftgyhuj";
+export function Explorer() {
+  const { settings } = useData();
+  const [octave, setOctave] = useState(4),
+    [selected, select] = useState(0);
+  const [playing, setPlaying] = useState(false),
+    [error, setError] = useState(false);
+  const serial = useRef(0);
+  const base = 12 * (octave + 1);
+  const active = note(base + selected);
+  const play = useCallback(
+    async (i: number) => {
+      select(i);
+      const request = ++serial.current;
+      setError(false);
+      setPlaying(true);
+      const result = await audio.play([note(base + i).frequency], settings.volume);
+      if (request === serial.current) {
+        setPlaying(false);
+        setError(result === "error");
+      }
+    },
+    [base, settings.volume],
+  );
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target instanceof HTMLInputElement)
+        return;
+      const i = shortcuts.indexOf(e.key.toLowerCase());
+      if (i >= 0) void play(i);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [play]);
+  function shift(by: number) {
+    audio.stop();
+    setOctave((o) => o + by);
+  }
+  return (
+    <div className="stack">
+      <h1>音符探索</h1>
+      <section className="panel stack">
+        <div className="line flex-wrap gap-3">
+          <div>
+            <h2>
+              {active.name} {settings.solfege && active.solfege} · {active.frequency.toFixed(2)} Hz
+            </h2>
+            <p>MIDI {active.midi} · A4 = 440 Hz</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" disabled={!playing} onClick={() => audio.stop()}>
+              <Square />
+              停止
+            </Button>
+            <Button
+              aria-label="降低八度"
+              variant="outline"
+              disabled={octave === 2}
+              onClick={() => shift(-1)}
+            >
+              <Minus />
+            </Button>
+            <strong>
+              C{octave} – B{octave}
+            </strong>
+            <Button
+              aria-label="升高八度"
+              variant="outline"
+              disabled={octave === 6}
+              onClick={() => shift(1)}
+            >
+              <Plus />
+            </Button>
+          </div>
+        </div>
+        {error && <div role="alert">{audioError}</div>}
+        <div className="keyboard">
+          {Array.from(shortcuts, (key, i) => {
+            const n = note(base + i);
+            const black = n.name.includes("♯");
+            return (
+              <button
+                type="button"
+                key={key}
+                className={black ? "black" : "white"}
+                aria-pressed={i === selected}
+                aria-keyshortcuts={key}
+                style={
+                  black
+                    ? { left: `${(([1, 3, 6, 8, 10].indexOf(i) + (i > 4 ? 2 : 1)) * 100) / 7}%` }
+                    : undefined
+                }
+                onClick={() => play(i)}
+              >
+                {n.name}
+                {settings.solfege && <span>{n.solfege}</span>}
+                <kbd>{key.toUpperCase()}</kbd>
+              </button>
+            );
+          })}
+        </div>
+        <p>点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。</p>
+      </section>
+      <section className="panel stack">
+        <h2>从声音认识音高</h2>
+        <div>
+          <h3>频率与音量</h3>
+          <p>
+            频率是每秒振动的次数，单位为赫兹（Hz）。频率越高，音越高。音量控制声音的强弱，同一音量下不同的音听起来也可能不一样响。
+          </p>
+        </div>
+        <div>
+          <h3>八度、半音与音分</h3>
+          <p>
+            十二平均律把一个八度分成 12 个等距的半音。相邻琴键（包括黑键）相差一个半音，也就是 100
+            音分。升高一个八度，频率翻倍。
+          </p>
+        </div>
+        <p>C4 ≈ 261.63 Hz · A4 = 440 Hz · A5 = 880 Hz。这里可以自由试听，无需背出音名。</p>
+      </section>
+    </div>
+  );
+}

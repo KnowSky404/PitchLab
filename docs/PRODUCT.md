@@ -1,6 +1,6 @@
 # Product specification
 
-Status: proposed baseline, pre-implementation.
+v0.1 is implemented with release checks pending. v0.2 and v0.3 below remain proposals.
 
 ## Goals and non-goals
 
@@ -23,6 +23,12 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 - Default tuning A4=440 Hz in 12-tone equal temperament. Show C4=261.63 Hz and A4=440 Hz (rounded only for display).
 - Tap/click/keyboard controls play a bounded, softly enveloped tone. Show the active note and frequency. Provide audio unlock and playback failure states.
 - Acceptance: note frequencies match the domain conversion functions; octave navigation doubles/halves frequency for the same pitch class; no microphone or prior music knowledge is required.
+
+## Local dashboard, history and settings (v0.1)
+
+- The dashboard summarizes recorded time and completed sessions. Show the last assessment with its difficulty and sample count, recent activity, and comparable trends only when repeated observations exist. Keep recommendations configurable.
+- History filters by module, mode, local date and difficulty. Expand a session for trial detail, response statistics, protocol conditions and deletion. Export all valid records on request.
+- Settings control theme, volume, playback test, default practice difficulty, fixed-do labels and learning goal. Clearing local training data requires confirmation and preserves settings.
 
 ## P0 — Note Identification (v0.2)
 

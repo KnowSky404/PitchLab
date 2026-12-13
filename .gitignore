@@ -17,3 +17,7 @@ test-results/
 /training-data/
 /exports/
 /private/
+
+.wrangler/
+.dev.vars*
+.blobs/
