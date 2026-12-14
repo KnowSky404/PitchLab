@@ -1,0 +1,68 @@
+import { test, expect } from "bun:test";
+import { createDetector } from "../src/audio/yin";
+import { cents } from "../src/domain/music";
+test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibrato", () => {
+  const errors: number[] = [],
+    costs: number[] = [];
+  for (const rate of [16000, 44100, 48000, 96000]) {
+    const analyze = createDetector(rate);
+    const frame = (fn: (t: number) => number) =>
+      Float32Array.from({ length: Math.round(rate * 0.064) }, (_, i) => fn(i / rate - 0.032));
+    for (const f of [70, 98, 147, 220, 330, 440, 660, 880]) {
+      for (const wave of [
+        (t: number) => 0.4 * Math.sin(t),
+        (t: number) =>
+          0.3 * Math.sin(t) +
+          0.25 * Math.sin(2 * t) +
+          0.18 * Math.sin(3 * t) +
+          0.1 * Math.sin(5 * t),
+        (t: number) => 0.1 * Math.sin(t) + 0.6 * Math.sin(2 * t),
+        (t: number) => 0.3 * Math.sin(t * 1.0001),
+      ]) {
+        const buffer = frame((t) => wave(2 * Math.PI * f * t));
+        const start = performance.now();
+        const result = analyze(buffer, 0);
+        costs.push(performance.now() - start);
+        expect(result.voiced).toBe(true);
+        errors.push(Math.abs(cents(result.hz!, f)));
+      }
+    }
+    let seed = 234;
+    for (const noise of [
+      () => 0,
+      (t: number) => 0.001 * Math.sin(t * 1382),
+      () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5,
+      () => 1,
+    ]) {
+      expect(analyze(frame(noise), 10).hz).toBeNull();
+    }
+    for (const phase of [
+      (t: number) => 220 * t + 60 * t * t,
+      (t: number) => 220 * t + 0.15 * Math.cos(32 * t),
+    ]) {
+      const sweep = analyze(
+        frame((t) => 0.4 * Math.sin(2 * Math.PI * phase(t))),
+        20,
+      );
+      expect(Math.abs(cents(sweep.hz!, 220))).toBeLessThan(30);
+    }
+    expect(
+      analyze(
+        frame((t) => 0.5 * Math.sin(t * 2 * Math.PI * 440)),
+        40,
+      ).hz,
+    ).toBeCloseTo(440, 0);
+  }
+  costs.sort((a, b) => a - b);
+  console.log(
+    "YIN",
+    errors.length,
+    "max cents",
+    Math.max(...errors),
+    "mean",
+    errors.reduce((a, b) => a + b) / errors.length,
+    "p95 ms",
+    costs[Math.floor(costs.length * 0.95)],
+  );
+  expect(Math.max(...errors)).toBeLessThan(10);
+});
