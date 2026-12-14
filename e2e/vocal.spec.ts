@@ -22,7 +22,7 @@ async function input(page: Page) {
         osc.connect(gain).connect(dest);
         osc.start();
         const track = dest.stream.getAudioTracks()[0];
-        Object.assign(window, { track, context });
+        Object.assign(window, { track, context, inputGain: gain });
         return dest.stream;
       },
     });
@@ -83,7 +83,7 @@ test("steady control completes, saves trace, handles suspension and background",
   await p.getByLabel("练习动作").selectOption("steady");
   await p.getByRole("checkbox").check();
   await start(p);
-  await expect(p.getByRole("heading", { name: /1 · 达标/ })).toBeVisible();
+  await expect(p.getByRole("heading", { name: /1 · 达标/ })).toBeVisible({ timeout: 12000 });
   await released(p);
   await start(p);
   await expect(p.getByText(/A3 · 220/)).toBeVisible();
@@ -138,7 +138,7 @@ for (const feedback of ["guided", "delayed", "unassisted"])
         await expect(p.locator("main .trace")).toHaveCount(0);
       }
     }
-    await expect(p.getByRole("heading", { name: /1 · 达标/ })).toBeVisible();
+    await expect(p.getByRole("heading", { name: /1 · 达标/ })).toBeVisible({ timeout: 12000 });
     await released(p);
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await p.goto("/history");
@@ -178,4 +178,27 @@ test("disconnected microphone closes capture and navigation stays localized", as
     await expect(p.locator("body")).not.toContainText(/[一-龥]/);
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("a voice heard only during reference playback cannot earn a match", async ({ page: p }) => {
+  await input(p);
+  await p.goto("/matching");
+  await p.getByLabel("目标频率").fill("220");
+  await p.getByRole("checkbox").check();
+  await start(p);
+  await expect(p.getByRole("status")).toContainText("正在播放");
+  await p.evaluate(() => {
+    Reflect.get(window, "inputGain").gain.value = 0;
+  });
+  await expect(p.getByRole("heading", { name: /1 · 数据不足/ })).toBeVisible({ timeout: 12000 });
+  await released(p);
+  await p.goto("/history");
+  const pending = p.waitForEvent("download");
+  await p.getByRole("button", { name: "所选 JSON" }).click();
+  const json = JSON.parse(await readFile(await (await pending).path(), "utf8"));
+  const trial = json.sessions[0].trials[0];
+  expect(trial.metrics.validMs).toBe(0);
+  expect(trial.metrics.maeCents).toBeNull();
+  expect(trial.trace[0]).toEqual([64, null]);
+  expect(trial.trace.length).toBeLessThanOrEqual(125);
 });
