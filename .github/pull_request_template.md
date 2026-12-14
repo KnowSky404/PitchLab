@@ -1,12 +1,13 @@
-## Summary
+## Objective, scope and risk
 
-## Related issue / milestone
+<!-- Include base, non-goals, authorization, R0–R3 and acceptance criteria. -->
+## Evidence
 
-## Validation
+<!-- Commands, results, environment, candidate tree, PRE and limitations. -->
+## Reviews
 
-- [ ] Relevant tests/checks run (or explicitly not applicable)
-- [ ] Audio/device behavior checked where relevant; limitations listed
-- [ ] Product or measurement protocol docs updated if changed
-- [ ] No private data, recordings, credentials or fabricated results
+<!-- Head/base, independent and security review, cycle, blockers and dispositions. -->
+## Recovery and release
 
-## Known limitations
+<!-- Compatibility, rollback, Owner actions, production authorization and smoke checks. Never include secrets or learner data. -->
+Include audio/device limitations and affected product or measurement documentation.
