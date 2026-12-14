@@ -31,7 +31,10 @@ test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibr
     for (const noise of [
       () => 0,
       (t: number) => 0.001 * Math.sin(t * 1382),
-      () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5,
+      () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647 - 0.5;
+      },
       () => 1,
     ]) {
       expect(analyze(frame(noise), 10).hz).toBeNull();

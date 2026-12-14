@@ -95,3 +95,13 @@ export function parseSession(input: unknown): Session {
     invalid();
   return { ...s, protocol: p, summary };
 }
+
+import { parseVocal, type Vocal } from "../domain/vocal/session";
+export type TrainingRecord = Session | Vocal;
+export function parseRecord(input: unknown): TrainingRecord {
+  if (input && typeof input === "object" && "schemaVersion" in input) {
+    if (input.schemaVersion === 1) return parseSession(input);
+    if (input.schemaVersion === 2) return parseVocal(input);
+  }
+  throw Error("version");
+}

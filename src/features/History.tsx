@@ -162,7 +162,8 @@ export function Trends({ rows }: { rows: Session[] }) {
   );
 }
 export function History() {
-  const { sessions, download } = useData();
+  const { sessions: all, download } = useData();
+  const sessions = all.filter((s) => s.module === "direction");
   const [mode, setMode] = useState(""),
     [level, setLevel] = useState(""),
     [date, setDate] = useState(""),

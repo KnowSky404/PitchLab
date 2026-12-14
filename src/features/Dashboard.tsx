@@ -62,7 +62,8 @@ function Wave() {
   );
 }
 export function Dashboard() {
-  const { sessions, settings } = useData();
+  const { sessions: all, settings } = useData();
+  const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = complete.find((s) => s.protocol.mode === "assessment");
   const { practice, last, next, advanced } = recommend(complete, settings.target);
