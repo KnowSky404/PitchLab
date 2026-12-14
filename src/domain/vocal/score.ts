@@ -169,10 +169,11 @@ export function glide(points: Point[], motion: Motion) {
   const directionCorrect = !valid
     ? null
     : motion === "steady"
-      ? stats.sdCents! <= rules.steadySdCents
+      ? (stats.sdCents ?? Infinity) <= rules.steadySdCents
       : turn
-        ? Math.min((pivot! - start) * first, (pivot! - end) * first) >= rules.changeCents
-        : changeCents! * first >= rules.changeCents;
+        ? pivot !== null &&
+          Math.min((pivot - start) * first, (pivot - end) * first) >= rules.changeCents
+        : (end - start) * first >= rules.changeCents;
   return {
     ...stats,
     startHz: start === null ? null : transpose(440, start),
@@ -182,7 +183,7 @@ export function glide(points: Point[], motion: Motion) {
     directionCorrect,
     outcome: !valid
       ? "unmeasurable"
-      : directionCorrect && consistency! >= rules.consistency
+      : directionCorrect && (consistency ?? 0) >= rules.consistency
         ? "success"
         : "failure",
   };

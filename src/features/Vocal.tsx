@@ -30,7 +30,8 @@ const blank = {
 };
 function loadAnchor() {
   try {
-    return localStorage.getItem("pitchlab.anchor") ?? "";
+    const a = Number(localStorage.getItem("pitchlab.anchor"));
+    return a >= 65 && a <= 1000 ? String(a) : "";
   } catch {
     return "";
   }
@@ -39,7 +40,7 @@ function comfortable(points: Point[]) {
   const tail = points.slice(-15);
   const voiced = tail.flatMap(([, f]) => f ?? []).sort((a, b) => a - b);
   if (voiced.length < 14 || voiced[voiced.length - 1] / voiced[0] > 2 ** (45 / 1200)) return null;
-  return voiced[7].toFixed(2);
+  return voiced[7] >= 65 && voiced[7] <= 1000 ? voiced[7].toFixed(2) : null;
 }
 function Lab({ kind }: { kind: keyof typeof modules }) {
   const { settings, save } = useData();
@@ -419,6 +420,23 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
         {monitor && anchor && (
           <small>
             {tr("已保存起点", "Saved anchor")} · {anchor} Hz
+            {!busy && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem("pitchlab.anchor");
+                    setAnchor("");
+                    setFrequency("");
+                  } catch {
+                    warn(true);
+                  }
+                }}
+              >
+                {tr("删除起点", "Forget anchor")}
+              </button>
+            )}
           </small>
         )}
         {memoryError && (

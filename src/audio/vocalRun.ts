@@ -114,7 +114,7 @@ export class VocalRun {
       s.trials.push(t);
       if (s.trials.length === s.protocol.trialCount) this.finish("completed");
       else {
-        this.events.save(this.snapshot("incomplete"));
+        // Only the empty session marker is visible to other tabs during assessment.
         void this.next();
       }
       return;

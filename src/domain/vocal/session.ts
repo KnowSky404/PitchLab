@@ -4,6 +4,7 @@ import { glide, match, motions, rules, type Point } from "./score";
 import { version } from "../../../package.json";
 
 const hz = z.number().min(detector.minHz).max(detector.maxHz);
+const targetHz = z.number().min(65).max(1000);
 const ms = z.number().min(0).max(rules.responseMs);
 const ratio = z.number().min(0).max(1);
 export const policies = ["guided", "delayed", "unassisted"] as const;
@@ -17,8 +18,8 @@ const config = z.discriminatedUnion("kind", [
     kind: z.literal("matching"),
     feedback: z.enum(policies),
     source: z.enum(["fixed", "anchor", "set", "random"]),
-    minHz: hz,
-    maxHz: hz,
+    minHz: targetHz,
+    maxHz: targetHz,
     targets: z.array(hz).max(32),
     holdMs: z.literal([500, 1000, 2000]),
     tolerance: z.literal([10, 25, 50, 100]),
@@ -141,13 +142,14 @@ export function measure(
   keep: boolean,
   replays = 0,
 ): VocalTrial {
+  if (c.kind === "matching" && f === null) throw Error("missing target");
   return trial.parse({
     trialId: id,
     targetHz: f,
     replays,
     trace: keep ? points : null,
     metrics:
-      c.kind === "control" ? glide(points, c.motion) : match(points, f!, c.tolerance, c.holdMs),
+      c.kind === "control" ? glide(points, c.motion) : match(points, f ?? 0, c.tolerance, c.holdMs),
   });
 }
 const record = z.object({
@@ -178,6 +180,17 @@ function canonical(v: unknown): unknown {
 function equal(a: unknown, b: unknown) {
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
+// Allow only numerical roundoff in derived fields, never in stored identity or protocol.
+function equivalent(a: VocalTrial["metrics"], b: VocalTrial["metrics"]) {
+  const actual: Record<string, unknown> = a;
+  return Object.entries(b).every(([key, value]) => {
+    const x = actual[key];
+    return (
+      x === value ||
+      (typeof value === "number" && typeof x === "number" && Math.abs(x - value) < 1e-7)
+    );
+  });
+}
 export function parseVocal(input: unknown) {
   const s = record.parse(input),
     c = s.protocol.config,
@@ -201,6 +214,7 @@ export function parseVocal(input: unknown) {
     if (
       t.trialId !== s.sessionId + "-" + (i + 1) ||
       (p.replay === "none" && t.replays) ||
+      m.validMs > m.frames * rules.gapMs ||
       m.coverage !== m.validMs / rules.responseMs ||
       (m.frames === 0) !== (m.validMs === 0) ||
       (m.sdCents === null) !== !m.frames ||
@@ -216,8 +230,31 @@ export function parseVocal(input: unknown) {
         !("maeCents" in m)
       )
         throw Error("target");
+      const initial = m.initialCents,
+        final = m.finalCents;
+      const delta = initial === null || final === null ? null : final - initial;
+      const corrected =
+        m.outcome === "success" &&
+        initial !== null &&
+        Math.abs(initial) > c.tolerance + 1e-8 &&
+        final !== null &&
+        Math.abs(final) <= c.tolerance + 1e-8;
       if (
-        (m.maeCents === null) !== !m.frames ||
+        [m.maeCents, m.medianAbsCents, m.rmseCents, m.inTuneFraction].some(
+          (x) => (x === null) !== !m.frames,
+        ) ||
+        (m.rmseCents ?? 0) + 1e-7 < (m.maeCents ?? 0) ||
+        (initial === null) !== (final === null) ||
+        (initial !== null && m.validMs < rules.stableMs) ||
+        (m.longestMs >= rules.stableMs && initial === null) ||
+        (m.entryMs === null) !== !(m.inTuneFraction ?? 0) ||
+        m.longestMs > (m.inTuneFraction ?? 0) * m.validMs + 1e-7 ||
+        (m.qualifiedMs !== null && (m.entryMs === null || m.qualifiedMs < m.entryMs + c.holdMs)) ||
+        m.corrected !== corrected ||
+        m.correction !==
+          (delta === null ? null : delta > 0 ? "up" : delta < 0 ? "down" : "steady") ||
+        m.reductionCents !==
+          (initial === null || final === null ? null : Math.abs(initial) - Math.abs(final)) ||
         m.initialAbsCents !== (m.initialCents === null ? null : Math.abs(m.initialCents)) ||
         m.finalAbsCents !== (m.finalCents === null ? null : Math.abs(m.finalCents)) ||
         (m.qualifiedMs !== null) !== m.longestMs >= c.holdMs ||
@@ -234,6 +271,13 @@ export function parseVocal(input: unknown) {
     } else if (
       f !== null ||
       !("directionCorrect" in m) ||
+      (m.startHz !== null &&
+        (m.startHz < detector.minHz - 1e-7 || m.startHz > detector.maxHz + 1e-7)) ||
+      (m.directionCorrect !== null &&
+        (m.startHz === null ||
+          m.changeCents === null ||
+          m.consistency === null ||
+          ((c.motion === "dip" || c.motion === "arch") && m.turnCents === null))) ||
       m.outcome !==
         (m.directionCorrect === null
           ? "unmeasurable"
@@ -245,7 +289,7 @@ export function parseVocal(input: unknown) {
     if (t.trace) {
       if (
         t.trace.some(([at], j, all) => at >= rules.responseMs || (j > 0 && at <= all[j - 1][0])) ||
-        !equal(t, measure(c, t.trialId, f, t.trace, true, t.replays))
+        !equivalent(m, measure(c, t.trialId, f, t.trace, true, t.replays).metrics)
       )
         invalid();
     }

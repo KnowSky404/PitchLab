@@ -149,6 +149,16 @@ test("v2 database upgrade, mixed history, trace verification, import and sync", 
     parseVocal({ ...done, protocol: { ...done.protocol, protocolVersion: 9 } }),
   ).toThrow();
   expect(() => vocalProtocol({ ...c, minHz: 230 })).toThrow();
+  expect(() =>
+    parseVocal({
+      ...done,
+      trials: [{ ...t, trace: null, metrics: { ...t.metrics, frames: 1, qualifiedMs: 0 } }],
+    }),
+  ).toThrow();
+  expect(
+    parseVocal({ ...done, trials: [{ ...t, metrics: { ...t.metrics, maeCents: 1e-10 } }] }).summary
+      .successful,
+  ).toBe(1);
   await db.save(done);
   await expect(db.save(s)).rejects.toThrow();
   const b = await db.snapshot();
