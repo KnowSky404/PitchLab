@@ -21,7 +21,7 @@
 ## Validation and changes
 
 - Add unit tests for music conversions, trial constraints, scoring and schema migration. Use seeded randomness for reproducibility in tests, not predictable answers in assessments.
-- Once runnable code exists, provide Bun scripts for dev, build, typecheck and test; CI must use the committed lockfile and run checks on PRs. Do not claim checks passed unless actually run.
+- Run bun run check and applicable Playwright tests. CI uses the frozen lockfile. Report only observed results.
 - Keep docs/VALIDATION.md current. Report untested combinations. Use Workers Static Assets and never deploy during bootstrap.
 - Keep assessment and practice metrics separate; preserve protocol versions and conditions. Do not make medical or clinical claims or promise a particular learning outcome.
 - Update affected docs and acceptance criteria in the same PR. Use Conventional Commits. Do not force-push or merge without maintainer direction.
