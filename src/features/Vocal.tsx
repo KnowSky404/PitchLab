@@ -43,7 +43,8 @@ function comfortable(points: Point[]) {
   return voiced[7] >= 65 && voiced[7] <= 1000 ? voiced[7].toFixed(2) : null;
 }
 function Lab({ kind }: { kind: keyof typeof modules }) {
-  const { settings, save } = useData();
+  const { settings, save, sessions } = useData();
+  const previous = sessions.find((s) => s.module !== "direction" && s.status === "completed");
   const monitor = kind === "monitor",
     matching = kind === "matching";
   const [anchor, setAnchor] = useState(loadAnchor);
@@ -217,7 +218,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                       {(Object.keys(sources) as (keyof typeof sources)[]).map((k) => (
                         <option key={k} value={k} disabled={k === "anchor" && !anchor}>
                           {sources[k]}
-                          {k === "anchor" && anchor ? " · " + anchor + " Hz" : ""}
+                          {k === "anchor" && anchor ? ` · ${anchor} Hz` : ""}
                         </option>
                       ))}
                     </select>
@@ -317,6 +318,14 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                       "Included in exports and manual sync. Avoid sensitive information.",
                     )}
                   </small>
+                  {previous && previous.module !== "direction" && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setMeta({ ...previous.conditions, notes: "" })}
+                    >
+                      {tr("沿用上次设备和环境", "Reuse previous equipment and environment")}
+                    </Button>
+                  )}
                   <div className="voiceFields">
                     {(Object.keys(fields) as (keyof Conditions)[]).map((k) => (
                       <label key={k}>
@@ -365,9 +374,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                     : kind === "control"
                       ? movements[motion]
                       : tr("请轻哼", "Hum gently")}
-                {matching && trial > 0
-                  ? " · " + trial + "/" + (policy === "unassisted" ? 3 : 1)
-                  : ""}
+                {matching && trial > 0 ? ` · ${trial}/${policy === "unassisted" ? 3 : 1}` : ""}
               </h2>
               <Button variant="outline" onClick={() => run.current?.stop()}>
                 <Square />
@@ -406,7 +413,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                   }
                 }}
               >
-                {tr("保存舒适起点", "Save comfortable anchor")} {candidate && candidate + " Hz"}
+                {tr("保存舒适起点", "Save comfortable anchor")} {candidate && `${candidate} Hz`}
               </Button>
             )}
           </>

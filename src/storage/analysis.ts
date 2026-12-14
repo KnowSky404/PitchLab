@@ -21,8 +21,8 @@ export function groups<T extends TrainingRecord>(rows: T[]) {
 }
 function cell(x: unknown) {
   let value = x == null ? "" : typeof x === "object" ? JSON.stringify(x) : String(x);
-  if (typeof x === "string" && /^[\s\uFEFF]*[=+@\-\t\r\n]/.test(value)) value = "'" + value;
-  return '"' + value.replaceAll('"', '""') + '"';
+  if (typeof x === "string" && /^[\s\uFEFF]*[=+@\-\t\r\n]/.test(value)) value = `'${value}`;
+  return `"${value.replaceAll('"', '""')}"`;
 }
 export function csv(rows: TrainingRecord[], trials: boolean) {
   const data: Record<string, unknown>[] = [];
@@ -91,7 +91,7 @@ export function vocalStats(s: Vocal) {
 export function report(rows: TrainingRecord[]) {
   const dates = rows.map((s) => s.startedAt).sort();
   const lines = [
-    "# PitchLab · " + (dates[0] ?? "—") + " – " + (dates.at(-1) ?? "—"),
+    `# PitchLab · ${dates[0] ?? "—"} – ${dates.at(-1) ?? "—"}`,
     tr("会话 / 已记录题数 / 未完成会话", "Sessions / recorded trials / non-complete sessions") +
       " · " +
       [
@@ -104,6 +104,7 @@ export function report(rows: TrainingRecord[]) {
       "Completed sessions only. Distributions show minimum / upper median / maximum.",
     ),
   ];
+  lines.push(...comparisonLines(rows));
   for (const group of groups(rows)) {
     const s = group[0],
       p = s.protocol;
@@ -119,7 +120,7 @@ export function report(rows: TrainingRecord[]) {
         p.feedback +
         " · n=" +
         group.length,
-      tr("主音量", "Volume") + " " + s.volume + "%",
+      `${tr("主音量", "Volume")} ${s.volume}%`,
     );
     if (s.module === "direction") {
       const all = group.filter((x) => x.module === "direction");
@@ -198,4 +199,54 @@ export function report(rows: TrainingRecord[]) {
     ),
   );
   return lines.join("\n\n");
+}
+
+// Descriptive side-by-side counts only. Matching the actual pitch avoids
+// attributing a different random draw to a change of feedback.
+export function comparisons(rows: TrainingRecord[]) {
+  type Count = { success: number; n: number };
+  const paired = new Map<
+    string,
+    { hz: number; tolerance: number; holdMs: number; guided: Count; unassisted: Count }
+  >();
+  for (const s of rows) {
+    if (s.module !== "matching" || s.status !== "completed") continue;
+    const p = s.protocol,
+      c = p.config;
+    if (c.kind !== "matching" || c.feedback === "delayed") continue;
+    for (const t of s.trials) {
+      if (t.replays || !t.targetHz || t.metrics.outcome === "unmeasurable") continue;
+      const key = JSON.stringify([
+        p.protocolVersion,
+        { ...c, feedback: null },
+        s.capture,
+        s.volume,
+        s.conditions,
+        t.targetHz,
+      ]);
+      const row = paired.get(key) ?? {
+        hz: t.targetHz,
+        tolerance: c.tolerance,
+        holdMs: c.holdMs,
+        guided: { success: 0, n: 0 },
+        unassisted: { success: 0, n: 0 },
+      };
+      const count = row[c.feedback];
+      count.n++;
+      count.success += Number(t.metrics.outcome === "success");
+      paired.set(key, row);
+    }
+  }
+  return [...paired.values()].filter((x) => x.guided.n && x.unassisted.n);
+}
+export function comparisonLines(rows: TrainingRecord[]) {
+  return comparisons(rows).map(({ hz, tolerance, holdMs, guided: g, unassisted: u }) =>
+    [
+      `${hz.toFixed(2)} Hz`,
+      `±${tolerance}${tr(" 音分", " cents")}`,
+      `${holdMs} ms`,
+      `${tr("实时指导", "Guided")} ${g.success}/${g.n}`,
+      `${tr("无辅助", "Unassisted")} ${u.success}/${u.n}`,
+    ].join(" · "),
+  );
 }

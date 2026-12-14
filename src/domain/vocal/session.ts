@@ -39,7 +39,7 @@ export function protocol(input: Config) {
   )
     throw Error("range");
   return {
-    protocolId: "vocal-" + c.kind,
+    protocolId: `vocal-${c.kind}`,
     protocolVersion: 1,
     mode: assessment ? ("assessment" as const) : ("practice" as const),
     feedback: c.feedback,
@@ -212,7 +212,7 @@ export function parseVocal(input: unknown) {
     const m = t.metrics,
       f = t.targetHz;
     if (
-      t.trialId !== s.sessionId + "-" + (i + 1) ||
+      t.trialId !== `${s.sessionId}-${i + 1}` ||
       (p.replay === "none" && t.replays) ||
       m.validMs > m.frames * rules.gapMs ||
       m.coverage !== m.validMs / rules.responseMs ||

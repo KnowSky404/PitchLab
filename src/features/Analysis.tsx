@@ -3,7 +3,7 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import type { TrainingRecord } from "../storage/schema";
 import { exportJSON } from "../storage";
-import { csv, groups, report, vocalStats } from "../storage/analysis";
+import { comparisonLines, csv, groups, report, vocalStats } from "../storage/analysis";
 import { tr, t } from "../i18n/locale";
 import { vocalGroupLabel, num } from "../i18n/vocal";
 import { timestamp, percent } from "../i18n/zh";
@@ -16,7 +16,7 @@ function download(content: string, extension: string) {
       type: extension.endsWith(".json") ? "application/json" : "text/plain;charset=utf-8",
     }),
   );
-  a.download = "pitchlab-" + extension;
+  a.download = `pitchlab-${extension}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
@@ -110,16 +110,12 @@ function series(s: Vocal) {
       s.summary.successRate === null ? null : s.summary.successRate * 100,
       100,
     ],
-    [tr("波动标准差", "SD") + " (" + t("音分") + ")", mean(a.stability), 0],
+    [`${tr("波动标准差", "SD")} (${t("音分")})`, mean(a.stability), 0],
     ...(s.module === "matching"
       ? [
-          [
-            tr("初始绝对误差", "Initial absolute error") + " (" + t("音分") + ")",
-            mean(a.initial),
-            0,
-          ],
-          [tr("平均绝对误差", "MAE") + " (" + t("音分") + ")", mean(a.mae), 0],
-          [tr("达标用时", "Time to hold") + " (ms)", mean(a.hold), 5000],
+          [`${tr("初始绝对误差", "Initial absolute error")} (${t("音分")})`, mean(a.initial), 0],
+          [`${tr("平均绝对误差", "MAE")} (${t("音分")})`, mean(a.mae), 0],
+          [`${tr("达标用时", "Time to hold")} (ms)`, mean(a.hold), 5000],
         ]
       : [
           [
@@ -142,6 +138,17 @@ export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
           "Separate groups by protocol, feedback, volume and capture conditions. Trial averages for the last five complete sessions, oldest first. Missing values appear as —.",
         )}
       </small>
+      {comparisonLines(rows).length > 0 && (
+        <div>
+          <h3>
+            {tr(
+              "同条件、未重播的达标题数 / 可测题数",
+              "Matched conditions without replay · successes / measurable trials",
+            )}
+          </h3>
+          <p className="whitespace-pre-line">{comparisonLines(rows).join("\n")}</p>
+        </div>
+      )}
       {blocks.map((group) => {
         const s = group[0],
           c = s.protocol.config;
@@ -154,7 +161,7 @@ export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
             </h3>
             <small>
               {s.capture.rateHz} Hz · {t("音量")} {s.volume}%{" "}
-              {c.kind === "matching" && " · " + c.minHz + "–" + c.maxHz + " Hz"} ·{" "}
+              {c.kind === "matching" && ` · ${c.minHz}–${c.maxHz} Hz`} ·{" "}
               {Object.values(s.conditions).filter(Boolean).join(" · ")}
             </small>
             <div className="overflow-x-auto">

@@ -50,8 +50,6 @@ export function vocalGroupLabel(s: Vocal) {
   return [
     modules[s.module],
     feedback[c.feedback],
-    c.kind === "control"
-      ? movements[c.motion]
-      : "±" + c.tolerance + " " + t("音分") + " · " + c.holdMs + " ms",
+    c.kind === "control" ? movements[c.motion] : `±${c.tolerance} ${t("音分")} · ${c.holdMs} ms`,
   ].join(" · ");
 }

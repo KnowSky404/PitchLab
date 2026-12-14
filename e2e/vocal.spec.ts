@@ -99,7 +99,7 @@ test("steady control completes, saves trace, handles suspension and background",
   await released(p);
 });
 for (const feedback of ["guided", "delayed", "unassisted"])
-  test("matching reference and feedback " + feedback, async ({ page: p }) => {
+  test(`matching reference and feedback ${feedback}`, async ({ page: p }) => {
     await input(p);
     await p.setViewportSize({ width: 375, height: 800 });
     await p.goto("/matching");
@@ -173,7 +173,7 @@ test("disconnected microphone closes capture and navigation stays localized", as
   await p.evaluate(() => localStorage.setItem("pitchlab.language", "en"));
   for (const path of ["monitor", "control", "matching"]) {
     await p.setViewportSize({ width: 375, height: 740 });
-    await p.goto("/" + path);
+    await p.goto(`/${path}`);
     await expect(p.getByRole("button", { name: "Start microphone" })).toBeVisible();
     await expect(p.locator("body")).not.toContainText(/[一-龥]/);
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

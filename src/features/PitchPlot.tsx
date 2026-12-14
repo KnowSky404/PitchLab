@@ -39,7 +39,7 @@ function Trace({
         <span>
           ±{span} {t("音分")}
         </span>
-        <span>{ref ? num(ref) + " Hz" : "—"} · 5 s</span>
+        <span>{ref ? `${num(ref)} Hz` : "—"} · 5 s</span>
       </figcaption>
       <svg
         className="traceChart"
@@ -91,7 +91,7 @@ export function Live({
     <div className="stack">
       <div className="line flex-wrap">
         <h2>
-          {n ? n.name + " · " + num(f) + " Hz" : tr("等待清晰的声音", "Waiting for a clear voice")}
+          {n ? `${n.name} · ${num(f)} Hz` : tr("等待清晰的声音", "Waiting for a clear voice")}
         </h2>
         <span>
           {tr("置信度", "Confidence")} {percent(frame.confidence)}
@@ -135,6 +135,12 @@ export function Results({ s }: { s: Vocal }) {
         {tr("可测", "Measurable")} {s.summary.measurable}/{s.protocol.trialCount} ·{" "}
         {tr("达标", "Met goal")} {s.summary.successful} · {tr("缺测", "Missing")}{" "}
         {s.summary.missing + s.summary.unmeasurable}
+        {c.kind === "matching" && (
+          <>
+            {" "}
+            · {tr("成功纠偏", "Successful corrections")} {s.summary.corrections}
+          </>
+        )}
       </small>
       {Object.entries(s.conditions)
         .filter(([, v]) => v)
@@ -146,7 +152,7 @@ export function Results({ s }: { s: Vocal }) {
       {s.trials.map(({ trialId, metrics: m, trace, targetHz }, i) => (
         <article key={trialId}>
           <h3>
-            {i + 1} · {outcomes[m.outcome]} {targetHz && " · " + num(targetHz) + " Hz"}
+            {i + 1} · {outcomes[m.outcome]} {targetHz && ` · ${num(targetHz)} Hz`}
           </h3>
           <div className="summary">
             <span>

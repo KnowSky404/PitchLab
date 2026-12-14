@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { csv, report, groups } from "../src/storage/analysis";
+import { comparisons, csv, report, groups } from "../src/storage/analysis";
 import { expect, test } from "bun:test";
 import { openDB } from "idb";
 import { repository } from "../src/storage";
@@ -159,6 +159,15 @@ test("v2 database upgrade, mixed history, trace verification, import and sync", 
     parseVocal({ ...done, trials: [{ ...t, metrics: { ...t.metrics, maeCents: 1e-10 } }] }).summary
       .successful,
   ).toBe(1);
+  const assessment = parseVocal({
+    ...done,
+    protocol: vocalProtocol({ ...c, feedback: "unassisted" }),
+    durationMs: 20000,
+    endedAt: new Date(20000).toISOString(),
+    trials: [1, 2, 3].map((n) => ({ ...t, trialId: `v-${n}` })),
+  });
+  expect(comparisons([done, assessment])[0].unassisted.n).toBe(3);
+  expect(comparisons([done, { ...assessment, volume: 33 }])).toHaveLength(0);
   await db.save(done);
   await expect(db.save(s)).rejects.toThrow();
   const b = await db.snapshot();

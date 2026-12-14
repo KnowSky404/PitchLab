@@ -107,7 +107,7 @@ export function Provider({ children }: { children: ReactNode }) {
           const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
           const a = document.createElement("a");
           a.href = url;
-          a.download = "pitchlab-v" + JSON.parse(json).exportVersion + ".json";
+          a.download = `pitchlab-v${JSON.parse(json).exportVersion}.json`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 10000);
         })

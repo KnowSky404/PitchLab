@@ -105,7 +105,7 @@ export class VocalRun {
       this.mic.pause();
       const t = measure(
         s.protocol.config,
-        s.sessionId + "-" + (s.trials.length + 1),
+        `${s.sessionId}-${s.trials.length + 1}`,
         this.hz,
         this.points,
         this.keep,
