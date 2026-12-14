@@ -102,3 +102,43 @@ test("glide bins resist outliers and reject sparse input", () => {
     ).outcome,
   ).toBe("unmeasurable");
 });
+
+import { protocol, target, type Config } from "../src/domain/vocal/session";
+test("comfortable targets use only the configured support, and replay is policy-specific", () => {
+  const config: Config = {
+    kind: "matching",
+    minHz: 110,
+    maxHz: 440,
+    source: "random",
+    targets: [],
+    feedback: "unassisted",
+    holdMs: 500,
+    tolerance: 50,
+  };
+  expect(target(config, () => 0.5)).toBeCloseTo(220);
+  expect(target({ ...config, source: "set", targets: [120, 235, 310] }, () => 0.9999)).toBe(310);
+  expect(target({ ...config, source: "anchor", targets: [180] }, () => 0.3)).toBe(180);
+  expect(protocol(config).replay).toBe("none");
+  expect(protocol({ ...config, feedback: "guided" }).replay).toBe("restart-once");
+  expect(() => protocol({ ...config, source: "set", targets: [121, 500] })).toThrow();
+});
+test("unstable and interrupted pitch contributes error but cannot fake a continuous hold", () => {
+  const changing = match(
+    signal((i) => (i % 2 ? 40 : -40)),
+    220,
+    50,
+    500,
+  );
+  expect(changing.initialCents).toBeNull();
+  expect(changing.maeCents).toBeCloseTo(40);
+  expect(changing.outcome).toBe("failure");
+  const sparse = match(
+    signal((i) => (i < 20 ? 0 : null)),
+    220,
+    50,
+    500,
+  );
+  expect(sparse.qualifiedMs).toBe(500);
+  expect(sparse.outcome).toBe("unmeasurable");
+  expect(sparse.corrected).toBe(false);
+});
