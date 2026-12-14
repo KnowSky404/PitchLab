@@ -40,6 +40,6 @@ v0.1.0 已实现听辨练习、测评、音符探索和本机训练记录。[在
 
 在「设置 → 手动同步」中选择服务，先在源设备上传，再在目标设备拉取。两端按记录编号合并，同编号内容不同会停止。接收方的训练偏好、音量和主题会被替换，语言只保存在本机。删除不会同步，再次拉取可能恢复旧记录。
 
-- GitHub Gist 需要 Gists 读写权限。首次上传留空 ID，保存返回的秘密 Gist ID，之后用相同 ID 和令牌。持链接者可读，请勿同时上传。
-- WebDAV 使用 HTTPS、应用密码和已有目录下的完整文件地址，例如 `https://example.org/dav/pitchlab.json`。服务端需允许站点跨域 GET、PUT、OPTIONS、Authorization、Content-Type、If-Match、If-None-Match，暴露强 ETag 并支持条件写入。
+- GitHub Gist 需要 Gists 读写权限。两台设备都可留空 ID 和文件名。首次上传自动创建秘密 Gist，换设备后用同一账号的令牌拉取即可。如有多个同名备份，选择后重新输入令牌。自定义 .json 文件名时，两端需使用相同名称。指定 ID 可直接访问已有备份。持链接者可读，请勿同时上传。
+- WebDAV 使用 HTTPS、应用密码和相同的已有目录，例如 `https://example.org/dav/`，自动使用 `pitchlab.json`。也可填写完整的 .json 文件地址。服务端需允许站点跨域 GET、PUT、OPTIONS、Authorization、Content-Type、If-Match、If-None-Match，暴露强 ETag 并支持条件写入。
 - 每次操作确认目标站点后发送凭据。同步文件为明文 JSON，最大 950 KB，凭据不随文件保存。只使用可信服务，并保留备份。

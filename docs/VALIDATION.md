@@ -4,6 +4,8 @@ Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --f
 
 The suite exercises Web Audio scheduling and completion events, real browser IndexedDB, navigation and reload, a mobile viewport, both session lengths, assessment concealment, filters, settings, export and deletion. Fault injection covers blocked storage and unavailable audio. The explorer test observes oscillator frequencies without replacing playback. Bun tests use injected clocks, deterministic random draws and fake-indexeddb.
 
+Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
+
 ## Manual release checklist
 
 Run the following on each row below. Record browser/OS version, output route, pass/fail and reproduction steps without device identifiers or learner data. Use a disposable browser profile for deletion tests.

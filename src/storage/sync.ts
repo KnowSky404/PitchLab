@@ -4,9 +4,20 @@ import { parseSession, settingsSchema, type Settings } from "./schema";
 
 export type Backup = { schemaVersion: 1; syncVersion: 1; sessions: Session[]; settings: Settings };
 export type Destination =
-  | { kind: "gist"; id: string; token: string }
+  | { kind: "gist"; id: string; token: string; name?: string }
   | { kind: "dav"; url: string; user: string; password: string };
-const filename = "pitchlab.json";
+export const defaultFile = "pitchlab.json";
+type Gist = Extract<Destination, { kind: "gist" }>;
+function gistFile(d: Gist) {
+  const name = d.name?.trim() || defaultFile;
+  if (!/^[\p{L}\p{N}_-][\p{L}\p{N}_. -]{0,79}\.json$/u.test(name)) throw Error("filename");
+  return name;
+}
+export class MultipleBackups extends Error {
+  constructor(readonly choices: { id: string; updated_at?: string }[]) {
+    super("multiple");
+  }
+}
 const maxBytes = 950000;
 const schema = z.strictObject({
   schemaVersion: z.literal(1),
@@ -33,6 +44,7 @@ export function additions(existing: Session[], incoming: Session[]) {
 }
 export function endpoint(d: Destination) {
   if (d.kind === "gist") {
+    gistFile(d);
     if (!d.token.trim() || (d.id && !/^[0-9a-f]{5,64}$/i.test(d.id))) throw Error("destination");
     return `https://api.github.com/gists${d.id ? `/${d.id}` : ""}`;
   }
@@ -43,12 +55,16 @@ export function endpoint(d: Destination) {
     u.password ||
     u.search ||
     u.hash ||
-    !u.pathname.endsWith(`/${filename}`) ||
+    !d.url.trim() ||
     !d.user ||
     d.user.includes(":") ||
     !d.password
   )
     throw Error("destination");
+  if (!/\.json$/i.test(u.pathname)) {
+    if (!u.pathname.endsWith("/")) u.pathname += "/";
+    u.pathname += defaultFile;
+  }
   return u.href;
 }
 function auth(d: Destination) {
@@ -62,8 +78,11 @@ async function request(
   method = "GET",
   body?: string,
   conditions: Record<string, string> = {},
+  page?: number,
 ) {
-  const response = await fetch(endpoint(d), {
+  const url = new URL(endpoint(d));
+  if (page) url.searchParams.set("page", String(page));
+  const response = await fetch(url.href, {
     method,
     body,
     signal,
@@ -102,6 +121,37 @@ async function bounded(response: Response, limit: number) {
     text += decoder.decode(value, { stream: true });
   }
 }
+// GET /gists lists the authenticated account. Never forward credentials to a Link URL.
+const listing = z.array(
+  z.object({
+    id: z.string().regex(/^[0-9a-f]{5,64}$/i),
+    public: z.boolean(),
+    updated_at: z.string().optional(),
+    files: z.record(z.string(), z.unknown()),
+    truncated: z.boolean().optional(),
+  }),
+);
+async function discover(d: Gist, signal: AbortSignal): Promise<Gist> {
+  const name = gistFile(d);
+  const matches = new Map<string, { id: string; updated_at?: string }>();
+  for (let page = 1; page <= 100; page++) {
+    const res = await request(d, signal, "GET", undefined, {}, page);
+    const entries = listing.parse(JSON.parse(await bounded(res, 3 * maxBytes)));
+    for (const item of entries) {
+      if (item.public) continue;
+      if (item.truncated) throw Error("incomplete");
+      if (Object.hasOwn(item.files, name))
+        matches.set(item.id, { id: item.id, updated_at: item.updated_at });
+    }
+    // GitHub's default page size is 30. Also handle an unexposed Link header.
+    if (entries.length < 30 && !res.headers.get("link")?.includes('rel="next"')) {
+      const choices = [...matches.values()];
+      if (choices.length > 1) throw new MultipleBackups(choices);
+      return { ...d, id: choices[0]?.id ?? "" };
+    }
+  }
+  throw Error("incomplete");
+}
 async function read(d: Destination, signal: AbortSignal) {
   const res = await request(d, signal);
   if (res.status === 404) return null;
@@ -109,7 +159,7 @@ async function read(d: Destination, signal: AbortSignal) {
   let content: string;
   if (d.kind === "gist") {
     const gist = JSON.parse(await bounded(res, 3 * maxBytes));
-    const file = gist.files?.[filename];
+    const file = gist.files?.[gistFile(d)];
     if (
       gist.public !== false ||
       gist.id !== d.id ||
@@ -124,34 +174,44 @@ async function read(d: Destination, signal: AbortSignal) {
   return { data: parseBackup(JSON.parse(content)), tag, content };
 }
 export async function transfer(
-  d: Destination,
+  destination: Destination,
   local: Backup,
   action: "push" | "pull",
   signal: AbortSignal,
-  confirm: (count: number) => boolean,
+  confirm: (count: number, target: string, creating: boolean) => boolean,
 ) {
+  const d =
+    destination.kind === "gist" && !destination.id
+      ? await discover(destination, signal)
+      : destination;
   const url = endpoint(d);
+  const filename = d.kind === "gist" ? gistFile(d) : defaultFile;
+  const target = d.kind === "gist" ? [d.id, filename].filter(Boolean).join(" / ") : url;
   const create = d.kind === "gist" && !d.id;
-  if (create && action === "pull") throw Error("destination");
+  if (create && action === "pull") throw Error("missing");
   const remote = create ? null : await read(d, signal);
   if (action === "pull") {
     if (!remote) throw Error("HTTP 404");
     const count = additions(local.sessions, remote.data.sessions).length;
-    return confirm(count) ? { backup: remote.data } : null;
+    return confirm(count, target, false) ? { backup: remote.data } : null;
   }
   const previous = remote?.data.sessions ?? [];
   const fresh = additions(previous, local.sessions);
   const content = JSON.stringify({ ...local, sessions: [...previous, ...fresh] });
   checkSize(content);
-  if (!confirm(fresh.length)) return null;
+  if (!confirm(fresh.length, target, !remote)) return null;
   if (d.kind === "gist") {
+    if (create && (await discover(d, signal)).id) throw Error("conflict");
     // GitHub Gists do not guarantee conditional PATCH. Detect changes during confirmation.
     if (remote && (await read(d, signal))?.content !== remote.content) throw Error("conflict");
     const r = await request(
       d,
       signal,
       create ? "POST" : "PATCH",
-      JSON.stringify({ ...(create ? { public: false } : {}), files: { [filename]: { content } } }),
+      JSON.stringify({
+        ...(create ? { public: false, description: "PitchLab backup" } : {}),
+        files: { [filename]: { content } },
+      }),
     );
     const result = JSON.parse(await bounded(r, 3 * maxBytes));
     if (

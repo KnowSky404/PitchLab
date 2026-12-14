@@ -2,9 +2,29 @@ import { useState, useEffect, useRef } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import { tr } from "../i18n/locale";
-import { endpoint, transfer, type Destination } from "../storage/sync";
+import {
+  MultipleBackups,
+  defaultFile,
+  endpoint,
+  transfer,
+  type Destination,
+} from "../storage/sync";
 function message(e: unknown) {
   const code = e instanceof Error ? e.message : "";
+  if (code === "filename")
+    return tr("请使用 .json 文件名，不能包含路径。", "Use a .json file name without a path.");
+  if (code === "missing")
+    return tr(
+      "此账号未找到对应的秘密 Gist，请先在源设备上传。",
+      "No matching secret Gist. Upload on the source device first.",
+    );
+  if (code === "incomplete")
+    return tr("未能完整查找，请指定 Gist ID。", "Incomplete search. Specify a Gist ID.");
+  if (code === "multiple")
+    return tr(
+      "找到多个同名备份，请选择后重新输入令牌。",
+      "Multiple matches. Select a backup and re-enter your token.",
+    );
   if (code === "conflict" || code === "HTTP 412")
     return tr(
       "记录冲突或远端已更改，请先备份并检查。",
@@ -28,6 +48,8 @@ function message(e: unknown) {
 }
 export function Sync() {
   const [gist, choose] = useState(true),
+    [name, setName] = useState(""),
+    [choices, setChoices] = useState<MultipleBackups["choices"]>([]),
     [id, setId] = useState(""),
     [url, setUrl] = useState(""),
     [user, setUser] = useState(""),
@@ -45,10 +67,10 @@ export function Sync() {
     setBusy(true);
     show("");
     const dest: Destination = gist
-      ? { kind: "gist", token: secret, id: id.trim() }
+      ? { kind: "gist", token: secret, id: id.trim(), name }
       : { kind: "dav", url: url.trim(), user, password: secret };
     try {
-      const origin = new URL(endpoint(dest)).origin;
+      const origin = dest.kind === "gist" ? new URL(endpoint(dest)).origin : endpoint(dest);
       if (
         !window.confirm(
           `${tr("确认向以下站点发送凭据并检查备份？", "Send credentials and check the backup at this site?")}\n${origin}`,
@@ -57,10 +79,11 @@ export function Sync() {
         return;
       const local = await snapshot();
       const push = action === "push";
-      const target = gist ? id || tr("新建秘密 Gist", "New secret Gist") : url;
-      const result = await transfer(dest, local, action, controller.signal, (n) =>
+
+      const result = await transfer(dest, local, action, controller.signal, (n, target, creating) =>
         window.confirm(
-          target +
+          (creating ? tr("新建备份 · ", "Create backup · ") : "") +
+            target +
             "\n" +
             (push
               ? tr("向远端添加记录并替换远端偏好设置", "Add records and replace remote preferences")
@@ -75,9 +98,10 @@ export function Sync() {
       );
       if (!result || controller.signal.aborted) return;
       if (result.backup) await restore(result.backup);
-      else if (gist && result.id) setId(result.id);
+      setChoices([]);
       show(tr("同步成功", "Sync complete") + (gist && result.id ? ` · Gist ID ${result.id}` : ""));
     } catch (e) {
+      if (e instanceof MultipleBackups) setChoices(e.choices);
       show(message(e));
     } finally {
       clearTimeout(timeout);
@@ -114,28 +138,66 @@ export function Sync() {
           <>
             <p>
               {tr(
-                "需要 Gists 读写权限。留空 ID 可上传到新秘密 Gist，请保存返回的 ID。有链接的人可读取。请勿在多台设备同时上传。",
-                "Grant Gists read/write access. Leave the ID blank to create a secret Gist. Save its ID. Anyone with the link can read it. Upload from one device at a time.",
+                "需要 Gists 读写权限。默认在当前账号查找 pitchlab.json，首次上传自动创建秘密 Gist。有链接的人可读取。请勿在多台设备同时上传。",
+                "Grant Gists read/write access. Find pitchlab.json in this account or create a secret Gist on the first upload. Anyone with the link can read it. Upload from one device at a time.",
               )}
             </p>
-            <label>
-              Gist ID
-              <input value={id} onChange={(e) => setId(e.target.value)} />
-            </label>
+            {choices.length > 0 && (
+              <label>
+                {tr("选择备份", "Select backup")}
+                <select value={id} onChange={(e) => setId(e.target.value)}>
+                  <option value="">{tr("请选择", "Choose one")}</option>
+                  {choices.map((choice) => (
+                    <option key={choice.id} value={choice.id}>
+                      {choice.updated_at} · {choice.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <details>
+              <summary>
+                {tr("指定文件名或 Gist ID（可选）", "File name or Gist ID (optional)")}
+              </summary>
+              <label>
+                {tr("文件名", "File name")}
+                <input
+                  value={name}
+                  placeholder={defaultFile}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setChoices([]);
+                    if (choices.length) setId("");
+                    show("");
+                  }}
+                />
+              </label>
+              <label>
+                Gist ID
+                <input
+                  placeholder={tr("自动查找", "Auto-detect")}
+                  value={id}
+                  onChange={(e) => {
+                    setId(e.target.value);
+                    setChoices([]);
+                  }}
+                />
+              </label>
+            </details>
           </>
         ) : (
           <>
             <p>
               {tr(
-                "文件路径需以 /pitchlab.json 结尾。使用 HTTPS 和 Basic 认证。目录需已存在，服务器需允许跨域读取、写入及 ETag。",
-                "End the URL with /pitchlab.json. Use HTTPS and Basic auth. The folder must exist. Allow cross-origin GET, PUT and ETag access.",
+                "填写已有目录，默认使用 pitchlab.json，也可填写完整 .json 文件地址。使用 HTTPS 和 Basic 认证。目录需已存在，服务器需允许跨域读取、写入及 ETag。",
+                "Enter a folder for pitchlab.json or a full .json file URL. Use HTTPS and Basic auth. The folder must exist. Allow cross-origin GET, PUT and ETag access.",
               )}
             </p>
             <label>
               WebDAV URL
               <input
                 type="url"
-                placeholder="https://example.org/dav/pitchlab.json"
+                placeholder="https://example.org/dav/"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
               />
@@ -160,11 +222,7 @@ export function Sync() {
           <Button disabled={!secret} onClick={() => run("push")}>
             {tr("上传到远端", "Upload")}
           </Button>
-          <Button
-            variant="outline"
-            disabled={!secret || (gist && !id.trim())}
-            onClick={() => run("pull")}
-          >
+          <Button variant="outline" disabled={!secret} onClick={() => run("pull")}>
             {tr("从远端拉取", "Download")}
           </Button>
         </div>
