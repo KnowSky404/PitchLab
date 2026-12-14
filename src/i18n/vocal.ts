@@ -37,10 +37,10 @@ export const sources = {
   random: tr("区间内随机", "Random in region"),
 };
 export function num(n: number | null) {
-  return n === null ? "—" : n.toFixed(1);
+  return n === null ? "—" : (Math.abs(n) < 0.05 ? 0 : n).toFixed(1);
 }
 export function signed(n: number | null) {
-  return (n !== null && n > 0 ? "+" : "") + num(n);
+  return (n !== null && n >= 0.05 ? "+" : "") + num(n);
 }
 
 import type { Vocal } from "../domain/vocal/session";

@@ -42,6 +42,7 @@ function Trace({
         <span>{ref ? num(ref) + " Hz" : "—"} · 5 s</span>
       </figcaption>
       <svg
+        className="traceChart"
         viewBox="0 0 500 160"
         role="img"
         aria-label={tr(

@@ -24,7 +24,7 @@ test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibr
         const result = analyze(buffer, 0);
         costs.push(performance.now() - start);
         expect(result.voiced).toBe(true);
-        errors.push(Math.abs(cents(result.hz!, f)));
+        errors.push(Math.abs(cents(result.hz ?? 0, f)));
       }
     }
     let seed = 234;
@@ -47,7 +47,7 @@ test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibr
         frame((t) => 0.4 * Math.sin(2 * Math.PI * phase(t))),
         20,
       );
-      expect(Math.abs(cents(sweep.hz!, 220))).toBeLessThan(30);
+      expect(Math.abs(cents(sweep.hz ?? 0, 220))).toBeLessThan(30);
     }
     expect(
       analyze(

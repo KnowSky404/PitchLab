@@ -115,6 +115,24 @@ for (const feedback of ["guided", "delayed", "unassisted"])
         await p.getByRole("button", { name: /重播并/ }).click();
         await expect(p.getByRole("status")).toContainText("正在播放");
       } else {
+        if (i > 1) {
+          const stored = await p.evaluate(
+            () =>
+              new Promise<number>((resolve, reject) => {
+                const request = indexedDB.open("pitchlab");
+                request.onsuccess = () => {
+                  const db = request.result;
+                  const rows = db.transaction("sessions").objectStore("sessions").getAll();
+                  rows.onsuccess = () => {
+                    resolve(rows.result[0].trials.length);
+                    db.close();
+                  };
+                };
+                request.onerror = () => reject(request.error);
+              }),
+          );
+          expect(stored).toBe(0);
+        }
         await p.waitForTimeout(1000);
         await expect(p.locator("main")).not.toContainText(/Hz|偏低|偏高|达标|音分|重播|置信度/);
         await expect(p.locator("main .trace")).toHaveCount(0);
@@ -128,8 +146,36 @@ for (const feedback of ["guided", "delayed", "unassisted"])
     await p.getByRole("button", { name: "导出 JSON", exact: true }).click();
     const json = JSON.parse(await readFile(await (await pending).path(), "utf8"));
     expect(json.exportVersion).toBe(2);
+    await p.getByLabel("模块").selectOption("control");
+    await expect(p.getByText("暂无训练记录")).toBeVisible();
+    await p.getByLabel("模块").selectOption("matching");
+    await p.getByLabel("反馈", { exact: true }).selectOption(feedback);
+    await expect(p.locator("summary")).toHaveCount(1);
+    const csv = p.waitForEvent("download");
+    await p.getByRole("button", { name: "逐题 CSV" }).click();
+    expect(await readFile(await (await csv).path(), "utf8")).toContain("initialCents");
     expect(json.sessions[0].trials).toHaveLength(feedback === "unassisted" ? 3 : 1);
     expect(json.sessions[0].trials[0].trace).toBeNull();
     expect(json.sessions[0].trials[0].metrics.initialCents).toBeCloseTo(0, 0);
     expect(json.sessions[0].trials[0].replays).toBe(Number(feedback === "guided"));
   });
+
+test("disconnected microphone closes capture and navigation stays localized", async ({
+  page: p,
+}) => {
+  await input(p);
+  await p.goto("/monitor");
+  await start(p);
+  await expect(p.getByRole("heading", { name: /A3/ })).toBeVisible();
+  await p.evaluate(() => Reflect.get(window, "track").dispatchEvent(new Event("ended")));
+  await released(p);
+  await expect(p.getByRole("alert")).toBeVisible();
+  await p.evaluate(() => localStorage.setItem("pitchlab.language", "en"));
+  for (const path of ["monitor", "control", "matching"]) {
+    await p.setViewportSize({ width: 375, height: 740 });
+    await p.goto("/" + path);
+    await expect(p.getByRole("button", { name: "Start microphone" })).toBeVisible();
+    await expect(p.locator("body")).not.toContainText(/[一-龥]/);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

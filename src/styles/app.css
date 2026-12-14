@@ -916,7 +916,6 @@ meter {
 .sync fieldset {
   min-width: 0;
 }
-.voiceTabs,
 .voiceFields {
   display: grid;
   gap: 12px;
@@ -937,25 +936,6 @@ meter {
   background: var(--paper);
   min-height: 46px;
 }
-.voiceTabs {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 5px;
-  background: var(--tint);
-  border-radius: 14px;
-}
-.voiceTabs a {
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 10px 4px;
-  font-weight: 600;
-  border-radius: 10px;
-  font-size: 14px;
-}
-.voiceTabs .active {
-  background: var(--paper);
-}
 .trace {
   background: var(--bg);
   border-radius: 14px;
@@ -963,7 +943,7 @@ meter {
   font-size: 14px;
   color: var(--muted);
 }
-.trace svg {
+.traceChart {
   width: 100%;
   max-height: 220px;
 }
@@ -981,7 +961,7 @@ meter {
 }
 @media (min-width: 821px) {
   nav {
-    gap: clamp(4px, 1vw, 14px);
+    gap: clamp(4px, 1.3vw, 21px);
     margin-right: 0;
   }
   nav a {
@@ -990,7 +970,13 @@ meter {
     padding: 0 3px;
   }
 }
-@media (min-width: 821px) and (max-width: 1190px) {
+@media (min-width: 821px) {
+  .bar {
+    gap: 16px;
+  }
+  .brand {
+    flex: none;
+  }
   nav a {
     flex-direction: column;
     justify-content: center;
@@ -1033,4 +1019,23 @@ meter {
 td meter {
   width: 78px;
   vertical-align: middle;
+}
+
+@media (min-width: 821px) and (max-width: 960px) {
+  .brand {
+    font-size: 21px;
+  }
+  .bar {
+    gap: 6px;
+  }
+  nav {
+    gap: 5px;
+  }
+}
+.voiceFields label,
+.exports label {
+  overflow-wrap: anywhere;
+}
+.panel small {
+  overflow-wrap: anywhere;
 }

@@ -320,7 +320,8 @@ test("duplicate secret Gists require explicit selection", async ({ page: p }) =>
   await p.getByLabel("选择备份").selectOption(ids[1]);
   await expect(token).toHaveValue("");
   await token.fill("test-only");
-  await button(p, "从远端拉取").click();
+  // Exercise keyboard activation after the native selection popup.
+  await button(p, "从远端拉取").press("Enter");
   await expect(token).toHaveValue("");
   expect(requests).toEqual(["GET /gists", `GET /gists/${ids[1]}`]);
 });

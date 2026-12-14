@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router";
+
 import { Mic, Square } from "lucide-react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
@@ -50,7 +50,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   const [motion, setMotion] = useState<Motion>("up");
   const [policy, setPolicy] = useState<(typeof policies)[number]>("guided");
   const [source, setSource] = useState<keyof typeof sources>(anchor ? "anchor" : "fixed");
-  const [frequency, setFrequency] = useState(anchor);
+  const [frequency, setFrequency] = useState(monitor ? "" : anchor);
   const [low, setLow] = useState(anchor),
     [high, setHigh] = useState(anchor),
     [set, setList] = useState("");
@@ -116,6 +116,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   const candidate = comfortable(live?.points ?? []);
   function start() {
     if (run.current || !valid) return;
+    window.scrollTo(0, 0);
     setResult(undefined);
     replay(false);
     setLive(undefined);
@@ -143,13 +144,6 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   }
   return (
     <div className="narrow stack voice">
-      <div className="voiceTabs">
-        {(Object.keys(modules) as (keyof typeof modules)[]).map((k) => (
-          <NavLink key={k} to={"/" + k}>
-            {modules[k]}
-          </NavLink>
-        ))}
-      </div>
       <h1>{modules[kind]}</h1>
       {phase === "error" && (
         <p role="alert">
