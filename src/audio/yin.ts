@@ -68,27 +68,52 @@ export function createDetector(
       total += sum;
       diff[lag] = total ? (sum * lag) / total : 1;
     }
-    let best = 0,
-      depth = 1;
-    // Inspect shorter periods too. Discard out-of-range F0 instead of
-    // returning a longer multiple of its period inside the target band.
+    function period(i: number) {
+      const a = raw[i - 1],
+        b = raw[i],
+        c = raw[i + 1];
+      return i + (0.5 * (a - c)) / (a + c - 2 * b);
+    }
+    // Compare fractional periods against the original samples. Using integer
+    // trough depths alone can favor 2T simply because it rounds more closely.
+    function residual(lag: number) {
+      const offset = lag * factor,
+        k = Math.floor(offset),
+        u = offset - k;
+      let error = 0;
+      const length = input.length - k - 2;
+      for (let j = 0; j < length; j += factor) {
+        const i = j + k,
+          a = input[i - 1],
+          b = input[i],
+          c = input[i + 1],
+          d = input[i + 2];
+        const interpolated =
+          b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+        error += (input[j] - interpolated) ** 2;
+      }
+      return error / (2 * rms * rms * Math.ceil(length / factor));
+    }
+    let best = 0;
     for (let i = 2; i < limit; i++) {
       if (diff[i] > 1 - detector.minConfidence || diff[i] > diff[i - 1] || diff[i] >= diff[i + 1])
         continue;
-      // A weak fundamental may leave an early, shallower harmonic trough.
-      const valley =
-        diff[i] -
-        (diff[i - 1] - diff[i + 1]) ** 2 / (8 * (diff[i - 1] + diff[i + 1] - 2 * diff[i]));
-      if (!best || (Math.abs(i - 2 * best) <= 1 && depth > 0.035 && valley < depth * 0.35)) {
+      if (!best) {
         best = i;
-        depth = valley;
+        continue;
+      }
+      if (i > best * 2 + 3) break;
+      if (Math.abs(i - 2 * best) <= 3) {
+        const full = period(i);
+        const halfError = residual(full / 2);
+        if (halfError > 0.002 && residual(full) < halfError * 0.25) best = i;
+        break;
       }
     }
     if (!best) return missing;
-    const a = raw[best - 1],
-      b = raw[best],
-      c = raw[best + 1];
-    const hz = fs / (best + (0.5 * (a - c)) / (a + c - 2 * b));
+    const lag = period(best);
+    const hz = fs / lag;
+    if (hz * 2 > maxHz && hz <= maxHz && residual(lag / 2) < 0.001) return missing;
     if (!(hz >= minHz && hz <= maxHz)) return missing;
     return { ms, hz, confidence: 1 - diff[best], rms, voiced: true };
   };

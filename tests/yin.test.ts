@@ -79,3 +79,35 @@ test("reject out-of-range tones instead of scoring a lower octave", () => {
     expect(createDetector(48000)(input, 0).hz).toBeNull();
   }
 });
+
+import { midiToHz } from "../src/domain/music";
+test("fractional lag validation separates weak fundamentals from pure second harmonics", () => {
+  let max = 0,
+    measured = 0,
+    rejected = 0;
+  for (const rate of [44100, 48000]) {
+    const analyze = createDetector(rate);
+    for (let midi = 36; midi <= 83; midi++) {
+      const fundamental = midiToHz(midi);
+      for (const phase of [0, 1, 2])
+        for (const amplitude of [1, 0.2, 0.05, 0]) {
+          const input = Float32Array.from({ length: Math.round(rate * 0.064) }, (_, i) => {
+            const angle = (2 * Math.PI * fundamental * i) / rate;
+            return 0.4 * (amplitude * Math.sin(angle + phase) + Math.sin(2 * angle));
+          });
+          const { hz } = analyze(input, 0);
+          const actual = amplitude ? fundamental : fundamental * 2;
+          if (actual > 1050) {
+            expect(hz).toBeNull();
+            rejected++;
+            continue;
+          }
+          expect(hz).not.toBeNull();
+          max = Math.max(max, Math.abs(cents(hz ?? 0, actual)));
+          measured++;
+        }
+    }
+  }
+  console.log("Octave sweep", { measured, rejected, max });
+  expect(max).toBeLessThan(10);
+});
