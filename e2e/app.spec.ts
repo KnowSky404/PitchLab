@@ -200,3 +200,83 @@ test("quota rejection surfaces a warning and does not fabricate history", async 
   await p.getByText("训练记录", { exact: true }).click();
   await expect(p.getByText("暂无训练记录")).toBeVisible();
 });
+test("English preference persists across routes and mobile widths", async ({ page: p }) => {
+  await p.goto("/settings");
+  await p.getByLabel(/Language/).selectOption("en");
+  await expect(p.locator("html")).toHaveAttribute("lang", "en");
+  await p.setViewportSize({ width: 375, height: 800 });
+  for (const path of ["/", "/direction", "/history", "/explorer", "/settings"]) {
+    await p.goto(path);
+    await expect(p.locator("h1")).toBeVisible();
+    expect(
+      (await p.locator("body").textContent())?.replace("语言 · Language简体中文English", ""),
+    ).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await p.getByLabel(/Language/).selectOption("zh-CN");
+  await expect(p.locator("h1")).toHaveText("设置");
+});
+for (const gist of [true, false])
+  test(gist ? "secret gist round trip" : "WebDAV conditional round trip", async ({ page: p }) => {
+    let content = "",
+      writes = 0;
+    const id = "abcde12345";
+    await p.route(
+      gist ? "https://api.github.com/gists**" : "https://dav.example.org/pitchlab.json",
+      async (route) => {
+        const req = route.request(),
+          method = req.method();
+        const headers = {
+          "access-control-allow-origin": "*",
+          "access-control-expose-headers": "ETag",
+          etag: '"one"',
+        };
+        if (method === "GET" && !content) return route.fulfill({ status: 404, headers });
+        if (method !== "GET") {
+          expect(req.postData()).not.toContain("test-only");
+          if (gist) {
+            expect(method).toBe(writes ? "PATCH" : "POST");
+            if (!writes) expect(req.postDataJSON().public).toBe(false);
+            content = req.postDataJSON().files["pitchlab.json"].content;
+          } else {
+            expect(req.headers()[writes ? "if-match" : "if-none-match"]).toBe(
+              writes ? '"one"' : "*",
+            );
+            content = req.postData() ?? "";
+          }
+          writes++;
+        }
+        await route.fulfill({
+          headers,
+          contentType: "application/json",
+          body: gist
+            ? JSON.stringify({ id, public: false, files: { "pitchlab.json": { content } } })
+            : content,
+        });
+      },
+    );
+    await p.goto("/settings");
+    await p.getByLabel("主题").selectOption("dark");
+    if (!gist) {
+      await p.getByRole("combobox", { name: "服务" }).selectOption("dav");
+      await p.getByLabel("WebDAV URL").fill("https://dav.example.org/pitchlab.json");
+      await p.getByLabel("用户名").fill("sample");
+    }
+    const field = p.getByLabel(gist ? "GitHub token" : "应用密码");
+    p.once("dialog", (d) => d.dismiss());
+    await field.fill("test-only");
+    await button(p, "上传到远端").click();
+    await expect(field).toHaveValue("");
+    expect(writes).toBe(0);
+    p.on("dialog", (d) => d.accept());
+    for (const action of ["上传到远端", "上传到远端", "从远端拉取"]) {
+      if (action === "从远端拉取") await p.getByLabel("主题").selectOption("light");
+      await field.fill("test-only");
+      await button(p, action).click();
+      await expect(field).toHaveValue("");
+      await expect(p.locator("output")).toContainText("同步成功");
+    }
+    expect(writes).toBe(2);
+    await p.reload();
+    await expect(p.getByLabel("主题")).toHaveValue("dark");
+  });

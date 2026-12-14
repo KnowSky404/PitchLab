@@ -55,3 +55,31 @@ test("validation and write errors propagate to UI", async () => {
   await db.close();
   await expect(db.save(s)).rejects.toThrow();
 });
+test("sync merges atomically, rejects corrupt snapshots, duplicate IDs and conflicting sessions", async () => {
+  const db = repository("restore");
+  await db.save(fixture("local"));
+  const s = fixture("remote");
+  const backup = { ...(await db.snapshot()), sessions: [s], settings: { ...defaults, volume: 20 } };
+  for (const bad of [
+    { syncVersion: 2 },
+    { sessions: [s, s] },
+    { sessions: [s, {}] },
+    { settings: { ...defaults, token: "forbidden" } },
+  ]) {
+    await expect(db.restore({ ...backup, ...bad })).rejects.toThrow();
+  }
+  expect((await db.load()).settings).toEqual(defaults);
+  await db.restore(backup);
+  await db.restore(backup);
+  expect((await db.load()).sessions).toHaveLength(2);
+  await expect(
+    db.restore({
+      ...backup,
+      settings: defaults,
+      sessions: [fixture("unused"), { ...s, durationMs: 45 }],
+    }),
+  ).rejects.toThrow("conflict");
+  expect((await db.load()).sessions).toHaveLength(2);
+  expect((await db.load()).settings.volume).toBe(20);
+  await db.close();
+});

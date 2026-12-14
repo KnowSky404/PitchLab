@@ -1,3 +1,4 @@
+import { t } from "../i18n/locale";
 import { Minus, Plus, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useData } from "../app/data";
@@ -45,7 +46,7 @@ export function Explorer() {
   }
   return (
     <div className="stack">
-      <h1>音符探索</h1>
+      <h1>{t("音符探索")}</h1>
       <section className="panel stack">
         <div className="line flex-wrap gap-3">
           <div>
@@ -57,10 +58,10 @@ export function Explorer() {
           <div className="flex items-center gap-3">
             <Button variant="ghost" disabled={!playing} onClick={() => audio.stop()}>
               <Square />
-              停止
+              {t("停止")}
             </Button>
             <Button
-              aria-label="降低八度"
+              aria-label={t("降低八度")}
               variant="outline"
               disabled={octave === 2}
               onClick={() => shift(-1)}
@@ -71,7 +72,7 @@ export function Explorer() {
               C{octave} – B{octave}
             </strong>
             <Button
-              aria-label="升高八度"
+              aria-label={t("升高八度")}
               variant="outline"
               disabled={octave === 6}
               onClick={() => shift(1)}
@@ -106,24 +107,27 @@ export function Explorer() {
             );
           })}
         </div>
-        <p>点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。</p>
+        <p>{t("点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。")}</p>
       </section>
       <section className="panel stack">
-        <h2>从声音认识音高</h2>
+        <h2>{t("从声音认识音高")}</h2>
         <div>
-          <h3>频率与音量</h3>
+          <h3>{t("频率与音量")}</h3>
           <p>
-            频率是每秒振动的次数，单位为赫兹（Hz）。频率越高，音越高。音量控制声音的强弱，同一音量下不同的音听起来也可能不一样响。
+            {t(
+              "频率是每秒振动的次数，单位为赫兹（Hz）。频率越高，音越高。音量控制声音的强弱，同一音量下不同的音听起来也可能不一样响。",
+            )}
           </p>
         </div>
         <div>
-          <h3>八度、半音与音分</h3>
+          <h3>{t("八度、半音与音分")}</h3>
           <p>
-            十二平均律把一个八度分成 12 个等距的半音。相邻琴键（包括黑键）相差一个半音，也就是 100
-            音分。升高一个八度，频率翻倍。
+            {t(
+              "十二平均律把一个八度分成 12 个等距的半音。相邻琴键（包括黑键）相差一个半音，也就是 100 音分。升高一个八度，频率翻倍。",
+            )}
           </p>
         </div>
-        <p>C4 ≈ 261.63 Hz · A4 = 440 Hz · A5 = 880 Hz。这里可以自由试听，无需背出音名。</p>
+        <p>{t("C4 ≈ 261.63 Hz · A4 = 440 Hz · A5 = 880 Hz。这里可以自由试听，无需背出音名。")}</p>
       </section>
     </div>
   );

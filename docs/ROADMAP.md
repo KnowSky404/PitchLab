@@ -17,4 +17,4 @@ v0.1 is implemented and awaits manual acceptance. Later milestones are planned. 
 
 Complete the [physical audio checks](VALIDATION.md) before release. For v0.2, start with a labelled reference, a small note set and explicit octave. Version that protocol independently and test chance levels, replay identity and answer concealment before adding optional unreferenced trials.
 
-Do not publish a release or mark a milestone complete until acceptance criteria are satisfied. No account, cloud sync, microphone upload, paid API or personal profile is part of v0.1.
+Do not publish a release or mark a milestone complete until acceptance criteria are satisfied. Manual sync is optional. No account, automatic cloud sync, microphone upload, paid API or personal profile is part of v0.1.

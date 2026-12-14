@@ -4,7 +4,7 @@ v0.1 is implemented with release checks pending. v0.2 and v0.3 below remain prop
 
 ## Goals and non-goals
 
-Build an accessible browser-based tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and cloud synchronization are not initial requirements.
+Build an accessible browser-based tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and automatic synchronization are not initial requirements.
 
 ## P0 — Pitch Direction (v0.1)
 
@@ -50,6 +50,10 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 ## Data and UX
 
 - Local-first records and export (JSON first, CSV/Markdown later), with explicit reset/delete. Export only on user action.
-- The initial UI is Simplified Chinese with English terminology where useful; responsive layout, keyboard controls, non-color feedback and readable chart labels.
+- The UI defaults to Simplified Chinese with an English option; responsive layout, keyboard controls, non-color feedback and readable chart labels.
 - No public/private learner data is committed to Git. Real recordings are not required for the default workflow.
 - Future features: interval and beat training, scales, melody matching, adaptive difficulty and effective vocal range measurement.
+
+## Optional synchronization
+
+The language preference survives reloads and stays on the device. Users can explicitly upload or pull validated training history and settings using either supported provider. Require separate confirmation for sending credentials and merging data. Preserve local-only use and reject conflicts. See [sync behavior](SYNC.md).

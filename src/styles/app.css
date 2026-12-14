@@ -857,3 +857,62 @@ meter {
     font-size: 10px;
   }
 }
+:lang(en).feature h2 {
+  font-size: clamp(21px, 2.3vw, 31px);
+}
+:lang(en).feature p {
+  max-width: 54%;
+  line-height: 1.4;
+}
+:lang(en).feature .btn {
+  margin-top: 18px;
+  padding-inline: 15px;
+}
+@media (max-width: 1000px) {
+  :lang(en) nav a {
+    font-size: 13px;
+  }
+  :lang(en).stats > div {
+    gap: 8px;
+    padding: 0 4%;
+  }
+  :lang(en).feature .btn {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  :lang(en) nav a {
+    font-size: 11px;
+  }
+  :lang(en).feature p {
+    margin: 6px 0 0;
+    font-size: 13px;
+  }
+  :lang(en).feature .btn {
+    padding-inline: 10px;
+  }
+  :lang(en).stats > div {
+    font-size: 11px;
+  }
+  :lang(en).date {
+    font-size: 11px;
+  }
+}
+.sync label {
+  display: grid;
+  gap: 6px;
+}
+.sync input {
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  padding: 10px;
+  min-width: 0;
+  background: var(--bg);
+}
+.sync output {
+  overflow-wrap: anywhere;
+}
+.sync fieldset {
+  min-width: 0;
+}
