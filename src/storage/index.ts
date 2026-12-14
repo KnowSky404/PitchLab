@@ -1,6 +1,8 @@
 import { openDB, type DBSchema } from "idb";
-import type { Session } from "../domain/training/session";
-import { defaults, parseSession, type Settings, settingsSchema } from "./schema";
+import type { TrainingRecord as Session } from "./schema";
+import { version } from "../../package.json";
+import { z } from "zod";
+import { defaults, parseRecord, type Settings, settingsSchema } from "./schema";
 import { additions, parseBackup } from "./sync";
 interface Database extends DBSchema {
   sessions: { value: Session; key: string };
@@ -8,7 +10,7 @@ interface Database extends DBSchema {
 }
 export function repository(name = "pitchlab", blocked?: () => void) {
   const db = Promise.resolve().then(() =>
-    openDB<Database>(name, 2, {
+    openDB<Database>(name, 3, {
       upgrade(database, old) {
         if (old < 1) database.createObjectStore("sessions", { keyPath: "sessionId" });
         if (old < 2) database.createObjectStore("settings");
@@ -30,7 +32,7 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       const sessions: Session[] = [];
       for (const row of rows) {
         try {
-          sessions.push(parseSession(row));
+          sessions.push(parseRecord(row));
         } catch {
           /* Keep corrupt rows intact, warn the user. */
         }
@@ -41,17 +43,36 @@ export function repository(name = "pitchlab", blocked?: () => void) {
     async snapshot() {
       const { sessions, settings, skipped } = await this.load();
       if (skipped) throw Error("invalid");
-      return parseBackup({ syncVersion: 1, schemaVersion: 1, sessions, settings });
+      const v = sessions.some((s) => s.schemaVersion === 2) ? 2 : 1;
+      return parseBackup({ syncVersion: v, schemaVersion: v, sessions, settings });
     },
-    async restore(input: unknown) {
+    async importJSON(input: unknown) {
+      const data = z
+        .object({
+          exportVersion: z.literal([1, 2]),
+          schemaVersion: z.literal([1, 2]),
+          sessions: z.array(z.unknown()),
+        })
+        .parse(input);
+      return this.restore(
+        {
+          syncVersion: data.exportVersion,
+          schemaVersion: data.schemaVersion,
+          sessions: data.sessions,
+          settings: defaults,
+        },
+        false,
+      );
+    },
+    async restore(input: unknown, applySettings = true) {
       const backup = parseBackup(input);
       const tx = (await db).transaction(["sessions", "settings"], "readwrite");
       const records = tx.objectStore("sessions");
       try {
-        const extra = additions((await records.getAll()).map(parseSession), backup.sessions);
+        const extra = additions((await records.getAll()).map(parseRecord), backup.sessions);
         await Promise.all([
           ...extra.map((s) => records.add(s)),
-          tx.objectStore("settings").put(backup.settings, "user"),
+          applySettings && tx.objectStore("settings").put(backup.settings, "user"),
         ]);
         await tx.done;
       } catch (error) {
@@ -65,7 +86,23 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       }
     },
     async save(session: Session) {
-      await (await db).put("sessions", parseSession(session));
+      const parsed = parseRecord(session);
+      const connection = await db;
+      if (parsed.module === "direction") await connection.put("sessions", parsed);
+      else {
+        const tx = connection.transaction("sessions", "readwrite");
+        const old = await tx.store.get(parsed.sessionId);
+        if (
+          old &&
+          (old.module !== parsed.module ||
+            old.status !== "incomplete" ||
+            old.startedAt !== parsed.startedAt ||
+            old.trials.length > parsed.trials.length)
+        )
+          throw Error("conflict");
+        await tx.store.put(parsed);
+        await tx.done;
+      }
     },
     async configure(value: Settings) {
       await (await db).put("settings", settingsSchema.parse(value), "user");
@@ -77,20 +114,26 @@ export function repository(name = "pitchlab", blocked?: () => void) {
     },
     async export() {
       const { sessions, skipped } = await this.load();
-      return JSON.stringify(
-        {
-          exportVersion: 1,
-          schemaVersion: 1,
-          exportedAt: new Date().toISOString(),
-          skipped,
-          sessions,
-        },
-        null,
-        2,
-      );
+      return exportJSON(sessions, skipped);
     },
     async close() {
       (await db).close();
     },
   };
+}
+
+export function exportJSON(sessions: Session[], skipped = 0) {
+  const v = sessions.some((s) => s.schemaVersion === 2) ? 2 : 1;
+  return JSON.stringify(
+    {
+      exportVersion: v,
+      schemaVersion: v,
+      appVersion: version,
+      exportedAt: new Date().toISOString(),
+      skipped,
+      sessions,
+    },
+    null,
+    2,
+  );
 }

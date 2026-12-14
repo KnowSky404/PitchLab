@@ -8,6 +8,7 @@ export const locale = (() => {
 export const english = locale === "en";
 if (typeof document !== "undefined") document.documentElement.lang = locale;
 const catalog = {
+  "数据库版本较新，请更新应用。": "Storage uses a newer version. Update PitchLab.",
   "请关闭其他 PitchLab 标签页后刷新，以升级数据库。":
     "Close other PitchLab tabs and reload to upgrade storage.",
   "本机存储空间不足，记录未保存。请释放空间后重试。": "Storage full. Free space and try again.",

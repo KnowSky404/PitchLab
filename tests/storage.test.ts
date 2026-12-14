@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { comparisons, csv, report, groups } from "../src/storage/analysis";
 import { expect, test } from "bun:test";
 import { openDB } from "idb";
 import { repository } from "../src/storage";
@@ -81,5 +82,122 @@ test("sync merges atomically, rejects corrupt snapshots, duplicate IDs and confl
   ).rejects.toThrow("conflict");
   expect((await db.load()).sessions).toHaveLength(2);
   expect((await db.load()).settings.volume).toBe(20);
+  await db.close();
+});
+
+import {
+  begin,
+  measure,
+  parseVocal,
+  protocol as vocalProtocol,
+  type Config,
+} from "../src/domain/vocal/session";
+import { parseBackup } from "../src/storage/sync";
+test("v2 database upgrade, mixed history, trace verification, import and sync", async () => {
+  const old = await openDB("mixed", 2, {
+    upgrade(db) {
+      db.createObjectStore("sessions", { keyPath: "sessionId" });
+      db.createObjectStore("settings");
+    },
+  });
+  await old.put("sessions", fixture("old"));
+  await old.put("settings", { ...defaults, volume: 47 }, "user");
+  old.close();
+  const db = repository("mixed");
+  const c: Config = {
+    kind: "matching",
+    feedback: "guided",
+    minHz: 200,
+    maxHz: 240,
+    targets: [220],
+    source: "fixed",
+    holdMs: 500,
+    tolerance: 50,
+  };
+  const s = begin(
+    c,
+    "v",
+    new Date(0).toISOString(),
+    30,
+    { device: "", system: "", output: "", microphone: "", volume: "", noise: "", notes: "" },
+    {
+      rateHz: 48000,
+      sampleRate: null,
+      channelCount: 1,
+      autoGainControl: false,
+      echoCancellation: false,
+      noiseSuppression: null,
+    },
+  );
+  await db.save(s);
+  const t = measure(
+    c,
+    "v-1",
+    220,
+    Array.from({ length: 125 }, (_, i) => [40 * i, 220]),
+    true,
+  );
+  const done = parseVocal({
+    ...s,
+    trials: [t],
+    durationMs: 6500,
+    endedAt: new Date(6500).toISOString(),
+    status: "completed",
+  });
+  expect(() => parseVocal({ ...done, trials: [{ ...t, trace: [] }] })).toThrow();
+  expect(() =>
+    parseVocal({ ...done, protocol: { ...done.protocol, protocolVersion: 9 } }),
+  ).toThrow();
+  expect(() => vocalProtocol({ ...c, minHz: 230 })).toThrow();
+  expect(() =>
+    parseVocal({
+      ...done,
+      trials: [{ ...t, trace: null, metrics: { ...t.metrics, frames: 1, qualifiedMs: 0 } }],
+    }),
+  ).toThrow();
+  expect(
+    parseVocal({ ...done, trials: [{ ...t, metrics: { ...t.metrics, maeCents: 1e-10 } }] }).summary
+      .successful,
+  ).toBe(1);
+  const assessment = parseVocal({
+    ...done,
+    protocol: vocalProtocol({ ...c, feedback: "unassisted" }),
+    durationMs: 20000,
+    endedAt: new Date(20000).toISOString(),
+    trials: [1, 2, 3].map((n) => ({ ...t, trialId: `v-${n}` })),
+  });
+  expect(comparisons([done, assessment])[0].unassisted.n).toBe(3);
+  expect(comparisons([done, { ...assessment, volume: 33 }])).toHaveLength(0);
+  await db.save(done);
+  await expect(db.save(s)).rejects.toThrow();
+  const b = await db.snapshot();
+  expect(b.syncVersion).toBe(2);
+  expect(b.settings.volume).toBe(47);
+  expect(csv(b.sessions, true)).toContain("maeCents");
+  expect(csv(b.sessions, false)).toContain("successRate");
+  expect(report(b.sessions)).toContain("vocal-matching v1");
+  expect(
+    groups([
+      done,
+      { ...done, volume: 43 },
+      { ...done, capture: { ...done.capture, rateHz: 44100 } },
+    ]),
+  ).toHaveLength(3);
+  expect(csv([{ ...done, sessionId: "=1+1" }], false)).toContain("'=1+1");
+  expect(() => parseBackup({ ...b, schemaVersion: 1, syncVersion: 1 })).toThrow();
+  const copy = repository("copy");
+  const json = JSON.parse(await db.export());
+  await copy.importJSON(json);
+  await copy.importJSON(json);
+  expect((await copy.snapshot()).sessions).toEqual(b.sessions);
+  expect((await copy.snapshot()).settings).toEqual(defaults);
+  await expect(copy.importJSON({ ...json, exportVersion: 3 })).rejects.toThrow();
+  const conflict = await copy
+    .restore({ ...b, sessions: [{ ...done, volume: 90 }] })
+    .catch((e) => e.message);
+  expect(conflict).toBe("conflict");
+  await copy.restore(b);
+  await expect(openDB("mixed", 2)).rejects.toThrow();
+  await copy.close();
   await db.close();
 });

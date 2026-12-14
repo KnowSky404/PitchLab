@@ -1,6 +1,6 @@
 import { t } from "../i18n/locale";
 import { useCallback, createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Session } from "../domain/training/session";
+import type { TrainingRecord as Session } from "../storage/schema";
 import { repository } from "../storage";
 import type { Settings } from "../storage/schema";
 const db = repository("pitchlab", () =>
@@ -14,6 +14,7 @@ interface Store extends Data {
   snapshot: typeof db.snapshot;
   restore: typeof db.restore;
   download: () => void;
+  importJSON: (input: unknown) => Promise<void>;
   error: string;
 }
 const Context = createContext<Store | null>(null);
@@ -28,9 +29,11 @@ export function Provider({ children }: { children: ReactNode }) {
   const fail = useCallback(
     (e: unknown) =>
       report(
-        e instanceof DOMException && e.name === "QuotaExceededError"
-          ? t("本机存储空间不足，记录未保存。请释放空间后重试。")
-          : t("本机数据库读写失败，最新更改可能未保存。请检查浏览器存储权限并刷新。"),
+        e instanceof DOMException && e.name === "VersionError"
+          ? t("数据库版本较新，请更新应用。")
+          : e instanceof DOMException && e.name === "QuotaExceededError"
+            ? t("本机存储空间不足，记录未保存。请释放空间后重试。")
+            : t("本机数据库读写失败，最新更改可能未保存。请检查浏览器存储权限并刷新。"),
       ),
     [],
   );
@@ -93,6 +96,10 @@ export function Provider({ children }: { children: ReactNode }) {
       await db.restore(input);
       set(await db.load());
     },
+    async importJSON(input) {
+      await db.importJSON(input);
+      set(await db.load());
+    },
     download() {
       void db
         .export()
@@ -100,7 +107,7 @@ export function Provider({ children }: { children: ReactNode }) {
           const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
           const a = document.createElement("a");
           a.href = url;
-          a.download = "pitchlab-v1.json";
+          a.download = `pitchlab-v${JSON.parse(json).exportVersion}.json`;
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 10000);
         })

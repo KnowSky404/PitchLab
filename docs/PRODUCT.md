@@ -1,6 +1,6 @@
 # Product specification
 
-v0.1 is implemented with release checks pending. v0.2 and v0.3 below remain proposals.
+Direction and Explorer remain available. This development branch implements the v0.2 and v0.3 foundation. Physical acceptance remains pending.
 
 ## Goals and non-goals
 
@@ -30,7 +30,7 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 - History filters by module, mode, local date and difficulty. Expand a session for trial detail, response statistics, protocol conditions and deletion. Export all valid records on request.
 - Settings control theme, volume, playback test, default practice difficulty, fixed-do labels and learning goal. Clearing local training data requires confirmation and preserves settings.
 
-## P0 — Note Identification (v0.2)
+## Planned — Note Identification (v0.5)
 
 - Learning mode: show and play known notes.
 - Reference-assisted mode: play a labelled reference and a target, then choose from a configurable note set within a known octave or explicit range. Start with a small set of well-separated notes.
@@ -38,18 +38,24 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 - Feedback and metrics by protocol, reference, note set, octave and mode. Do not pool accuracy across different chance levels.
 - Acceptance: correct answer is hidden before submission; target stays fixed on replay; reference-assisted and unreferenced results are separately reported.
 
-## P0 — Vocal Pitch Matching (v0.3)
+## Vocal monitoring and control (v0.2)
 
-- Play a target in a user-selected comfortable range, stop it, then capture voice. Default to sequential playback/capture to reduce reference leakage.
+- Free monitor shows nearest note, signed nearest and optional target deviation, confidence and a five-second trace with gaps. Only the learner can save a comfortable anchor. It is a starting point for practice and implies no range or voice classification.
+- Begin on a natural hum. Attempt a rise, fall, arch, dip or steady hold. Turn near the midpoint. Record direction, net and midpoint movement, consistency, coverage and dispersion. Display insufficient input separately.
+- Use low effort. Stop for discomfort, fatigue, hoarseness or pain.
+
+## Vocal Pitch Matching (v0.3)
+
+- Play a target in a user-selected comfortable range, stop it, then measure voice. Default to sequential playback/capture to reduce reference leakage.
 - Provide a free pitch monitor, directional glides, guided matching and no-visual-feedback assessment as separate modes.
 - Display estimated F0, signed cents error and an optional pitch trajectory. For octave mistakes retain the actual error; do not silently fold it into a single pitch class.
 - Ignore unvoiced/low-confidence frames, handle permission failures and allow explicit stop. Never treat missing measurements as zero error.
-- Configurable tolerance and hold duration; initial practice target ±50 cents for 2 seconds is a product heuristic, not a clinical standard.
+- Configurable tolerance and hold duration; initial practice target ±100 cents for 1 second is a product heuristic, not a clinical standard.
 - Acceptance: known synthetic test signals pass detector benchmarks; raw microphone data stays local and is discarded by default; UI explains invalid input and releases tracks promptly; report initial error, final error, stability and time to target when measurable.
 
 ## Data and UX
 
-- Local-first records and export (JSON first, CSV/Markdown later), with explicit reset/delete. Export only on user action.
+- Local-first records and export (canonical JSON, CSV and Markdown), with explicit reset/delete. Export only on user action.
 - The UI defaults to Simplified Chinese with an English option; responsive layout, keyboard controls, non-color feedback and readable chart labels.
 - No public/private learner data is committed to Git. Real recordings are not required for the default workflow.
 - Future features: interval and beat training, scales, melody matching, adaptive difficulty and effective vocal range measurement.
@@ -57,3 +63,7 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 ## Optional synchronization
 
 The language preference survives reloads and stays on the device. Users can explicitly upload or pull validated training history and settings using either supported provider. Require separate confirmation for sending credentials and merging data. With default settings, another device must find the uploaded backup using the same GitHub account or WebDAV folder without typing a file name or Gist ID. Ambiguous matches require a choice. Preserve local-only use and reject conflicts. See [sync behavior](SYNC.md).
+
+## Feedback and retention
+
+Use one guided trial with optional restart, one delayed trial or three unassisted trials. The latter exposes only neutral timing cues before the end. Store a scoreless start marker. Save metrics locally and retain five-second F0 traces only on request. Filter by date range, status, module, mode, difficulty, protocol and feedback. Export comparable data with sample counts. See [measurement](MEASUREMENT.md) and [sync](SYNC.md).

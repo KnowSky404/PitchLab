@@ -1,0 +1,208 @@
+import { useState } from "react";
+import { useData } from "../app/data";
+import { Button } from "../components/Button";
+import type { TrainingRecord } from "../storage/schema";
+import { exportJSON } from "../storage";
+import { comparisonLines, csv, groups, report, vocalStats } from "../storage/analysis";
+import { tr, t } from "../i18n/locale";
+import { vocalGroupLabel, num } from "../i18n/vocal";
+import { timestamp, percent } from "../i18n/zh";
+import type { Vocal } from "../domain/vocal/session";
+
+function download(content: string, extension: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([content], {
+      type: extension.endsWith(".json") ? "application/json" : "text/plain;charset=utf-8",
+    }),
+  );
+  a.download = `pitchlab-${extension}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+export function SingleExport({ row }: { row: TrainingRecord }) {
+  return (
+    <Button variant="outline" onClick={() => download(exportJSON([row]), "session.json")}>
+      {tr("本次 JSON", "Session JSON")}
+    </Button>
+  );
+}
+export function Export({ rows }: { rows: TrainingRecord[] }) {
+  const { importJSON, skipped } = useData();
+  const [message, notify] = useState("");
+  return (
+    <div className="exports">
+      <small>
+        {tr("当前选择", "Selection")} · {rows.length}
+      </small>
+      <Button
+        variant="outline"
+        disabled={!rows.length}
+        onClick={() => download(exportJSON(rows, skipped), "selection.json")}
+      >
+        {tr("所选 JSON", "Selected JSON")}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!rows.length}
+        onClick={() => download(csv(rows, false), "sessions.csv")}
+      >
+        {tr("会话 CSV", "Sessions CSV")}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!rows.length}
+        onClick={() => download(csv(rows, true), "trials.csv")}
+      >
+        {tr("逐题 CSV", "Trials CSV")}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!rows.length}
+        onClick={() => download(report(rows), "report.md")}
+      >
+        {tr("分析报告", "Analysis report")} (.md)
+      </Button>
+      <label>
+        {tr("导入 JSON", "Import JSON")}
+        <input
+          className="block max-w-full"
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (
+              !file ||
+              !confirm(
+                tr("合并训练记录？设置不会改变。", "Merge sessions and keep current settings?"),
+              )
+            )
+              return;
+            try {
+              await importJSON(JSON.parse(await file.text()));
+              notify(tr("导入完成", "Import complete"));
+            } catch {
+              notify(
+                tr(
+                  "导入失败。请检查版本、记录冲突或存储空间。",
+                  "Import failed. Check versions, conflicting records or storage space.",
+                ),
+              );
+            }
+          }}
+        />
+      </label>
+      {message && <small role="status">{message}</small>}
+    </div>
+  );
+}
+function mean(values: (number | null)[]) {
+  const a = values.filter((x) => x !== null);
+  return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+}
+function series(s: Vocal) {
+  const a = vocalStats(s);
+  return [
+    [tr("有效覆盖 (%)", "Coverage (%)"), mean(a.coverage), 100],
+    [
+      tr("达标率 (%)", "Success (%)"),
+      s.summary.successRate === null ? null : s.summary.successRate * 100,
+      100,
+    ],
+    [`${tr("波动标准差", "SD")} (${t("音分")})`, mean(a.stability), 0],
+    ...(s.module === "matching"
+      ? [
+          [`${tr("初始绝对误差", "Initial absolute error")} (${t("音分")})`, mean(a.initial), 0],
+          [`${tr("平均绝对误差", "MAE")} (${t("音分")})`, mean(a.mae), 0],
+          [`${tr("达标用时", "Time to hold")} (ms)`, mean(a.hold), 5000],
+        ]
+      : [
+          [
+            tr("方向或保持正确 (%)", "Direction or steady (%)"),
+            s.summary.measurable ? (a.direction * 100) / s.summary.measurable : null,
+            100,
+          ],
+        ]),
+  ] as [string, number | null, number][];
+}
+export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
+  const blocks = groups(rows.filter((s) => s.module !== "direction"));
+  if (!blocks.length) return null;
+  return (
+    <section className="panel stack">
+      <h2>{tr("发声表现", "Vocal performance")}</h2>
+      <small>
+        {tr(
+          "按协议、反馈、音量与采集条件分组。由早到晚展示最近五次完整训练的逐题均值，缺测显示为 —。",
+          "Separate groups by protocol, feedback, volume and capture conditions. Trial averages for the last five complete sessions, oldest first. Missing values appear as —.",
+        )}
+      </small>
+      {comparisonLines(rows).length > 0 && (
+        <div>
+          <h3>
+            {tr(
+              "同条件、未重播的达标题数 / 可测题数",
+              "Matched conditions without replay · successes / measurable trials",
+            )}
+          </h3>
+          <p className="whitespace-pre-line">{comparisonLines(rows).join("\n")}</p>
+        </div>
+      )}
+      {blocks.map((group) => {
+        const s = group[0],
+          c = s.protocol.config;
+        const recent = group.slice(0, 5).reverse();
+        const metrics = recent.map(series);
+        return (
+          <div key={s.sessionId}>
+            <h3>
+              {vocalGroupLabel(s)} · n={group.length}
+            </h3>
+            <small>
+              {s.capture.rateHz} Hz · {t("音量")} {s.volume}%{" "}
+              {c.kind === "matching" && ` · ${c.minHz}–${c.maxHz} Hz`} ·{" "}
+              {Object.values(s.conditions).filter(Boolean).join(" · ")}
+            </small>
+            <div className="overflow-x-auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{tr("指标", "Measure")}</th>
+                    {recent.map((x) => (
+                      <th key={x.sessionId}>
+                        {timestamp(x.startedAt)} · {x.summary.measurable}/{x.protocol.trialCount}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {metrics[0].map(([label, , limit], i) => {
+                    const max = limit || Math.max(1, ...metrics.map((list) => list[i][1] ?? 0));
+                    return (
+                      <tr key={label}>
+                        <th>{label}</th>
+                        {recent.map((x, j) => {
+                          const v = metrics[j][i][1];
+                          return (
+                            <td key={x.sessionId}>
+                              {v !== null && <meter aria-label={label} value={v} max={max} />}{" "}
+                              {num(v)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+export function sessionPercent(s: TrainingRecord) {
+  return percent(s.module === "direction" ? s.summary.accuracy : s.summary.successRate);
+}

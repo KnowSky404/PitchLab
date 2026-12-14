@@ -1,8 +1,13 @@
 import { z } from "zod";
-import type { Session } from "../domain/training/session";
-import { parseSession, settingsSchema, type Settings } from "./schema";
+import type { TrainingRecord as Session } from "./schema";
+import { parseRecord, settingsSchema, type Settings } from "./schema";
 
-export type Backup = { schemaVersion: 1; syncVersion: 1; sessions: Session[]; settings: Settings };
+export type Backup = {
+  schemaVersion: 1 | 2;
+  syncVersion: 1 | 2;
+  sessions: Session[];
+  settings: Settings;
+};
 export type Destination =
   | { kind: "gist"; id: string; token: string; name?: string }
   | { kind: "dav"; url: string; user: string; password: string };
@@ -20,14 +25,19 @@ export class MultipleBackups extends Error {
 }
 const maxBytes = 950000;
 const schema = z.strictObject({
-  schemaVersion: z.literal(1),
-  syncVersion: z.literal(1),
+  schemaVersion: z.literal([1, 2]),
+  syncVersion: z.literal([1, 2]),
   sessions: z.array(z.unknown()),
   settings: settingsSchema,
 });
 export function parseBackup(input: unknown): Backup {
   const data = schema.parse(input);
-  const sessions = data.sessions.map(parseSession);
+  const sessions = data.sessions.map(parseRecord);
+  if (
+    data.schemaVersion !== data.syncVersion ||
+    (data.schemaVersion === 1 && sessions.some((s) => s.schemaVersion !== 1))
+  )
+    throw Error("version");
   if (new Set(sessions.map((s) => s.sessionId)).size !== sessions.length) throw Error("invalid");
   return { ...data, sessions };
 }
@@ -37,7 +47,7 @@ export function additions(existing: Session[], incoming: Session[]) {
   return incoming.filter((s) => {
     const old = index.get(s.sessionId);
     if (!old) return true;
-    if (JSON.stringify(parseSession(old)) !== JSON.stringify(parseSession(s)))
+    if (JSON.stringify(parseRecord(old)) !== JSON.stringify(parseRecord(s)))
       throw Error("conflict");
     return false;
   });
@@ -197,7 +207,13 @@ export async function transfer(
   }
   const previous = remote?.data.sessions ?? [];
   const fresh = additions(previous, local.sessions);
-  const content = JSON.stringify({ ...local, sessions: [...previous, ...fresh] });
+  const v = remote?.data.syncVersion === 2 || local.syncVersion === 2 ? 2 : 1;
+  const content = JSON.stringify({
+    ...local,
+    syncVersion: v,
+    schemaVersion: v,
+    sessions: [...previous, ...fresh],
+  });
   checkSize(content);
   if (!confirm(fresh.length, target, !remote)) return null;
   if (d.kind === "gist") {

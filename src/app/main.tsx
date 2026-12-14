@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import {
   House,
+  Mic,
+  Activity,
+  Target,
   Headphones,
   Music2,
   ChartNoAxesColumn,
@@ -18,10 +21,15 @@ import { Settings, Volume } from "../features/Settings";
 import { Provider } from "./data";
 import { audio } from "../audio/engine";
 import "../styles/app.css";
+import { Monitor, Control, Matching } from "../features/Vocal";
+import { modules } from "../i18n/vocal";
 const pages = [
   ["/", House, t("训练概览"), Dashboard],
   ["/direction", Headphones, t("音高辨别"), Direction],
   ["/explorer", Music2, t("音符探索"), Explorer],
+  ["/monitor", Mic, modules.monitor, Monitor],
+  ["/control", Activity, modules.control, Control],
+  ["/matching", Target, modules.matching, Matching],
   ["/history", ChartNoAxesColumn, t("训练记录"), History],
   ["/settings", Cog, t("设置"), Settings],
 ] as const;
@@ -43,7 +51,7 @@ function App() {
             PitchLab
           </Link>
           <nav aria-label={t("主导航")}>
-            {pages.slice(0, 4).map(([path, Icon, name]) => (
+            {pages.slice(0, -1).map(([path, Icon, name]) => (
               <NavLink key={path} to={path}>
                 <Icon />
                 {name}

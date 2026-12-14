@@ -25,3 +25,25 @@ Run the following on each row below. Record browser/OS version, output route, pa
 | Windows Chromium and Firefox | Pending |
 
 Linux browser automation, including WebKit, cannot establish real-device audibility, latency, loudness, click suppression or Safari compatibility. Do not release on the strength of automated checks alone.
+
+## Synthetic vocal checks
+
+Run `bun test tests/yin.test.ts tests/score.test.ts tests/storage.test.ts` and `bun run test:e2e e2e/vocal.spec.ts`. The browser fixtures supply generated MediaStreams through the permission boundary. Real worklet processing, scheduling, capture cancellation, hidden feedback, database reads and downloads run in the local production bundle. Only disposable test data is used.
+
+Linux Bun 1.4.4 reference run on 2026-12-14, using 16, 44.1, 48 and 96 kHz sample rates, 11 fundamentals from 65 through 1000 Hz and four steady waveforms per frequency including a dominant second harmonic. Of 176 frames, all were voiced. Maximum absolute error was 3.876 cents and mean absolute error was 0.287 cents against nominal pitch. The fourth waveform is slightly detuned. Processing p95 was 0.71 ms in one local run. Targets are under 10 cents for this set, under 30 cents for the 220 Hz sweep and vibrato fixtures, and processing p95 below 5 ms on the reference runner. Timing varies under load and is reported separately from accuracy. The first estimate requires 64 ms of samples, followed by 40 ms hops and approximately 120 ms visual updates. End-to-end hardware latency is unknown.
+
+Synthetic silence, seeded noise, clipping and quiet input must return null. Test recovery after interruptions. Early detector revisions selected a longer period at 880 Hz and folded out-of-band tones into range. Keep the regression fixtures. A missing fundamental, strong higher partials, aliasing, room reflections, automatic processing and multiple voices can still mislead the detector. The fixtures cannot establish real-voice robustness or device acceptance.
+
+## Physical vocal acceptance — pending on every platform above
+
+Repeat with built-in and available external microphones, speakers and headphones. Record OS/browser, route category, symptoms and approximate end-to-end latency. Avoid personal identifiers and recordings.
+
+1. Check no prompt on page load. Deny, retry, grant and stop. Cancel an outstanding prompt, grant late and check that the browser mic indicator clears. Test navigation, background, screen lock, calls, muted input, unplug and reconnect. Require a fresh gesture for restart.
+2. Test gentle hums, pauses, weak input, ambient noise, unvoiced consonants, vibrato and register transitions. Compare estimates against a trusted source. Document octave mistakes, visual delay, gaps, stutter and power use. Verify anchor save, reuse and forget. Stop for discomfort.
+3. Try all five control movements. Confirm midpoint and net change, coverage and separate insufficient results. Check audibility and completion of each reference, quiet-room leakage without humming, identity on replay, timeout, signed guidance and stable hold.
+4. Inspect delayed and three-trial unassisted feedback with a screen reader, another history tab and exports. No interim pitch clues. Compare matched conditions, real latency, accidental feedback and acoustic leakage across routes.
+5. Review mixed history after reload and JSON re-import. Check trace opt-in, user notes before sharing reports, deletion, storage exhaustion and v1/v2 backup compatibility on disposable devices. Confirm no audio, persistent identifiers or credentials in exported or synchronized files.
+
+### Octave stress regression
+
+At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental amplitude ratios of 1, 0.2, 0.05 and 0 relative to harmonic two. With ratio zero the expected pitch is the actual remaining sine. The original integer comparison mistook 222 of 288 ratio-0.05 cases for the octave. With fractional residual checks, all 1,086 in-band estimates were within 1.70 cents and 66 out-of-band signals returned null. This fixture contains no room noise. Do not extrapolate the minimum detectable ratio to real voices.

@@ -10,6 +10,13 @@ type Outcome = "ended" | "cancelled" | "error";
 class Engine {
   private context?: AudioContext;
   private cancel?: () => void;
+  async unlock() {
+    if (!this.context || this.context.state === "closed") this.context = new AudioContext();
+    const ctx = this.context;
+    if (ctx.state !== "running") await ctx.resume();
+    if (ctx.state !== "running") throw Error("audio");
+    return ctx;
+  }
   stop() {
     this.cancel?.();
   }
@@ -41,9 +48,7 @@ class Engine {
       );
       this.cancel = () => finish("cancelled");
       const start = async () => {
-        if (!this.context || this.context.state === "closed") this.context = new AudioContext();
-        const ctx = this.context;
-        if (ctx.state !== "running") await ctx.resume();
+        const ctx = await this.unlock();
         if (done) return;
         check();
         if (done) return;
