@@ -231,6 +231,13 @@ for (const gist of [true, false])
           "access-control-expose-headers": "ETag",
           etag: '"one"',
         };
+        if (gist && method === "GET" && new URL(req.url()).pathname === "/gists") {
+          expect(req.headers().authorization).toBe("Bearer test-only");
+          return route.fulfill({
+            headers,
+            json: content ? [{ id, public: false, files: { "pitchlab.json": {} } }] : [],
+          });
+        }
         if (method === "GET" && !content) return route.fulfill({ status: 404, headers });
         if (method !== "GET") {
           expect(req.postData()).not.toContain("test-only");
@@ -259,7 +266,7 @@ for (const gist of [true, false])
     await p.getByLabel("主题").selectOption("dark");
     if (!gist) {
       await p.getByRole("combobox", { name: "服务" }).selectOption("dav");
-      await p.getByLabel("WebDAV URL").fill("https://dav.example.org/pitchlab.json");
+      await p.getByLabel("WebDAV URL").fill("https://dav.example.org/");
       await p.getByLabel("用户名").fill("sample");
     }
     const field = p.getByLabel(gist ? "GitHub token" : "应用密码");
@@ -270,7 +277,17 @@ for (const gist of [true, false])
     expect(writes).toBe(0);
     p.on("dialog", (d) => d.accept());
     for (const action of ["上传到远端", "上传到远端", "从远端拉取"]) {
-      if (action === "从远端拉取") await p.getByLabel("主题").selectOption("light");
+      if (action === "从远端拉取") {
+        // Start with no form state or stored discovery hints, as on a second device.
+        await p.evaluate(() => localStorage.clear());
+        await p.reload();
+        if (!gist) {
+          await p.getByRole("combobox", { name: "服务" }).selectOption("dav");
+          await p.getByLabel("WebDAV URL").fill("https://dav.example.org");
+          await p.getByLabel("用户名").fill("sample");
+        }
+        await p.getByLabel("主题").selectOption("light");
+      }
       await field.fill("test-only");
       await button(p, action).click();
       await expect(field).toHaveValue("");
@@ -280,3 +297,30 @@ for (const gist of [true, false])
     await p.reload();
     await expect(p.getByLabel("主题")).toHaveValue("dark");
   });
+
+test("duplicate secret Gists require explicit selection", async ({ page: p }) => {
+  const ids = ["abcde11111", "abcde22222"] as const;
+  const requests: string[] = [];
+  await p.route("https://api.github.com/gists**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    requests.push(`${route.request().method()} ${path}`);
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json:
+        path === "/gists"
+          ? ids.map((id) => ({ id, public: false, files: { "pitchlab.json": {} } }))
+          : {},
+    });
+  });
+  await p.goto("/settings");
+  p.on("dialog", (d) => d.accept());
+  const token = p.getByLabel("GitHub token");
+  await token.fill("test-only");
+  await button(p, "上传到远端").click();
+  await p.getByLabel("选择备份").selectOption(ids[1]);
+  await expect(token).toHaveValue("");
+  await token.fill("test-only");
+  await button(p, "从远端拉取").click();
+  await expect(token).toHaveValue("");
+  expect(requests).toEqual(["GET /gists", `GET /gists/${ids[1]}`]);
+});

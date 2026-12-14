@@ -56,4 +56,4 @@ Build an accessible browser-based tool for pitch discrimination, note learning a
 
 ## Optional synchronization
 
-The language preference survives reloads and stays on the device. Users can explicitly upload or pull validated training history and settings using either supported provider. Require separate confirmation for sending credentials and merging data. Preserve local-only use and reject conflicts. See [sync behavior](SYNC.md).
+The language preference survives reloads and stays on the device. Users can explicitly upload or pull validated training history and settings using either supported provider. Require separate confirmation for sending credentials and merging data. With default settings, another device must find the uploaded backup using the same GitHub account or WebDAV folder without typing a file name or Gist ID. Ambiguous matches require a choice. Preserve local-only use and reject conflicts. See [sync behavior](SYNC.md).
