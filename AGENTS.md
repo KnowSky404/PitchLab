@@ -25,3 +25,9 @@
 - Keep docs/VALIDATION.md current. Report untested combinations. Use Workers Static Assets and never deploy during bootstrap.
 - Keep assessment and practice metrics separate; preserve protocol versions and conditions. Do not make medical or clinical claims or promise a particular learning outcome.
 - Update affected docs and acceptance criteria in the same PR. Use Conventional Commits. Do not force-push or merge without maintainer direction.
+
+## Delivery and review
+
+- Start from verified main on a task branch. Record scope, base, risk, acceptance, authorization and progress in ignored .task/ or PR. Reconcile after restart.
+- R0 docs need diff and CI. R1 UI adds scoped tests and remote review. R2 features add affected full suites, critical E2E, isolated acceptance and rollback. R3 includes CI controls, credentials, privacy and migrations. Also require independent local AI review by a separate agent, security review, negative paths, recovery and explicit release authorization.
+- Block P0/P1, material acceptance or safety failures and missing evidence. Batch feedback. Stop unresolved work for Owner decision after 0/2/3/3 full cycles respectively. Verify final head/base, reviews and integrated tree before authorized release. Merge and deploy require separate authorization. See docs/WORKFLOW.md.
