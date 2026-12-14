@@ -64,10 +64,12 @@ export class Microphone {
     this.node = new AudioWorkletNode(ctx, "pitchlab-yin", {
       channelCount: 1,
       channelCountMode: "explicit",
-      numberOfOutputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
     });
     this.node.onprocessorerror = this.interrupted;
     this.source.connect(this.node);
+    this.node.connect(ctx.destination);
     const s = track.getSettings?.() ?? {};
     clearTimeout(this.timer);
     return {

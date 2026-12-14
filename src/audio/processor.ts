@@ -21,11 +21,14 @@ class VoiceProcessor extends AudioWorkletProcessor {
       if (data < 0) this.alive = false;
     };
   }
-  process(inputs: Float32Array[][]) {
+  process(inputs: Float32Array[][], outputs: Float32Array[][]) {
     const input = inputs[0]?.[0];
-    if (!this.alive || !input || !this.generation) return this.alive;
-    for (const value of input) {
-      this.frame[this.count++] = value;
+    if (!this.alive || !this.generation) return this.alive;
+    // Browsers may represent digital silence as zero input channels.
+    // Use the render quantum for timing and never write to the output.
+    const size = outputs[0][0].length;
+    for (let i = 0; i < size; i++) {
+      this.frame[this.count++] = input?.[i] ?? 0;
       this.elapsed++;
       if (this.count === this.frame.length) {
         this.port.postMessage({
