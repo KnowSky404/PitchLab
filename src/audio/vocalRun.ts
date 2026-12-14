@@ -137,6 +137,9 @@ export class VocalRun {
       endedAt: status === "incomplete" ? null : new Date().toISOString(),
     });
   }
+  checkVolume(volume: number) {
+    if (volume !== this.volume) this.stop();
+  }
   stop(error = false) {
     this.finish(error ? "invalid" : "abandoned");
   }

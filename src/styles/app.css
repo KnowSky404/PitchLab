@@ -916,3 +916,103 @@ meter {
 .sync fieldset {
   min-width: 0;
 }
+.voiceTabs,
+.voiceFields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.voiceFields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.voiceFields input,
+.voiceFields select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--paper);
+  min-height: 46px;
+}
+.voiceTabs {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 5px;
+  background: var(--tint);
+  border-radius: 14px;
+}
+.voiceTabs a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 10px 4px;
+  font-weight: 600;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.voiceTabs .active {
+  background: var(--paper);
+}
+.trace {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.trace svg {
+  width: 100%;
+  max-height: 220px;
+}
+.voice .summary,
+.vocalResults .summary {
+  border-radius: 10px;
+  gap: 8px 20px;
+}
+.vocalResults {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.vocalResults h3 {
+  margin: 10px 0;
+}
+@media (min-width: 821px) {
+  nav {
+    gap: clamp(4px, 1vw, 14px);
+    margin-right: 0;
+  }
+  nav a {
+    font-size: 14px;
+    gap: 4px;
+    padding: 0 3px;
+  }
+}
+@media (min-width: 821px) and (max-width: 1190px) {
+  nav a {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.1;
+  }
+}
+@media (max-width: 820px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: start;
+  }
+  nav a {
+    padding: 0 2px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.15;
+    min-height: 46px;
+    overflow-wrap: anywhere;
+  }
+  :lang(en) nav a {
+    font-size: 10px;
+  }
+}
