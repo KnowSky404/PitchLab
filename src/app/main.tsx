@@ -1,3 +1,4 @@
+import { t } from "../i18n/locale";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
@@ -18,17 +19,17 @@ import { Provider } from "./data";
 import { audio } from "../audio/engine";
 import "../styles/app.css";
 const pages = [
-  ["/", House, "训练概览", Dashboard],
-  ["/direction", Headphones, "音高辨别", Direction],
-  ["/explorer", Music2, "音符探索", Explorer],
-  ["/history", ChartNoAxesColumn, "训练记录", History],
-  ["/settings", Cog, "设置", Settings],
+  ["/", House, t("训练概览"), Dashboard],
+  ["/direction", Headphones, t("音高辨别"), Direction],
+  ["/explorer", Music2, t("音符探索"), Explorer],
+  ["/history", ChartNoAxesColumn, t("训练记录"), History],
+  ["/settings", Cog, t("设置"), Settings],
 ] as const;
 function App() {
   const { pathname } = useLocation();
   const [open, toggle] = useState(false);
   useEffect(() => {
-    document.title = `${pages.find(([path]) => path === pathname)?.[2] ?? "音高实验室"} · PitchLab`;
+    document.title = `${pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室")} · PitchLab`;
     toggle(false);
     window.scrollTo(0, 0);
     return () => audio.stop();
@@ -41,7 +42,7 @@ function App() {
             <img width="38" height="36" alt="" src="/logo.svg" />
             PitchLab
           </Link>
-          <nav aria-label="主导航">
+          <nav aria-label={t("主导航")}>
             {pages.slice(0, 4).map(([path, Icon, name]) => (
               <NavLink key={path} to={path}>
                 <Icon />
@@ -53,20 +54,20 @@ function App() {
             <button
               type="button"
               className="icon"
-              aria-label="音量"
+              aria-label={t("音量")}
               aria-expanded={open}
               onClick={() => toggle(!open)}
             >
               <Volume2 />
             </button>
-            <NavLink to="/settings" className="icon" aria-label="设置">
+            <NavLink to="/settings" className="icon" aria-label={t("设置")}>
               <Cog />
             </NavLink>
             {open && (
               <div className="panel pop">
                 <Volume />
                 <button className="text-link" type="button" onClick={() => toggle(false)}>
-                  完成
+                  {t("完成")}
                 </button>
               </div>
             )}

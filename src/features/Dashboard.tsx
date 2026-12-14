@@ -1,3 +1,4 @@
+import { t, locale } from "../i18n/locale";
 import {
   CalendarDays,
   Play,
@@ -69,49 +70,49 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       <div className="line">
-        <h1>训练概览</h1>
+        <h1>{t("训练概览")}</h1>
         <span className="date flex gap-2 items-center">
           <CalendarDays size={19} />
-          {new Date().toLocaleDateString("zh-CN", { dateStyle: "long" })}
+          {new Date().toLocaleDateString(locale, { dateStyle: "long" })}
         </span>
       </div>
       <div className="features">
         <section className="feature lavender">
           <Wave />
-          <h2>音高辨别</h2>
-          <p>听两个音，判断第二个音更高还是更低。</p>
+          <h2>{t("音高辨别")}</h2>
+          <p>{t("听两个音，判断第二个音更高还是更低。")}</p>
           <Button asChild>
             <Link to="/direction">
               <Play fill="currentColor" />
-              开始训练
+              {t("开始训练")}
             </Link>
           </Button>
         </section>
         <section className="feature mint">
           <img alt="" src="/keys.webp" />
-          <h2>音符探索</h2>
+          <h2>{t("音符探索")}</h2>
           <p>
-            认识音符、熟悉音高，
+            {t("认识音符、熟悉音高，")}
             <br />
-            在琴键上自由探索。
+            {t("在琴键上自由探索。")}
           </p>
           <Button variant="outline" asChild>
             <Link to="/explorer">
-              打开琴键 <ArrowRight />
+              {t("打开琴键")} <ArrowRight />
             </Link>
           </Button>
         </section>
       </div>
-      <h2 className="section-title">训练数据</h2>
+      <h2 className="section-title">{t("训练数据")}</h2>
       <section className="stats panel">
         <div>
           <i>
             <CircleCheck />
           </i>
           <div>
-            已完成训练
+            {t("已完成训练")}
             <strong>
-              {complete.length} <span>次</span>
+              {complete.length} <span>{t("次")}</span>
             </strong>
           </div>
         </div>
@@ -120,10 +121,10 @@ export function Dashboard() {
             <Clock3 />
           </i>
           <div>
-            累计训练时长
+            {t("累计训练时长")}
             <strong>
               {total > 0 && total < 60 ? total : Math.floor(total / 60)}{" "}
-              <span>{total > 0 && total < 60 ? "秒" : "分钟"}</span>
+              <span>{total > 0 && total < 60 ? t("秒") : t("分钟")}</span>
             </strong>
           </div>
         </div>
@@ -132,12 +133,12 @@ export function Dashboard() {
             <ChartNoAxesColumn />
           </i>
           <div>
-            最近测评
+            {t("最近测评")}
             <strong>
               {percent(recent?.summary.accuracy ?? null)}{" "}
               {recent && (
                 <span>
-                  {recent.protocol.difficulty} 音分 · {recent.summary.correct}/
+                  {recent.protocol.difficulty} {t("音分 ·")} {recent.summary.correct}/
                   {recent.summary.answered}
                 </span>
               )}
@@ -148,9 +149,9 @@ export function Dashboard() {
       <div className="lower">
         <section className="panel">
           <div className="line">
-            <h2>最近训练</h2>
+            <h2>{t("最近训练")}</h2>
             <Link className="text-link" to="/history">
-              查看全部 <ArrowRight />
+              {t("查看全部")} <ArrowRight />
             </Link>
           </div>
           <Records rows={sessions.slice(0, 3)} />
@@ -158,31 +159,36 @@ export function Dashboard() {
         <section className="panel advice">
           <h2 className="flex items-center gap-3">
             <Lightbulb />
-            今日建议
+            {t("今日建议")}
           </h2>
           {last ? (
             <p>
-              上次练习了 {last.protocol.difficulty} 音分，答对 {last.summary.correct}/
-              {last.summary.answered} 题。
-              {advanced ? "最近两次同条件练习都达到了目标。" : "先让每一组的表现稳定下来。"}
-              建议下一组练习 {next} 音分。
-              <small>依据设置中的练习目标（{settings.target}%）推荐，仅供学习参考。</small>
+              {t("上次练习了")} {last.protocol.difficulty} {t("音分，答对")} {last.summary.correct}/
+              {last.summary.answered} {t("题。")}
+              {advanced ? t("最近两次同条件练习都达到了目标。") : t("先让每一组的表现稳定下来。")}
+              {t("建议下一组练习")} {next} {t("音分。")}
+              <small>
+                {t("依据设置中的练习目标（")}
+                {settings.target}
+                {t("%）推荐，仅供学习参考。")}
+              </small>
             </p>
           ) : (
             <p>
-              初次练习，建议先从相差一个八度（1200
-              音分）的两个音开始。听一听第二个音是往上走还是往下走，熟悉后再缩小音高差。
+              {t(
+                "初次练习，建议先从相差一个八度（1200 音分）的两个音开始。听一听第二个音是往上走还是往下走，熟悉后再缩小音高差。",
+              )}
             </p>
           )}
           <Link className="text-link" to={`/direction?level=${next}`}>
-            开始音高辨别训练 <ArrowRight />
+            {t("开始音高辨别训练")} <ArrowRight />
           </Link>
         </section>
       </div>
       <Trends rows={sessions} />
       {last && !sessions.slice(0, 3).includes(last) && (
         <section className="panel">
-          <h2>最近练习</h2>
+          <h2>{t("最近练习")}</h2>
           <Records rows={practice.slice(0, 2)} />
         </section>
       )}

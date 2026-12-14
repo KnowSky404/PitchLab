@@ -1,9 +1,10 @@
+import { t } from "../i18n/locale";
 import { useCallback, createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "../domain/training/session";
 import { repository } from "../storage";
 import type { Settings } from "../storage/schema";
 const db = repository("pitchlab", () =>
-  window.alert("请关闭其他 PitchLab 标签页后刷新，以升级数据库。"),
+  window.alert(t("请关闭其他 PitchLab 标签页后刷新，以升级数据库。")),
 );
 type Data = Awaited<ReturnType<typeof db.load>>;
 interface Store extends Data {
@@ -26,8 +27,8 @@ export function Provider({ children }: { children: ReactNode }) {
     (e: unknown) =>
       report(
         e instanceof DOMException && e.name === "QuotaExceededError"
-          ? "本机存储空间不足，记录未保存。请释放空间后重试。"
-          : "本机数据库读写失败，最新更改可能未保存。请检查浏览器存储权限并刷新。",
+          ? t("本机存储空间不足，记录未保存。请释放空间后重试。")
+          : t("本机数据库读写失败，最新更改可能未保存。请检查浏览器存储权限并刷新。"),
       ),
     [],
   );
@@ -48,10 +49,10 @@ export function Provider({ children }: { children: ReactNode }) {
   if (!data)
     return (
       <main>
-        {error || "正在读取本机记录…"}
+        {error || t("正在读取本机记录…")}
         {error && (
           <button type="button" onClick={() => location.reload()}>
-            重新加载
+            {t("重新加载")}
           </button>
         )}
       </main>
@@ -79,8 +80,8 @@ export function Provider({ children }: { children: ReactNode }) {
       if (
         window.confirm(
           id
-            ? "确定删除这次训练记录？此操作无法撤销。"
-            : "确定清空所有本机训练记录？此操作无法撤销，设置将保留。",
+            ? t("确定删除这次训练记录？此操作无法撤销。")
+            : t("确定清空所有本机训练记录？此操作无法撤销，设置将保留。"),
         )
       )
         update(db.remove(id));
@@ -103,7 +104,9 @@ export function Provider({ children }: { children: ReactNode }) {
     <Context.Provider value={store}>
       {error && <div role="alert">{error}</div>}
       {data.skipped > 0 && (
-        <div role="alert">有 {data.skipped} 条记录无法验证，已从统计和导出中排除。</div>
+        <div role="alert">
+          {t("有")} {data.skipped} {t("条记录无法验证，已从统计和导出中排除。")}
+        </div>
       )}
       {children}
     </Context.Provider>

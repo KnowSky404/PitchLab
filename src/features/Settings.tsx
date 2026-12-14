@@ -1,3 +1,4 @@
+import { t, locale } from "../i18n/locale";
 import { useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
 import { Button } from "../components/Button";
@@ -10,7 +11,7 @@ export function Volume() {
   const { settings, configure } = useData();
   return (
     <label className="volume">
-      主音量 {settings.volume}%
+      {t("主音量")} {settings.volume}%
       <input
         type="range"
         min={1}
@@ -25,6 +26,7 @@ export function Volume() {
 }
 export function Settings() {
   const { settings, configure, remove, download } = useData();
+  const [languageError, setLanguageError] = useState(false);
   const [playing, start] = useState(false),
     [failure, fail] = useState(false);
   async function test() {
@@ -40,22 +42,42 @@ export function Settings() {
   }
   return (
     <div className="stack narrow">
-      <h1>设置</h1>
-      <section className="panel stack">
-        <h2>显示与声音</h2>
+      <h1>{t("设置")}</h1>
+      <section className="panel">
         <label className="line">
-          主题
+          语言 · Language
+          <select
+            value={locale}
+            onChange={(e) => {
+              try {
+                localStorage.setItem("pitchlab.language", e.target.value);
+                location.reload();
+              } catch {
+                setLanguageError(true);
+              }
+            }}
+          >
+            <option value="zh-CN">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        {languageError && <p role="alert">无法保存 · Storage unavailable</p>}
+      </section>
+      <section className="panel stack">
+        <h2>{t("显示与声音")}</h2>
+        <label className="line">
+          {t("主题")}
           <select
             value={settings.theme}
             onChange={(e) => configure({ theme: settingsSchema.shape.theme.parse(e.target.value) })}
           >
-            <option value="system">跟随系统</option>
-            <option value="light">浅色</option>
-            <option value="dark">深色</option>
+            <option value="system">{t("跟随系统")}</option>
+            <option value="light">{t("浅色")}</option>
+            <option value="dark">{t("深色")}</option>
           </select>
         </label>
         <label className="line">
-          显示固定唱名（Do、Re、Mi）
+          {t("显示固定唱名（Do、Re、Mi）")}
           <input
             type="checkbox"
             checked={settings.solfege}
@@ -66,29 +88,29 @@ export function Settings() {
         <div>
           <Button variant="outline" onClick={test}>
             <Volume2 />
-            {playing ? "停止试听" : "试听 A4"}
+            {playing ? t("停止试听") : t("试听 A4")}
           </Button>
         </div>
         {failure && <div role="alert">{audioError}</div>}
-        <small>请从低音量开始，感到不适时请停止试听。</small>
+        <small>{t("请从低音量开始，感到不适时请停止试听。")}</small>
       </section>
       <section className="panel stack">
-        <h2>练习偏好</h2>
+        <h2>{t("练习偏好")}</h2>
         <label className="line">
-          默认练习难度
+          {t("默认练习难度")}
           <select
             value={settings.difficulty}
             onChange={(e) => configure({ difficulty: difficulty.parse(Number(e.target.value)) })}
           >
             {levels.map((l) => (
               <option key={l} value={l}>
-                {l} 音分
+                {l} {t("音分")}
               </option>
             ))}
           </select>
         </label>
         <label className="line">
-          练习目标
+          {t("练习目标")}
           <select
             value={settings.target}
             onChange={(e) => configure({ target: Number(e.target.value) })}
@@ -101,22 +123,26 @@ export function Settings() {
           </select>
         </label>
         <p>
-          同条件下最近两组练习都达到目标时，首页会建议尝试更小的音高差。此规则仅供学习参考，不代表听辨阈值，也不会自动调整测评。
+          {t(
+            "同条件下最近两组练习都达到目标时，首页会建议尝试更小的音高差。此规则仅供学习参考，不代表听辨阈值，也不会自动调整测评。",
+          )}
         </p>
       </section>
       <section className="panel stack">
-        <h2>本机数据</h2>
+        <h2>{t("本机数据")}</h2>
         <p>
-          记录仅保存在当前浏览器中，不会跨设备同步。清除浏览器存储可能导致数据丢失，请定期导出备份。
+          {t(
+            "记录仅保存在当前浏览器中，仅在手动操作时同步。清除浏览器存储可能导致数据丢失，请定期导出备份。",
+          )}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={download}>
             <Download />
-            导出 JSON
+            {t("导出 JSON")}
           </Button>
           <Button variant="danger" onClick={() => remove()}>
             <Trash2 />
-            清空训练记录
+            {t("清空训练记录")}
           </Button>
         </div>
       </section>

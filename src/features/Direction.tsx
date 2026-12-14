@@ -1,3 +1,4 @@
+import { t } from "../i18n/locale";
 import {
   ArrowUp,
   ArrowDown,
@@ -30,12 +31,13 @@ function feedback(trial: Trial) {
     <div className="feedback" role="status">
       <strong className={trial.correct ? "success" : "wrong"}>
         {trial.correct ? <CircleCheck /> : <CircleX />}
-        {trial.correct ? "回答正确" : "回答错误"}
+        {trial.correct ? t("回答正确") : t("回答错误")}
       </strong>
-      第二个音{answers[direction(trial)]}（{trial.signedCents > 0 ? "+" : ""}
-      {trial.signedCents} 音分）
+      {t("第二个音")}
+      {answers[direction(trial)]}（{trial.signedCents > 0 ? "+" : ""}
+      {trial.signedCents} {t("音分）")}
       <small>
-        {trial.firstHz.toFixed(2)} Hz → {trial.secondHz.toFixed(2)} Hz · 频率越高，音越高。
+        {trial.firstHz.toFixed(2)} Hz → {trial.secondHz.toFixed(2)} {t("Hz · 频率越高，音越高。")}
       </small>
     </div>
   );
@@ -130,12 +132,12 @@ export function Direction() {
   const current = session?.current;
   return (
     <div className="narrow stack">
-      <h1>音高辨别</h1>
+      <h1>{t("音高辨别")}</h1>
       {!session || !p ? (
         <section className="panel stack setup">
           <div>
-            <h2>第二个音更高还是更低？</h2>
-            <p>先调低音量，依次听两个音。注意声音的高低，不用猜音名，也不用比较响度。</p>
+            <h2>{t("第二个音更高还是更低？")}</h2>
+            <p>{t("先调低音量，依次听两个音。注意声音的高低，不用猜音名，也不用比较响度。")}</p>
           </div>
           <div className="toggle">
             {(["practice", "assessment"] as const).map((m) => (
@@ -148,36 +150,42 @@ export function Direction() {
                   setLevel(m === "assessment" ? 1200 : settings.difficulty);
                 }}
               >
-                {modes[m]}模式
+                {modes[m]}
+                {t("模式")}
               </button>
             ))}
           </div>
           <p>
             {mode === "assessment"
-              ? "共 20 题，每题只能听一次。全部答完后统一显示结果。"
-              : "共 10 题，可重播，每题作答后立即查看答案。"}
+              ? t("共 20 题，每题只能听一次。全部答完后统一显示结果。")
+              : t("共 10 题，可重播，每题作答后立即查看答案。")}
           </p>
           <div>
-            <h3>选择音高差</h3>
-            <p>音分越小，两个音越接近。初次练习建议从 1200 音分开始。</p>
+            <h3>{t("选择音高差")}</h3>
+            <p>{t("音分越小，两个音越接近。初次练习建议从 1200 音分开始。")}</p>
           </div>
           <div className="levels">
             {levels.map((l) => (
               <button type="button" key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>
-                {l} <span>音分</span>
+                {l} <span>{t("音分")}</span>
               </button>
             ))}
           </div>
-          <small>当前音量 {settings.volume}%。切到后台、离开页面或更改音量将中止本组训练。</small>
+          <small>
+            {t("当前音量")} {settings.volume}
+            {t("%。切到后台、离开页面或更改音量将中止本组训练。")}
+          </small>
           <Button onClick={start}>
             <Play fill="currentColor" />
-            开始{modes[mode]}
+            {t("开始")}
+            {modes[mode]}
           </Button>
         </section>
       ) : phase === "finished" ? (
         <section className="panel stack">
           <h2>
             {modes[p.mode]}
+            {t("模式") === " mode" ? " " : ""}
             {statuses[session.snapshot().status]}
           </h2>
           {current?.reason === "audio" && <div role="alert">{audioError}</div>}
@@ -187,21 +195,23 @@ export function Direction() {
               {sessions.some((s) => s.sessionId === session.id && s.status === "completed") ? (
                 <Summary s={session.snapshot()} />
               ) : (
-                <p>{error ? "训练结果未保存" : "正在保存结果…"}</p>
+                <p>{error ? t("训练结果未保存") : t("正在保存结果…")}</p>
               )}
               {p.mode === "assessment" && (
                 <p>
-                  两种选项随机猜对的概率为 50%。本次测评仅描述这 20 题的表现，不能确定听辨阈值。
+                  {t(
+                    "两种选项随机猜对的概率为 50%。本次测评仅描述这 20 题的表现，不能确定听辨阈值。",
+                  )}
                 </p>
               )}
             </>
           ) : (
-            <p>训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。</p>
+            <p>{t("训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。")}</p>
           )}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => setSession(undefined)}>重新选择</Button>
+            <Button onClick={() => setSession(undefined)}>{t("重新选择")}</Button>
             <Button asChild variant="outline">
-              <Link to="/history">查看训练记录</Link>
+              <Link to="/history">{t("查看训练记录")}</Link>
             </Button>
           </div>
         </section>
@@ -209,28 +219,28 @@ export function Direction() {
         <section className="panel stack exercise">
           <div className="line">
             <strong>
-              {modes[p.mode]} · {p.difficulty} 音分
+              {modes[p.mode]} · {p.difficulty} {t("音分")}
             </strong>
             <span>
-              第 {session.index} / {p.trialCount} 题
+              {t("第")} {session.index} / {p.trialCount} {t("题")}
             </span>
           </div>
           <progress
-            aria-label="作答进度"
+            aria-label={t("作答进度")}
             value={session.snapshot().summary.answered}
             max={p.trialCount}
           />
           <div className="listen">
             <Headphones size={44} />
-            <h2>第二个音更高还是更低？</h2>
+            <h2>{t("第二个音更高还是更低？")}</h2>
             <div aria-live="polite">
               {phase === "playing"
-                ? "正在播放，请仔细听…"
+                ? t("正在播放，请仔细听…")
                 : phase === "waiting"
-                  ? "播放完毕，请选择答案"
+                  ? t("播放完毕，请选择答案")
                   : phase === "ready"
-                    ? "答案已提交，准备下一题"
-                    : "已作答"}
+                    ? t("答案已提交，准备下一题")
+                    : t("已作答")}
             </div>
           </div>
           <div className="choices">
@@ -250,12 +260,12 @@ export function Direction() {
           <div className="line">
             <Button variant="ghost" onClick={cancel}>
               <Square />
-              {phase === "playing" ? "取消播放" : "结束训练"}
+              {phase === "playing" ? t("取消播放") : t("结束训练")}
             </Button>
             {phase === "waiting" && p.replay && (
               <Button variant="outline" onClick={() => play(session)}>
                 <RotateCcw />
-                重播
+                {t("重播")}
               </Button>
             )}
             {(phase === "ready" || phase === "feedback") && (
@@ -266,7 +276,7 @@ export function Direction() {
                 }}
               >
                 <Play />
-                播放下一题
+                {t("播放下一题")}
               </Button>
             )}
           </div>
