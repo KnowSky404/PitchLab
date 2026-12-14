@@ -10,7 +10,7 @@ Make musical perception and vocal pitch control learnable, measurable and access
 
 ## Project status
 
-v0.1.0 is implemented on the MVP branch. Release and physical-device audio verification are pending. The browser UI is in Simplified Chinese.
+The MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.com). Physical audio verification remains pending. Switch between Simplified Chinese and English in Settings → Language.
 
 | Module                         | Scope                                                         | Status                 |
 | ------------------------------ | ------------------------------------------------------------- | ---------------------- |
@@ -52,7 +52,7 @@ Open the printed localhost URL. Start with 音高辨别 → 练习模式 → 开
 
 Read [validation and device checklist](docs/VALIDATION.md) for browser prerequisites and [Workers deployment](docs/DEPLOYMENT.md) for credential handling. See [architecture](docs/ARCHITECTURE.md) and [measurement protocol](docs/MEASUREMENT.md).
 
-Settings and records are scoped to a browser origin. Clearing site data or ending private browsing can erase them. Export JSON from history or settings before clearing storage. There is no import, cloud synchronization, microphone, telemetry or external asset dependency. The app cannot verify audibility or measure calibrated loudness. Compare results under similar listening conditions.
+Settings and records are scoped to a browser origin. Clearing site data or ending private browsing can erase them. Export JSON from history or settings before clearing storage. Optional [manual sync](docs/SYNC.md) supports secret Gists and WebDAV. No microphone, telemetry or external asset dependency is required. The app cannot verify audibility or measure calibrated loudness. Compare results under similar listening conditions.
 
 Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted development: see [AGENTS.md](AGENTS.md).
 
