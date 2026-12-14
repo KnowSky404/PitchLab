@@ -1,8 +1,8 @@
 export const detector = {
   algorithm: "YIN",
   version: 1,
-  minHz: 65,
-  maxHz: 1000,
+  minHz: 60,
+  maxHz: 1050,
   frameMs: 64,
   hopMs: 40,
   minRms: 0.003,
@@ -31,6 +31,7 @@ export function createDetector(
     start = Math.floor(fs / maxHz);
   if (!(start >= 2 && limit > start && limit * 2 < samples.length))
     throw RangeError("Unsupported analysis range");
+  const raw = new Float64Array(limit + 1);
   const diff = new Float64Array(limit + 1);
   return (input: Float32Array, ms: number): Frame => {
     if (input.length !== size) throw RangeError("Wrong frame size");
@@ -63,29 +64,32 @@ export function createDetector(
         const delta = samples[j] - samples[j + lag];
         sum += delta * delta;
       }
+      raw[lag] = sum;
       total += sum;
       diff[lag] = total ? (sum * lag) / total : 1;
     }
     let best = 0,
       depth = 1;
-    for (let i = start; i < limit; i++) {
+    // Inspect shorter periods too. Discard out-of-range F0 instead of
+    // returning a longer multiple of its period inside the target band.
+    for (let i = 2; i < limit; i++) {
       if (diff[i] > 1 - detector.minConfidence || diff[i] > diff[i - 1] || diff[i] >= diff[i + 1])
         continue;
       // A weak fundamental may leave an early, shallower harmonic trough.
       const valley =
         diff[i] -
         (diff[i - 1] - diff[i + 1]) ** 2 / (8 * (diff[i - 1] + diff[i + 1] - 2 * diff[i]));
-      if (!best || (Math.abs(i - 2 * best) <= 1 && depth > 0.02 && valley < depth * 0.35)) {
+      if (!best || (Math.abs(i - 2 * best) <= 1 && depth > 0.035 && valley < depth * 0.35)) {
         best = i;
         depth = valley;
       }
     }
     if (!best) return missing;
-    const a = diff[best - 1],
-      b = diff[best],
-      c = diff[best + 1];
+    const a = raw[best - 1],
+      b = raw[best],
+      c = raw[best + 1];
     const hz = fs / (best + (0.5 * (a - c)) / (a + c - 2 * b));
     if (!(hz >= minHz && hz <= maxHz)) return missing;
-    return { ms, hz, confidence: 1 - b, rms, voiced: true };
+    return { ms, hz, confidence: 1 - diff[best], rms, voiced: true };
   };
 }

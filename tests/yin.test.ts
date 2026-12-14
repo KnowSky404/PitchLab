@@ -8,7 +8,7 @@ test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibr
     const analyze = createDetector(rate);
     const frame = (fn: (t: number) => number) =>
       Float32Array.from({ length: Math.round(rate * 0.064) }, (_, i) => fn(i / rate - 0.032));
-    for (const f of [70, 98, 147, 220, 330, 440, 660, 880]) {
+    for (const f of [65, 70, 98, 147, 220, 330, 440, 660, 880, 999, 1000]) {
       for (const wave of [
         (t: number) => 0.4 * Math.sin(t),
         (t: number) =>
@@ -68,4 +68,14 @@ test("64 ms YIN windows: sine, voiced harmonics, dominant second, sweep and vibr
     costs[Math.floor(costs.length * 0.95)],
   );
   expect(Math.max(...errors)).toBeLessThan(10);
+});
+
+test("reject out-of-range tones instead of scoring a lower octave", () => {
+  for (const f of [1100, 1400, 1600]) {
+    const input = Float32Array.from(
+      { length: 3072 },
+      (_, i) => 0.5 * Math.sin((2 * Math.PI * f * i) / 48000),
+    );
+    expect(createDetector(48000)(input, 0).hz).toBeNull();
+  }
 });
