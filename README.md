@@ -10,16 +10,23 @@ Make musical perception and vocal pitch control learnable, measurable and access
 
 ## Project status
 
-The MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.com). Physical audio verification remains pending. Switch between Simplified Chinese and English in Settings → Language.
+The v0.1 MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.com). Physical audio verification remains pending. Switch between Simplified Chinese and English in Settings → Language.
 
-| Module                         | Scope                                                         | Status                 |
-| ------------------------------ | ------------------------------------------------------------- | ---------------------- |
-| Pitch Direction                | Compare two tones: higher or lower                            | Implemented, v0.1      |
-| Tone Explorer                  | Play notes and inspect pitch, octave and frequency            | Implemented, v0.1      |
-| Note Identification            | Reference-assisted identification; optional unreferenced mode | Planned, v0.2          |
-| Vocal Pitch Matching           | Microphone-based pitch feedback and correction                | Planned, v0.3          |
-| Training Analytics             | Local records, comparable metrics and export                  | Basic features in v0.1 |
-| Rhythm, intervals and melodies | Further ear and singing exercises                             | Planned                |
+| Module                          | Scope                                                   | Status                      |
+| ------------------------------- | ------------------------------------------------------- | --------------------------- |
+| Pitch Direction                 | Compare two tones: higher or lower                      | Implemented, v0.1           |
+| Tone Explorer                   | Play notes and inspect pitch, octave and frequency      | Implemented, v0.1           |
+| Pitch Monitor and Pitch Control | Live F0, comfortable anchors and five control exercises | v0.2, pending device checks |
+| Note Identification             | Reference-assisted identification                       | Planned, v0.5               |
+| Vocal Pitch Matching            | Microphone-based pitch feedback and correction          | v0.3, pending device checks |
+| Training Analytics              | Local records, comparable metrics and export            | JSON, CSV and Markdown      |
+| Rhythm, intervals and melodies  | Further ear and singing exercises                       | Planned                     |
+
+## Vocal training on this branch
+
+Use HTTPS or localhost with Web Audio, AudioWorklet and microphone access. Open Pitch Monitor and choose Start microphone. Hum comfortably, pause, repeat and save a stable anchor if it feels natural. Forget it from the same page. Pitch Control trains changes of direction and steadiness without a target. In Pitch Matching, use headphones, choose a comfortable note or region, and hum after playback. Stop and rest for fatigue, hoarseness, discomfort or pain.
+
+Guided practice shows signed corrections. Delayed practice reveals one result after five seconds. Unassisted assessment reveals three results together. See [measurement definitions](docs/MEASUREMENT.md) before comparing sessions. Audio stays on the device. Optional pitch traces and test conditions are included in records, exports and manual sync. History offers full or filtered JSON, JSON import, two CSV tables and a Markdown analysis report. Review notes before sharing. Upgrade all devices before syncing mixed records.
 
 ## Design principles
 

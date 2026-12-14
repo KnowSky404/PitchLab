@@ -1,6 +1,6 @@
 # Architecture
 
-v0.1.0 is a client-only single-page application.
+PitchLab is a client-only single-page application.
 
 ## Stack
 
@@ -16,8 +16,9 @@ v0.1.0 is a client-only single-page application.
       app/               shell, routing and global settings
       domain/music/      frequency, MIDI, note and cents math
       domain/training/   generators, protocols, scoring and session state
+      domain/vocal/      versioned protocols, record validation, scoring
       audio/             AudioContext lifecycle, tone playback
-      features/          dashboard, direction, explorer, history and settings
+      features/          training screens, live pitch plots, history and settings
       storage/           repositories, migrations and export
       components/        shared accessible UI
       i18n/              shared Chinese terminology and formatters
@@ -43,16 +44,20 @@ One lazily created AudioContext per active application; resume only after a user
 
 The training state machine accepts play, playback completion, answer, next and stop events. UI handlers guard concurrent gestures synchronously. Settlement of a cancelled playback cannot unlock answers. Interrupted contexts invalidate the trial. A subsequent gesture can resume the shared context. A timeout handles stalled playback.
 
-## Future capture constraints (v0.3)
+## Opt-in microphone graph
 
-Evaluate YIN or McLeod pitch detection against synthetic fixtures and consented samples. MediaDevices requires a secure context or localhost. Microphone capture must be opt-in. Keep audio frames in memory, stop tracks and workers when finished, no audio upload by default. Request raw-ish input when supported, but record actual sample rate and effective constraints; device DSP can differ. Avoid playback leakage during scoring. Evaluate window sizes, latency, confidence and low-F0 support before selecting the detector; consider AudioWorklet or worker only when measurements justify it.
+VocalRun serializes permission, readiness, reference, guard, response and termination. The click unlocks the shared context and requests mono audio with echo cancellation, automatic gain and noise suppression disabled where possible. The whitelist records actual sample rate, channels and exposed processing flags or null. It never stores track labels, device IDs or samples. A late grant after cancellation stops its own tracks. Permission/readiness has a 30 s timeout. Media interruption, mute, disconnect, processor error, context suspension or a 2 s measurement stall invalidate the run. Hiding, page exit, volume changes and Stop abandon it. Cleanup stops tracks, disconnects the source, closes the worklet port and cancels playback. Only the shared context remains available for the next gesture.
+
+Vite bundles processor.ts as a separate module. MediaStreamAudioSourceNode feeds an AudioWorkletNode with an untouched, silent output to clock the graph even for zero-channel silence. No input samples are copied to the output. The processor waits for a generation token, resets the window on each response and posts only estimates. Stale messages are ignored. At 25 estimates/s only every third estimate drives visual updates. The live buffer holds at most 150 entries. Each timed response stores at most 126 points if selected. Raw audio exists transiently inside the processing graph.
+
+YIN uses a cumulative normalized difference over equal sample counts, box decimation to roughly 12–24 kHz, parabolic interpolation of raw differences and a second-period check for dominant harmonics. MPM's normalized correlation would also support periodic signals but needs a peak selection policy. YIN met our error and processing targets with a single trough threshold and reusable arrays. No head-to-head MPM performance claim is made. The first valid trough can fall outside the 60–1050 Hz analysis window and is then rejected. Selectable targets use the inner 65–1000 Hz band. Silence, clipping, weak signals and poor periodicity produce null. Box averaging has limited alias rejection. Missing fundamentals, noisy rooms, music, breathy attacks, rapid transitions and extreme vibrato may cause omissions or wrong octaves. Confidence describes periodicity, not source identity or a calibrated probability. See [benchmarks](VALIDATION.md).
 
 ## Testing
 
 - Music math: A4=440, C4≈261.625565, octave doubling and signed cents including octave offsets, invalid input.
 - Generator: bounds, balance, repeatability with injected seed, consistent trial replay.
 - State: no duplicate submissions, cancelled playback not scored, mode/protocol changes create new sessions.
-- Future detector: synthetic sine/harmonic mixtures, noise, silence, octave errors and varying sample rates; report accuracy, voiced coverage and latency separately. No invented confidence or real-voice performance.
+- YIN: synthetic sine/harmonic mixtures, noise, silence, octave errors and varying sample rates; report accuracy, voiced coverage and latency separately. No invented confidence or real-voice performance.
 - Storage: migration, reload, export and deletion, including failed/quota-limited writes.
 - Manual audio checks on Safari (iPhone/iPad/macOS), Firefox and Chromium (Windows/macOS). See the [device checklist](VALIDATION.md).
 
