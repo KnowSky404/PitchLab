@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from "idb";
 import type { Session } from "../domain/training/session";
 import { defaults, parseSession, type Settings, settingsSchema } from "./schema";
+import { additions, parseBackup } from "./sync";
 interface Database extends DBSchema {
   sessions: { value: Session; key: string };
   settings: { value: Settings; key: string };
@@ -36,6 +37,32 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       }
       sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
       return { sessions, settings, skipped: rows.length - sessions.length };
+    },
+    async snapshot() {
+      const { sessions, settings, skipped } = await this.load();
+      if (skipped) throw Error("invalid");
+      return parseBackup({ syncVersion: 1, schemaVersion: 1, sessions, settings });
+    },
+    async restore(input: unknown) {
+      const backup = parseBackup(input);
+      const tx = (await db).transaction(["sessions", "settings"], "readwrite");
+      const records = tx.objectStore("sessions");
+      try {
+        const extra = additions((await records.getAll()).map(parseSession), backup.sessions);
+        await Promise.all([
+          ...extra.map((s) => records.add(s)),
+          tx.objectStore("settings").put(backup.settings, "user"),
+        ]);
+        await tx.done;
+      } catch (error) {
+        try {
+          tx.abort();
+        } catch {
+          /* already aborted */
+        }
+        await tx.done.catch(() => {});
+        throw error;
+      }
     },
     async save(session: Session) {
       await (await db).put("sessions", parseSession(session));

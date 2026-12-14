@@ -1,4 +1,4 @@
-import { t } from "../i18n/locale";
+import { t, english } from "../i18n/locale";
 import {
   ArrowUp,
   ArrowDown,
@@ -185,7 +185,7 @@ export function Direction() {
         <section className="panel stack">
           <h2>
             {modes[p.mode]}
-            {t("模式") === " mode" ? " " : ""}
+            {english ? " " : ""}
             {statuses[session.snapshot().status]}
           </h2>
           {current?.reason === "audio" && <div role="alert">{audioError}</div>}

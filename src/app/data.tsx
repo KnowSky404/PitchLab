@@ -11,6 +11,8 @@ interface Store extends Data {
   configure: (patch: Partial<Settings>) => void;
   save: (s: Session) => void;
   remove: (id?: string) => void;
+  snapshot: typeof db.snapshot;
+  restore: typeof db.restore;
   download: () => void;
   error: string;
 }
@@ -85,6 +87,11 @@ export function Provider({ children }: { children: ReactNode }) {
         )
       )
         update(db.remove(id));
+    },
+    snapshot: () => db.snapshot(),
+    async restore(input) {
+      await db.restore(input);
+      set(await db.load());
     },
     download() {
       void db

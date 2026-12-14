@@ -1,3 +1,4 @@
+import { Sync } from "./Sync";
 import { t, locale } from "../i18n/locale";
 import { useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
@@ -146,6 +147,7 @@ export function Settings() {
           </Button>
         </div>
       </section>
+      <Sync />
     </div>
   );
 }
