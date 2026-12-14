@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { csv, report, groups } from "../src/storage/analysis";
 import { expect, test } from "bun:test";
 import { openDB } from "idb";
 import { repository } from "../src/storage";
@@ -153,6 +154,17 @@ test("v2 database upgrade, mixed history, trace verification, import and sync", 
   const b = await db.snapshot();
   expect(b.syncVersion).toBe(2);
   expect(b.settings.volume).toBe(47);
+  expect(csv(b.sessions, true)).toContain("maeCents");
+  expect(csv(b.sessions, false)).toContain("successRate");
+  expect(report(b.sessions)).toContain("vocal-matching v1");
+  expect(
+    groups([
+      done,
+      { ...done, volume: 43 },
+      { ...done, capture: { ...done.capture, rateHz: 44100 } },
+    ]),
+  ).toHaveLength(3);
+  expect(csv([{ ...done, sessionId: "=1+1" }], false)).toContain("'=1+1");
   expect(() => parseBackup({ ...b, schemaVersion: 1, syncVersion: 1 })).toThrow();
   const copy = repository("copy");
   const json = JSON.parse(await db.export());

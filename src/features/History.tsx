@@ -1,4 +1,8 @@
-import { t } from "../i18n/locale";
+import { SingleExport, Export, VocalTrends, sessionPercent } from "./Analysis";
+import { Results, vocalTitle } from "./PitchPlot";
+import { modules, feedback, movements } from "../i18n/vocal";
+import type { TrainingRecord } from "../storage/schema";
+import { t, tr } from "../i18n/locale";
 import { ClipboardList, Trash2, Download, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useData } from "../app/data";
@@ -33,7 +37,7 @@ export function Summary({ s }: { s: Session }) {
     </div>
   );
 }
-export function Records({ rows }: { rows: Session[] }) {
+export function Records({ rows }: { rows: TrainingRecord[] }) {
   const { remove } = useData();
   if (!rows.length)
     return (
@@ -43,6 +47,27 @@ export function Records({ rows }: { rows: Session[] }) {
       </div>
     );
   return rows.map((s) => {
+    if (s.module !== "direction")
+      return (
+        <details key={s.sessionId}>
+          <summary>
+            <span>
+              <strong>{vocalTitle(s)}</strong>
+              <small>
+                {timestamp(s.startedAt)} · {statuses[s.status]}
+              </small>
+            </span>
+            <b className="ml-auto">{s.status === "completed" ? sessionPercent(s) : "—"}</b>
+            <ChevronDown size={18} />
+          </summary>
+          <Results s={s} />
+          <SingleExport row={s} />{" "}
+          <Button variant="danger" onClick={() => remove(s.sessionId)}>
+            <Trash2 />
+            {t("删除记录")}
+          </Button>
+        </details>
+      );
     const p = s.protocol;
     return (
       <details key={s.sessionId}>
@@ -114,6 +139,7 @@ export function Records({ rows }: { rows: Session[] }) {
             </tbody>
           </table>
         </div>
+        <SingleExport row={s} />{" "}
         <Button variant="danger" onClick={() => remove(s.sessionId)}>
           <Trash2 />
           {t("删除记录")}
@@ -163,17 +189,29 @@ export function Trends({ rows }: { rows: Session[] }) {
 }
 export function History() {
   const { sessions: all, download } = useData();
-  const sessions = all.filter((s) => s.module === "direction");
+  const [end, setEnd] = useState(""),
+    [policy, setPolicy] = useState(""),
+    [status, setStatus] = useState(""),
+    [id, setId] = useState("");
   const [mode, setMode] = useState(""),
     [level, setLevel] = useState(""),
     [date, setDate] = useState(""),
     [module, setModule] = useState("");
-  const rows = sessions.filter(
+  const rows = all.filter(
     (s) =>
       (!mode || s.protocol.mode === mode) &&
       (!module || module === s.module) &&
-      (!level || String(s.protocol.difficulty) === level) &&
-      (!date || day(s.startedAt) === date),
+      (!level ||
+        (s.module === "direction"
+          ? String(s.protocol.difficulty)
+          : s.protocol.config.kind === "matching"
+            ? String(s.protocol.config.tolerance)
+            : s.protocol.config.motion) === level) &&
+      (!id || id === s.protocol.protocolId) &&
+      (!status || s.status === status) &&
+      (!policy || policy === s.protocol.feedback) &&
+      (!end || day(s.startedAt) <= end) &&
+      (!date || day(s.startedAt) >= date),
   );
   return (
     <div className="stack">
@@ -188,6 +226,8 @@ export function History() {
         <div className="filters">
           <select aria-label={t("模块")} value={module} onChange={(e) => setModule(e.target.value)}>
             <option value="">{t("全部模块")}</option>
+            <option value="control">{modules.control}</option>
+            <option value="matching">{modules.matching}</option>
             <option value="direction">{t("音高辨别")}</option>
           </select>
           <select aria-label={t("模式")} value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -197,6 +237,11 @@ export function History() {
           </select>
           <select aria-label={t("难度")} value={level} onChange={(e) => setLevel(e.target.value)}>
             <option value="">{t("全部难度")}</option>
+            {Object.entries(movements).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
             {levels.map((l) => (
               <option key={l} value={l}>
                 {l} {t("音分")}
@@ -204,14 +249,64 @@ export function History() {
             ))}
           </select>
           <input
-            aria-label={t("日期")}
+            aria-label={tr("起始日期", "From date")}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
+          <input
+            aria-label={tr("结束日期", "To date")}
+            type="date"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
+          <select
+            aria-label={tr("反馈", "Feedback")}
+            value={policy}
+            onChange={(e) => setPolicy(e.target.value)}
+          >
+            <option value="">{tr("全部反馈", "All feedback")}</option>
+            {Object.entries({
+              ...feedback,
+              immediate: tr("即时反馈", "Immediate"),
+              final: tr("最终反馈", "Final"),
+            }).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={tr("状态", "Status")}
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="">{tr("全部状态", "All statuses")}</option>
+            {Object.entries(statuses).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={tr("协议", "Protocol")}
+            value={id}
+            onChange={(e) => setId(e.target.value)}
+          >
+            <option value="">{tr("全部协议", "All protocols")}</option>
+            {Array.from(new Set(all.map((s) => s.protocol.protocolId))).map((k) => (
+              <option key={k} value={k}>
+                {k} v1
+              </option>
+            ))}
+          </select>
           <Button
             variant="ghost"
             onClick={() => {
+              setEnd("");
+              setId("");
+              setPolicy("");
+              setStatus("");
               setMode("");
               setModule("");
               setLevel("");
@@ -221,9 +316,11 @@ export function History() {
             {t("重置筛选")}
           </Button>
         </div>
+        <Export rows={rows} />
         <Records rows={rows} />
       </section>
-      <Trends rows={rows} />
+      <Trends rows={rows.filter((s) => s.module === "direction")} />
+      <VocalTrends rows={rows} />
     </div>
   );
 }

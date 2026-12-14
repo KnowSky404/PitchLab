@@ -2,7 +2,7 @@ import { cents, nearest } from "../domain/music";
 import type { Point } from "../domain/vocal/score";
 import type { Frame } from "../audio/yin";
 import { tr, t } from "../i18n/locale";
-import { num, signed, feedback, modules, outcomes, movements, fields } from "../i18n/vocal";
+import { num, signed, outcomes, fields } from "../i18n/vocal";
 import { percent } from "../i18n/zh";
 import type { Vocal } from "../domain/vocal/session";
 
@@ -124,16 +124,7 @@ export function Live({
     </div>
   );
 }
-export function vocalTitle(s: Vocal) {
-  const c = s.protocol.config;
-  return [
-    modules[s.module],
-    feedback[c.feedback],
-    c.kind === "control"
-      ? movements[c.motion]
-      : "±" + c.tolerance + " " + t("音分") + " · " + c.holdMs + " ms",
-  ].join(" · ");
-}
+export { vocalGroupLabel as vocalTitle } from "../i18n/vocal";
 export function Results({ s }: { s: Vocal }) {
   const c = s.protocol.config;
   return (

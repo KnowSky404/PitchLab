@@ -13,7 +13,8 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import { recommend } from "../domain/training/analytics";
 
-import { percent } from "../i18n/zh";
+import { VocalTrends, sessionPercent } from "./Analysis";
+import { modules } from "../i18n/vocal";
 import { Records, Trends } from "./History";
 
 const lines = Array.from({ length: 24 }, (_, i) => i);
@@ -65,9 +66,9 @@ export function Dashboard() {
   const { sessions: all, settings } = useData();
   const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
-  const recent = complete.find((s) => s.protocol.mode === "assessment");
+  const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
   const { practice, last, next, advanced } = recommend(complete, settings.target);
-  const total = Math.floor(sessions.reduce((sum, s) => sum + s.durationMs, 0) / 1000);
+  const total = Math.floor(all.reduce((sum, s) => sum + s.durationMs, 0) / 1000);
   return (
     <div className="dashboard">
       <div className="line">
@@ -113,7 +114,7 @@ export function Dashboard() {
           <div>
             {t("已完成训练")}
             <strong>
-              {complete.length} <span>{t("次")}</span>
+              {all.filter((s) => s.status === "completed").length} <span>{t("次")}</span>
             </strong>
           </div>
         </div>
@@ -136,8 +137,13 @@ export function Dashboard() {
           <div>
             {t("最近测评")}
             <strong>
-              {percent(recent?.summary.accuracy ?? null)}{" "}
-              {recent && (
+              {recent ? sessionPercent(recent) : "—"}{" "}
+              {recent && recent.module !== "direction" && (
+                <span>
+                  {modules[recent.module]} · {recent.summary.successful}/{recent.summary.measurable}
+                </span>
+              )}
+              {recent?.module === "direction" && (
                 <span>
                   {recent.protocol.difficulty} {t("音分 ·")} {recent.summary.correct}/
                   {recent.summary.answered}
@@ -155,7 +161,7 @@ export function Dashboard() {
               {t("查看全部")} <ArrowRight />
             </Link>
           </div>
-          <Records rows={sessions.slice(0, 3)} />
+          <Records rows={all.slice(0, 3)} />
         </section>
         <section className="panel advice">
           <h2 className="flex items-center gap-3">
@@ -187,7 +193,8 @@ export function Dashboard() {
         </section>
       </div>
       <Trends rows={sessions} />
-      {last && !sessions.slice(0, 3).includes(last) && (
+      <VocalTrends rows={all.slice(0, 5)} />
+      {last && !all.slice(0, 3).includes(last) && (
         <section className="panel">
           <h2>{t("最近练习")}</h2>
           <Records rows={practice.slice(0, 2)} />

@@ -42,3 +42,16 @@ export function num(n: number | null) {
 export function signed(n: number | null) {
   return (n !== null && n > 0 ? "+" : "") + num(n);
 }
+
+import type { Vocal } from "../domain/vocal/session";
+import { t } from "./locale";
+export function vocalGroupLabel(s: Vocal) {
+  const c = s.protocol.config;
+  return [
+    modules[s.module],
+    feedback[c.feedback],
+    c.kind === "control"
+      ? movements[c.motion]
+      : "±" + c.tolerance + " " + t("音分") + " · " + c.holdMs + " ms",
+  ].join(" · ");
+}
