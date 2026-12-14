@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 
 async function input(page: Page) {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", { value: {} });
     const Original = window.AudioContext;
     let context: AudioContext;
     window.AudioContext = class extends Original {
@@ -46,6 +47,7 @@ test("monitor is opt-in, saves only a comfortable anchor and releases input", as
 test("denial, late grant and cancellation", async ({ page: p }) => {
   await p.goto("/monitor");
   await p.evaluate(() => {
+    Object.defineProperty(navigator, "mediaDevices", { value: {} });
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
       configurable: true,
       value: async () => {
