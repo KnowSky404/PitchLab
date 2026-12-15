@@ -5,6 +5,7 @@ import Foundation
 /// an explicit synthetic transport request. Never opens a real connection.
 actor ManualFixture: ManualTransport {
     private var dav: Data?
+    private var shared: Data?
 
     func send(_ request: URLRequest, limit: Int) async throws -> ManualResponse {
         let headers = ["content-type": "application/json", "etag": "\"fixture\""]
@@ -13,28 +14,36 @@ actor ManualFixture: ManualTransport {
             if url.path == "/user" {
                 return ManualResponse(status: 200, headers: headers, data: Data(#"{"id":42}"#.utf8))
             }
+            if url.path == "/gists/fedcb", let sample = ProcessInfo.processInfo.environment["PITCHLAB_EXCHANGE_SAMPLE"] {
+                return try gist("fedcb", file: DirectionExchange.filename, content: sample, headers: headers)
+            }
             guard url.path == "/gists/abcde",
                   let row = HistoryEntry(id: UUID(uuidString: "692B5A66-BA12-4114-8104-06F928304EA9")!,
                                          completedAt: Date(timeIntervalSince1970: 1_800_000_000),
                                          mode: .practice, level: 700, correct: 8)
             else { throw ManualError.invalid }
             let content = String(decoding: try ManualBackup.encode([row]), as: UTF8.self)
-            let name = ManualBackup.filename
-            let data = try JSONSerialization.data(withJSONObject: [
-                "id": "abcde", "owner": ["id": 42], "public": false,
-                "files": [name: ["filename": name, "truncated": false, "content": content]]
-            ])
-            return ManualResponse(status: 200, headers: headers, data: data)
+            return try gist("abcde", file: ManualBackup.filename, content: content, headers: headers)
         }
-        guard url.absoluteString == "https://example.invalid/dav/" + ManualBackup.filename
-        else { throw ManualError.destination }
+        let folder = "https://example.invalid/dav/"
+        let exchange = url.absoluteString == folder + DirectionExchange.filename
+        guard exchange || url.absoluteString == folder + ManualBackup.filename else { throw ManualError.destination }
+        let current = exchange ? shared : dav
         if request.httpMethod == "PUT" {
-            guard dav == nil, request.value(forHTTPHeaderField: "If-None-Match") == "*"
+            guard current == nil, request.value(forHTTPHeaderField: "If-None-Match") == "*"
             else { throw ManualError.conflict }
-            dav = request.httpBody
+            if exchange { shared = request.httpBody } else { dav = request.httpBody }
             return ManualResponse(status: 201, headers: headers, data: Data())
         }
-        return ManualResponse(status: dav == nil ? 404 : 200, headers: headers, data: dav ?? Data())
+        return ManualResponse(status: current == nil ? 404 : 200, headers: headers, data: current ?? Data())
+    }
+
+    private func gist(_ id: String, file: String, content: String, headers: [String: String]) throws -> ManualResponse {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "id": id, "owner": ["id": 42], "public": false,
+            "files": [file: ["filename": file, "truncated": false, "content": content]]
+        ])
+        return ManualResponse(status: 200, headers: headers, data: data)
     }
 }
 #endif

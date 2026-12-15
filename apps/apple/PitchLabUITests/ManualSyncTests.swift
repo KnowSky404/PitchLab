@@ -9,6 +9,40 @@ final class ManualSyncTests: XCTestCase {
         add(image)
     }
 
+    func testExchangeShowsDistinctSourcesInHistory() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let sample = folder.appendingPathComponent("../../../shared/test-vectors/direction-exchange-v1.txt")
+        app.launchEnvironment["PITCHLAB_EXCHANGE_SAMPLE"] = try String(contentsOf: sample, encoding: .utf8)
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_MANUAL_FIXTURE"] = "1"
+        app.launchArguments = ["-language", pad ? "en" : "zh-Hans"]
+        app.launch()
+        func section(_ name: String, _ chinese: String) {
+            let button = pad ? app.descendants(matching: .any)[name].firstMatch : app.tabBars.buttons[chinese]
+            XCTAssertTrue(button.waitForExistence(timeout: 15))
+            button.tap()
+        }
+        section("settings", "设置")
+        app.buttons["direction-exchange"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
+        capture("Exchange")
+        app.buttons["manual-download"].tap()
+        XCTAssertTrue(app.buttons["manual-confirm"].waitForExistence(timeout: 8))
+        capture("Preview")
+        app.buttons["manual-confirm"].tap()
+        XCTAssertTrue(app.staticTexts["manual-notice"].waitForExistence(timeout: 8))
+        section("history", "记录")
+        for (id, score) in [("exchange-web", "6 / 10"), ("exchange-apple", "8 / 10")] {
+            let item = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 8))
+            XCTAssertTrue(item.label.contains(score))
+        }
+        capture("History")
+    }
+
     func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
         continueAfterFailure = false
         let app = XCUIApplication()

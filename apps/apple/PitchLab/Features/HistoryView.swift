@@ -9,7 +9,34 @@ struct HistoryView: View {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
             }
             if history.supported { HistoryStatus() }
-            if history.entries.isEmpty && !history.storageError {
+            if history.exchangeError {
+                Label("Shared records could not be verified.", systemImage: "exclamationmark.triangle")
+            }
+            if !history.sharedHistory.isEmpty {
+                Section("Shared Pitch Direction") {
+                    ForEach(history.sharedHistory) { row in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
+                                .font(.headline)
+                            HStack {
+                                Text(row.mode == .practice ? "Practice" : "Assessment")
+                                Text(verbatim: "· \(row.level)")
+                                Text("cents")
+                            }
+                            Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+                                .foregroundStyle(.secondary)
+                            Text(verbatim: "\(row.correct) / \(row.total)")
+                                .font(.title3.bold().monospacedDigit())
+                                .foregroundStyle(Color.pitch)
+                            Text("Correct answers").font(.caption)
+                        }
+                        .padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier(row.isWeb ? "exchange-web" : "exchange-apple")
+                    }
+                }
+            }
+            if history.entries.isEmpty && history.sharedHistory.isEmpty && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {

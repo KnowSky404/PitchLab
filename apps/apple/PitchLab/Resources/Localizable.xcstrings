@@ -1540,6 +1540,116 @@
           }
         }
       }
+    },
+    "Exchange with Web": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与 Web 交换记录"
+          }
+        }
+      }
+    },
+    "Completed Pitch Direction only, including previous imports. Web keeps full trials. Apple shares summaries. No iCloud, voice data or preferences.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅交换已完成的音高辨别记录，包括之前导入的记录。Web 保留逐题数据，Apple 分享成绩摘要。不含 iCloud 记录、声乐数据和偏好设置。"
+          }
+        }
+      }
+    },
+    "Full trials at source": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源中含逐题数据的记录"
+          }
+        }
+      }
+    },
+    "Summaries at source": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源中仅含成绩摘要的记录"
+          }
+        }
+      }
+    },
+    "A new shared file will be created.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将新建跨平台交换文件。"
+          }
+        }
+      }
+    },
+    "Use a dedicated Pitch Direction exchange file. Other backups are not compatible.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用音高辨别专用交换文件，其他备份格式不兼容。"
+          }
+        }
+      }
+    },
+    "Shared records could not be verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证跨平台记录。"
+          }
+        }
+      }
+    },
+    "Shared Pitch Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨平台 · 音高辨别"
+          }
+        }
+      }
+    },
+    "Web · Full trials": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web · 含逐题记录"
+          }
+        }
+      }
+    },
+    "Apple · Summary only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple · 仅成绩摘要"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
