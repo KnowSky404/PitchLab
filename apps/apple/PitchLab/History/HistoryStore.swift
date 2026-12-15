@@ -1,0 +1,251 @@
+import Foundation
+import Observation
+import PitchLabCore
+
+enum HistoryCloudError: Error { case unavailable, changed, invalid, temporary }
+
+@MainActor
+protocol HistoryCloud: AnyObject {
+    func account() async throws -> String
+    func fetch(for account: String) async throws -> [HistoryEntry]
+    func upload(_ entries: [HistoryEntry], for account: String) async throws
+}
+
+/// Device-only history never becomes an upload queue. Each opted-in account has
+/// a distinct local archive. A verified account is required to open that archive.
+@MainActor
+@Observable
+final class HistoryStore {
+    enum Status: Equatable {
+        case local, checking, reconciled, unavailable, changed, pending, invalid
+    }
+
+    private let root: URL
+    private let cloud: (any HistoryCloud)?
+    private let defaults: UserDefaults
+    private let consentKey = "pitchLab.history.v1.consent"
+    private var binding: String?
+    private var verified: String?
+    private var local: [HistoryEntry] = []
+    private var scoped: [HistoryEntry] = []
+    private(set) var status: Status = .local
+    private(set) var storageError = false
+    @ObservationIgnored private var checks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var operation: Task<Void, Never>?
+    @ObservationIgnored private var generation = UUID()
+    @ObservationIgnored private var repeatRequested = false
+
+    var supported: Bool { cloud != nil }
+    var enabled: Bool { binding != nil }
+    var usingCloudArchive: Bool { verified != nil }
+    var entries: [HistoryEntry] {
+        (local + scoped).sorted {
+            $0.completedAt == $1.completedAt ? $0.id.uuidString < $1.id.uuidString : $0.completedAt > $1.completedAt
+        }
+    }
+
+    static func live() -> HistoryStore {
+        let root = URL.applicationSupportDirectory.appending(path: "PitchLabHistory")
+        #if DEBUG
+        // A new, isolated archive per UI test, reused by relaunches of that test.
+        if let value = ProcessInfo.processInfo.environment["PITCHLAB_TEST_HISTORY"],
+           let id = UUID(uuidString: value) {
+            return HistoryStore(root: URL.temporaryDirectory.appending(path: id.uuidString))
+        }
+        #endif
+        #if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
+        return HistoryStore(root: root, cloud: CloudKitHistory())
+        #else
+        return HistoryStore(root: root)
+        #endif
+    }
+
+    init(root: URL, cloud: (any HistoryCloud)? = nil, defaults: UserDefaults = .standard) {
+        self.root = root
+        self.cloud = cloud
+        self.defaults = defaults
+        if cloud != nil { binding = defaults.string(forKey: consentKey) }
+        do { local = try device.load() } catch { storageError = true }
+    }
+
+    private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
+
+    private func cache(_ key: String) -> HistoryFolder {
+        HistoryFolder(url: root.appending(path: "cache-" + key))
+    }
+
+    private func queue(_ key: String) -> HistoryFolder {
+        HistoryFolder(url: root.appending(path: "pending-" + key))
+    }
+
+    /// Called directly on the final answer, independent of view or network lifetime.
+    @discardableResult
+    func record(_ round: DirectionRound, id: UUID, at date: Date = .now) -> Bool {
+        guard let entry = HistoryEntry(id: id, completedAt: date, round: round) else { return false }
+        if let prior = (local + scoped).first(where: { $0.id == id }) {
+            return prior.mode == entry.mode && prior.level == entry.level && prior.correct == entry.correct
+        }
+        do {
+            try device.save(entry)
+            local.append(entry)
+            if let verified, let cloud, status != .invalid {
+                checkEligibility(entry, key: verified, cloud: cloud)
+            }
+            return true
+        } catch {
+            storageError = true
+            return false
+        }
+    }
+
+    /// Eligibility is one-shot. Failed checks, backgrounding and relaunch
+    /// leave an ordinary device-only file that refresh() will never inspect.
+    private func checkEligibility(_ entry: HistoryEntry, key: String, cloud: any HistoryCloud) {
+        let ticket = generation
+        status = .checking
+        checks[entry.id] = Task {
+            defer { checks[entry.id] = nil }
+            do {
+                let current = try await cloud.account()
+                guard ticket == generation, !Task.isCancelled else { return }
+                guard current == key, verified == key else { throw HistoryCloudError.changed }
+                try device.move(entry.id, to: queue(key))
+                local.removeAll { $0.id == entry.id }
+                scoped.append(entry)
+                refresh()
+            } catch {
+                guard ticket == generation else { return }
+                failed(error)
+            }
+        }
+    }
+
+    func enable() {
+        guard !enabled, supported, operation == nil else { return }
+        begin(enrolling: true)
+    }
+
+    func disable() {
+        invalidate()
+        defaults.removeObject(forKey: consentKey)
+        binding = nil
+        status = .local
+    }
+
+    func suspend() {
+        guard enabled || operation != nil else { return }
+        invalidate()
+        status = enabled ? .pending : .local
+    }
+
+    func accountChanged() {
+        guard enabled || operation != nil else { return }
+        invalidate()
+        status = .changed
+    }
+
+    private func invalidate() {
+        generation = UUID()
+        checks.values.forEach { $0.cancel() }
+        checks.removeAll()
+        operation?.cancel()
+        operation = nil
+        repeatRequested = false
+        verified = nil
+        scoped = []
+    }
+
+    func refresh() {
+        guard enabled else { return }
+        if operation != nil {
+            repeatRequested = true
+        } else {
+            begin(enrolling: false)
+        }
+    }
+
+    private func begin(enrolling: Bool) {
+        guard let cloud else { return }
+        let ticket = generation
+        status = .checking
+        operation = Task {
+            defer {
+                if ticket == generation {
+                    operation = nil
+                    if repeatRequested {
+                        repeatRequested = false
+                        refresh()
+                    }
+                }
+            }
+            do {
+                let key = try await cloud.account()
+                try Task.checkCancellation()
+                guard ticket == generation else { return }
+                guard enrolling || binding == key else { throw HistoryCloudError.changed }
+                if enrolling {
+                    binding = key
+                    defaults.set(key, forKey: consentKey)
+                }
+                let confirmed = try cache(key).load()
+                let waiting = try queue(key).load()
+                try validate(waiting, against: confirmed, allowMatching: false)
+                let saved = confirmed + waiting
+                try validate(saved, against: local, allowMatching: false)
+                verified = key
+                scoped = saved
+                let remote = try await cloud.fetch(for: key)
+                try Task.checkCancellation()
+                guard try await cloud.account() == key else { throw HistoryCloudError.changed }
+                try Task.checkCancellation()
+                try validate(remote, against: local, allowMatching: false)
+                try validate(remote, against: scoped, allowMatching: true)
+                let existing = Set(scoped.map(\.id))
+                let remoteIDs = Set(remote.map(\.id))
+                for entry in remote where !existing.contains(entry.id) {
+                    try cache(key).save(entry)
+                }
+                let pending = try queue(key).load()
+                scoped = try cache(key).load() + pending
+                let missing = pending.filter { !remoteIDs.contains($0.id) }
+                if !missing.isEmpty { try await cloud.upload(missing, for: key) }
+                try Task.checkCancellation()
+                guard try await cloud.account() == key else { throw HistoryCloudError.changed }
+                guard ticket == generation else { return }
+                for entry in pending { try queue(key).move(entry.id, to: cache(key)) }
+                status = .reconciled
+            } catch {
+                guard ticket == generation else { return }
+                failed(error)
+            }
+        }
+    }
+
+    private func validate(_ incoming: [HistoryEntry], against saved: [HistoryEntry], allowMatching: Bool) throws {
+        var seen: [UUID: HistoryEntry] = [:]
+        for row in saved { seen[row.id] = row }
+        let other = Set(seen.keys)
+        for row in incoming {
+            if let prior = seen[row.id], prior != row || (!allowMatching && other.contains(row.id)) {
+                throw HistoryCloudError.invalid
+            }
+            seen[row.id] = row
+        }
+    }
+
+    private func failed(_ error: Error) {
+        switch error {
+        case HistoryCloudError.changed, HistoryCloudError.unavailable:
+            invalidate()
+            status = (error as? HistoryCloudError) == .changed ? .changed : .unavailable
+        case HistoryCloudError.invalid, is HistoryFolder.Failure, is DecodingError:
+            status = .invalid
+        default:
+            status = .pending
+        }
+    }
+
+    func waitForIdle() async {
+        while let task = operation ?? checks.values.first { await task.value }
+    }
+}

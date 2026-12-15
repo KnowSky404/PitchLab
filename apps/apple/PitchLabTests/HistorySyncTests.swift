@@ -1,0 +1,248 @@
+import Foundation
+import PitchLabCore
+import Testing
+@testable import PitchLab
+
+/// Deliberately allows duplicate responses and injected failures. No CloudKit calls.
+@MainActor
+private final class MemoryCloud: HistoryCloud {
+    var current: String? = "A"
+    var rows: [String: [HistoryEntry]] = [:]
+    var uploadAttempts = 0
+    var failWrites = false
+    var onRead: (() -> Void)?
+    var onWrite: (() -> Void)?
+
+    func account() throws -> String {
+        guard let current else { throw HistoryCloudError.unavailable }
+        return current
+    }
+
+    func fetch(for account: String) throws -> [HistoryEntry] {
+        guard current == account else { throw HistoryCloudError.changed }
+        onRead?()
+        return rows[account] ?? []
+    }
+
+    func upload(_ entries: [HistoryEntry], for account: String) throws {
+        guard current == account else { throw HistoryCloudError.changed }
+        uploadAttempts += 1
+        if failWrites { throw HistoryCloudError.temporary }
+        rows[account, default: []].append(contentsOf: entries)
+        onWrite?()
+    }
+}
+
+@MainActor
+struct HistorySyncTests {
+    private let completed = Date(timeIntervalSince1970: 1_800_000_000)
+    private let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let cloud = MemoryCloud()
+
+    private func device(_ name: String) throws -> HistoryStore {
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + name))
+        return HistoryStore(root: root.appending(path: name), cloud: cloud, defaults: defaults)
+    }
+
+    private func cleanup() {
+        try? FileManager.default.removeItem(at: root)
+        for name in ["phone", "pad"] {
+            UserDefaults.standard.removePersistentDomain(forName: root.lastPathComponent + name)
+        }
+    }
+
+    private func round(_ mode: DirectionMode = .practice) throws -> DirectionRound {
+        var round = try DirectionRound(mode: mode, level: 200) { 0.25 }
+        for n in 1...mode.trialCount {
+            let request = round.play()
+            let token = try #require(request)
+            round.finish(token: token, success: true, now: Double(n))
+            round.answer(.higher, now: Double(n))
+            round.next()
+        }
+        return round
+    }
+
+    @Test func defaultIsLocalAndRelaunchIsIdempotent() async throws {
+        defer { cleanup() }
+        let first = try device("phone")
+        let session = try round()
+        let id = UUID()
+        #expect(first.record(session, id: id, at: completed))
+        #expect(first.record(session, id: id, at: completed.addingTimeInterval(1)))
+        let reopened = try device("phone")
+        #expect(reopened.entries == first.entries)
+        #expect(reopened.entries.count == 1)
+        #expect(!reopened.enabled)
+        reopened.enable()
+        await reopened.waitForIdle()
+        #expect(cloud.uploadAttempts == 0)
+        #expect(reopened.entries.count == 1)
+    }
+
+    @Test func separateDevicesConvergeAfterFailureAndRestart() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let pad = try device("pad")
+        phone.enable()
+        pad.enable()
+        await phone.waitForIdle()
+        await pad.waitForIdle()
+        let session = try round()
+        cloud.failWrites = true
+        #expect(phone.record(session, id: UUID(), at: completed))
+        await phone.waitForIdle()
+        #expect(phone.status == .pending)
+        #expect(phone.entries.count == 1)
+        cloud.failWrites = false
+        // Equal time and score are not evidence of identity.
+        #expect(pad.record(session, id: UUID(), at: completed))
+        await pad.waitForIdle()
+        let restarted = try device("phone")
+        restarted.refresh()
+        await restarted.waitForIdle()
+        pad.refresh()
+        await pad.waitForIdle()
+        #expect(restarted.entries == pad.entries)
+        #expect(pad.entries.count == 2)
+        #expect(pad.status == .reconciled)
+        let attempts = cloud.uploadAttempts
+        cloud.rows["A"] = pad.entries + pad.entries
+        pad.refresh()
+        await pad.waitForIdle()
+        #expect(pad.entries.count == 2)
+        #expect(cloud.uploadAttempts == attempts)
+    }
+
+    @Test func unavailableOrChangedAccountCannotAccessOtherHistory() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        cloud.current = nil
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.status == .unavailable)
+        #expect(!phone.enabled)
+        cloud.current = "A"
+        phone.enable()
+        await phone.waitForIdle()
+        let assessment = try round(.assessment)
+        #expect(phone.record(assessment, id: UUID(), at: completed))
+        await phone.waitForIdle()
+        phone.accountChanged()
+        #expect(phone.entries.isEmpty)
+        cloud.current = "B"
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .changed)
+        #expect(phone.entries.isEmpty)
+        phone.disable()
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.entries.isEmpty)
+        #expect(cloud.rows["B"] == nil)
+        phone.disable()
+        cloud.current = "A"
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.entries.first?.mode == .assessment)
+        #expect(cloud.uploadAttempts == 1)
+    }
+
+    @Test func rejectCollisionWithoutOverwritingLocalScore() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        let session = try round()
+        let id = UUID()
+        #expect(phone.record(session, id: id, at: completed))
+        await phone.waitForIdle()
+        let altered = try #require(HistoryEntry(id: id, completedAt: completed, mode: .practice, level: 200, correct: 0))
+        cloud.rows["A"] = [altered]
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .invalid)
+        #expect(phone.entries.first?.correct == 5)
+        #expect(cloud.rows["A"] == [altered])
+    }
+
+    @Test func signOutDuringReadDiscardsLateResponse() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let row = try #require(HistoryEntry(id: UUID(), completedAt: completed, mode: .practice, level: 50, correct: 4))
+        cloud.rows["A"] = [row]
+        cloud.onRead = {
+            cloud.current = "B"
+            phone.accountChanged()
+        }
+        phone.enable()
+        await phone.waitForIdle()
+        cloud.onRead = nil
+        #expect(phone.status == .changed)
+        #expect(phone.entries.isEmpty)
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func completionDuringUploadIsRetriedWithoutDuplication() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        let session = try round()
+        cloud.onWrite = {
+            cloud.onWrite = nil
+            _ = phone.record(session, id: UUID(), at: completed)
+        }
+        _ = phone.record(session, id: UUID(), at: completed)
+        await phone.waitForIdle()
+        #expect(cloud.rows["A"]?.count == 2)
+        #expect(phone.entries.count == 2)
+        #expect(phone.status == .reconciled)
+    }
+
+    @Test func unverifiedCompletionNeverJoinsAFutureRefresh() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        cloud.current = nil
+        let session = try round()
+        let id = UUID()
+        #expect(phone.record(session, id: id, at: completed))
+        await phone.waitForIdle()
+        #expect(phone.status == .unavailable)
+        let restarted = try device("phone")
+        cloud.current = "A"
+        restarted.refresh()
+        await restarted.waitForIdle()
+        #expect(restarted.entries.first?.id == id)
+        #expect(cloud.uploadAttempts == 0)
+        let second = UUID()
+        #expect(restarted.record(session, id: second, at: completed))
+        restarted.suspend()
+        restarted.refresh()
+        await restarted.waitForIdle()
+        #expect(restarted.entries.count == 2)
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func removedServerRowsAreNeverRecreatedFromCache() async throws {
+        defer { cleanup() }
+        let row = try #require(HistoryEntry(id: UUID(), completedAt: completed, mode: .practice, level: 100, correct: 8))
+        cloud.rows["A"] = [row]
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        let session = try round()
+        #expect(phone.record(session, id: UUID(), at: completed))
+        await phone.waitForIdle()
+        #expect(cloud.rows["A"]?.count == 2)
+        cloud.rows["A"] = []
+        let restarted = try device("phone")
+        restarted.refresh()
+        await restarted.waitForIdle()
+        #expect(restarted.entries.count == 2)
+        #expect(cloud.rows["A"]?.isEmpty == true)
+        #expect(cloud.uploadAttempts == 1)
+    }
+}
