@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="1600" version="1.7">
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <BuildActionEntries>
+         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="EB79531A6FC3D83214FAA0A6" BuildableName="PitchLab.app" BlueprintName="PitchLab" ReferencedContainer="container:PitchLab.xcodeproj"/>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="YES">
+      <Testables>
+         <TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="346F7E98AB5CE27B50EE90E1" BuildableName="PitchLabTests.xctest" BlueprintName="PitchLabTests" ReferencedContainer="container:PitchLab.xcodeproj"/></TestableReference>
+         <TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="36676D6781EFD12778371886" BuildableName="PitchLabUITests.xctest" BlueprintName="PitchLabUITests" ReferencedContainer="container:PitchLab.xcodeproj"/></TestableReference>
+      </Testables>
+   </TestAction>
+   <LaunchAction buildConfiguration="Debug" launchStyle="0" useCustomWorkingDirectory="NO" launchAutomaticallySubstyle="2">
+      <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="EB79531A6FC3D83214FAA0A6" BuildableName="PitchLab.app" BlueprintName="PitchLab" ReferencedContainer="container:PitchLab.xcodeproj"/></BuildableProductRunnable>
+   </LaunchAction>
+   <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES">
+      <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="EB79531A6FC3D83214FAA0A6" BuildableName="PitchLab.app" BlueprintName="PitchLab" ReferencedContainer="container:PitchLab.xcodeproj"/></BuildableProductRunnable>
+   </ProfileAction>
+   <AnalyzeAction buildConfiguration="Debug"/>
+   <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
+</Scheme>
