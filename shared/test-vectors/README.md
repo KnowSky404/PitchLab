@@ -19,3 +19,7 @@ Expected values are independent of both production libraries. Using Python Decim
 Allow absolute differences up to 1e-9 Hz, 1e-10 MIDI and 1e-8 cents for binary64 arithmetic and math library variation. Names, labels and integer fields must match exactly. These tolerances apply only to numerical tests. They do not define scoring thresholds or establish device audibility, tuning accuracy, gain, loudness or latency.
 
 At extreme positive finite values outside the vectors, dividing two frequencies can overflow or underflow. Web can then return infinite MIDI or cents. Swift falls back to subtracting logarithms for those ratios to retain a finite result. Web behavior is unchanged.
+
+## Pitch Direction exchange v1
+
+The [wire fixture](direction-exchange-v1.txt) contains one synthetic Apple practice score and one complete synthetic Web practice session with a replay. The text extension preserves compact JSON bytes across formatters. See the [contract and verification steps](../../docs/DIRECTION_EXCHANGE.md).

@@ -188,7 +188,7 @@ export function Trends({ rows }: { rows: Session[] }) {
   );
 }
 export function History() {
-  const { sessions: all, download } = useData();
+  const { sessions: all, download, exchanged, exchangeError } = useData();
   const [end, setEnd] = useState(""),
     [policy, setPolicy] = useState(""),
     [status, setStatus] = useState(""),
@@ -317,8 +317,51 @@ export function History() {
           </Button>
         </div>
         <Export rows={rows} />
-        <Records rows={rows} />
+        {!rows.length && exchanged?.length ? (
+          <p>{tr("暂无匹配的 Web 训练记录。", "No matching Web sessions.")}</p>
+        ) : (
+          <Records rows={rows} />
+        )}
       </section>
+      {exchangeError && (
+        <p role="alert">
+          {tr(
+            "跨平台记录冲突或无法读取，原记录已保留。",
+            "Shared records conflict or cannot be read. Original records are preserved.",
+          )}
+        </p>
+      )}
+      {!!exchanged?.length && (
+        <section className="panel stack">
+          <h2>{tr("跨平台 · 音高辨别", "Shared Pitch Direction")}</h2>
+          <small>
+            {tr(
+              "单独保存，不计入上方筛选、Web 导出或趋势。",
+              "Stored separately from Web filters, exports and trends.",
+            )}
+          </small>
+          {[...exchanged]
+            .sort((a, b) => b.completedAt - a.completedAt)
+            .map((s) => (
+              <div className="line" key={s.id}>
+                <span>
+                  <strong>
+                    {s.kind === "web-trials"
+                      ? tr("Web · 含逐题记录", "Web · Full trials")
+                      : tr("Apple · 仅成绩摘要", "Apple · Summary only")}
+                  </strong>
+                  <small>
+                    {timestamp(new Date(s.completedAt).toISOString())} · {modes[s.mode]} · {s.level}{" "}
+                    {t("音分")}
+                  </small>
+                </span>
+                <strong className="whitespace-nowrap">
+                  {s.correct} / {s.total}
+                </strong>
+              </div>
+            ))}
+        </section>
+      )}
       <Trends rows={rows.filter((s) => s.module === "direction")} />
       <VocalTrends rows={rows} />
     </div>

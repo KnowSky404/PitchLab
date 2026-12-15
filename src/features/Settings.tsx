@@ -1,5 +1,5 @@
 import { Sync } from "./Sync";
-import { t, locale } from "../i18n/locale";
+import { t, tr, locale } from "../i18n/locale";
 import { useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
 import { Button } from "../components/Button";
@@ -137,6 +137,12 @@ export function Settings() {
           )}
         </p>
         <div className="flex flex-wrap gap-3">
+          <small>
+            {tr(
+              "Web JSON 导出不含跨平台分区。清空记录会同时删除该分区，请先单独同步。",
+              "Web JSON excludes shared history. Clear removes it too. Transfer shared records separately first.",
+            )}
+          </small>
           <Button variant="outline" onClick={download}>
             <Download />
             {t("导出 JSON")}

@@ -9,8 +9,17 @@ import {
   transfer,
   type Destination,
 } from "../storage/sync";
+import { decodeExchange, encodeExchange, exchangeFile } from "../storage/exchange";
+import { exchangeEndpoint, readExchange, writeExchange } from "../storage/exchangeProvider";
 function message(e: unknown) {
   const code = e instanceof Error ? e.message : "";
+  if (code === "uncertain")
+    return tr(
+      "上传结果未知，请检查远端文件后再操作。",
+      "Upload unverified. Inspect the remote file before retrying.",
+    );
+  if (code === "exchangeMissing")
+    return tr("未找到跨平台文件，请检查目标。", "Shared file missing. Check the destination.");
   if (code === "filename")
     return tr("请使用 .json 文件名，不能包含路径。", "Use a .json file name without a path.");
   if (code === "missing")
@@ -57,7 +66,71 @@ export function Sync() {
   const [busy, setBusy] = useState(false),
     [status, show] = useState("");
   const pending = useRef<AbortController | null>(null);
-  const { snapshot, restore } = useData();
+  const { snapshot, restore, directionSnapshot, confirmDirection } = useData();
+  const [shared, setShared] = useState(false);
+  async function exchange(dest: Destination, push: boolean, signal: AbortSignal) {
+    const target = exchangeEndpoint(dest);
+    const local = await directionSnapshot();
+    const original = encodeExchange(local.rows);
+    const remote = await readExchange(dest, signal);
+    if (!push && remote.content === null) throw Error("exchangeMissing");
+    const text = remote.content ?? encodeExchange([]);
+    const incoming = decodeExchange(text);
+    const merged = local.union(incoming);
+    const content = encodeExchange(merged);
+    const n = merged.length - (push ? incoming.length : local.rows.length);
+    const excluded = local.excluded
+      ? tr("无法无损转换，保留在 Web 的旧记录", "Unsupported legacy records kept on Web") +
+        " · " +
+        local.excluded
+      : "";
+    signal.throwIfAborted();
+    if (!n) {
+      show([tr("没有待添加的记录。", "No records to add."), excluded].join(" "));
+      return;
+    }
+    const rows = push ? local.rows : incoming;
+    const full = rows.filter((row) => row.kind === "web-trials").length;
+    if (
+      !window.confirm(
+        [
+          push
+            ? tr("确认上传音高辨别记录？", "Confirm Pitch Direction upload?")
+            : tr("确认下载音高辨别记录？", "Confirm Pitch Direction download?"),
+          target,
+          dest.kind === "gist" ? exchangeFile : "",
+          remote.content === null
+            ? tr("将新建跨平台文件。", "A new shared file will be created.")
+            : "",
+          tr("本机 / 远端 / 新增", "Local / remote / additions") +
+            " · " +
+            [local.rows.length, incoming.length, n].join(" / "),
+          tr("来源中的逐题记录 / 仅摘要", "Source full trials / summaries") +
+            " · " +
+            full +
+            " / " +
+            (rows.length - full),
+          excluded,
+          tr("仅合并记录，偏好设置不变。", "Merge records only. Preferences stay unchanged."),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      )
+    )
+      return;
+    signal.throwIfAborted();
+    if (!push) {
+      const check = await readExchange(dest, signal);
+      if (check.content !== remote.content || check.tag !== remote.tag) throw Error("conflict");
+    }
+    await confirmDirection(original, text, !push, signal);
+    if (push) await writeExchange(dest, remote, content, signal);
+    show(
+      push
+        ? tr("上传完成，已回读核对。", "Upload verified.")
+        : tr("已保存到训练记录的跨平台分区。", "Saved in the shared section of History."),
+    );
+  }
   useEffect(() => () => pending.current?.abort(), []);
   async function run(action: "push" | "pull") {
     if (pending.current) return;
@@ -70,13 +143,26 @@ export function Sync() {
       ? { kind: "gist", token: secret, id: id.trim(), name }
       : { kind: "dav", url: url.trim(), user, password: secret };
     try {
-      const origin = dest.kind === "gist" ? new URL(endpoint(dest)).origin : endpoint(dest);
+      const origin = shared
+        ? exchangeEndpoint(dest)
+        : dest.kind === "gist"
+          ? new URL(endpoint(dest)).origin
+          : endpoint(dest);
       if (
         !window.confirm(
           `${tr("确认向以下站点发送凭据并检查备份？", "Send credentials and check the backup at this site?")}\n${origin}`,
         )
       )
         return;
+      if (shared) {
+        try {
+          await exchange(dest, action === "push", controller.signal);
+        } catch (e) {
+          if (e instanceof Error && e.message === "missing") throw Error("exchangeMissing");
+          throw e;
+        }
+        return;
+      }
       const local = await snapshot();
       const push = action === "push";
 
@@ -102,7 +188,14 @@ export function Sync() {
       show(tr("同步成功", "Sync complete") + (gist && result.id ? ` · Gist ID ${result.id}` : ""));
     } catch (e) {
       if (e instanceof MultipleBackups) setChoices(e.choices);
-      show(message(e));
+      if (shared && e instanceof Error && e.message === "size") {
+        show(
+          tr(
+            "交换文件超过 950 KB 或 5,000 条记录的限制。",
+            "Exchange exceeds 950 KB or 5,000 records.",
+          ),
+        );
+      } else show(message(e));
     } finally {
       clearTimeout(timeout);
       pending.current = null;
@@ -113,12 +206,40 @@ export function Sync() {
   return (
     <section className="panel stack sync">
       <h2>{tr("手动同步", "Manual sync")}</h2>
-      <p>
-        {tr(
-          "同步训练记录和偏好设置，语言仅保存在此设备。按记录 ID 合并，不同步删除。凭据仅用于本次操作。数据未加密，请只使用可信服务。",
-          "Sync history and preferences. Language stays on this device. Records merge by ID. Deletions do not propagate. Credentials are used once. Only use trusted providers. Files are not encrypted.",
-        )}
-      </p>
+      <label className="exchange-option">
+        <input
+          type="checkbox"
+          checked={shared}
+          disabled={busy}
+          onChange={(e) => {
+            setShared(e.target.checked);
+            setSecret("");
+            setChoices([]);
+            setName("");
+            setId("");
+            setUrl("");
+            setUser("");
+            show("");
+          }}
+        />{" "}
+        {tr("与 Apple 交换音高辨别记录", "Exchange Pitch Direction with Apple")}
+      </label>
+      {shared ? (
+        <p>
+          {tr(
+            "仅传输已完成的音高辨别记录，包括之前导入的记录。保留 Web 逐题数据与 Apple 成绩摘要，不含声乐训练和偏好。请使用单独的明文文件。凭据仅用于本次操作。",
+            "Transfer completed Pitch Direction records including prior imports. Preserve Web trials and Apple summaries. No vocal history or preferences. Use a dedicated plaintext file. Credentials are used once.",
+          )}{" "}
+          <code>{exchangeFile}</code>
+        </p>
+      ) : (
+        <p>
+          {tr(
+            "同步训练记录和偏好设置，语言仅保存在此设备。按记录 ID 合并，不同步删除。凭据仅用于本次操作。数据未加密，请只使用可信服务。",
+            "Sync history and preferences. Language stays on this device. Records merge by ID. Deletions do not propagate. Credentials are used once. Only use trusted providers. Files are not encrypted.",
+          )}
+        </p>
+      )}
       <fieldset disabled={busy} className="stack">
         <label>
           {tr("服务", "Provider")}
@@ -135,63 +256,84 @@ export function Sync() {
           </select>
         </label>
         {gist ? (
-          <>
-            <p>
-              {tr(
-                "需要 Gists 读写权限。默认在当前账号查找 pitchlab.json，首次上传自动创建秘密 Gist。有链接的人可读取。请勿在多台设备同时上传。",
-                "Grant Gists read/write access. Find pitchlab.json in this account or create a secret Gist on the first upload. Anyone with the link can read it. Upload from one device at a time.",
-              )}
-            </p>
-            {choices.length > 0 && (
-              <label>
-                {tr("选择备份", "Select backup")}
-                <select value={id} onChange={(e) => setId(e.target.value)}>
-                  <option value="">{tr("请选择", "Choose one")}</option>
-                  {choices.map((choice) => (
-                    <option key={choice.id} value={choice.id}>
-                      {choice.updated_at} · {choice.id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <details>
-              <summary>
-                {tr("指定文件名或 Gist ID（可选）", "File name or Gist ID (optional)")}
-              </summary>
-              <label>
-                {tr("文件名", "File name")}
-                <input
-                  value={name}
-                  placeholder={defaultFile}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setChoices([]);
-                    if (choices.length) setId("");
-                    show("");
-                  }}
-                />
-              </label>
+          shared ? (
+            <>
+              <p>
+                {tr(
+                  "使用自己的专用秘密 Gist，仅含上述文件。拥有链接即可读取明文及历史版本。请勿同时写入，多设备修改可能丢失。空文件模板",
+                  "Use your own secret Gist with only this file. Anyone with the link can read plaintext and revisions. Concurrent edits can be lost. Empty file template",
+                )}
+              </p>
+              <code style={{ overflowWrap: "anywhere" }}>{encodeExchange([])}</code>
               <label>
                 Gist ID
-                <input
-                  placeholder={tr("自动查找", "Auto-detect")}
-                  value={id}
-                  onChange={(e) => {
-                    setId(e.target.value);
-                    setChoices([]);
-                  }}
-                />
+                <input value={id} onChange={(e) => setId(e.target.value)} />
               </label>
-            </details>
-          </>
+            </>
+          ) : (
+            <>
+              <p>
+                {tr(
+                  "需要 Gists 读写权限。默认在当前账号查找 pitchlab.json，首次上传自动创建秘密 Gist。有链接的人可读取。请勿在多台设备同时上传。",
+                  "Grant Gists read/write access. Find pitchlab.json in this account or create a secret Gist on the first upload. Anyone with the link can read it. Upload from one device at a time.",
+                )}
+              </p>
+              {choices.length > 0 && (
+                <label>
+                  {tr("选择备份", "Select backup")}
+                  <select value={id} onChange={(e) => setId(e.target.value)}>
+                    <option value="">{tr("请选择", "Choose one")}</option>
+                    {choices.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {choice.updated_at} · {choice.id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <details>
+                <summary>
+                  {tr("指定文件名或 Gist ID（可选）", "File name or Gist ID (optional)")}
+                </summary>
+                <label>
+                  {tr("文件名", "File name")}
+                  <input
+                    value={name}
+                    placeholder={defaultFile}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setChoices([]);
+                      if (choices.length) setId("");
+                      show("");
+                    }}
+                  />
+                </label>
+                <label>
+                  Gist ID
+                  <input
+                    placeholder={tr("自动查找", "Auto-detect")}
+                    value={id}
+                    onChange={(e) => {
+                      setId(e.target.value);
+                      setChoices([]);
+                    }}
+                  />
+                </label>
+              </details>
+            </>
+          )
         ) : (
           <>
             <p>
-              {tr(
-                "填写已有目录，默认使用 pitchlab.json，也可填写完整 .json 文件地址。使用 HTTPS 和 Basic 认证。目录需已存在，服务器需允许跨域读取、写入及 ETag。",
-                "Enter a folder for pitchlab.json or a full .json file URL. Use HTTPS and Basic auth. The folder must exist. Allow cross-origin GET, PUT and ETag access.",
-              )}
+              {shared
+                ? tr(
+                    "填写可信的 HTTPS 文件夹，使用 Basic 认证，允许跨域访问和强 ETag 条件写入。",
+                    "Use a trusted HTTPS folder with Basic authentication, CORS and strong conditional ETags.",
+                  )
+                : tr(
+                    "填写已有目录，默认使用 pitchlab.json，也可填写完整 .json 文件地址。使用 HTTPS 和 Basic 认证。目录需已存在，服务器需允许跨域读取、写入及 ETag。",
+                    "Enter a folder for pitchlab.json or a full .json file URL. Use HTTPS and Basic auth. The folder must exist. Allow cross-origin GET, PUT and ETag access.",
+                  )}
             </p>
             <label>
               WebDAV URL
@@ -220,10 +362,10 @@ export function Sync() {
         </label>
         <div className="flex gap-3 flex-wrap">
           <Button disabled={!secret} onClick={() => run("push")}>
-            {tr("上传到远端", "Upload")}
+            {shared ? tr("预览上传", "Preview upload") : tr("上传到远端", "Upload")}
           </Button>
           <Button variant="outline" disabled={!secret} onClick={() => run("pull")}>
-            {tr("从远端拉取", "Download")}
+            {shared ? tr("预览下载", "Preview download") : tr("从远端拉取", "Download")}
           </Button>
         </div>
       </fieldset>

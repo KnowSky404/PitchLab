@@ -11,6 +11,8 @@ interface Store extends Data {
   configure: (patch: Partial<Settings>) => void;
   save: (s: Session) => void;
   remove: (id?: string) => void;
+  directionSnapshot: typeof db.directionSnapshot;
+  confirmDirection: typeof db.confirmDirection;
   snapshot: typeof db.snapshot;
   restore: typeof db.restore;
   download: () => void;
@@ -90,6 +92,11 @@ export function Provider({ children }: { children: ReactNode }) {
         )
       )
         update(db.remove(id));
+    },
+    directionSnapshot: () => db.directionSnapshot(),
+    async confirmDirection(...args) {
+      await db.confirmDirection(...args);
+      if (args[2]) set(await db.load());
     },
     snapshot: () => db.snapshot(),
     async restore(input) {

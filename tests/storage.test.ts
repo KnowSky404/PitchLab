@@ -172,6 +172,14 @@ test("v2 database upgrade, mixed history, trace verification, import and sync", 
   await expect(db.save(s)).rejects.toThrow();
   const b = await db.snapshot();
   expect(b.syncVersion).toBe(2);
+  const fixtureText = await Bun.file(
+    new URL("../shared/test-vectors/direction-exchange-v1.txt", import.meta.url),
+  ).text();
+  const empty = '{"entries":[],"format":"pitchlab-direction","version":1}';
+  expect((await db.directionSnapshot()).rows).toHaveLength(0);
+  await db.confirmDirection(empty, fixtureText, true, new AbortController().signal);
+  expect((await db.load()).exchanged).toHaveLength(2);
+  expect(await db.snapshot()).toEqual(b); // Preserve preferences, vocal measurements and trace.
   expect(b.settings.volume).toBe(47);
   expect(csv(b.sessions, true)).toContain("maeCents");
   expect(csv(b.sessions, false)).toContain("successRate");

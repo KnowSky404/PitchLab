@@ -23,7 +23,7 @@ export class MultipleBackups extends Error {
     super("multiple");
   }
 }
-const maxBytes = 950000;
+export const maxBytes = 950000;
 const schema = z.strictObject({
   schemaVersion: z.literal([1, 2]),
   syncVersion: z.literal([1, 2]),
@@ -77,7 +77,7 @@ export function endpoint(d: Destination) {
   }
   return u.href;
 }
-function auth(d: Destination) {
+export function auth(d: Destination) {
   if (d.kind === "gist") return `Bearer ${d.token.trim()}`;
   const bytes = new TextEncoder().encode(`${d.user}:${d.password}`);
   return `Basic ${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""))}`;
@@ -114,14 +114,19 @@ async function request(
 function checkSize(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error("size");
 }
-async function bounded(response: Response, limit: number) {
+export async function bounded(
+  response: Response,
+  limit: number,
+  options: { signal?: AbortSignal; preserveBOM?: boolean } = {},
+) {
   const reader = response.body?.getReader();
   if (!reader) throw Error("invalid");
   let size = 0,
     text = "";
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: options.preserveBOM });
   for (;;) {
     const { done, value } = await reader.read();
+    options.signal?.throwIfAborted();
     if (done) return text + decoder.decode();
     size += value.byteLength;
     if (size > limit) {
