@@ -92,13 +92,13 @@ test("settings survive refresh and assessment is independent", async ({ page: p 
   await p.goto("/settings");
   await p.getByLabel("主题").selectOption("dark");
   await p.getByLabel("默认练习难度").selectOption("25");
-  await p.getByRole("checkbox").uncheck();
+  await p.getByRole("checkbox", { name: "显示固定唱名（Do、Re、Mi）" }).uncheck();
   await button(p, "试听 A4").click();
   await expect(button(p, "停止试听")).toBeVisible();
   await p.reload();
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(p.getByRole("checkbox")).not.toBeChecked();
-  await p.getByText("音高辨别").click();
+  await expect(p.getByRole("checkbox", { name: "显示固定唱名（Do、Re、Mi）" })).not.toBeChecked();
+  await p.getByRole("link", { name: "音高辨别", exact: true }).click();
   await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
   await button(p, "测评模式").click();
   await expect(button(p, "1200 音分")).toHaveAttribute("aria-pressed", "true");
