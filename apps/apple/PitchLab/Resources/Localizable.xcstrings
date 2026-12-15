@@ -133,17 +133,6 @@
         }
       }
     },
-    "There’s no score or history for this exercise.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这项练习不计分，也不会生成训练记录。"
-          }
-        }
-      }
-    },
     "Available": {
       "extractionState": "manual",
       "localizations": {
@@ -239,17 +228,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有训练记录"
-          }
-        }
-      }
-    },
-    "Tone Explorer is for free listening. Completed training sessions will appear here when scored exercises are available.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音符探索可自由试听。计分练习上线后，完成的训练会显示在这里。"
           }
         }
       }
@@ -437,6 +415,479 @@
           "stringUnit": {
             "state": "translated",
             "value": "8 毫秒内的正弦波"
+          }
+        }
+      }
+    },
+    "Practice Pitch Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习音高辨别"
+          }
+        }
+      }
+    },
+    "Tone Explorer is unscored. Direction results last for one round.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音符探索不计分。音高辨别仅显示本轮结果。"
+          }
+        }
+      }
+    },
+    "Listen to two tones and compare their pitch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听两个音，判断第二个音更高还是更低。"
+          }
+        }
+      }
+    },
+    "Pitch Direction shows your result at the end of each round. This version does not save sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别结束后可查看本轮结果。此版本暂不保存训练记录。"
+          }
+        }
+      }
+    },
+    "Is the second tone higher or lower?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音更高还是更低？"
+          }
+        }
+      }
+    },
+    "Turn down your device volume first. Compare pitch, not loudness. Stop if uncomfortable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先调低设备音量。听音高的变化，不用比较响度。如有不适请停止。"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        }
+      }
+    },
+    "Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习"
+          }
+        }
+      }
+    },
+    "Assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评"
+          }
+        }
+      }
+    },
+    "10 pairs. Replay as needed and check each answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 10 题，可重播。每题答完后立即查看答案。"
+          }
+        }
+      }
+    },
+    "20 pairs. Listen once per pair. Results appear only at the end.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 20 题，每题只能听一次。全部答完后统一显示结果。"
+          }
+        }
+      }
+    },
+    "Pitch difference": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高差"
+          }
+        }
+      }
+    },
+    "Start with 1,200 cents (one octave). Smaller differences are harder to hear.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议从 1200 音分（一个八度）开始。音分越小，两个音越接近。"
+          }
+        }
+      }
+    },
+    "Couldn’t prepare this round. Choose a different interval.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮准备失败，请重新选择音高差。"
+          }
+        }
+      }
+    },
+    "Start practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始练习"
+          }
+        }
+      }
+    },
+    "Start assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始测评"
+          }
+        }
+      }
+    },
+    "Results are shown here only. No sessions are saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示本轮结果，不保存训练记录。"
+          }
+        }
+      }
+    },
+    "cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音分"
+          }
+        }
+      }
+    },
+    "Answers submitted": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已作答"
+          }
+        }
+      }
+    },
+    "Listening… Wait for both tones.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放，请听完两个音。"
+          }
+        }
+      }
+    },
+    "Choose your answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放完毕，请选择答案。"
+          }
+        }
+      }
+    },
+    "Answer submitted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已提交答案。"
+          }
+        }
+      }
+    },
+    "Playback interrupted. Replay the same pair to continue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放已中断。重播本题即可继续。"
+          }
+        }
+      }
+    },
+    "Play next pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放下一题"
+          }
+        }
+      }
+    },
+    "Replay this pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播本题"
+          }
+        }
+      }
+    },
+    "End round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束本轮"
+          }
+        }
+      }
+    },
+    "Higher": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更高"
+          }
+        }
+      }
+    },
+    "Lower": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更低"
+          }
+        }
+      }
+    },
+    "Correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答正确"
+          }
+        }
+      }
+    },
+    "Incorrect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答错误"
+          }
+        }
+      }
+    },
+    "The second tone was higher.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音更高。"
+          }
+        }
+      }
+    },
+    "The second tone was lower.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音更低。"
+          }
+        }
+      }
+    },
+    "Round complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮完成"
+          }
+        }
+      }
+    },
+    "Correct answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答对题数"
+          }
+        }
+      }
+    },
+    "Accuracy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确率"
+          }
+        }
+      }
+    },
+    "Average response time": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均作答时间"
+          }
+        }
+      }
+    },
+    "Last pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后一题"
+          }
+        }
+      }
+    },
+    "Chance is 50%. This score describes these 20 pairs and does not establish a hearing threshold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机猜对的概率是 50%。本次结果仅描述这 20 题的表现，不能确定听辨阈值。"
+          }
+        }
+      }
+    },
+    "Assessment interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评已中断"
+          }
+        }
+      }
+    },
+    "Round ended": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮已结束"
+          }
+        }
+      }
+    },
+    "Unanswered pairs are not mistakes. No score was recorded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未作答的题目不计为答错。本轮不计分。"
+          }
+        }
+      }
+    },
+    "Unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未作答"
+          }
+        }
+      }
+    },
+    "Choose a new round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新选择"
           }
         }
       }

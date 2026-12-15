@@ -33,12 +33,21 @@ struct HomeView: View {
                 }
                 .padding(22)
                 .background(Color.pitch.opacity(0.09), in: .rect(cornerRadius: 24))
+                NavigationLink {
+                    DirectionView()
+                } label: {
+                    Label("Practice Pitch Direction", systemImage: "arrow.up.arrow.down")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("home-direction")
                 let layout = size == .regular && !type.isAccessibilitySize
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
                 layout {
                     tip("Start quietly", "Lower your device volume before listening.", "speaker.wave.1")
-                    tip("Explore freely", "There’s no score or history for this exercise.", "music.note")
+                    tip("Explore freely", "Tone Explorer is unscored. Direction results last for one round.", "music.note")
                 }
             }
             .frame(maxWidth: 720)
@@ -99,6 +108,21 @@ struct TrainingView: View {
         List {
             Section("Available") {
                 NavigationLink {
+                    DirectionView()
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Pitch Direction").font(.headline)
+                            Text("Listen to two tones and compare their pitch.")
+                                .font(.subheadline).foregroundStyle(Color.primary.opacity(0.7))
+                        }
+                        .padding(.vertical, 6)
+                    } icon: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                }
+                .accessibilityIdentifier("direction")
+                NavigationLink {
                     ExplorerView()
                 } label: {
                     Label {
@@ -115,7 +139,6 @@ struct TrainingView: View {
                 .accessibilityIdentifier("explorer")
             }
             Section("Planned for Apple") {
-                Label("Pitch Direction", systemImage: "arrow.up.arrow.down")
                 Label("Pitch Monitor", systemImage: "waveform")
                 Label("Pitch Control", systemImage: "slider.horizontal.3")
                 Label("Vocal Pitch Matching", systemImage: "mic")
@@ -131,7 +154,7 @@ struct HistoryView: View {
         ContentUnavailableView {
             Label("No sessions yet", systemImage: "clock")
         } description: {
-            Text("Tone Explorer is for free listening. Completed training sessions will appear here when scored exercises are available.")
+            Text("Pitch Direction shows your result at the end of each round. This version does not save sessions.")
         } actions: {
             NavigationLink("Open Tone Explorer") { ExplorerView() }
                 .buttonStyle(.bordered)
