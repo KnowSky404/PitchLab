@@ -6,7 +6,7 @@ PitchLab 是一个面向音乐零基础用户的开源音感与发声音准训�
 
 ## Apple 原生版
 
-[Apple 开发指南](apple/DEVELOPMENT.md)适用于 iOS 和 iPadOS 18 及以上版本。用 Xcode 打开 `apps/apple/PitchLab.xcodeproj`，选择 PitchLab 方案和模拟器。在「音符探索」里点按音符即可试听，切换八度可比较 A4 和 A5。设置中可切换中英文和调整参考音音量。原生版暂不使用麦克风，不计分，也不生成训练记录。
+[Apple 开发指南](apple/DEVELOPMENT.md)适用于 iOS 和 iPadOS 18 及以上版本。用 Xcode 打开 `apps/apple/PitchLab.xcodeproj`，选择 PitchLab 方案和模拟器。在「音符探索」里点按音符即可试听，切换八度可比较 A4 和 A5。设置中可切换中英文和调整参考音音量。从首页或训练页进入「音高辨别」，听完两个音后判断第二个音更高还是更低。练习共 10 题，可重播并逐题查看答案。测评共 20 题，每题只听一次，最后统一显示成绩。原生版不使用麦克风，暂不保存训练记录。
 
 ## 网页版
 

@@ -10,7 +10,7 @@ Make musical perception and vocal pitch control learnable, measurable and access
 
 ## Platforms
 
-This MIT-licensed monorepo keeps the Web app at the root. [PitchLab for Apple](docs/apple/DEVELOPMENT.md) lives in `apps/apple` and supports iPhone and iPad from iOS/iPadOS 18. Open `apps/apple/PitchLab.xcodeproj`, select **PitchLab** and run on a simulator. Choose a note in Tone Explorer or compare A4 with A5. The native app has local preferences and no scored sessions or microphone access yet.
+This MIT-licensed monorepo keeps the Web app at the root. [PitchLab for Apple](docs/apple/DEVELOPMENT.md) lives in `apps/apple` and supports iPhone and iPad from iOS/iPadOS 18. Open `apps/apple/PitchLab.xcodeproj`, select **PitchLab** and run on a simulator. Choose a note in Tone Explorer or compare A4 with A5. Open Pitch Direction for ten practice pairs with replay or a twenty-pair assessment. Only language and level preferences persist. Scores stay on screen for the current round. The app uses no microphone.
 
 Both clients test independent implementations against [shared numerical examples](shared/test-vectors/README.md).
 

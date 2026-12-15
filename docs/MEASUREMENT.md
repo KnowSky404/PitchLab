@@ -6,7 +6,7 @@ Version 1 describes educational measurements only.
 
 The [v1 music fixtures](../shared/test-vectors/README.md) define conversion, spelling, rounding, target-relative cents and numerical tolerances. Fixture versions are independent of exercise versions. Web session schemas, protocol IDs, scoring and exports remain unchanged. Implementations must preserve conditions and missing values before comparing future records.
 
-Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. The protocols below refer to Web training.
+Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. Both clients implement Pitch Direction v1. The storage and vocal sections describe Web only.
 
 ## Principles
 
@@ -18,11 +18,15 @@ Pitch direction: accuracy = correct / valid answered trials; report omissions se
 
 The protocol ID is `pitch-direction`. Both modes support 1200, 700, 400, 200, 100, 50, 25 and 10 cents. Each assessment has 20 pairs with 10 increases and 10 decreases, no replay and final feedback only. Practice uses 10 balanced pairs, exact replay and immediate feedback. The assessment starts at 1200 cents on mode selection and allows an explicit preset before starting.
 
-Each pair uses two 400 ms sine tones with a 200 ms gap. Both have a 12 ms linear attack, 25 ms release and fixed peak gain of 0.16 multiplied by master volume / 100 (default 35%). The reference is A4 = 440 Hz. Equal gain does not imply equal perceived loudness. Gain describes the browser signal. Speakers, system volume and environment are neither controlled nor recorded.
+Each pair uses two 400 ms sine tones with a 200 ms gap. Both have a 12 ms linear attack, 25 ms release and fixed peak gain of 0.16 multiplied by master volume / 100 (default 35%). The reference is A4 = 440 Hz. Equal gain does not imply equal perceived loudness. Gain describes the generated signal. Speakers, system volume and environment are neither controlled nor recorded.
 
-For difference d cents and r = 2^(d/1200), draw the reference log-uniformly on [minHz × r, maxHz / r], independently of direction. Bounds default to 110–880 Hz and are configurable at protocol construction. Reject ranges without a shared interval. Apply the signed transposition to form the second tone. Fisher–Yates shuffles signs with Web Crypto draws. Only tests supply deterministic randomness. Determine correctness from the two actual frequencies.
+For difference d cents and r = 2^(d/1200), draw the reference log-uniformly on [minHz × r, maxHz / r], independently of direction. Bounds default to 110–880 Hz and are configurable at protocol construction. Reject ranges without a shared interval. Apply the signed transposition to form the second tone. Fisher–Yates shuffles signs with Web Crypto or Swift system randomness. Only tests supply deterministic randomness. Determine correctness from the two actual frequencies.
 
-## Records and timing
+### Native round lifecycle
+
+Apple renders both tones and the gap into one 48 kHz mono buffer. A matching successful playback callback starts the response clock. Practice replay resets it and uses the original pair. Stopping playback or leaving the foreground before answering disables answers and requires an explicit retry in practice. Assessment ends without a score to preserve one listen. Interrupted or unplayed pairs never count as errors. Navigation away or a reference level change ends the round. Only a fully answered round shows accuracy and mean response time. Native rounds have no persistent records, trends or exports.
+
+## Web records and timing
 
 - IndexedDB database `pitchlab` (originally version 2, now 3) has a session store keyed by sessionId and a settings store added in migration 2. Session schema 1 includes appVersion, module, protocol (including mode, version, tuning, timing, policies and difficulty), volume, gain, optional volumeChange, ISO timestamps, status, durationMs, trials and summary.
 - Each attempted trial stores trialId, order, firstHz, secondHz, signedCents, response, correct, responseTimeMs, replayCount, valid and reason. A pending stimulus is invalid until playback finishes. Missing response, correctness and time are null. The denominator includes only valid answers. Empty denominators produce null. Omissions are planned trials minus valid answers, including unstarted and invalid trials. Invalid counts and omissions can overlap.

@@ -1,6 +1,24 @@
 import AVFoundation
 import Observation
 
+/// Each player gets its own result stream. A late callback cannot complete a replacement.
+private final class PlaybackDelegate: NSObject, AVAudioPlayerDelegate {
+    nonisolated let result: AsyncStream<Bool>.Continuation
+
+    nonisolated init(_ result: AsyncStream<Bool>.Continuation) {
+        self.result = result
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        result.yield(flag)
+        result.finish()
+    }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        result.finish()
+    }
+}
+
 /// The system can activate a session inside AVAudioPlayer.play() too. Keep all
 /// blocking output work, including synthesis, off the UI actor.
 private actor ToneOutput {
@@ -8,7 +26,7 @@ private actor ToneOutput {
     private var active = false
     var rendering: Bool { player?.isPlaying == true }
 
-    func start(_ tone: ReferenceTone) throws {
+    func play(_ tone: ReferenceTone) async throws {
         if !active {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, options: .mixWithOthers)
@@ -18,20 +36,29 @@ private actor ToneOutput {
         try Task.checkCancellation()
         let next = try AVAudioPlayer(data: tone.waveData(), fileTypeHint: AVFileType.wav.rawValue)
         try Task.checkCancellation()
+        let (results, signal) = AsyncStream<Bool>.makeStream()
+        let delegate = PlaybackDelegate(signal)
+        next.delegate = delegate
         guard next.play() else { throw PlaybackError.couldNotStart }
         player = next
-    }
 
-    enum PlaybackError: Error { case couldNotStart, timeout }
-
-    func waitForEnd() async throws {
-        // The finite PCM buffer determines duration. Poll only to settle the UI.
-        let deadline = ContinuousClock.now + .seconds(4)
-        while player?.isPlaying == true {
-            if ContinuousClock.now >= deadline { throw PlaybackError.timeout }
-            try await Task.sleep(for: .milliseconds(50))
+        // Interruption or a silently stopped player may deliver no completion at all.
+        let watchdog = Task {
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            signal.finish()
         }
+        defer {
+            watchdog.cancel()
+            withExtendedLifetime(delegate) { next.delegate = nil }
+        }
+        for await success in results {
+            if success { return }
+            break
+        }
+        throw PlaybackError.incomplete
     }
+
+    enum PlaybackError: Error { case couldNotStart, incomplete }
 
     func stop(fade: Bool) async {
         if let player, player.isPlaying, fade {
@@ -67,11 +94,23 @@ final class TonePlayer {
         failed = tone == nil
     }
 
+    func playPair(
+        firstHz: Double, secondHz: Double, volume: Double,
+        completion: @escaping @MainActor (Bool) -> Void
+    ) {
+        let tone = ReferenceTone(firstHz: firstHz, secondHz: secondHz, volume: volume)
+        replace(with: tone, completion: completion)
+        failed = tone == nil
+    }
+
     func stop() {
         replace(with: nil)
     }
 
-    private func replace(with tone: ReferenceTone?, interrupted: Bool = false) {
+    private func replace(
+        with tone: ReferenceTone?, interrupted: Bool = false,
+        completion: (@MainActor (Bool) -> Void)? = nil
+    ) {
         isPlaying = tone != nil
         failed = false
         let previous = operation
@@ -81,6 +120,9 @@ final class TonePlayer {
         // Each successor owns cleanup of its predecessor. Waiting also covers
         // a session activation still in flight when Stop or another tap arrives.
         operation = Task {
+            // Settle even a request replaced before its activation started.
+            var callback = completion
+            defer { callback?(false) }
             await previous?.value
             // A route change invalidates the session even when an immediate
             // replay cancels this operation. Always reset before its successor.
@@ -94,8 +136,12 @@ final class TonePlayer {
             guard !Task.isCancelled else { return }
             if let tone {
                 do {
-                    try await output.start(tone)
-                    try await output.waitForEnd()
+                    try await output.play(tone)
+                    guard !Task.isCancelled else { return }
+                    // Start response timing at playback completion, before session teardown.
+                    isPlaying = false
+                    callback?(true)
+                    callback = nil
                 } catch {
                     guard !Task.isCancelled else { return }
                     failed = true

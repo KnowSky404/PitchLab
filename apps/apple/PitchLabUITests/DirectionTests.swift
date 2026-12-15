@@ -1,0 +1,119 @@
+import XCTest
+
+@MainActor
+final class DirectionTests: XCTestCase {
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "Direction\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func launch(_ language: String) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", language]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-direction"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    func testPracticeReplayAndSummary() {
+        let app = launch("zh-Hans")
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let training = pad ? app.descendants(matching: .any)["training"].firstMatch : app.tabBars.buttons["训练"]
+        training.tap()
+        XCTAssertTrue(app.buttons["direction"].waitForExistence(timeout: 5))
+        app.buttons["direction"].tap()
+        XCTAssertTrue(app.buttons["interval-700"].waitForExistence(timeout: 5))
+        app.buttons["interval-700"].tap()
+        capture("Setup")
+        app.buttons["start-round"].tap()
+
+        let ready = app.staticTexts["awaiting-answer"]
+        for index in 1...10 {
+            XCTAssertTrue(ready.waitForExistence(timeout: 10))
+            XCTAssertEqual(app.staticTexts["trial-number"].label, "\(index) / 10")
+            if index == 1 {
+                capture("Answer")
+                XCUIDevice.shared.press(.home)
+                app.activate()
+                XCTAssertTrue(app.staticTexts["pair-interrupted"].waitForExistence(timeout: 5))
+                XCTAssertFalse(app.buttons["higher"].isEnabled)
+                capture("Interrupted")
+                for _ in 0..<2 {
+                    app.buttons["replay-pair"].tap()
+                    XCTAssertTrue(ready.waitForExistence(timeout: 10))
+                    XCTAssertEqual(app.staticTexts["trial-number"].label, "1 / 10")
+                }
+            }
+            app.buttons["higher"].tap()
+            if index < 10 {
+                XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 5))
+                if index == 1 {
+                    let feedback = app.descendants(matching: .any)["direction-feedback"].firstMatch
+                    XCTAssertTrue(feedback.label.contains("700"))
+                    capture("Feedback")
+                }
+                app.buttons["next-pair"].tap()
+            }
+        }
+        let score = app.staticTexts["correct-count"]
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        XCTAssertEqual(score.label, "5 / 10")
+        capture("Summary")
+        app.buttons["reset-round"].tap()
+        XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
+    }
+
+    func testAssessmentEarlyExitAndInterruption() {
+        let app = launch("en")
+        app.buttons["home-direction"].tap()
+        let assessment = app.segmentedControls.buttons.element(boundBy: 1)
+        XCTAssertTrue(assessment.waitForExistence(timeout: 5))
+        assessment.tap()
+        XCTAssertTrue(app.staticTexts["mode-description"].label.contains("20 pairs"))
+        capture("Assessment")
+        app.buttons["start-round"].tap()
+        XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        app.buttons["lower"].tap()
+        XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        app.buttons["end-round"].tap()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+
+        app.buttons["reset-round"].tap()
+        app.buttons["start-round"].tap()
+        XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let ended = app.staticTexts["round-ended"]
+        XCTAssertTrue(ended.waitForExistence(timeout: 5))
+        XCTAssertEqual(ended.label, "Assessment interrupted")
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+    }
+
+    func testAssessmentSummaryWithoutIndividualAnswers() {
+        let app = launch("en")
+        app.buttons["home-direction"].tap()
+        app.segmentedControls.buttons.element(boundBy: 1).tap()
+        app.buttons["start-round"].tap()
+        for index in 1...20 {
+            XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+            app.buttons["lower"].tap()
+            if index < 20 {
+                XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 5))
+                XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+                app.buttons["next-pair"].tap()
+            }
+        }
+        let score = app.staticTexts["correct-count"]
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        XCTAssertEqual(score.label, "10 / 20")
+        XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        capture("AssessmentSummary")
+    }
+}
