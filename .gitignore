@@ -22,3 +22,18 @@ test-results/
 .dev.vars*
 .blobs/
 .task/
+
+# Apple development
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult/
+*.xcarchive/
+*.ipa
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+/apps/apple/build/

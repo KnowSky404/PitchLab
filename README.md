@@ -8,7 +8,13 @@ An open-source, data-driven ear training and vocal pitch practice platform.
 
 Make musical perception and vocal pitch control learnable, measurable and accessible to beginners. PitchLab separates listening, note recognition and vocal production into independent exercises, with objective feedback and repeatable assessments.
 
-## Project status
+## Platforms
+
+This MIT-licensed monorepo keeps the Web app at the root. [PitchLab for Apple](docs/apple/DEVELOPMENT.md) lives in `apps/apple` and supports iPhone and iPad from iOS/iPadOS 18. Open `apps/apple/PitchLab.xcodeproj`, select **PitchLab** and run on a simulator. Choose a note in Tone Explorer or compare A4 with A5. The native app has local preferences and no scored sessions or microphone access yet.
+
+Both clients test independent implementations against [shared numerical examples](shared/test-vectors/README.md).
+
+## Web project status
 
 The v0.1 MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.com). Physical audio verification remains pending. Switch between Simplified Chinese and English in Settings → Language.
 
@@ -22,7 +28,7 @@ The v0.1 MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.co
 | Training Analytics              | Local records, comparable metrics and export            | JSON, CSV and Markdown      |
 | Rhythm, intervals and melodies  | Further ear and singing exercises                       | Planned                     |
 
-## Vocal training on this branch
+## Vocal training on the Web
 
 Use HTTPS or localhost with Web Audio, AudioWorklet and microphone access. Open Pitch Monitor and choose Start microphone. Hum comfortably, pause, repeat and save a stable anchor if it feels natural. Forget it from the same page. Pitch Control trains changes of direction and steadiness without a target. In Pitch Matching, use headphones, choose a comfortable note or region, and hum after playback. Stop and rest for fatigue, hoarseness, discomfort or pain.
 
@@ -36,7 +42,7 @@ Guided practice shows signed corrections. Delayed practice reveals one result af
 - Accessible, responsive interface for desktop and mobile browsers.
 - Transparent metrics, no fabricated progress or diagnostic claims.
 
-## Development
+## Web development
 
 Install Bun 1.4.4 and Node 24. No account or API key is needed.
 

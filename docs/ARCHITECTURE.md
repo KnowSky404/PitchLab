@@ -1,6 +1,8 @@
 # Architecture
 
-PitchLab is a client-only single-page application.
+PitchLab is a monorepo with two independent local-first clients. Web stays at the root, including its Workers configuration. [Apple](apple/DEVELOPMENT.md) uses SwiftUI, a local Swift package for music math and AVFoundation for playback. Each platform owns its runtime, accessibility, audio lifecycle and release workflow. [Shared vectors](../shared/test-vectors/README.md) exercise the same definitions without a shared executable.
+
+The sections below describe the Web client.
 
 ## Stack
 

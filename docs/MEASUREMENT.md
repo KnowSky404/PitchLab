@@ -2,6 +2,12 @@
 
 Version 1 describes educational measurements only.
 
+## Cross-platform scope
+
+The [v1 music fixtures](../shared/test-vectors/README.md) define conversion, spelling, rounding, target-relative cents and numerical tolerances. Fixture versions are independent of exercise versions. Web session schemas, protocol IDs, scoring and exports remain unchanged. Implementations must preserve conditions and missing values before comparing future records.
+
+Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. The protocols below refer to Web training.
+
 ## Principles
 
 Separate practice, assessment and free exploration. Compare only equivalent conditions (protocol version, stimulus, interval/notes, mode, playback policy, feedback, device and capture configuration where relevant). Never combine scores from different difficulties without stratification. Report sample counts and missing/invalid data. Preserve raw numeric precision internally.

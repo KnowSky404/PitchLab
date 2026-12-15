@@ -1,0 +1,59 @@
+name: Apple
+on:
+  pull_request:
+    paths: &apple_paths
+      - "apps/apple/**"
+      - "shared/**"
+      - "docs/MEASUREMENT.md"
+      - ".github/workflows/apple.yml"
+  push:
+    branches: [main]
+    paths: *apple_paths
+permissions:
+  contents: read
+concurrency:
+  group: apple-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check the runner toolchain and shared music vectors
+        run: |
+          xcodebuild -version
+          swift --version
+          swift test --package-path apps/apple/Packages/PitchLabCore
+      - name: Build and test on available iPhone and iPad simulators
+        working-directory: apps/apple
+        run: |
+          set -euo pipefail
+          project=(-project PitchLab.xcodeproj -scheme PitchLab -derivedDataPath "$RUNNER_TEMP/PitchLab")
+          xcodebuild "${project[@]}" -resolvePackageDependencies
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+          for family in iPhone iPad; do
+            id=$(python3 - "$family" "$RUNNER_TEMP/devices.json" <<'PY'
+          import json, re, sys
+          with open(sys.argv[2]) as file:
+              devices = json.load(file)["devices"]
+          candidates = []
+          for runtime, models in devices.items():
+              version = re.search(r"\.iOS-(\d+)-(\d+)$", runtime)
+              if version and int(version[1]) >= 18:
+                  for model in models:
+                      if model["name"].startswith(sys.argv[1]) and "Duo" not in model["name"]:
+                          candidates.append((int(version[1]), int(version[2]), model["udid"]))
+          if not candidates:
+              sys.exit(f"No compatible {sys.argv[1]} simulator")
+          print(max(candidates, key=lambda item: item[:2])[2])
+          PY
+            )
+            echo "Testing on $family ($id)"
+            xcodebuild "${project[@]}" -destination "platform=iOS Simulator,id=$id" \
+              -parallel-testing-enabled NO test
+            xcrun simctl shutdown "$id" || true
+          done

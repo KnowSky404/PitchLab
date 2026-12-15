@@ -1,0 +1,50 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @AppStorage("language") private var language = "zh-Hans"
+    @AppStorage("volume") private var volume = 0.35
+
+    var body: some View {
+        Form {
+            Section("Language") {
+                Picker("Language", selection: $language) {
+                    Text(verbatim: "简体中文").tag("zh-Hans")
+                    Text(verbatim: "English").tag("en")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("language")
+            }
+            Section {
+                LabeledContent("Reference tone level") {
+                    Text(volume, format: .percent.precision(.fractionLength(0)))
+                }
+                .listRowSeparator(.hidden)
+                Slider(value: $volume, in: 0.05...1, step: 0.05) {
+                    Text("Reference tone level")
+                } minimumValueLabel: {
+                    Image(systemName: "speaker.wave.1")
+                } maximumValueLabel: {
+                    Image(systemName: "speaker.wave.3")
+                }
+                .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+            } header: {
+                Text("Playback")
+            } footer: {
+                Text("This changes the tone signal only. Start with low device volume. Stop if listening feels uncomfortable.")
+            }
+            Section {
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                LabeledContent("Tuning", value: "A4 = 440 Hz")
+                LabeledContent("License", value: "MIT")
+                Link(destination: URL(string: "https://github.com/KnowSky404/PitchLab")!) {
+                    Label("View project on GitHub", systemImage: "arrow.up.right.square")
+                }
+            } header: {
+                Text("About PitchLab")
+            } footer: {
+                Text("Preferences stay on this device. PitchLab does not use your microphone or save recordings.")
+            }
+        }
+        .navigationTitle("Settings")
+    }
+}

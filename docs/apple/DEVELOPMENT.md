@@ -1,0 +1,45 @@
+# Developing PitchLab for Apple
+
+## First run
+
+Use a Mac with Xcode 16 or newer, Swift 6, the iOS 18 SDK or newer and installed iPhone and iPad simulator runtimes. Local verification uses Xcode 27.2 and the iOS 27.2 simulator. The deployment target is 18.0. The project has no remote Swift packages, project generators, Web build prerequisites or third-party frameworks.
+
+From the repository root, run
+
+```sh
+open apps/apple/PitchLab.xcodeproj
+```
+
+Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 1. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. There is no distribution or deployment step.
+
+## Command line
+
+Choose available device names from the first command. The following examples use the local validation pair. For another runtime, replace the names or use `platform=iOS Simulator,id=<UDID>`.
+
+```sh
+xcrun simctl list devices available
+swift test --package-path apps/apple/Packages/PitchLabCore
+project=(-project apps/apple/PitchLab.xcodeproj -scheme PitchLab -derivedDataPath .task/DerivedData)
+xcodebuild "${project[@]}" -resolvePackageDependencies
+for device in 'iPhone 17' 'iPad Pro 11-inch (M5)'; do
+  xcodebuild "${project[@]}" -destination "platform=iOS Simulator,name=$device" -parallel-testing-enabled NO build test
+done
+xcrun simctl bootstatus 'iPhone 17' -b
+xcrun simctl install 'iPhone 17' .task/DerivedData/Build/Products/Debug-iphonesimulator/PitchLab.app
+xcrun simctl launch 'iPhone 17' com.knowsky404.pitchlab
+```
+
+The host test reads [shared music v1](../../shared/test-vectors/README.md) from the checkout. The app scheme tests PCM output with Swift Testing and navigates the live app with XCTest. Inspect the screenshots in Xcode's test report. Use disposable simulators for testing. With Web dependencies installed, run `bun test tests/music-vectors.test.ts` against the same file. The always-on Web check and independent Apple workflow both validate shared edits.
+
+## Current boundaries
+
+- **PitchLabCore** defines 12-TET conversions, named notes, signed and absolute cents, and transposition. Use full precision until presentation. Keep future protocol definitions, exercise generation and scoring deterministic and separate from UI and I/O.
+- **App and Features** use tabs at compact widths and a split view at regular widths. Simplified Chinese is the initial language. Settings switches the SwiftUI locale and persists the language and reference level locally. Translations live in the String Catalog.
+- **Audio** generates finite sine waves in memory. One injected player serializes AVAudioSession changes off the main thread. The main actor owns playback state and cancels pending requests on interruption. Stop and replacement fade the active sound. Tone Explorer covers C3–B5 and writes no training records. There is no input session, microphone prompt, background audio or upload.
+- **Next** validate real output routes, then implement Pitch Direction v1 and separate local history and export adapters. Consider SwiftData and Charts when there are sessions to store and compare. Future capture needs an explicit gesture, independent resource cleanup, on-device estimation and physical validation. Keep raw recordings out of persistence. Accelerate may help future DSP. The core package can be reused by a future macOS client.
+
+## Manual acceptance
+
+1. Start with low device volume. Open Home, follow the daily practice and compare A4 (440 Hz, MIDI 69) and A5 (880 Hz, MIDI 81). Check C4 (261.63 Hz) and the sharp spellings. Try fast taps, Stop, octave changes, tab changes, navigation back and backgrounding. Audio should never resume without a new action.
+2. Check the planned modules, empty History and local Settings. Relaunch after changing language and volume. Inspect both appearances, portrait and landscape, larger text and VoiceOver. Controls must remain reachable and the selected note identifiable without color.
+3. On physical hardware check audibility, clicks, silence after unplugging headphones, route switches, interruptions and recovery. Record only OS, route type and symptoms. Stop if uncomfortable. Simulator playback and matched numbers cannot verify real audibility, timing or perceived loudness.
