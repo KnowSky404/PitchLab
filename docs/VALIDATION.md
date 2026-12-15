@@ -48,6 +48,10 @@ Repeat with built-in and available external microphones, speakers and headphones
 
 At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental amplitude ratios of 1, 0.2, 0.05 and 0 relative to harmonic two. With ratio zero the expected pitch is the actual remaining sine. The original integer comparison mistook 222 of 288 ratio-0.05 cases for the octave. With fractional residual checks, all 1,086 in-band estimates were within 1.70 cents and 66 out-of-band signals returned null. This fixture contains no room noise. Do not extrapolate the minimum detectable ratio to real voices.
 
+## Pitch Direction exchange
+
+Run the [cross-platform checks](DIRECTION_EXCHANGE.md#local-storage-rollback-and-acceptance). Check full and summary labels, exact source bytes after transfer in either direction, old readers, signed-out account collisions, stale previews, clear behavior and preservation of voice traces and preferences. Use only simulated providers in CI.
+
 ## Native Apple
 
 Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. History checks cover relaunch, interrupted assessment exclusion, duplicate IDs, invalid data, deferred uploads and account changes using an in-memory transport. Run [manual sync verification](apple/MANUAL_SYNC.md#verification) on both families with synthetic provider responses. Check preview cancellation, readback, rejected Web files, credential isolation and stale writes. Follow [signed two-device acceptance](apple/ICLOUD.md) separately. Physical playback, audio interruption and assistive technology acceptance remain separate.

@@ -12,6 +12,8 @@ Make musical perception and vocal pitch control learnable, measurable and access
 
 This MIT-licensed monorepo keeps the Web app at the root. [PitchLab for Apple](docs/apple/DEVELOPMENT.md) lives in `apps/apple` and supports iPhone and iPad from iOS/iPadOS 18. Open `apps/apple/PitchLab.xcodeproj`, select **PitchLab** and run on a simulator. Choose a note in Tone Explorer or compare A4 with A5. Open Pitch Direction for ten practice pairs with replay or a twenty-pair assessment. History keeps completed scores locally across launches. Use [Manual sync](docs/apple/MANUAL_SYNC.md) for device-only scores via a dedicated secret Gist or HTTPS WebDAV file, separate from Web backups. [Optional private iCloud sync](docs/apple/ICLOUD.md) is limited to specially configured development devices. The app uses no microphone.
 
+Use [Pitch Direction exchange](docs/DIRECTION_EXCHANGE.md) to share completed rounds between Web and Apple. Web trials and Apple summaries keep their original detail.
+
 Both clients test independent implementations against [shared numerical examples](shared/test-vectors/README.md).
 
 ## Web project status
