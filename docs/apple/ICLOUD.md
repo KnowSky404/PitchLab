@@ -1,0 +1,49 @@
+# Native History and private iCloud development
+
+## What ships by default
+
+The ordinary app, simulator and CI run locally with no iCloud configuration. Pitch Direction commits one versioned [summary](../MEASUREMENT.md#native-round-lifecycle) when the final answer is accepted. Abandoning practice, interrupting an assessment and using Tone Explorer create no entries. The summary appears immediately, even without network access. Local files use complete protection under Application Support and their directories are excluded from backup. Removing the app can lose local-only history.
+
+A UUID is assigned at round start. Retry uses that ID even when the timestamp or presentation changes. Two independently completed rounds with identical scores and timestamps are separate. Each file is an immutable summary. Foundation provides atomic writes and same-volume moves between device, pending and confirmed directories. This small append-only dataset needs no database migration, implicit mirroring or shared Web storage. A larger history may warrant an indexed store and incremental change tokens.
+
+## Consent and reconciliation
+
+- Only a configured development device offers **Settings → Training history → Sync new rounds with iCloud**. It starts off. Turning it on checks the current private account. A local SHA-256 digest of the container-scoped CloudKit user record name binds consent and partitions files. The raw account identifier is never saved, logged or added to a payload. The digest stays outside the training data.
+- Every completed round lands on the device first. With consent and an active verified account, a fresh identity check can move that specific file to its pending directory. A missing identity, cancellation before verification, app termination during the check or a different account leaves it device-only. No later scan uploads device-only scores, including those from before opt-in. Device-local rows are visible to anyone who can open the app on this device.
+- Account verification does not guarantee network reachability. A verified pending file survives an upload failure and app restart. Open History, return to the foreground, complete another eligible round or use **Check iCloud now** to retry. There is no background promise. The success label describes a completed check only. Check each device again to observe eventual convergence.
+- On backgrounding, an account-change notification or identity failure, discard in-memory account rows and cancel stale operations. A different account cannot reuse the binding. Switch back to the original account or explicitly disable and enable for a new one. Turning sync off hides account history and stops new requests. Local caches and private server data remain. A submitted request may already have reached the server.
+- Only pending UUIDs can be uploaded. A successful upload or identical server copy moves the file to the confirmed cache. Imported and previously confirmed rows are never uploaded from cache. This milestone has no delete propagation. Removing a server row does not purge existing local caches. Invalid data or conflicting contents for a UUID block reconciliation without overwriting either copy.
+- The adapter pages through the private custom zone `PitchLabHistoryV1` from the beginning. Each `HistoryEntry` record uses the UUID as its name and one Bytes field `payload`. Each child requires an existing randomly named empty `HistoryAnchor` parent in the same zone. Never copy an anchor to another account. Requests verify identity before and after I/O. Inserts use optimistic conflict checks in batches of up to 100. There are no public, shared or Web records.
+
+## Developer-only setup
+
+Use a disposable local project copy and an authorized Apple development team with an existing development container. Do not change the shared project, production schema or signing credentials for this test. If the team lacks a provisioned container or profile, stop before signing and obtain separate owner approval.
+
+1. In the local copy select the PitchLab app target, the authorized team and a matching development provisioning profile. Verify the app identifier and that the profile permits iCloud and CloudKit.
+2. Under Signing & Capabilities select iCloud, CloudKit and the authorized container as the sole default container. Verify the signed entitlements for CloudKit, its container identifiers and the Development environment. No push delivery or background fetch is used. Keep entitlements and personal settings out of Git.
+3. For the app target's Debug configuration only, append `PITCHLAB_CLOUDKIT` to Active Compilation Conditions while retaining `DEBUG` and inherited flags. Install on both development devices. Never enable this flag on a device lacking the entitlement. The adapter uses the default container only after consent.
+4. Verify both devices point to the same Development database. First writes can create development record types. Never promote a schema, archive or distribute this validation build.
+
+For an unsigned compile check of the opt-in branch, run from the repository root
+
+```sh
+xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab \
+  -derivedDataPath .task/history/Unsigned -destination 'generic/platform=iOS' \
+  -configuration Debug CODE_SIGNING_ALLOWED=NO \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG PITCHLAB_CLOUDKIT' build-for-testing
+```
+
+The [normal simulator tests](DEVELOPMENT.md#command-line) use isolated temporary directories and an injected in-memory transport for deterministic fault tests. Neither check signs in to iCloud, provisions resources or proves that Apple servers accept the schema.
+
+## Signed two-device acceptance
+
+Use only dedicated test accounts and synthetic practice rounds. Avoid changing an owner's personal iCloud account.
+
+1. With sync off, finish a practice on the phone. Relaunch and verify one row. Enable sync on both devices with the same test account. Confirm the original device-only row stays off the tablet.
+2. Complete a 700-cent practice on the phone and a 1200-cent assessment on the tablet. Interrupt a second assessment. Refresh both devices until both new completed scores appear once with matching dates and counts. Compare after repeated refreshes and restarts.
+3. Check the Development private database for the two expected payloads and parent references. Confirm that no recordings, settings, Web data or account identifiers are in the payload.
+4. Interrupt connectivity during a verified upload, restart and reconnect. Confirm eventual delivery once. Separately test an unavailable account during completion. Verify the device-only score is never subsequently uploaded.
+5. Disable sync while reading, then switch a test device to a second test account. Confirm that the first account's cache is hidden, its queue stays isolated and no previous entries appear in the second private database. Reconnect the original account to confirm recovery.
+6. Record OS, outcome and error category only. Keep account names, identifiers and actual training files out of reports. Restore the ordinary build after testing.
+
+Apple references include [capability setup](https://developer.apple.com/documentation/cloudkit/enabling-cloudkit-in-your-app), [account availability](https://developer.apple.com/documentation/cloudkit/ckcontainer/accountstatus(completionhandler:)), [account notifications](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/ckaccountchanged), [private custom zones](https://developer.apple.com/documentation/cloudkit/ckrecordzone), [paged changes](https://developer.apple.com/documentation/cloudkit/ckdatabase/recordzonechanges(inzonewith:since:desiredkeys:resultslimit:)) and [parent requirements](https://developer.apple.com/documentation/cloudkit/ckrecord/parent).
