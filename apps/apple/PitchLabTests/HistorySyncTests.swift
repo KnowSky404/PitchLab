@@ -63,6 +63,22 @@ struct HistorySyncTests {
         return round
     }
 
+    @Test func manualSyncCannotReadACompletionAwaitingAccountVerification() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        let completedRound = try round()
+        #expect(phone.record(completedRound, id: UUID(), at: completed))
+        // No suspension since record. The main-actor identity task is pending.
+        #expect(phone.status == .checking)
+        #expect(throws: ManualError.conflict) { try phone.manualRows() }
+        await phone.waitForIdle()
+        #expect(phone.entries.count == 1)
+        #expect(try phone.manualRows().isEmpty)
+        #expect(cloud.uploadAttempts == 1)
+    }
+
     @Test func defaultIsLocalAndRelaunchIsIdempotent() async throws {
         defer { cleanup() }
         let first = try device("phone")

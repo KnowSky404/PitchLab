@@ -65,10 +65,46 @@ final class HistoryStore {
         self.cloud = cloud
         self.defaults = defaults
         if cloud != nil { binding = defaults.string(forKey: consentKey) }
-        do { local = try device.load() } catch { storageError = true }
+        do {
+            local = try device.load()
+            let imported = try manual.load()
+            try validate(imported, against: local, allowMatching: false)
+            local += imported
+        } catch {
+            storageError = true
+        }
     }
 
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
+
+    private var manual: ManualArchive { ManualArchive(root: root) }
+
+    /// A training completion awaiting an identity check still has a device file.
+    /// Wait for that decision before previewing or confirming a manual transfer.
+    func manualRows() throws -> [HistoryEntry] {
+        guard !storageError, checks.isEmpty else { throw ManualError.conflict }
+        let rows = try device.load() + manual.load()
+        let ordered = rows.sorted { $0.id.uuidString < $1.id.uuidString }
+        guard ordered == local.sorted(by: { $0.id.uuidString < $1.id.uuidString }) else {
+            throw ManualError.conflict
+        }
+        try manual.rejectAccountIDs(in: rows)
+        return ordered
+    }
+
+    func validateManualIncoming(_ rows: [HistoryEntry]) throws {
+        try manual.rejectAccountIDs(in: rows)
+    }
+
+    func importManual(_ rows: [HistoryEntry], expected: [HistoryEntry]) throws {
+        guard try manualRows() == expected else { throw ManualError.conflict }
+        try validateManualIncoming(rows)
+        let merged = try ManualBackup.merge(expected, rows)
+        let additions = Array(merged.dropFirst(expected.count))
+        guard !additions.isEmpty else { return }
+        try manual.replace(try manual.load() + additions)
+        local += additions
+    }
 
     private func cache(_ key: String) -> HistoryFolder {
         HistoryFolder(url: root.appending(path: "cache-" + key))
