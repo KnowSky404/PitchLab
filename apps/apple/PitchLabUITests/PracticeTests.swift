@@ -12,6 +12,7 @@ final class PracticeTests: XCTestCase {
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launch()
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         func section(_ id: String, _ label: String) {
@@ -54,8 +55,10 @@ final class PracticeTests: XCTestCase {
         app.buttons["play"].tap()
         section("history", "记录")
         XCTAssertTrue(app.staticTexts["还没有训练记录"].waitForExistence(timeout: 5))
+        capture("HistoryEmpty")
         section("settings", "设置")
         XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["local-history"].firstMatch.exists)
         capture("Settings")
         app.buttons["English"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
