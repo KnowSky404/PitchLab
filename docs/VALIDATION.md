@@ -50,4 +50,4 @@ At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental am
 
 ## Native Apple
 
-Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, and localization. Check both appearances and widths visually. Physical playback, audio interruption and assistive technology acceptance remain separate.
+Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. Physical playback, audio interruption and assistive technology acceptance remain separate.
