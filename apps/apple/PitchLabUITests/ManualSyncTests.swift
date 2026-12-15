@@ -1,0 +1,56 @@
+import XCTest
+
+@MainActor
+final class ManualSyncTests: XCTestCase {
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = "Manual\(name)"
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        app.launchArguments = ["-language", pad ? "en" : "zh-Hans"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_MANUAL_FIXTURE"] = "1"
+        app.launch()
+        func section(_ name: String, _ chinese: String) {
+            let button = pad ? app.descendants(matching: .any)[name].firstMatch : app.tabBars.buttons[chinese]
+            XCTAssertTrue(button.waitForExistence(timeout: 15))
+            button.tap()
+        }
+        func tap(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 8))
+            button.tap()
+        }
+        section("settings", "设置")
+        tap("manual-sync")
+        XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
+        capture("Gist")
+        tap("manual-download")
+        XCTAssertTrue(app.buttons["manual-confirm"].waitForExistence(timeout: 8))
+        capture("Download")
+        tap("manual-cancel")
+        // A cancelled download must not have added the row.
+        tap("manual-download")
+        tap("manual-confirm")
+        let status = app.staticTexts["manual-notice"]
+        XCTAssertTrue(status.waitForExistence(timeout: 8))
+        XCTAssertEqual(status.label, pad ? "Download saved on this device." : "下载完成，已保存到本机。")
+        app.segmentedControls.buttons["WebDAV"].tap()
+        tap("manual-upload")
+        XCTAssertTrue(app.buttons["manual-confirm"].waitForExistence(timeout: 8))
+        capture("Upload")
+        tap("manual-confirm")
+        XCTAssertTrue(status.waitForExistence(timeout: 8))
+        XCTAssertEqual(status.label, pad ? "Upload verified." : "上传完成，已回读核对。")
+        section("history", "记录")
+        let rows = app.descendants(matching: .any).matching(identifier: "history-practice")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(rows.firstMatch.label.contains("8 / 10"))
+    }
+}

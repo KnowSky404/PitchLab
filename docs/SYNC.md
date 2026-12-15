@@ -1,4 +1,6 @@
-# Manual sync
+# Web manual sync
+
+For iPhone and iPad, use [Apple manual sync](apple/MANUAL_SYNC.md) with its own file and destination. Web backups include trial data and settings. The Apple file contains only native score summaries. Keep them separate.
 
 Choose Settings → Manual sync. Upload on the source, then download on the destination. To reconcile two devices, repeat in reverse after deciding which preferences to keep. Session IDs are unioned. Conflicts abort the operation. Deletions never propagate, so an old record can reappear. The receiving side takes the sending side's volume, theme, interval, practice goal and note labels. Language stays in localStorage for this origin. Review volume before listening.
 
