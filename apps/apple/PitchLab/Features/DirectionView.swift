@@ -2,6 +2,9 @@ import PitchLabCore
 import SwiftUI
 
 struct DirectionView: View {
+    @Environment(HistoryStore.self) private var history
+    @State private var roundID = UUID()
+    @State private var saved = false
     @Environment(TonePlayer.self) private var player
     @Environment(\.scenePhase) private var scene
     @Environment(\.dynamicTypeSize) private var type
@@ -71,7 +74,7 @@ struct DirectionView: View {
             }
             primary(mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
-            Text("Results are shown here only. No sessions are saved.")
+            Text("Only completed rounds are added to History.")
                 .font(.footnote).foregroundStyle(Color.primary.opacity(0.7))
         }
     }
@@ -178,7 +181,11 @@ struct DirectionView: View {
 
     private func choice(_ response: DirectionAnswer) -> some View {
         Button {
+            guard round?.phase == .waiting else { return }
             round?.answer(response, now: now)
+            if let round, round.phase == .completed {
+                saved = history.record(round, id: roundID)
+            }
         } label: {
             Label(response == .higher ? "Higher" : "Lower",
                   systemImage: response == .higher ? "arrow.up" : "arrow.down")
@@ -235,6 +242,10 @@ struct DirectionView: View {
                 Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
                     .foregroundStyle(.primary)
             }
+            if !saved {
+                Text("Could not save this round on this device.")
+                    .accessibilityIdentifier("history-save-error")
+            }
             if session.mode == .practice {
                 Text("Last pair").font(.headline)
                 feedback(session)
@@ -285,6 +296,8 @@ struct DirectionView: View {
     private func start() {
         guard round == nil else { return }
         do {
+            roundID = UUID()
+            saved = false
             round = try DirectionRound(mode: mode, level: level)
             setupFailed = false
             play()

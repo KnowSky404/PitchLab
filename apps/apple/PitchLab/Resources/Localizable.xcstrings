@@ -430,17 +430,6 @@
         }
       }
     },
-    "Tone Explorer is unscored. Direction results last for one round.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音符探索不计分。音高辨别仅显示本轮结果。"
-          }
-        }
-      }
-    },
     "Listen to two tones and compare their pitch.": {
       "extractionState": "manual",
       "localizations": {
@@ -448,17 +437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "听两个音，判断第二个音更高还是更低。"
-          }
-        }
-      }
-    },
-    "Pitch Direction shows your result at the end of each round. This version does not save sessions.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音高辨别结束后可查看本轮结果。此版本暂不保存训练记录。"
           }
         }
       }
@@ -591,17 +569,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始测评"
-          }
-        }
-      }
-    },
-    "Results are shown here only. No sessions are saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅显示本轮结果，不保存训练记录。"
           }
         }
       }
@@ -888,6 +855,204 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新选择"
+          }
+        }
+      }
+    },
+    "Only completed rounds are added to History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有完整答完的训练才会加入记录。"
+          }
+        }
+      }
+    },
+    "Could not save this round on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮训练未能保存到设备。"
+          }
+        }
+      }
+    },
+    "Tone Explorer is unscored. Find completed rounds in History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音符探索不计分。完成的音高辨别练习可在记录中查看。"
+          }
+        }
+      }
+    },
+    "Local history could not be read or saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取或保存本机训练记录。"
+          }
+        }
+      }
+    },
+    "Finish a Pitch Direction round to see your results here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成一轮音高辨别后，即可在这里查看成绩。"
+          }
+        }
+      }
+    },
+    "Sync new rounds with iCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 iCloud 同步新记录"
+          }
+        }
+      }
+    },
+    "Check iCloud now": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即检查 iCloud"
+          }
+        }
+      }
+    },
+    "Training history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练记录"
+          }
+        }
+      }
+    },
+    "Only new scores saved with a verified account sync to its private iCloud database. Earlier device-only scores stay local. Turning sync off hides that account’s history without deleting it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅同步账号确认后新完成的训练成绩，保存在该账号的 iCloud 私有数据库中。原有本机记录不会上传。关闭同步会隐藏该账号的记录，不会删除它们。"
+          }
+        }
+      }
+    },
+    "This build saves completed rounds on this device only. iCloud sync is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本仅将完成的训练保存在本机，暂不支持 iCloud 同步。"
+          }
+        }
+      }
+    },
+    "On this device only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限本机"
+          }
+        }
+      }
+    },
+    "Checking iCloud…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查 iCloud…"
+          }
+        }
+      }
+    },
+    "Last iCloud check succeeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次 iCloud 检查成功"
+          }
+        }
+      }
+    },
+    "iCloud unavailable. Check your sign-in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 不可用，请检查登录状态。"
+          }
+        }
+      }
+    },
+    "Account changed. Reconnect with the original account or turn sync off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号已更改。请重新登录原账号或关闭同步。"
+          }
+        }
+      }
+    },
+    "iCloud check incomplete. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成 iCloud 检查，请稍后重试。"
+          }
+        }
+      }
+    },
+    "History conflict. Sync paused to protect your records.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练记录存在冲突，已暂停同步以保护数据。"
+          }
+        }
+      }
+    },
+    "Only device history is visible. New rounds stay on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前仅显示本机记录。新训练仅保存在本机。"
           }
         }
       }

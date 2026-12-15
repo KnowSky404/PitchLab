@@ -1,0 +1,127 @@
+import SwiftUI
+
+struct HistoryView: View {
+    @Environment(HistoryStore.self) private var history
+
+    var body: some View {
+        List {
+            if history.storageError {
+                Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
+            }
+            if history.supported { HistoryStatus() }
+            if history.entries.isEmpty && !history.storageError {
+                ContentUnavailableView {
+                    Label("No sessions yet", systemImage: "clock")
+                } description: {
+                    Text("Finish a Pitch Direction round to see your results here.")
+                } actions: {
+                    NavigationLink("Practice Pitch Direction") { DirectionView() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                }
+                .listRowBackground(Color.clear)
+            } else if !history.entries.isEmpty {
+                Section("Pitch Direction") {
+                    ForEach(history.entries) { entry in
+                        HistoryRow(entry: entry)
+                    }
+                }
+            }
+        }
+        .navigationTitle("History")
+        .onAppear { history.refresh() }
+    }
+}
+
+private struct HistoryRow: View {
+    let entry: HistoryEntry
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(entry.mode == .practice ? "Practice" : "Assessment")
+                    Text(verbatim: "· \(entry.level)")
+                    Text("cents")
+                }
+                .font(.headline)
+                Text(entry.completedAt, format: .dateTime.year().month().day().hour().minute())
+                    .font(.subheadline)
+                    .foregroundStyle(Color.primary.opacity(0.7))
+            }
+            if !type.isAccessibilitySize { Spacer() }
+            VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
+                Text(verbatim: "\(entry.correct) / \(entry.total)")
+                    .font(.title3.bold().monospacedDigit())
+                    .foregroundStyle(Color.pitch)
+                Text("Correct answers").font(.caption)
+            }
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
+    }
+}
+
+struct HistorySettings: View {
+    @Environment(HistoryStore.self) private var history
+
+    var body: some View {
+        Section {
+            if history.supported {
+                Toggle("Sync new rounds with iCloud", isOn: Binding(
+                    get: { history.enabled },
+                    set: { $0 ? history.enable() : history.disable() }
+                ))
+                .disabled(!history.enabled && history.status == .checking)
+                if history.enabled {
+                    Button("Check iCloud now") { history.refresh() }
+                        .disabled(history.status == .checking)
+                }
+            }
+            HistoryStatus()
+        } header: {
+            Text("Training history")
+        } footer: {
+            if history.supported {
+                Text("Only new scores saved with a verified account sync to its private iCloud database. Earlier device-only scores stay local. Turning sync off hides that account’s history without deleting it.")
+            } else {
+                Text("This build saves completed rounds on this device only. iCloud sync is unavailable.")
+            }
+        }
+    }
+}
+
+private struct HistoryStatus: View {
+    @Environment(HistoryStore.self) private var history
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch history.status {
+            case .local:
+                Label("On this device only", systemImage: "internaldrive")
+                    .accessibilityIdentifier("local-history")
+            case .checking:
+                Label("Checking iCloud…", systemImage: "arrow.triangle.2.circlepath")
+            case .reconciled:
+                Label("Last iCloud check succeeded", systemImage: "checkmark.icloud")
+            case .unavailable:
+                Label("iCloud unavailable. Check your sign-in.", systemImage: "icloud.slash")
+            case .changed:
+                Label("Account changed. Reconnect with the original account or turn sync off.", systemImage: "icloud.slash")
+            case .pending:
+                Label("iCloud check incomplete. Try again later.", systemImage: "clock")
+            case .invalid:
+                Label("History conflict. Sync paused to protect your records.", systemImage: "exclamationmark.icloud")
+            }
+            if !history.usingCloudArchive && history.status != .local {
+                Text("Only device history is visible. New rounds stay on this device.")
+                    .font(.footnote)
+            }
+        }
+    }
+}
