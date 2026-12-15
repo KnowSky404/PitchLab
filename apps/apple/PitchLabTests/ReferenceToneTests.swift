@@ -71,4 +71,38 @@ struct ReferenceToneTests {
         #expect(!player.isPlaying)
         #expect(!player.failed)
     }
+
+    @MainActor
+    @Test func routeLossAndReplayDuringPlayback() async throws {
+        let player = TonePlayer()
+        func waitForOutput(_ expected: Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(5)
+            while await player.rendering != expected && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let actual = await player.rendering
+            try #require(actual == expected)
+        }
+
+        defer { player.stop() }
+        player.play(frequency: 440, volume: 0.05)
+        try await waitForOutput(true)
+        NotificationCenter.default.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue]
+        )
+        #expect(!player.isPlaying)
+        try await waitForOutput(false)
+        player.play(frequency: 330, volume: 0.05)
+        try await waitForOutput(true)
+        NotificationCenter.default.post(name: AVAudioSession.interruptionNotification, object: nil)
+        #expect(!player.isPlaying)
+        player.play(frequency: 550, volume: 0.05)
+        try await Task.sleep(for: .milliseconds(150))
+        try await waitForOutput(true)
+        player.stop()
+        try await waitForOutput(false)
+        #expect(!player.failed)
+    }
 }

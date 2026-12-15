@@ -6,6 +6,7 @@ import Observation
 private actor ToneOutput {
     private var player: AVAudioPlayer?
     private var active = false
+    var rendering: Bool { player?.isPlaying == true }
 
     func start(_ tone: ReferenceTone) throws {
         if !active {
@@ -57,6 +58,9 @@ final class TonePlayer {
     @ObservationIgnored private var operation: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
+    /// Unlike the control state this excludes a pending activation or replacement.
+    var rendering: Bool { get async { await output.rendering } }
+
     func play(frequency: Double, volume: Double) {
         let tone = ReferenceTone(frequency: frequency, volume: volume)
         replace(with: tone)
@@ -78,8 +82,15 @@ final class TonePlayer {
         // a session activation still in flight when Stop or another tap arrives.
         operation = Task {
             await previous?.value
-            guard !Task.isCancelled else { return }
-            await output.stop(fade: !interrupted)
+            // A route change invalidates the session even when an immediate
+            // replay cancels this operation. Always reset before its successor.
+            if interrupted {
+                await output.stop(fade: false)
+                await output.releaseSession()
+            } else {
+                guard !Task.isCancelled else { return }
+                await output.stop(fade: true)
+            }
             guard !Task.isCancelled else { return }
             if let tone {
                 do {
