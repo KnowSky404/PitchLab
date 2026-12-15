@@ -7,6 +7,9 @@ final class TonePlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var isPlaying = false
     private(set) var failed = false
 
+    // Session calls can block. Submit activation and release in order, including
+    // a stop during startup, without blocking the main actor on older SDKs.
+    private let sessionQueue = DispatchQueue(label: "PitchLab.playback", qos: .userInitiated)
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var pending: ReferenceTone?
     @ObservationIgnored private var transition: Task<Void, Never>?
@@ -26,37 +29,54 @@ final class TonePlayer: NSObject, AVAudioPlayerDelegate {
 
     private func replace(with tone: ReferenceTone?) {
         isPlaying = tone != nil
-        guard let player else {
-            if let tone { start(tone) }
-            return
-        }
-
-        // Retain only the latest request. The old player must stop before a new one starts.
         pending = tone
         guard transition == nil else { return }
-        watchdog?.cancel()
-        player.setVolume(0, fadeDuration: 0.02)
-        transition = Task {
-            do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
-            transition = nil
-            if let pending {
-                self.pending = nil
+        if let player {
+            watchdog?.cancel()
+            player.setVolume(0, fadeDuration: 0.02)
+            transition = Task {
+                do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
                 player.stop()
-                start(pending)
-            } else {
-                finish(failed: failed)
+                startPending()
+            }
+        } else if tone != nil {
+            observeAudioChanges()
+            transition = Task {
+                guard !Task.isCancelled else { return }
+                do {
+                    try await activate()
+                    if !Task.isCancelled { startPending() }
+                } catch {
+                    if !Task.isCancelled { finish(failed: true) }
+                }
             }
         }
     }
 
-    private func start(_ tone: ReferenceTone) {
-        do {
-            if player == nil {
-                let session = AVAudioSession.sharedInstance()
-                try session.setCategory(.playback, options: .mixWithOthers)
-                observeAudioChanges()
-                try session.setActive(true)
+    private func activate() async throws {
+        try await withCheckedThrowingContinuation { (completion: CheckedContinuation<Void, Error>) in
+            sessionQueue.async {
+                do {
+                    let session = AVAudioSession.sharedInstance()
+                    try session.setCategory(.playback, options: .mixWithOthers)
+                    try session.setActive(true)
+                    completion.resume()
+                } catch {
+                    completion.resume(throwing: error)
+                }
             }
+        }
+    }
+
+    // Only the last request survives a fade or activation. Stop clears pending.
+    private func startPending() {
+        transition = nil
+        guard let tone = pending else {
+            finish(failed: failed)
+            return
+        }
+        pending = nil
+        do {
             let next = try AVAudioPlayer(data: tone.waveData(), fileTypeHint: AVFileType.wav.rawValue)
             player = next
             next.delegate = self
@@ -120,6 +140,8 @@ final class TonePlayer: NSObject, AVAudioPlayerDelegate {
         player = nil
         isPlaying = false
         self.failed = failed
-        try? AVAudioSession.sharedInstance().setActive(false)
+        sessionQueue.async {
+            try? AVAudioSession.sharedInstance().setActive(false)
+        }
     }
 }

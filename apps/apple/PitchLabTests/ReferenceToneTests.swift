@@ -54,4 +54,21 @@ struct ReferenceToneTests {
         #expect(!player.failed)
         #expect(!player.isPlaying)
     }
+
+    @MainActor
+    @Test func interruptionCancelsPendingReplays() async throws {
+        let player = TonePlayer()
+        player.play(frequency: 440, volume: 0.1)
+        player.play(frequency: 660, volume: 0.1)
+        #expect(player.isPlaying)
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+        )
+        #expect(!player.isPlaying)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(!player.isPlaying)
+        #expect(!player.failed)
+    }
 }
