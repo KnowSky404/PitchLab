@@ -4,9 +4,19 @@ import { version } from "../../package.json";
 import { z } from "zod";
 import { defaults, parseRecord, type Settings, settingsSchema } from "./schema";
 import { additions, parseBackup } from "./sync";
+import {
+  reconcileArchive,
+  decodeExchange,
+  encodeExchange,
+  exchangeState,
+  type ExchangeRow,
+} from "./exchange";
+// An independent key keeps the v3 stores readable to older clients. Existing
+// preferences and sync always use "user". Never put summaries in sessions.
+const exchangeKey = "pitchlab-direction-v1";
 interface Database extends DBSchema {
   sessions: { value: Session; key: string };
-  settings: { value: Settings; key: string };
+  settings: { value: Settings | string; key: string };
 }
 export function repository(name = "pitchlab", blocked?: () => void) {
   const db = Promise.resolve().then(() =>
@@ -24,9 +34,10 @@ export function repository(name = "pitchlab", blocked?: () => void) {
   return {
     async load() {
       const connection = await db;
-      const [rows, prefs] = await Promise.all([
+      const [rows, prefs, archive] = await Promise.all([
         connection.getAll("sessions"),
         connection.get("settings", "user"),
+        connection.get("settings", exchangeKey),
       ]);
       const settings = settingsSchema.parse(prefs ?? defaults);
       const sessions: Session[] = [];
@@ -38,7 +49,66 @@ export function repository(name = "pitchlab", blocked?: () => void) {
         }
       }
       sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-      return { sessions, settings, skipped: rows.length - sessions.length };
+      const shared: { exchanged?: ExchangeRow[]; exchangeError?: boolean } = {};
+      if (archive !== undefined) {
+        try {
+          // Display stays available even when local sessions exceed the transfer cap.
+          const visible = reconcileArchive(archive, rows) ?? archive;
+          if (typeof visible !== "string") throw Error("invalid");
+          shared.exchanged = decodeExchange(visible);
+        } catch {
+          shared.exchangeError = true;
+        }
+      }
+      return { sessions, settings, skipped: rows.length - sessions.length, ...shared };
+    },
+    async directionSnapshot() {
+      const tx = (await db).transaction(["sessions", "settings"]);
+      const [records, saved] = await Promise.all([
+        tx.objectStore("sessions").getAll(),
+        tx.objectStore("settings").get(exchangeKey),
+      ]);
+      return exchangeState(records, saved);
+    },
+    async confirmDirection(
+      expected: string,
+      incoming: string,
+      download: boolean,
+      signal: AbortSignal,
+    ) {
+      const remote = decodeExchange(incoming);
+      const tx = (await db).transaction(["sessions", "settings"], "readwrite");
+      const cancel = () => {
+        try {
+          tx.abort();
+        } catch {
+          /* already committed */
+        }
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      try {
+        signal.throwIfAborted();
+        const store = tx.objectStore("settings");
+        const [records, saved] = await Promise.all([
+          tx.objectStore("sessions").getAll(),
+          store.get(exchangeKey),
+        ]);
+        const current = exchangeState(records, saved);
+        if (encodeExchange(current.rows) !== expected) throw Error("conflict");
+        const merged = current.union(remote);
+        encodeExchange(merged);
+        const additions = merged.slice(current.rows.length);
+        signal.throwIfAborted();
+        if (download && additions.length)
+          await store.put(encodeExchange([...current.imported, ...additions]), exchangeKey);
+        await tx.done;
+      } catch (error) {
+        cancel();
+        await tx.done.catch(() => {});
+        throw error;
+      } finally {
+        signal.removeEventListener("abort", cancel);
+      }
     },
     async snapshot() {
       const { sessions, settings, skipped } = await this.load();
@@ -70,7 +140,10 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       const records = tx.objectStore("sessions");
       try {
         const extra = additions((await records.getAll()).map(parseRecord), backup.sessions);
+        const settings = tx.objectStore("settings");
+        const reconciled = reconcileArchive(await settings.get(exchangeKey), extra);
         await Promise.all([
+          reconciled !== undefined && settings.put(reconciled, exchangeKey),
           ...extra.map((s) => records.add(s)),
           applySettings && tx.objectStore("settings").put(backup.settings, "user"),
         ]);
@@ -109,8 +182,25 @@ export function repository(name = "pitchlab", blocked?: () => void) {
     },
     async remove(id?: string) {
       const connection = await db;
-      if (id === undefined) await connection.clear("sessions");
-      else await connection.delete("sessions", id);
+      if (id === undefined) {
+        const tx = connection.transaction(["sessions", "settings"], "readwrite");
+        await Promise.all([
+          tx.objectStore("sessions").clear(),
+          tx.objectStore("settings").delete(exchangeKey),
+          tx.done,
+        ]);
+      } else {
+        const tx = connection.transaction(["sessions", "settings"], "readwrite");
+        const sessions = tx.objectStore("sessions");
+        const settings = tx.objectStore("settings");
+        const [row, archive] = await Promise.all([sessions.get(id), settings.get(exchangeKey)]);
+        const reconciled = reconcileArchive(archive, row ? [row] : [], true);
+        await Promise.all([
+          sessions.delete(id),
+          reconciled !== undefined && settings.put(reconciled, exchangeKey),
+          tx.done,
+        ]);
+      }
     },
     async export() {
       const { sessions, skipped } = await this.load();
