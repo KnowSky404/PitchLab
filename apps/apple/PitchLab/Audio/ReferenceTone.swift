@@ -1,29 +1,49 @@
 import Foundation
 
-/// A bounded, unscored Explorer tone. The digital peak is not a loudness estimate.
+/// One Explorer tone or one Pitch Direction v1 pair. The peak is digital gain, not loudness.
 struct ReferenceTone {
-    let frequency: Double
-    let volume: Double
+    private static let rate = 48_000
+    private let frequency: Double
+    private let secondHz: Double?
+    private let volume: Double
+
+    private static func valid(_ hz: Double) -> Bool {
+        hz > 0 && hz < Double(rate) / 2
+    }
 
     init?(frequency: Double, volume: Double) {
-        guard frequency > 0, frequency < 24_000, (0...1).contains(volume) else { return nil }
+        guard Self.valid(frequency), (0...1).contains(volume) else { return nil }
         self.frequency = frequency
+        self.secondHz = nil
         self.volume = volume
     }
 
-    /// AVAudioPlayer accepts encoded audio. Keep the entire mono PCM WAV in memory.
+    init?(firstHz: Double, secondHz: Double, volume: Double) {
+        guard Self.valid(firstHz), Self.valid(secondHz), (0.01...1).contains(volume) else { return nil }
+        self.frequency = firstHz
+        self.secondHz = secondHz
+        self.volume = volume
+    }
+
+    /// Place both tones in one buffer so scheduling latency cannot alter the gap.
     func waveData() -> Data {
-        let rate = 48_000
-        let count = 2 * rate
+        let rate = Self.rate
+        let toneFrames = secondHz == nil ? 2 * rate : rate * 400 / 1000
+        let gap = rate * 200 / 1000
+        let count = secondHz == nil ? toneFrames : 2 * toneFrames + gap
         let attack = rate * 12 / 1000
-        let release = rate * 35 / 1000
+        let release = rate * (secondHz == nil ? 35 : 25) / 1000
         let amplitude = Double(Int16.max) * 0.16 * volume
-        let step = 2 * Double.pi * frequency / Double(rate)
         var samples = [Int16](repeating: 0, count: count)
-        for i in samples.indices {
-            let ramp = min(1, Double(i) / Double(attack), Double(count - 1 - i) / Double(release))
-            samples[i] = Int16((amplitude * ramp * sin(Double(i) * step)).rounded()).littleEndian
+        func render(_ hz: Double, offset: Int) {
+            let step = 2 * Double.pi * hz / Double(rate)
+            for i in 0..<toneFrames {
+                let ramp = min(1, Double(i) / Double(attack), Double(toneFrames - 1 - i) / Double(release))
+                samples[offset + i] = Int16((amplitude * ramp * sin(Double(i) * step)).rounded()).littleEndian
+            }
         }
+        render(frequency, offset: 0)
+        if let secondHz { render(secondHz, offset: toneFrames + gap) }
 
         var data = Data(capacity: 44 + count * 2)
         func append<T: FixedWidthInteger>(_ value: T) {
