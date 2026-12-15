@@ -47,3 +47,7 @@ Repeat with built-in and available external microphones, speakers and headphones
 ### Octave stress regression
 
 At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental amplitude ratios of 1, 0.2, 0.05 and 0 relative to harmonic two. With ratio zero the expected pitch is the actual remaining sine. The original integer comparison mistook 222 of 288 ratio-0.05 cases for the octave. With fractional residual checks, all 1,086 in-band estimates were within 1.70 cents and 66 out-of-band signals returned null. This fixture contains no room noise. Do not extrapolate the minimum detectable ratio to real voices.
+
+## Native Apple
+
+Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, and localization. Check both appearances and widths visually. Physical playback, audio interruption and assistive technology acceptance remain separate.

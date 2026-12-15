@@ -1,5 +1,11 @@
 # Roadmap
 
+## Apple milestones
+
+Native 0.1.0 introduces unscored Tone Explorer, local preferences and shared numerical validation. Next, verify real device audio routes and implement Pitch Direction against protocol v1 with separate practice and assessment. Add local session history and export before opt-in on-device monitoring, control and matching. Validate capture and latency independently. macOS remains a future option.
+
+## Web milestones
+
 v0.1 is implemented. The current cycle prioritizes v0.2 and v0.3. All three await [physical acceptance](VALIDATION.md).
 
 | Version | Scope                                                                   | Exit evidence                                                             |

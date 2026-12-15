@@ -1,10 +1,14 @@
 # Product specification
 
-Direction and Explorer remain available. This development branch implements the v0.2 and v0.3 foundation. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Physical acceptance remains pending.
+
+## Apple 0.1.0
+
+The first native milestone covers iPhone and iPad. From Home or Training, open Tone Explorer, choose a note from C3 through B5, play or stop it and compare its MIDI number and frequency across octaves. Leaving the screen or backgrounding the app stops audio. Preferences cover language and reference level. Free exploration creates no history. Direction, monitoring, control and matching are planned. The detailed module requirements below describe the Web client and longer-term product.
 
 ## Goals and non-goals
 
-Build an accessible browser-based tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and automatic synchronization are not initial requirements.
+Build an accessible music practice tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and automatic synchronization are not initial requirements.
 
 ## P0 — Pitch Direction (v0.1)
 
