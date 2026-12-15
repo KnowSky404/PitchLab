@@ -106,6 +106,19 @@ test("legacy restore promotes only an identical full record, without resurrectin
     db.importJSON({ exportVersion: 1, schemaVersion: 1, sessions: [s] });
   await expect(restore({ ...original, durationMs: 8000 })).rejects.toThrow("conflict");
   expect((await db.load()).sessions).toEqual([]);
+  const alias = parseSession(
+    JSON.parse(web.source.replaceAll(original.sessionId, web.id.replaceAll("-", ""))),
+  );
+  for (const sessions of [
+    [original, alias],
+    [alias, original],
+  ]) {
+    await expect(db.importJSON({ exportVersion: 1, schemaVersion: 1, sessions })).rejects.toThrow(
+      "conflict",
+    );
+    expect((await db.load()).sessions).toEqual([]);
+    expect(encodeExchange((await db.directionSnapshot()).rows)).toBe(text);
+  }
   await restore(original);
   expect((await db.load()).exchanged).toEqual([apple]);
   await db.remove(original.sessionId);

@@ -139,6 +139,9 @@ export function reconcileArchive(archive: unknown, records: TrainingRecord[], de
   if (typeof archive !== "string") invalid();
   const imported = decodeExchange(archive);
   const indexed = new Map(imported.map((row) => [row.id, row]));
+  // Keep checking the original index after a match. A later legacy record
+  // may use a different spelling of that UUID within the same transaction.
+  const matched = new Set<string>();
   for (const record of records) {
     const prior = indexed.get(identity(record.sessionId));
     if (!prior) continue;
@@ -149,10 +152,10 @@ export function reconcileArchive(archive: unknown, records: TrainingRecord[], de
       candidate?.source === prior.source &&
       equivalent(record, JSON.parse(prior.source))
     )
-      indexed.delete(prior.id);
+      matched.add(prior.id);
     else if (!deleting) throw Error("conflict");
   }
-  if (indexed.size !== imported.length) return encodeExchange([...indexed.values()]);
+  if (matched.size) return encodeExchange(imported.filter((row) => !matched.has(row.id)));
 }
 
 export function exchangeState(records: TrainingRecord[], archive: unknown) {
