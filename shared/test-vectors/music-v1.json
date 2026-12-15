@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "tuningHz": 440,
+  "absoluteTolerance": { "hz": 1e-9, "midi": 1e-10, "cents": 1e-8 },
+  "notes": [
+    {
+      "midi": 0,
+      "name": "C-1",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": -1,
+      "hz": 8.175798915643707
+    },
+    {
+      "midi": 11,
+      "name": "B-1",
+      "solfege": "Si",
+      "pitchClass": 11,
+      "octave": -1,
+      "hz": 15.433853164253879
+    },
+    {
+      "midi": 12,
+      "name": "C0",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": 0,
+      "hz": 16.351597831287414
+    },
+    { "midi": 57, "name": "A3", "solfege": "La", "pitchClass": 9, "octave": 3, "hz": 220 },
+    {
+      "midi": 59,
+      "name": "B3",
+      "solfege": "Si",
+      "pitchClass": 11,
+      "octave": 3,
+      "hz": 246.94165062806206
+    },
+    {
+      "midi": 60,
+      "name": "C4",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": 4,
+      "hz": 261.6255653005986
+    },
+    {
+      "midi": 61,
+      "name": "C♯4",
+      "solfege": "Do♯",
+      "pitchClass": 1,
+      "octave": 4,
+      "hz": 277.1826309768721
+    },
+    {
+      "midi": 66,
+      "name": "F♯4",
+      "solfege": "Fa♯",
+      "pitchClass": 6,
+      "octave": 4,
+      "hz": 369.9944227116344
+    },
+    { "midi": 69, "name": "A4", "solfege": "La", "pitchClass": 9, "octave": 4, "hz": 440 },
+    {
+      "midi": 72,
+      "name": "C5",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": 5,
+      "hz": 523.2511306011972
+    },
+    { "midi": 81, "name": "A5", "solfege": "La", "pitchClass": 9, "octave": 5, "hz": 880 },
+    {
+      "midi": 127,
+      "name": "G9",
+      "solfege": "Sol",
+      "pitchClass": 7,
+      "octave": 9,
+      "hz": 12543.853951415977
+    }
+  ],
+  "nearest": [
+    { "hz": 7.943049790996877, "midi": -0.5, "nearestMidi": 0, "errorCents": -50 },
+    { "hz": 433.94238997707805, "midi": 68.76, "nearestMidi": 69, "errorCents": -24 },
+    { "hz": 440, "midi": 69, "nearestMidi": 69, "errorCents": 0 },
+    { "hz": 446.3999473725104, "midi": 69.25, "nearestMidi": 69, "errorCents": 25 },
+    { "hz": 452.89272252196616, "midi": 69.49999, "nearestMidi": 69, "errorCents": 49.999 },
+    { "hz": 452.8929841231365, "midi": 69.5, "nearestMidi": 70, "errorCents": -50 },
+    { "hz": 452.8932457244579, "midi": 69.50001, "nearestMidi": 70, "errorCents": -49.999 },
+    { "hz": 508.35518662380014, "midi": 71.5, "nearestMidi": 72, "errorCents": -50 }
+  ],
+  "intervals": [
+    { "targetHz": 440, "actualHz": 440, "cents": 0 },
+    { "targetHz": 440, "actualHz": 220, "cents": -1200 },
+    { "targetHz": 440, "actualHz": 880, "cents": 1200 },
+    { "targetHz": 440, "actualHz": 433.94238997707805, "cents": -24 },
+    { "targetHz": 440, "actualHz": 446.3999473725104, "cents": 25 },
+    { "targetHz": 440, "actualHz": 659.2551138257398, "cents": 700 },
+    { "targetHz": 440, "actualHz": 660, "cents": 701.9550008653874 },
+    { "targetHz": 660, "actualHz": 440, "cents": -701.9550008653874 }
+  ],
+  "invalidHz": [0, -1],
+  "invalidNoteMidi": [-1, 128],
+  "outsideNearestHz": [7.938463030359761, 12918.87700953771]
+}
