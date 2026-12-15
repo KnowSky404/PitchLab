@@ -1,0 +1,223 @@
+import SwiftUI
+
+struct ManualSyncView: View {
+    @Environment(HistoryStore.self) private var history
+    @Environment(\.scenePhase) private var phase
+    @State private var gist = true
+    @State private var address = ""
+    @State private var username = ""
+    @State private var secret = ""
+    @State private var preview: ManualTransfer?
+    @State private var notice: LocalizedStringKey?
+    @State private var operation: Task<Void, Never>?
+    @State private var generation = UUID()
+    @State private var writing = false
+
+    #if DEBUG && targetEnvironment(simulator)
+    private static let fixture: ManualFixture? = {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["PITCHLAB_MANUAL_FIXTURE"] == "1",
+              UUID(uuidString: environment["PITCHLAB_TEST_HISTORY"] ?? "") != nil else { return nil }
+        return ManualFixture()
+    }()
+    #endif
+
+    var body: some View {
+        Form {
+            #if DEBUG && targetEnvironment(simulator)
+            if Self.fixture != nil {
+                Label("Simulation · No network", systemImage: "testtube.2")
+                    .accessibilityIdentifier("simulated-provider")
+            }
+            #endif
+            if let notice {
+                Text(notice)
+                    .accessibilityIdentifier("manual-notice")
+            }
+            if let preview {
+                review(preview)
+            } else if operation == nil {
+                form
+            }
+            if operation != nil {
+                ProgressView(writing ? "Writing and verifying…" : "Checking the backup…")
+                Button("Cancel", role: .cancel) { cancel() }
+            }
+        }
+        .navigationTitle("Manual sync")
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { cancel() }
+        .onChange(of: phase) { if phase != .active { cancel() } }
+    }
+
+    @ViewBuilder
+    private var form: some View {
+        Section {
+            Picker("Provider", selection: $gist) {
+                Text(verbatim: "GitHub Gist").tag(true)
+                Text(verbatim: "WebDAV").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: gist) { cancel() }
+            Text("Only Apple device history is included. Web backups, preferences and iCloud records stay separate.")
+                .font(.subheadline)
+            Text(verbatim: ManualBackup.filename)
+                .font(.footnote.monospaced())
+                .textSelection(.enabled)
+        }
+        Section {
+            TextField(gist ? "Secret Gist ID" : "HTTPS folder URL", text: $address)
+                .keyboardType(gist ? .asciiCapable : .URL)
+                .accessibilityIdentifier("manual-address")
+            if !gist {
+                TextField("WebDAV username", text: $username)
+                    .accessibilityIdentifier("manual-user")
+            }
+            SecureField(gist ? "GitHub token" : "WebDAV app password", text: $secret)
+                .accessibilityIdentifier("manual-secret")
+        } footer: {
+            if gist {
+                Text("Use your own dedicated secret Gist. Anyone with its link can read the plaintext and earlier versions. Use one writer at a time.")
+            } else {
+                Text("Use a trusted HTTPS folder with Basic authentication and strong ETags. The backup is plaintext.")
+            }
+        }
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+
+        Section {
+            Button("Preview download") { prepare(.download) }
+                .accessibilityIdentifier("manual-download")
+            Button("Preview upload") { prepare(.upload) }
+                .accessibilityIdentifier("manual-upload")
+        } footer: {
+            Text("Preview contacts the provider with your credentials. Nothing is written until you confirm. Credentials are not saved.")
+        }
+
+        if gist {
+            Section("First use") {
+                Text("Create a secret Gist with just the file named above. For an empty backup, copy this template.")
+                Text(verbatim: #"{"entries":[],"format":"pitchlab-apple-history","version":1}"#)
+                    .font(.footnote.monospaced())
+                    .textSelection(.enabled)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func review(_ plan: ManualTransfer) -> some View {
+        Section {
+            Text(plan.action == .upload ? "Upload preview" : "Download preview")
+                .font(.headline)
+            Text(verbatim: plan.destination).font(.footnote.monospaced())
+            LabeledContent("On this device", value: String(plan.localCount))
+            LabeledContent("In the backup", value: String(plan.remoteCount))
+            LabeledContent("New records", value: String(plan.additions))
+                .accessibilityIdentifier("manual-count")
+            if plan.creating {
+                Text("A new Apple history file will be created.")
+            }
+            if plan.additions == 0 {
+                Text("No records to add.")
+            } else if plan.action == .upload {
+                Text(gist ? "Anyone with the link can read these scores. Concurrent Gist edits can be lost."
+                     : "Upload these scores to the displayed WebDAV location?")
+            } else {
+                Text("Add these scores to device history? They will not be sent to iCloud.")
+            }
+        }
+        if operation == nil {
+            Section {
+                if plan.additions > 0 {
+                    Button(plan.action == .upload ? "Confirm upload" : "Confirm download") { confirm(plan) }
+                        .accessibilityIdentifier("manual-confirm")
+                }
+                Button("Cancel", role: .cancel) { cancel() }
+                    .accessibilityIdentifier("manual-cancel")
+            }
+        }
+    }
+
+    private func provider() throws -> ManualProvider {
+        #if DEBUG && targetEnvironment(simulator)
+        if let mock = Self.fixture {
+            return try ManualProvider(target: gist ? .gist(id: "abcde", token: "fixture")
+                                      : .webDAV(url: "https://example.invalid/dav/", user: "demo", password: "fixture"),
+                                      transport: mock)
+        }
+        #endif
+        return try ManualProvider(target: gist ? .gist(id: address, token: secret)
+                                  : .webDAV(url: address, user: username, password: secret),
+                                  transport: ManualHTTPS())
+    }
+
+    private func prepare(_ action: ManualTransfer.Action) {
+        guard operation == nil, preview == nil else { return }
+        let ticket = generation
+        notice = nil
+        do {
+            let provider = try provider()
+            secret = ""
+            operation = Task {
+                do {
+                    let plan = try await ManualTransfer.preview(action, provider: provider, history: history)
+                    guard ticket == generation else { return }
+                    preview = plan
+                    operation = nil
+                } catch {
+                    if ticket == generation { fail(error) }
+                }
+            }
+        } catch { fail(error) }
+    }
+
+    private func confirm(_ plan: ManualTransfer) {
+        guard operation == nil, preview != nil else { return }
+        writing = plan.action == .upload
+        let ticket = generation
+        operation = Task {
+            do {
+                try await plan.confirm(history: history)
+                guard ticket == generation else { return }
+                clear()
+                notice = plan.action == .upload ? "Upload verified." : "Download saved on this device."
+            } catch {
+                if ticket == generation { fail(error) }
+            }
+        }
+    }
+
+    private func clear() {
+        generation = UUID()
+        operation = nil
+        preview = nil
+        writing = false
+        secret = ""
+        username = ""
+        address = ""
+    }
+
+    private func cancel() {
+        let ambiguous = writing
+        operation?.cancel()
+        clear()
+        notice = ambiguous ? "Upload status unknown. Check the remote file before trying again." : nil
+    }
+
+    private func fail(_ error: Error) {
+        clear()
+        switch error as? ManualError {
+        case .credentials: notice = "Check your credentials and permissions."
+        case .destination: notice = "Enter a Gist ID or a valid HTTPS folder without credentials or query parameters."
+        case .missing: notice = "Apple backup not found. Check the destination."
+        case .invalid: notice = "Unsupported backup or response. Use only a dedicated Apple history file."
+        case .tooLarge: notice = "Backup exceeds the size or record limit."
+        case .conflict: notice = "History changed or records conflict. Check both copies and preview again."
+        case .etag: notice = "A strong WebDAV ETag is required to update this file."
+        case .redirect: notice = "Redirect blocked. Enter the final HTTPS location."
+        case .uncertain: notice = "Upload status unknown. Check the remote file before trying again."
+        case .network: notice = "Could not contact the provider. Try a new preview later."
+        case nil: notice = "Could not read or save device history."
+        }
+    }
+}

@@ -947,35 +947,35 @@
         }
       }
     },
-    "Only new scores saved with a verified account sync to its private iCloud database. Earlier device-only scores stay local. Turning sync off hides that account’s history without deleting it.": {
+    "Only new scores saved with a verified account sync to its private iCloud database. Device-only scores are excluded from iCloud. Turning sync off hides that account’s history without deleting it.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅同步账号确认后新完成的训练成绩，保存在该账号的 iCloud 私有数据库中。原有本机记录不会上传。关闭同步会隐藏该账号的记录，不会删除它们。"
+            "value": "仅同步账号确认后新完成的训练成绩，保存在该账号的 iCloud 私有数据库中。本机记录不会上传到 iCloud。关闭同步会隐藏该账号的记录，不会删除它们。"
           }
         }
       }
     },
-    "This build saves completed rounds on this device only. iCloud sync is unavailable.": {
+    "This build saves rounds locally. Manual sync is available separately. iCloud is unavailable.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本仅将完成的训练保存在本机，暂不支持 iCloud 同步。"
+            "value": "此版本在本机保存成绩，可另行手动同步，暂不支持 iCloud。"
           }
         }
       }
     },
-    "On this device only": {
+    "iCloud sync off": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅限本机"
+            "value": "iCloud 同步已关闭"
           }
         }
       }
@@ -1053,6 +1053,490 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前仅显示本机记录。新训练仅保存在本机。"
+          }
+        }
+      }
+    },
+    "Manual sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动同步"
+          }
+        }
+      }
+    },
+    "Writing and verifying…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在写入并核对…"
+          }
+        }
+      }
+    },
+    "Checking the backup…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查备份…"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Provider": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步服务"
+          }
+        }
+      }
+    },
+    "Only Apple device history is included. Web backups, preferences and iCloud records stay separate.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅同步 Apple 版的本机训练记录。不包含 Web 备份、偏好设置和 iCloud 记录。"
+          }
+        }
+      }
+    },
+    "Secret Gist ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密 Gist ID"
+          }
+        }
+      }
+    },
+    "HTTPS folder URL": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 文件夹地址"
+          }
+        }
+      }
+    },
+    "WebDAV username": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebDAV 用户名"
+          }
+        }
+      }
+    },
+    "GitHub token": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 令牌"
+          }
+        }
+      }
+    },
+    "WebDAV app password": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebDAV 应用密码"
+          }
+        }
+      }
+    },
+    "Use your own dedicated secret Gist. Anyone with its link can read the plaintext and earlier versions. Use one writer at a time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用自己专用的私密 Gist。任何持有链接的人都能读取明文和历史版本。请勿多台设备同时写入。"
+          }
+        }
+      }
+    },
+    "Use a trusted HTTPS folder with Basic authentication and strong ETags. The backup is plaintext.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用可信的 HTTPS 文件夹，需支持基本认证和强 ETag。备份为明文。"
+          }
+        }
+      }
+    },
+    "Preview download": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览下载"
+          }
+        }
+      }
+    },
+    "Preview upload": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览上传"
+          }
+        }
+      }
+    },
+    "Preview contacts the provider with your credentials. Nothing is written until you confirm. Credentials are not saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览时使用凭据访问所选服务，确认后才会写入。凭据不会保存。"
+          }
+        }
+      }
+    },
+    "First use": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次使用"
+          }
+        }
+      }
+    },
+    "Create a secret Gist with just the file named above. For an empty backup, copy this template.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请创建仅含上述文件的私密 Gist。空备份可复制以下模板。"
+          }
+        }
+      }
+    },
+    "Upload preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传预览"
+          }
+        }
+      }
+    },
+    "Download preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载预览"
+          }
+        }
+      }
+    },
+    "On this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机记录数"
+          }
+        }
+      }
+    },
+    "In the backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份记录数"
+          }
+        }
+      }
+    },
+    "New records": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将新增"
+          }
+        }
+      }
+    },
+    "A new Apple history file will be created.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将新建 Apple 训练记录文件。"
+          }
+        }
+      }
+    },
+    "No records to add.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有需要新增的记录。"
+          }
+        }
+      }
+    },
+    "Anyone with the link can read these scores. Concurrent Gist edits can be lost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任何持有链接的人都能读取这些成绩。同时修改 Gist 可能造成数据丢失。"
+          }
+        }
+      }
+    },
+    "Upload these scores to the displayed WebDAV location?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将这些成绩上传至上方 WebDAV 地址？"
+          }
+        }
+      }
+    },
+    "Add these scores to device history? They will not be sent to iCloud.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将这些成绩加入本机记录？它们不会发送至 iCloud。"
+          }
+        }
+      }
+    },
+    "Confirm upload": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认上传"
+          }
+        }
+      }
+    },
+    "Confirm download": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认下载"
+          }
+        }
+      }
+    },
+    "Upload verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传完成，已回读核对。"
+          }
+        }
+      }
+    },
+    "Download saved on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载完成，已保存到本机。"
+          }
+        }
+      }
+    },
+    "Upload status unknown. Check the remote file before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传结果未知。请先核对远端文件再重试。"
+          }
+        }
+      }
+    },
+    "Check your credentials and permissions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查登录凭据和权限。"
+          }
+        }
+      }
+    },
+    "Enter a Gist ID or a valid HTTPS folder without credentials or query parameters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 Gist ID 或有效的 HTTPS 文件夹地址。地址不能包含凭据或查询参数。"
+          }
+        }
+      }
+    },
+    "Apple backup not found. Check the destination.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到 Apple 备份，请检查目标地址。"
+          }
+        }
+      }
+    },
+    "Unsupported backup or response. Use only a dedicated Apple history file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持此备份或响应。请仅使用 Apple 版专用训练记录文件。"
+          }
+        }
+      }
+    },
+    "Backup exceeds the size or record limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份超出文件大小或记录数量限制。"
+          }
+        }
+      }
+    },
+    "History changed or records conflict. Check both copies and preview again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录已更改或存在冲突，请核对两端数据后重新预览。"
+          }
+        }
+      }
+    },
+    "A strong WebDAV ETag is required to update this file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新文件需要 WebDAV 提供强 ETag。"
+          }
+        }
+      }
+    },
+    "Redirect blocked. Enter the final HTTPS location.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已阻止重定向。请直接输入最终 HTTPS 地址。"
+          }
+        }
+      }
+    },
+    "Could not contact the provider. Try a new preview later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接同步服务，请稍后重新预览。"
+          }
+        }
+      }
+    },
+    "Could not read or save device history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取或保存本机训练记录。"
+          }
+        }
+      }
+    },
+    "Simulation · No network": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟测试 · 不访问网络"
           }
         }
       }

@@ -34,6 +34,14 @@ struct SettingsView: View {
             }
             HistorySettings()
             Section {
+                NavigationLink {
+                    ManualSyncView()
+                } label: {
+                    Label("Manual sync", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .accessibilityIdentifier("manual-sync")
+            }
+            Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
                 LabeledContent("Tuning", value: "A4 = 440 Hz")
                 LabeledContent("License", value: "MIT")

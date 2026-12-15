@@ -88,9 +88,9 @@ struct HistorySettings: View {
             Text("Training history")
         } footer: {
             if history.supported {
-                Text("Only new scores saved with a verified account sync to its private iCloud database. Earlier device-only scores stay local. Turning sync off hides that account’s history without deleting it.")
+                Text("Only new scores saved with a verified account sync to its private iCloud database. Device-only scores are excluded from iCloud. Turning sync off hides that account’s history without deleting it.")
             } else {
-                Text("This build saves completed rounds on this device only. iCloud sync is unavailable.")
+                Text("This build saves rounds locally. Manual sync is available separately. iCloud is unavailable.")
             }
         }
     }
@@ -103,7 +103,7 @@ private struct HistoryStatus: View {
         VStack(alignment: .leading, spacing: 6) {
             switch history.status {
             case .local:
-                Label("On this device only", systemImage: "internaldrive")
+                Label("iCloud sync off", systemImage: "internaldrive")
                     .accessibilityIdentifier("local-history")
             case .checking:
                 Label("Checking iCloud…", systemImage: "arrow.triangle.2.circlepath")
