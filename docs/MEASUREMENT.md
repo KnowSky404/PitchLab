@@ -6,7 +6,7 @@ Version 1 describes educational measurements only.
 
 The [v1 music fixtures](../shared/test-vectors/README.md) define conversion, spelling, rounding, target-relative cents and numerical tolerances. Fixture versions are independent of exercise versions. Web session schemas, protocol IDs, scoring and exports remain unchanged. Implementations must preserve conditions and missing values before comparing future records.
 
-Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. Both clients implement Pitch Direction v1. The storage and vocal sections describe Web only.
+Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. Both clients implement Pitch Direction v1. The IndexedDB and vocal sections describe Web only.
 
 ## Principles
 
@@ -24,7 +24,7 @@ For difference d cents and r = 2^(d/1200), draw the reference log-uniformly on [
 
 ### Native round lifecycle
 
-Apple renders both tones and the gap into one 48 kHz mono buffer. A matching successful playback callback starts the response clock. Practice replay resets it and uses the original pair. Stopping playback or leaving the foreground before answering disables answers and requires an explicit retry in practice. Assessment ends without a score to preserve one listen. Interrupted or unplayed pairs never count as errors. Navigation away or a reference level change ends the round. Only a fully answered round shows accuracy and mean response time. Native rounds have no persistent records, trends or exports.
+Apple renders both tones and the gap into one 48 kHz mono buffer. A matching successful playback callback starts the response clock. Practice replay resets it and uses the original pair. Stopping playback or leaving the foreground before answering disables answers and requires an explicit retry in practice. Assessment ends without a score to preserve one listen. Interrupted or unplayed pairs never count as errors. Navigation away or a reference level change ends the round. Only a fully answered round shows accuracy and mean response time. Native History persists completed rounds only. Schema 1 contains a stable UUID, UTC completion time in Unix milliseconds, mode, interval in cents and number correct. Mode implies 10 or 20 answered pairs. Practice and assessment remain distinct. No per-trial data, preferences, response times, account IDs, raw audio or Web records enter the summary. There are no native trends or exports.
 
 ## Web records and timing
 

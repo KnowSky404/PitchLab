@@ -13,9 +13,17 @@ final class DirectionTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-language", language]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launch()
         XCTAssertTrue(app.buttons["home-direction"].waitForExistence(timeout: 10))
         return app
+    }
+
+    private func history(_ app: XCUIApplication, label: String = "History") {
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let button = pad ? app.descendants(matching: .any)["history"].firstMatch : app.tabBars.buttons[label]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
     }
 
     func testPracticeReplayAndSummary() {
@@ -64,6 +72,14 @@ final class DirectionTests: XCTestCase {
         capture("Summary")
         app.buttons["reset-round"].tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        history(app, label: "记录")
+        let row = app.descendants(matching: .any)["history-practice"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("700"))
+        XCTAssertTrue(row.label.contains("5 / 10"))
+        capture("HistoryPractice")
     }
 
     func testAssessmentEarlyExitAndInterruption() {
@@ -94,6 +110,9 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(ended.label, "Assessment interrupted")
         XCTAssertFalse(app.buttons["replay-pair"].exists)
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        history(app)
+        XCTAssertTrue(app.staticTexts["No sessions yet"].waitForExistence(timeout: 5))
+        capture("HistoryAfterInterrupt")
     }
 
     func testAssessmentSummaryWithoutIndividualAnswers() {
@@ -115,5 +134,11 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
         capture("AssessmentSummary")
+        history(app)
+        let row = app.descendants(matching: .any)["history-assessment"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("1200"))
+        XCTAssertTrue(row.label.contains("10 / 20"))
+        capture("HistoryAssessment")
     }
 }

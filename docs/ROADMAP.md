@@ -2,7 +2,7 @@
 
 ## Apple milestones
 
-Native 0.1.0 includes unscored Tone Explorer, local preferences, shared numerical validation and in-memory Pitch Direction v1 practice and assessment. Next, verify listening, interruption recovery and output routes on real devices. Add local session history and export before opt-in on-device monitoring, control and matching. Validate capture and latency independently. macOS remains a future option.
+Native 0.1.0 includes unscored Tone Explorer, local preferences, shared numerical validation and Pitch Direction v1 practice and assessment with local History. Private iCloud sync for new rounds is opt-in in configured developer builds, pending physical acceptance. Next, verify listening, interruption recovery and output routes on real devices. Validate account isolation and add export before opt-in on-device monitoring, control and matching. Validate capture and latency independently. macOS remains a future option.
 
 ## Web milestones
 

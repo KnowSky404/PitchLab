@@ -47,7 +47,7 @@ struct HomeView: View {
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
                 layout {
                     tip("Start quietly", "Lower your device volume before listening.", "speaker.wave.1")
-                    tip("Explore freely", "Tone Explorer is unscored. Direction results last for one round.", "music.note")
+                    tip("Explore freely", "Tone Explorer is unscored. Find completed rounds in History.", "music.note")
                 }
             }
             .frame(maxWidth: 720)
@@ -146,20 +146,5 @@ struct TrainingView: View {
             .foregroundStyle(Color.primary.opacity(0.7))
         }
         .navigationTitle("Training")
-    }
-}
-
-struct HistoryView: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label("No sessions yet", systemImage: "clock")
-        } description: {
-            Text("Pitch Direction shows your result at the end of each round. This version does not save sessions.")
-        } actions: {
-            NavigationLink("Open Tone Explorer") { ExplorerView() }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-        }
-        .navigationTitle("History")
     }
 }
