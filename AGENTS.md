@@ -32,3 +32,9 @@
 - Start from verified main on a task branch. Record scope, base, risk, acceptance, authorization and progress in ignored .task/ or PR. Reconcile after restart.
 - R0 docs need diff and CI. R1 UI adds scoped tests and remote review. R2 features add affected full suites, critical E2E, isolated acceptance and rollback. R3 includes CI controls, credentials, privacy and migrations. Also require independent local AI review by a separate agent, security review, negative paths, recovery and explicit release authorization.
 - Block P0/P1, material acceptance or safety failures and missing evidence. Batch feedback. Stop unresolved work for Owner decision after 0/2/3/3 full cycles respectively. Verify final head/base, reviews and integrated tree before authorized release. Merge and deploy require separate authorization. See docs/WORKFLOW.md.
+
+## Spec-driven coordination
+
+- Record one lead, complexity (C0–C3) separately from risk (R0–R3), the shared spec revision/base, stable acceptance IDs and write ownership. The lead coordinates integration and verifies the final combined result.
+- Default to delegation for separable C2/C3 work when available and authorized, with one writer per file and explicit scope. Use sequential fallback with a recorded reason when needed. Do not waive independent review or simulate a reviewer. See docs/WORKFLOW.md.
+- Keep Web and Apple release versions independent. Use the read-only checks in docs/RELEASING.md; a passing preflight is not release authorization.
