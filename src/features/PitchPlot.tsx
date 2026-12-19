@@ -129,7 +129,7 @@ export function Live({
 }
 export { vocalGroupLabel as vocalTitle } from "../i18n/vocal";
 export function Results({ s }: { s: Vocal }) {
-  const c = s.protocol.config;
+  const { config: c, rules } = s.protocol;
   return (
     <div className="stack vocalResults">
       <small>
@@ -204,6 +204,29 @@ export function Results({ s }: { s: Vocal }) {
               </>
             )}
           </div>
+          {c.kind === "control" &&
+            (c.motion === "up" || c.motion === "down") &&
+            "directionCorrect" in m &&
+            m.outcome === "failure" && (
+              <p>
+                {m.directionCorrect === false &&
+                  (c.motion === "up"
+                    ? tr(
+                        `试着从舒适的起音轻轻滑高，结束时比起点至少升高 ${rules.changeCents} 音分。`,
+                        `Glide gently from a comfortable pitch. Aim to finish at least ${rules.changeCents} cents higher.`,
+                      )
+                    : tr(
+                        `试着从舒适的起音轻轻滑低，结束时比起点至少降低 ${rules.changeCents} 音分。`,
+                        `Glide gently from a comfortable pitch. Aim to finish at least ${rules.changeCents} cents lower.`,
+                      ))}{" "}
+                {m.consistency !== null &&
+                  m.consistency < rules.consistency &&
+                  tr(
+                    `沿练习要求的方向平稳滑音，一致性需达到 ${percent(rules.consistency)}。`,
+                    `Glide steadily in the requested direction. Aim for at least ${percent(rules.consistency)} consistency.`,
+                  )}
+              </p>
+            )}
           {m.outcome === "unmeasurable" && (
             <small>
               {tr(
