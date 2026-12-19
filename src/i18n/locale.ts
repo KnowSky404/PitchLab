@@ -51,6 +51,7 @@ const catalog = {
   "题。": "correct. ",
   "最近两次同条件练习都达到了目标。": "You met your goal twice under the same conditions. ",
   "先让每一组的表现稳定下来。": "Aim for consistent results. ",
+  "已是最难的预设，建议继续练习": "This is the hardest preset. Keep practicing at",
   建议下一组练习: "Next, try",
   "音分。": "cents.",
   "依据设置中的练习目标（": "Practice target (",
