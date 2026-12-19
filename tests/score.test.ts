@@ -142,3 +142,18 @@ test("unstable and interrupted pitch contributes error but cannot fake a continu
   expect(sparse.outcome).toBe("unmeasurable");
   expect(sparse.corrected).toBe(false);
 });
+
+test("matching includes a 45-cent peak-to-peak spread in a stable hold", () => {
+  for (const spread of [44.999, 45, 45.001]) {
+    const points = Array.from(
+      { length: 125 },
+      (_, i): Point => [i * 40, transpose(440, i % 2 ? spread / 2 : -spread / 2)],
+    );
+    const result = match(points, 440, 25, 1000);
+    const stable = spread <= 45;
+    expect(result.inTuneFraction).toBe(1);
+    expect(result.longestMs).toBe(stable ? 5000 : 40);
+    expect(result.qualifiedMs).toBe(stable ? 1000 : null);
+    expect(result.outcome).toBe(stable ? "success" : "failure");
+  }
+});
