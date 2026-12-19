@@ -87,6 +87,8 @@ export function Live({
   const start = points.find((p) => p[1])?.[1] ?? null;
   const ref = target ?? start;
   const error = f && ref ? cents(f, ref) : null;
+  // Match the scorer's allowance for Hz-to-cents roundoff at either limit.
+  const limit = tolerance + 1e-8;
   return (
     <div className="stack">
       <div className="line flex-wrap">
@@ -114,9 +116,9 @@ export function Live({
       </div>
       {target && error !== null && (
         <strong>
-          {error > tolerance
+          {error > limit
             ? tr("↓ 偏高，轻轻降低", "↓ Sharp, ease down")
-            : error < -tolerance
+            : error < -limit
               ? tr("↑ 偏低，轻轻升高", "↑ Flat, ease up")
               : tr("✓ 在目标区间内，保持平稳", "✓ In range, hold steady")}
         </strong>
