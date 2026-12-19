@@ -29,7 +29,7 @@ xcrun simctl install 'iPhone 17' .task/DerivedData/Build/Products/Debug-iphonesi
 xcrun simctl launch 'iPhone 17' com.knowsky404.pitchlab
 ```
 
-The host test reads [shared music v1](../../shared/test-vectors/README.md) from the checkout. The app scheme tests PCM output with Swift Testing and navigates the live app with XCTest. Inspect the screenshots in Xcode's test report. Use disposable simulators for testing. With Web dependencies installed, run `bun test tests/music-vectors.test.ts` against the same file. The always-on Web check validates the Web and shared paths. Run the Apple host and simulator checks locally on the reviewed commit for native or shared changes. If hosted Apple verification is separately needed, open Actions → Apple → Run workflow and select the branch to verify. The Apple workflow runs only when manually dispatched; pushes and pull requests do not start it.
+The host test reads [shared music v1](../../shared/test-vectors/README.md) from the checkout. The app scheme tests PCM output with Swift Testing and navigates the live app with XCTest. Inspect the screenshots in Xcode's test report. Use disposable simulators for testing. With Web dependencies installed, run `bun test tests/music-vectors.test.ts` against the same file. For Web or shared changes, follow the [local Web verification policy](../WORKFLOW.md) before merge. The hosted Web check runs on pushes to main only. Run the Apple host and simulator checks locally on the reviewed commit for native or shared changes. If hosted Apple verification is separately needed, open Actions → Apple → Run workflow and select the branch to verify. The Apple workflow runs only when manually dispatched; pushes and pull requests do not start it.
 
 ## Current boundaries
 
