@@ -58,7 +58,15 @@ function common(a: Sample[]) {
   const validMs = sum(a);
   return { frames: a.length, validMs, coverage: validMs / rules.responseMs, sdCents: deviation(a) };
 }
-export function match(points: Point[], target: number, tolerance: number, holdMs: number) {
+export function match(
+  points: Point[],
+  target: number,
+  tolerance: number,
+  holdMs: number,
+  spreadRule: "inclusive" | "legacy" = "inclusive",
+) {
+  // Hz-to-cents roundoff can put an exact 45-cent spread just above the limit.
+  const spreadLimit = rules.maxSpreadCents + (spreadRule === "legacy" ? 0 : 1e-12);
   const a = samples(points, target),
     stats = common(a);
   const inside = (x: number) => Math.abs(x) <= tolerance + 1e-8;
@@ -80,7 +88,7 @@ export function match(points: Point[], target: number, tolerance: number, holdMs
       if (j > i && s.at > a[j - 1].at + a[j - 1].w + 1e-6) break;
       lo = Math.min(lo, s.x);
       hi = Math.max(hi, s.x);
-      if (hi - lo > rules.maxSpreadCents) break;
+      if (hi - lo > spreadLimit) break;
       window.push(s);
       all = all && inside(s.x);
       const length = s.at + s.w - a[i].at;
