@@ -62,7 +62,7 @@ For the native practice summary, retry one pair twice and another after an inter
 
 ### Silent Direction interaction tests (Debug simulator only)
 
-Use an isolated simulator and select **only** these three tests, one destination at a time. The full suite and the original Direction tests use real audio.
+Use an isolated simulator and select **only** these four tests, one destination at a time. The full suite and the original Direction tests use real audio.
 
 ```sh
 xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuration Debug \
@@ -70,8 +70,9 @@ xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuratio
   -jobs 1 -parallel-testing-enabled NO -test-timeouts-enabled YES \
   -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 \
   -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish \
   -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentEarlyExitAndInterruption \
   -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers test
 ```
 
-Require all three named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. This checks UI transitions and scoring only. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.
+Require all four named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. Repeat both practice tests with large accessibility text in dark mode. Expect one retry element with a localized name, a separate numeric value and a timing explanation below it. Check spoken order and repetition separately with VoiceOver. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.
