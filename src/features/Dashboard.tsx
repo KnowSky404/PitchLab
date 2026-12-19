@@ -193,7 +193,7 @@ export function Dashboard() {
         </section>
       </div>
       <Trends rows={sessions} />
-      <VocalTrends rows={all.slice(0, 5)} />
+      <VocalTrends rows={all} overview />
       {last && !all.slice(0, 3).includes(last) && (
         <section className="panel">
           <h2>{t("最近练习")}</h2>

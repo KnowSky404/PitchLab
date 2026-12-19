@@ -14,7 +14,7 @@ Run the following on each row below. Record browser/OS version, output route, pa
 2. Start at low volume. Check that no audio starts before interaction. Test A4, adjust the level, tap white and black keys rapidly, use shortcuts and move to A5. Verify pitch doubling, silence on stop/navigation and no clicks or overlap. Compare speaker and headphone output.
 3. Complete ten practice trials. Check replay identity, signed feedback, no answers during playback and one score per answer. Start another group and leave, cancel or change volume. Check status and missing counts.
 4. Complete a 20-trial assessment. Check two distinct tones, silence in the gap, no answer hints or replay, post-session details and balanced directions. Try a call, lock/unlock, backgrounding and output disconnection. Check cancellation and recovery on the next explicit gesture.
-5. Refresh, filter history and verify protocol-specific trends and JSON counts. Exercise single deletion, cancel a clear operation, then confirm it. Check a restricted-storage profile for a visible warning. Check silent mode and audio interruption handling on iOS/iPadOS.
+5. Refresh, filter history and verify protocol-specific trends and JSON counts. Finish vocal rounds, then newer direction or incomplete rounds: the dashboard still shows the three newest vocal groups at most, with five completed rounds per group. History keeps all groups and matched comparisons. Exercise single deletion, cancel a clear operation, then confirm it. Check a restricted-storage profile for a visible warning. Check silent mode and audio interruption handling on iOS/iPadOS.
 
 | Physical environment         | Status  |
 | ---------------------------- | ------- |
