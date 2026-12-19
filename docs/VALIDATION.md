@@ -4,6 +4,8 @@ Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --f
 
 A restored non-preset practice goal remains visible in Settings and continues to apply to the same recommendation rule.
 
+History filter checks distinguish no matching sessions from empty storage and reject reversed local date windows without changing stored records.
+
 The suite exercises Web Audio scheduling and completion events, real browser IndexedDB, navigation and reload, a mobile viewport, both session lengths, assessment concealment, filters, settings, export and deletion. Fault injection covers blocked storage and unavailable audio. The explorer test observes oscillator frequencies without replacing playback. Bun tests use injected clocks, deterministic random draws and fake-indexeddb.
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.

@@ -147,7 +147,7 @@ for (const feedback of ["guided", "delayed", "unassisted"])
     const json = JSON.parse(await readFile(await (await pending).path(), "utf8"));
     expect(json.exportVersion).toBe(2);
     await p.getByLabel("模块").selectOption("control");
-    await expect(p.getByText("暂无训练记录")).toBeVisible();
+    await expect(p.getByText("没有符合当前筛选的训练记录。")).toBeVisible();
     await p.getByLabel("模块").selectOption("matching");
     await p.getByLabel("反馈", { exact: true }).selectOption(feedback);
     await expect(p.locator("summary")).toHaveCount(1);
