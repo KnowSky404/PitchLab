@@ -3,6 +3,7 @@ import { Minus, Plus, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useData } from "../app/data";
 import { audio } from "../audio/engine";
+import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import { note } from "../domain/music";
 import { Button } from "../components/Button";
 import { audioError } from "../i18n/zh";
@@ -18,6 +19,7 @@ export function Explorer() {
   const active = note(base + selected);
   const play = useCallback(
     async (i: number) => {
+      if (document.hidden) return;
       select(i);
       const request = ++serial.current;
       setError(false);
@@ -30,6 +32,7 @@ export function Explorer() {
     },
     [base, settings.volume],
   );
+  useEffect(() => stopPlaybackWhenLeaving(document, window, () => audio.stop()), []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target instanceof HTMLInputElement)

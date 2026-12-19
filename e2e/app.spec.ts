@@ -286,6 +286,10 @@ for (const gist of [true, false])
     p.on("dialog", (d) => d.accept());
     for (const action of ["上传到远端", "上传到远端", "从远端拉取"]) {
       if (action === "从远端拉取") {
+        // An older or hand-edited backup may carry a valid non-preset target.
+        const restored = JSON.parse(content);
+        restored.settings.target = 95;
+        content = JSON.stringify(restored);
         // Start with no form state or stored discovery hints, as on a second device.
         await p.evaluate(() => localStorage.clear());
         await p.reload();
@@ -304,6 +308,7 @@ for (const gist of [true, false])
     expect(writes).toBe(2);
     await p.reload();
     await expect(p.getByLabel("主题")).toHaveValue("dark");
+    await expect(p.getByLabel("练习目标")).toHaveValue("95");
   });
 
 test("duplicate secret Gists require explicit selection", async ({ page: p }) => {
@@ -332,4 +337,45 @@ test("duplicate secret Gists require explicit selection", async ({ page: p }) =>
   await button(p, "从远端拉取").press("Enter");
   await expect(token).toHaveValue("");
   expect(requests).toEqual(["GET /gists", `GET /gists/${ids[1]}`]);
+});
+
+test("explorer cancels its active tone on pagehide and waits for another gesture", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const events: string[] = [];
+    Object.assign(window, { explorerEvents: events });
+    let pageHidden = false;
+    const Base = window.AudioContext;
+    window.AudioContext = class extends Base {
+      override createOscillator() {
+        const oscillator = super.createOscillator();
+        events.push("oscillator");
+        const stop = oscillator.stop.bind(oscillator);
+        oscillator.stop = (when?: number) => {
+          if (when === undefined) events.push("immediate stop");
+          stop(when);
+          if (!pageHidden && when !== undefined) {
+            pageHidden = true;
+            // Interrupt the real scheduled oscillator before its natural end.
+            window.dispatchEvent(new Event("pagehide"));
+          }
+        };
+        return oscillator;
+      }
+    };
+  });
+  const events = () =>
+    p.evaluate(() => (window as unknown as Window & { explorerEvents: string[] }).explorerEvents);
+  await p.goto("/explorer");
+  await p.getByRole("button", { name: /^A4/ }).click();
+  await expect.poll(events).toEqual(["oscillator", "immediate stop"]);
+  await expect(button(p, "停止")).toBeDisabled();
+  // A second source can only come from the next explicit action.
+  await p.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  expect(await events()).toEqual(["oscillator", "immediate stop"]);
+  await p.getByRole("button", { name: /^C4/ }).click();
+  await expect
+    .poll(async () => (await events()).filter((event) => event === "oscillator").length)
+    .toBe(2);
 });
