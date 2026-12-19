@@ -5,7 +5,7 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import { VocalRun, type Phase } from "../audio/vocalRun";
 import type { Frame } from "../audio/yin";
-import { motions, type Motion, type Point } from "../domain/vocal/score";
+import { motions, rules, type Motion, type Point } from "../domain/vocal/score";
 import {
   policies,
   protocol,
@@ -50,6 +50,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   const [anchor, setAnchor] = useState(loadAnchor);
   const [motion, setMotion] = useState<Motion>("up");
   const [policy, setPolicy] = useState<(typeof policies)[number]>("guided");
+  const holdHint = matching && policy !== "unassisted" ? "matching-hold-goal" : undefined;
   const [source, setSource] = useState<keyof typeof sources>(anchor ? "anchor" : "fixed");
   const [frequency, setFrequency] = useState(monitor ? "" : anchor);
   const [low, setLow] = useState(anchor),
@@ -265,7 +266,11 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                   )}
                   <label>
                     {tr("保持时间", "Required hold")}
-                    <select value={hold} onChange={(e) => setHold(+e.target.value as typeof hold)}>
+                    <select
+                      aria-describedby={holdHint}
+                      value={hold}
+                      onChange={(e) => setHold(+e.target.value as typeof hold)}
+                    >
                       {[500, 1000, 2000].map((n) => (
                         <option key={n} value={n}>
                           {n} ms
@@ -306,6 +311,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                 <label>
                   {tr("允许偏差", "Tolerance")}
                   <select
+                    aria-describedby={holdHint}
                     value={tolerance}
                     onChange={(e) => setTolerance(+e.target.value as typeof tolerance)}
                   >
@@ -334,6 +340,14 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                   )}
                 </small>
               )
+            )}
+            {holdHint && (
+              <p id={holdHint}>
+                {tr(
+                  `在目标音高 ±${tolerance} 音分内连续保持至少 ${hold / 1000} 秒。这段时间内，最高音与最低音之差不能超过 ${rules.maxSpreadCents} 音分。`,
+                  `Stay within ±${tolerance} cents of the target for at least ${hold / 1000} s without a break. During that hold, the highest and lowest pitches must be no more than ${rules.maxSpreadCents} cents apart.`,
+                )}
+              </p>
             )}
             {!monitor && (
               <>

@@ -36,6 +36,8 @@ Linux browser automation, including WebKit, cannot establish real-device audibil
 
 ## Synthetic vocal checks
 
+In guided and delayed Pitch Matching setup, both hold and tolerance controls must describe the selected continuous duration, target tolerance and 45-cent peak-to-peak limit. Check both languages and switch to unassisted mode to confirm the hint disappears. Run `bun run test:e2e e2e/matching-hold.spec.ts` without starting the microphone.
+
 Run `bun run test:e2e e2e/matching-range.spec.ts` without starting the microphone. In both languages, reversing the comfortable range for random or listed targets must disable Start and explain the error on both fields. Equal and decimal bounds are valid. A listed target outside the range must still block Start.
 
 Run `bun test tests/yin.test.ts tests/score.test.ts tests/storage.test.ts` and `bun run test:e2e e2e/vocal.spec.ts`. The browser fixtures supply generated MediaStreams through the permission boundary. Real worklet processing, scheduling, capture cancellation, hidden feedback, database reads and downloads run in the local production bundle. Only disposable test data is used.
