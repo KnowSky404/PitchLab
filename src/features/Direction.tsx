@@ -146,6 +146,7 @@ export function Direction() {
                 key={m}
                 aria-pressed={mode === m}
                 onClick={() => {
+                  if (m === mode) return;
                   setMode(m);
                   setLevel(m === "assessment" ? 1200 : settings.difficulty);
                 }}

@@ -108,8 +108,16 @@ test("settings survive refresh and assessment is independent", async ({ page: p 
   await expect(p.getByRole("checkbox")).not.toBeChecked();
   await p.getByText("音高辨别").click();
   await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "100 音分").click();
+  await button(p, "练习模式").click();
+  await expect(button(p, "100 音分")).toHaveAttribute("aria-pressed", "true");
   await button(p, "测评模式").click();
   await expect(button(p, "1200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "200 音分").click();
+  await button(p, "测评模式").click();
+  await expect(button(p, "200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "练习模式").click();
+  await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
 });
 test("explorer unlocks a single context by gesture and schedules the selected pitch", async ({
   page: p,
