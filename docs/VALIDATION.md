@@ -2,6 +2,8 @@
 
 Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --frozen-lockfile`. Run `bun run check`, then `bun x playwright install --with-deps chromium firefox webkit` and `bun run test:e2e`. On Linux, Firefox needs an output device. Start PulseAudio (e.g. `pulseaudio --start --exit-idle-time=-1`) on a headless runner. A virtual sink suffices. Playwright builds the app and starts Wrangler locally on 127.0.0.1:4173. Keep that port free.
 
+The Direction keyboard fixture sets initial gain, scheduled values and linear ramps to zero while preserving native oscillator completion. In Pitch Direction, start, replay a practice pair and play the next pair using the keyboard. Once playback ends, Tab must reach Higher and then Lower without first crossing End session. In both modes, moving focus to Cancel audio during playback must keep focus on that control when it becomes End session.
+
 A restored non-preset practice goal remains visible in Settings and continues to apply to the same recommendation rule.
 
 Import synthetic incomplete, abandoned and invalid Pitch Direction assessments. Verify progress without scores or trial tables in History and recent activity. Check that CSV retains rows with feedback fields blank, Markdown counts partial work without scoring it, and filtered JSON preserves the original trials. Confirm that a completed assessment still shows all 20 rows.

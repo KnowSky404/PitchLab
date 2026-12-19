@@ -52,6 +52,7 @@ export function Direction() {
   );
   const [session, setSession] = useState<Training>();
   const [, refresh] = useReducer((n) => n + 1, 0);
+  const question = useRef<HTMLHeadingElement>(null);
   const active = useRef<Training | undefined>(undefined);
   const persist = useRef(save);
   persist.current = save;
@@ -87,17 +88,22 @@ export function Direction() {
       refresh();
     }
   }, [settings.volume, session]);
-  async function play(s: Training) {
+  async function play(s: Training, keyboard: boolean) {
     const trial = s.play();
     if (!trial) return;
     sync(s);
     const result = await audio.play([trial.firstHz, trial.secondHz], s.volume, s.protocol);
     if (s.state !== "playing") return;
-    if (result === "ended") s.played();
-    else s.stop(result === "error" ? "audio" : "cancelled");
+    if (result === "ended") {
+      s.played();
+      // The playback button disappeared. Resume before both choices unless focus moved.
+      if (keyboard && document.hasFocus() && document.activeElement === document.body) {
+        question.current?.focus();
+      }
+    } else s.stop(result === "error" ? "audio" : "cancelled");
     sync(s);
   }
-  function start() {
+  function start(keyboard: boolean) {
     if (active.current && active.current.state !== "finished") return;
     const s = new Training(
       protocol(mode, level),
@@ -114,7 +120,7 @@ export function Direction() {
     );
     active.current = s;
     setSession(s);
-    void play(s);
+    void play(s, keyboard);
   }
   function answer(choice: Answer) {
     if (session?.state !== "waiting") return;
@@ -177,7 +183,7 @@ export function Direction() {
             {t("当前音量")} {settings.volume}
             {t("%。切到后台、离开页面或更改音量将中止本组训练。")}
           </small>
-          <Button onClick={start}>
+          <Button onClick={(event) => start(event.detail === 0)}>
             <Play fill="currentColor" />
             {t("开始")}
             {modes[mode]}
@@ -244,7 +250,9 @@ export function Direction() {
           />
           <div className="listen">
             <Headphones size={44} />
-            <h2>{t("第二个音更高还是更低？")}</h2>
+            <h2 ref={question} tabIndex={-1}>
+              {t("第二个音更高还是更低？")}
+            </h2>
             <div aria-live="polite">
               {phase === "playing"
                 ? t("正在播放，请仔细听…")
@@ -275,16 +283,16 @@ export function Direction() {
               {phase === "playing" ? t("取消播放") : t("结束训练")}
             </Button>
             {phase === "waiting" && p.replay && (
-              <Button variant="outline" onClick={() => play(session)}>
+              <Button variant="outline" onClick={(event) => play(session, event.detail === 0)}>
                 <RotateCcw />
                 {t("重播")}
               </Button>
             )}
             {(phase === "ready" || phase === "feedback") && (
               <Button
-                onClick={() => {
+                onClick={(event) => {
                   session.next();
-                  void play(session);
+                  void play(session, event.detail === 0);
                 }}
               >
                 <Play />
