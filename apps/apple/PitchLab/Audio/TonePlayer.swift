@@ -27,6 +27,12 @@ private actor ToneOutput {
     var rendering: Bool { player?.isPlaying == true }
 
     func play(_ tone: ReferenceTone) async throws {
+        #if DEBUG
+        if SilentDirectionPlayback.session != nil {
+            try await SilentDirectionPlayback.waitForPair()
+            return
+        }
+        #endif
         if !active {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, options: .mixWithOthers)

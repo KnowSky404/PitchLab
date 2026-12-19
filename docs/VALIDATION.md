@@ -55,3 +55,19 @@ At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental am
 Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. History checks cover relaunch, interrupted assessment exclusion, duplicate IDs, invalid data, deferred uploads and account changes using an in-memory transport. Run [manual sync verification](apple/MANUAL_SYNC.md#verification) on both families with synthetic provider responses. Check preview cancellation, readback, rejected Web files, credential isolation and stale writes. Follow [signed two-device acceptance](apple/ICLOUD.md) separately. Physical playback, audio interruption and assistive technology acceptance remain separate.
 
 For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
+
+### Silent Direction interaction tests (Debug simulator only)
+
+Use an isolated simulator and select **only** these three tests, one destination at a time. The full suite and the original Direction tests use real audio.
+
+```sh
+xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuration Debug \
+  -destination "platform=iOS Simulator,id=${SIMULATOR_ID:?choose a disposable simulator}" \
+  -jobs 1 -parallel-testing-enabled NO -test-timeouts-enabled YES \
+  -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentEarlyExitAndInterruption \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers test
+```
+
+Require all three named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. This checks UI transitions and scoring only. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.

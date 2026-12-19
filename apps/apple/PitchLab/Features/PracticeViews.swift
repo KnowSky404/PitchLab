@@ -7,6 +7,12 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                #if DEBUG
+                if let session = SilentDirectionPlayback.session {
+                    Text(verbatim: "UI TEST · SILENT")
+                        .accessibilityIdentifier("silent-direction-" + session)
+                }
+                #endif
                 Text("Build your ear by listening to one note at a time.")
                     .font(.title3)
                     .foregroundStyle(Color.primary.opacity(0.7))

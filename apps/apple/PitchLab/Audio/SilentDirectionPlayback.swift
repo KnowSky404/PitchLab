@@ -1,0 +1,36 @@
+#if DEBUG
+import Foundation
+
+/// Only a simulator UI test with its own temporary history can select silent output.
+enum SilentDirectionPlayback {
+    static let session: String? = {
+        #if targetEnvironment(simulator)
+        let process = ProcessInfo.processInfo
+        return sessionID(arguments: process.arguments, history: process.environment["PITCHLAB_TEST_HISTORY"])
+        #else
+        return nil
+        #endif
+    }()
+
+    static func sessionID(arguments: [String], history: String?) -> String? {
+        guard let history, UUID(uuidString: history) != nil,
+              arguments.contains("--pitchlab-silent-direction=" + history) else { return nil }
+        return history
+    }
+
+    enum Failure: Error { case timedOut }
+
+    /// Match the pair's 400 + 200 + 400 ms envelope. A suspended task must
+    /// not report success after the real player's four-second watchdog.
+    static func waitForPair() async throws {
+        let start = ContinuousClock.now
+        try await Task.sleep(for: .seconds(1))
+        try Task.checkCancellation()
+        try checkDeadline(elapsed: start.duration(to: .now))
+    }
+
+    static func checkDeadline(elapsed: Duration) throws {
+        if elapsed >= .seconds(4) { throw Failure.timedOut }
+    }
+}
+#endif
