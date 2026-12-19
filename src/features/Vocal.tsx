@@ -114,6 +114,20 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   } catch {
     valid = false;
   }
+  const reversed =
+    config.kind === "matching" &&
+    config.minHz <= 1000 &&
+    config.maxHz >= 65 &&
+    config.minHz > config.maxHz;
+  const boundProps = {
+    type: "number",
+    required: true,
+    min: 65,
+    max: 1000,
+    step: "any",
+    "aria-invalid": reversed || undefined,
+    "aria-describedby": reversed ? "matching-range-error" : undefined,
+  };
   const candidate = comfortable(live?.points ?? []);
   function start() {
     if (run.current || !valid) return;
@@ -227,12 +241,16 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                     <>
                       <label>
                         {tr("舒适下限", "Comfortable minimum")} (Hz)
-                        <input type="number" value={low} onChange={(e) => setLow(e.target.value)} />
+                        <input
+                          {...boundProps}
+                          value={low}
+                          onChange={(e) => setLow(e.target.value)}
+                        />
                       </label>
                       <label>
                         {tr("舒适上限", "Comfortable maximum")} (Hz)
                         <input
-                          type="number"
+                          {...boundProps}
                           value={high}
                           onChange={(e) => setHigh(e.target.value)}
                         />
@@ -300,13 +318,22 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                 </label>
               )}
             </div>
-            {!valid && (
-              <small>
+            {reversed ? (
+              <small id="matching-range-error" role="alert">
                 {tr(
-                  "请在 65–1000 Hz 内选择舒适音高，集合最多 32 个音且须在所选区间内。",
-                  "Choose a comfortable pitch within 65–1000 Hz. Use up to 32 targets inside your region.",
+                  "舒适下限不能高于舒适上限。",
+                  "The minimum frequency must be less than or equal to the maximum.",
                 )}
               </small>
+            ) : (
+              !valid && (
+                <small>
+                  {tr(
+                    "请在 65–1000 Hz 内选择舒适音高，集合最多 32 个音且须在所选区间内。",
+                    "Choose a comfortable pitch within 65–1000 Hz. Use up to 32 targets inside your region.",
+                  )}
+                </small>
+              )
             )}
             {!monitor && (
               <>

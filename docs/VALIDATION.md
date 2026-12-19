@@ -34,6 +34,8 @@ Linux browser automation, including WebKit, cannot establish real-device audibil
 
 ## Synthetic vocal checks
 
+Run `bun run test:e2e e2e/matching-range.spec.ts` without starting the microphone. In both languages, reversing the comfortable range for random or listed targets must disable Start and explain the error on both fields. Equal and decimal bounds are valid. A listed target outside the range must still block Start.
+
 Run `bun test tests/yin.test.ts tests/score.test.ts tests/storage.test.ts` and `bun run test:e2e e2e/vocal.spec.ts`. The browser fixtures supply generated MediaStreams through the permission boundary. Real worklet processing, scheduling, capture cancellation, hidden feedback, database reads and downloads run in the local production bundle. Only disposable test data is used.
 
 Linux Bun 1.4.4 reference run on 2026-12-14, using 16, 44.1, 48 and 96 kHz sample rates, 11 fundamentals from 65 through 1000 Hz and four steady waveforms per frequency including a dominant second harmonic. Of 176 frames, all were voiced. Maximum absolute error was 3.876 cents and mean absolute error was 0.287 cents against nominal pitch. The fourth waveform is slightly detuned. Processing p95 was 0.71 ms in one local run. Targets are under 10 cents for this set, under 30 cents for the 220 Hz sweep and vibrato fixtures, and processing p95 below 5 ms on the reference runner. Timing varies under load and is reported separately from accuracy. The first estimate requires 64 ms of samples, followed by 40 ms hops and approximately 120 ms visual updates. End-to-end hardware latency is unknown.
