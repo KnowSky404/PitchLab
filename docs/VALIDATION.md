@@ -2,6 +2,12 @@
 
 Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --frozen-lockfile`. Run `bun run check`, then `bun x playwright install --with-deps chromium firefox webkit` and `bun run test:e2e`. On Linux, Firefox needs an output device. Start PulseAudio (e.g. `pulseaudio --start --exit-idle-time=-1`) on a headless runner. A virtual sink suffices. Playwright builds the app and starts Wrangler locally on 127.0.0.1:4173. Keep that port free.
 
+A restored non-preset practice goal remains visible in Settings and continues to apply to the same recommendation rule.
+
+Import synthetic incomplete, abandoned and invalid Pitch Direction assessments. Verify progress without scores or trial tables in History and recent activity. Check that CSV retains rows with feedback fields blank, Markdown counts partial work without scoring it, and filtered JSON preserves the original trials. Confirm that a completed assessment still shows all 20 rows.
+
+History filter checks distinguish no matching sessions from empty storage and reject reversed local date windows without changing stored records.
+
 The suite exercises Web Audio scheduling and completion events, real browser IndexedDB, navigation and reload, a mobile viewport, both session lengths, assessment concealment, filters, settings, export and deletion. Fault injection covers blocked storage and unavailable audio. The explorer test observes oscillator frequencies without replacing playback. Bun tests use injected clocks, deterministic random draws and fake-indexeddb.
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
@@ -11,10 +17,10 @@ Mocked provider tests exercise first upload, repeat upload and download after re
 Run the following on each row below. Record browser/OS version, output route, pass/fail and reproduction steps without device identifiers or learner data. Use a disposable browser profile for deletion tests.
 
 1. Load each route directly over HTTPS, refresh, and use back/forward. Try portrait, landscape, zoom, light/dark system changes and keyboard-only navigation. Inspect focus, contrast and touch targets.
-2. Start at low volume. Check that no audio starts before interaction. Test A4, adjust the level, tap white and black keys rapidly, use shortcuts and move to A5. Verify pitch doubling, silence on stop/navigation and no clicks or overlap. Compare speaker and headphone output.
+2. Start at low volume. Check that no audio starts before interaction. Test A4, adjust the level, tap white and black keys rapidly, use shortcuts and move to A5. Verify pitch doubling, silence on stop/navigation/backgrounding and no clicks or overlap. Returning from the background must not start a new tone. Compare speaker and headphone output.
 3. Complete ten practice trials. Check replay identity, signed feedback, no answers during playback and one score per answer. Start another group and leave, cancel or change volume. Check status and missing counts.
 4. Complete a 20-trial assessment. Check two distinct tones, silence in the gap, no answer hints or replay, post-session details and balanced directions. Try a call, lock/unlock, backgrounding and output disconnection. Check cancellation and recovery on the next explicit gesture.
-5. Refresh, filter history and verify protocol-specific trends and JSON counts. Exercise single deletion, cancel a clear operation, then confirm it. Check a restricted-storage profile for a visible warning. Check silent mode and audio interruption handling on iOS/iPadOS.
+5. Refresh, filter history and verify protocol-specific trends and JSON counts. Finish vocal rounds, then newer direction or incomplete rounds: the dashboard still shows the three newest vocal groups at most, with five completed rounds per group. History keeps all groups and matched comparisons. Exercise single deletion, cancel a clear operation, then confirm it. Check a restricted-storage profile for a visible warning. Check silent mode and audio interruption handling on iOS/iPadOS.
 
 | Physical environment         | Status  |
 | ---------------------------- | ------- |
@@ -52,8 +58,27 @@ At 44.1 and 48 kHz, synthesize MIDI 36–83 with three phases and fundamental am
 
 Run the [cross-platform checks](DIRECTION_EXCHANGE.md#local-storage-rollback-and-acceptance). Check full and summary labels, exact source bytes after transfer in either direction, old readers, signed-out account collisions, stale previews, clear behavior and preservation of voice traces and preferences. Use only simulated providers in CI.
 
+For the Web exchange deletion guard, run the synthetic storage tests and e2e/exchange-delete.spec.ts in all three engines. Check malformed and conflicting archives, stale selection and clear scope, synchronous enqueue failures, abort after successful requests, and refresh failure after commit. Verify both stores after reload. Compare downloaded bytes including line endings. Restore valid synthetic downloads twice in a clean browser context using only intercepted reads and verify that the source remains unchanged. Do not use real providers or learner data.
+
 ## Native Apple
 
 Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. History checks cover relaunch, interrupted assessment exclusion, duplicate IDs, invalid data, deferred uploads and account changes using an in-memory transport. Run [manual sync verification](apple/MANUAL_SYNC.md#verification) on both families with synthetic provider responses. Check preview cancellation, readback, rejected Web files, credential isolation and stale writes. Follow [signed two-device acceptance](apple/ICLOUD.md) separately. Physical playback, audio interruption and assistive technology acceptance remain separate.
 
-For the Web exchange deletion guard, run the synthetic storage tests and e2e/exchange-delete.spec.ts in all three engines. Check malformed and conflicting archives, stale selection and clear scope, synchronous enqueue failures, abort after successful requests, and refresh failure after commit. Verify both stores after reload. Compare downloaded bytes including line endings. Restore valid synthetic downloads twice in a clean browser context using only intercepted reads and verify that the source remains unchanged. Do not use real providers or learner data.
+For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
+
+### Silent Direction interaction tests (Debug simulator only)
+
+Use an isolated simulator and select **only** these four tests, one destination at a time. The full suite and the original Direction tests use real audio.
+
+```sh
+xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuration Debug \
+  -destination "platform=iOS Simulator,id=${SIMULATOR_ID:?choose a disposable simulator}" \
+  -jobs 1 -parallel-testing-enabled NO -test-timeouts-enabled YES \
+  -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentEarlyExitAndInterruption \
+  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers test
+```
+
+Require all four named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. Repeat both practice tests with large accessibility text in dark mode. Expect one retry element with a localized name, a separate numeric value and a timing explanation below it. Check spoken order and repetition separately with VoiceOver. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.

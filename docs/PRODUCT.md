@@ -17,9 +17,10 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 - Use fixed tone duration, gap and waveform within a standard protocol. Draw both frequencies inside the configured bounds. Balance direction across a completed test and avoid systematically different first-tone distributions by direction.
 - Use a moderate starting band (e.g. 110–880 Hz configurable); fixed gain initially, with separately labelled level-roving variants later. Equal digital gain is not equal perceived loudness.
 - Practice: replay permitted, immediate correct answer and signed interval after response. Assessment: fixed trial count (default 20), no answer hints, standardized replay policy (default no replay), delayed feedback.
+- Reselecting the current mode leaves its chosen interval unchanged. Switching modes loads the saved practice default or the 1200-cent assessment default.
 - Explicit start, play, response, next and finish states. Do not enable answers during playback; rapid clicks must not cause overlap or double scoring. Changes to protocol start a new session.
 - Store trial count, correct count, accuracy, response time, signed interval and condition metadata. Report unfinished or invalid trials separately.
-- Acceptance: a novice can complete a 20-trial assessment with no music vocabulary; every answer is derived from actual generated frequencies; replay does not regenerate a trial; accuracy matches the persisted valid trials.
+- Acceptance: a novice can complete a 20-trial assessment with no music vocabulary; every answer is derived from actual generated frequencies; replay does not regenerate a trial; accuracy matches the persisted valid trials. A completed practice or assessment shows its score even if the final save fails. If the write fails, show the warning separately and keep the last stored checkpoint incomplete. Confirm the save when the transaction commits, even if refreshing history fails. Report that refresh error separately. Earlier attempts must never change the current round’s save status. If a write fails after in-app navigation, show one dismissible Pitch Direction warning on the destination page. Dismissing it must not change the score or save status. Leaving the page, reselecting or starting another round clears a visible warning.
 
 ## P0 — Tone Explorer (v0.1)
 
@@ -31,7 +32,7 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 ## Local dashboard, history and settings (v0.1)
 
 - The dashboard summarizes recorded time and completed sessions. Show the last assessment with its difficulty and sample count, recent activity, and comparable trends only when repeated observations exist. Keep recommendations configurable.
-- History filters by module, mode, local date and difficulty. Expand a session for trial detail, response statistics, protocol conditions and deletion. Export all valid records on request.
+- History filters by module, mode, local date and difficulty. Show only progress for Pitch Direction assessments until completion, including abandoned and invalid attempts. Apply this rule to recent activity as well. Keep deletion available. Completed assessments and practice retain trial detail, response statistics and protocol conditions. Export all valid records on request.
 - Settings control theme, volume, playback test, default practice difficulty, fixed-do labels and learning goal. Clearing local training data requires confirmation and preserves settings.
 
 ## Planned — Note Identification (v0.5)

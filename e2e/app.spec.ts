@@ -30,6 +30,9 @@ test("standard assessment conceals answers and scores all twenty once", async ({
   await p.getByText("查看训练记录").click();
   await p.reload();
   await expect(p.locator("summary")).toContainText("50%");
+  await p.locator("summary").click();
+  await expect(p.locator("tbody tr")).toHaveCount(20);
+  await expect(p.locator(".summary")).toContainText("答对 10 / 20");
   const [saved] = await backup(p);
   expect(saved.protocol.replay).toBe(false);
   expect(saved.trials).toHaveLength(20);
@@ -58,8 +61,16 @@ test("practice replay, feedback, persistence, filter and delete", async ({ page:
   await p.getByText("查看训练记录").click();
   await p.reload();
   await p.getByLabel("模式").selectOption("assessment");
-  await expect(p.getByText("暂无训练记录")).toBeVisible();
+  await expect(p.getByText("没有符合当前筛选的训练记录。")).toBeVisible();
+  await expect(button(p, "所选 JSON")).toBeDisabled();
   await button(p, "重置筛选").click();
+  await p.getByLabel("起始日期").fill("2027-01-02");
+  await p.getByLabel("结束日期").fill("2027-01-01");
+  await expect(p.getByText("起始日期不能晚于结束日期。")).toBeVisible();
+  await expect(p.getByLabel("起始日期")).toHaveAttribute("aria-invalid", "true");
+  await expect(button(p, "所选 JSON")).toBeDisabled();
+  await button(p, "重置筛选").click();
+  await expect(button(p, "所选 JSON")).toBeEnabled();
   await p.locator("summary").click();
   await expect(p.locator("tbody tr")).toHaveCount(10);
   const [s] = await backup(p);
@@ -100,8 +111,16 @@ test("settings survive refresh and assessment is independent", async ({ page: p 
   await expect(p.getByRole("checkbox", { name: "显示固定唱名（Do、Re、Mi）" })).not.toBeChecked();
   await p.getByRole("link", { name: "音高辨别", exact: true }).click();
   await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "100 音分").click();
+  await button(p, "练习模式").click();
+  await expect(button(p, "100 音分")).toHaveAttribute("aria-pressed", "true");
   await button(p, "测评模式").click();
   await expect(button(p, "1200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "200 音分").click();
+  await button(p, "测评模式").click();
+  await expect(button(p, "200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "练习模式").click();
+  await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
 });
 test("explorer unlocks a single context by gesture and schedules the selected pitch", async ({
   page: p,
@@ -278,6 +297,10 @@ for (const gist of [true, false])
     p.on("dialog", (d) => d.accept());
     for (const action of ["上传到远端", "上传到远端", "从远端拉取"]) {
       if (action === "从远端拉取") {
+        // An older or hand-edited backup may carry a valid non-preset target.
+        const restored = JSON.parse(content);
+        restored.settings.target = 95;
+        content = JSON.stringify(restored);
         // Start with no form state or stored discovery hints, as on a second device.
         await p.evaluate(() => localStorage.clear());
         await p.reload();
@@ -296,6 +319,7 @@ for (const gist of [true, false])
     expect(writes).toBe(2);
     await p.reload();
     await expect(p.getByLabel("主题")).toHaveValue("dark");
+    await expect(p.getByLabel("练习目标")).toHaveValue("95");
   });
 
 test("duplicate secret Gists require explicit selection", async ({ page: p }) => {
@@ -324,4 +348,45 @@ test("duplicate secret Gists require explicit selection", async ({ page: p }) =>
   await button(p, "从远端拉取").press("Enter");
   await expect(token).toHaveValue("");
   expect(requests).toEqual(["GET /gists", `GET /gists/${ids[1]}`]);
+});
+
+test("explorer cancels its active tone on pagehide and waits for another gesture", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const events: string[] = [];
+    Object.assign(window, { explorerEvents: events });
+    let pageHidden = false;
+    const Base = window.AudioContext;
+    window.AudioContext = class extends Base {
+      override createOscillator() {
+        const oscillator = super.createOscillator();
+        events.push("oscillator");
+        const stop = oscillator.stop.bind(oscillator);
+        oscillator.stop = (when?: number) => {
+          if (when === undefined) events.push("immediate stop");
+          stop(when);
+          if (!pageHidden && when !== undefined) {
+            pageHidden = true;
+            // Interrupt the real scheduled oscillator before its natural end.
+            window.dispatchEvent(new Event("pagehide"));
+          }
+        };
+        return oscillator;
+      }
+    };
+  });
+  const events = () =>
+    p.evaluate(() => (window as unknown as Window & { explorerEvents: string[] }).explorerEvents);
+  await p.goto("/explorer");
+  await p.getByRole("button", { name: /^A4/ }).click();
+  await expect.poll(events).toEqual(["oscillator", "immediate stop"]);
+  await expect(button(p, "停止")).toBeDisabled();
+  // A second source can only come from the next explicit action.
+  await p.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  expect(await events()).toEqual(["oscillator", "immediate stop"]);
+  await p.getByRole("button", { name: /^C4/ }).click();
+  await expect
+    .poll(async () => (await events()).filter((event) => event === "oscillator").length)
+    .toBe(2);
 });

@@ -24,6 +24,10 @@ function cell(x: unknown) {
   if (typeof x === "string" && /^[\s\uFEFF]*[=+@\-\t\r\n]/.test(value)) value = `'${value}`;
   return `"${value.replaceAll('"', '""')}"`;
 }
+export function progressOnly(s: TrainingRecord) {
+  return s.module === "direction" && s.protocol.mode === "assessment" && s.status !== "completed";
+}
+
 export function csv(rows: TrainingRecord[], trials: boolean) {
   const data: Record<string, unknown>[] = [];
   for (const s of rows) {
@@ -45,12 +49,18 @@ export function csv(rows: TrainingRecord[], trials: boolean) {
         durationMs: s.durationMs,
         protocol: s.protocol,
         ...s.summary,
+        ...(progressOnly(s) ? { correct: null, accuracy: null } : {}),
         ...(s.module === "direction"
           ? { gain: s.gain }
           : { capture: s.capture, conditions: s.conditions }),
       });
-    else if (s.module === "direction") for (const t of s.trials) data.push({ ...common, ...t });
-    else
+    else if (s.module === "direction") {
+      // Keep the CSV shape and one row per attempt. JSON backups retain the original record.
+      const hidden = progressOnly(s)
+        ? { firstHz: null, secondHz: null, signedCents: null, response: null, correct: null }
+        : {};
+      for (const t of s.trials) data.push({ ...common, ...t, ...hidden });
+    } else
       for (const t of s.trials)
         data.push({
           ...common,

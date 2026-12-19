@@ -3,7 +3,14 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import type { TrainingRecord } from "../storage/schema";
 import { exportJSON } from "../storage";
-import { comparisonLines, csv, groups, report, vocalStats } from "../storage/analysis";
+import {
+  comparisonLines,
+  csv,
+  groups,
+  progressOnly,
+  report,
+  vocalStats,
+} from "../storage/analysis";
 import { tr, t } from "../i18n/locale";
 import { vocalGroupLabel, num } from "../i18n/vocal";
 import { timestamp, percent } from "../i18n/zh";
@@ -93,6 +100,14 @@ export function Export({ rows }: { rows: TrainingRecord[] }) {
           }}
         />
       </label>
+      {rows.some(progressOnly) && (
+        <small className="w-full">
+          {tr(
+            "未完成的音高辨别测评在 CSV 中保留进度，成绩、回答和音对数据留空。JSON 备份保留原始记录。",
+            "For unfinished Pitch Direction assessments, CSV keeps progress and leaves scores, answers and tone pairs blank. JSON backups retain the original records.",
+          )}
+        </small>
+      )}
       {message && <small role="status">{message}</small>}
     </div>
   );
@@ -126,8 +141,16 @@ function series(s: Vocal) {
         ]),
   ] as [string, number | null, number][];
 }
-export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
-  const blocks = groups(rows.filter((s) => s.module !== "direction"));
+export function VocalTrends({
+  rows,
+  overview = false,
+}: {
+  rows: TrainingRecord[];
+  overview?: boolean;
+}) {
+  const allGroups = groups(rows.filter((s) => s.module !== "direction"));
+  const blocks = overview ? allGroups.slice(0, 3) : allGroups;
+  const comparisons = overview ? [] : comparisonLines(rows);
   if (!blocks.length) return null;
   return (
     <section className="panel stack">
@@ -138,7 +161,15 @@ export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
           "Separate groups by protocol, feedback, volume and capture conditions. Trial averages for the last five complete sessions, oldest first. Missing values appear as —.",
         )}
       </small>
-      {comparisonLines(rows).length > 0 && (
+      {overview && (
+        <small>
+          {tr(
+            "总览最多展示最近 3 组；完整分组和同条件比较见训练记录。",
+            "The dashboard shows up to three recent groups. See History for all groups and matched comparisons.",
+          )}
+        </small>
+      )}
+      {comparisons.length > 0 && (
         <div>
           <h3>
             {tr(
@@ -146,7 +177,7 @@ export function VocalTrends({ rows }: { rows: TrainingRecord[] }) {
               "Matched conditions without replay · successes / measurable trials",
             )}
           </h3>
-          <p className="whitespace-pre-line">{comparisonLines(rows).join("\n")}</p>
+          <p className="whitespace-pre-line">{comparisons.join("\n")}</p>
         </div>
       )}
       {blocks.map((group) => {

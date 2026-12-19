@@ -69,4 +69,4 @@ YIN uses a cumulative normalized difference over equal sample counts, box decima
 
 ## Delivery
 
-GitHub Actions checks pull requests and main pushes using frozen dependencies. Vite emits static assets served by Cloudflare Workers with SPA fallback. [Deployment](DEPLOYMENT.md) remains manual. No production resources are created by CI.
+Verify Web changes locally in Codex Cloud before merge under [the review policy](WORKFLOW.md). GitHub Actions runs the frozen Web checks on pushes to main only. Vite emits static assets served by Cloudflare Workers with SPA fallback. [Deployment](DEPLOYMENT.md) remains manual. No production resources are created by CI.

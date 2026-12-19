@@ -44,7 +44,7 @@ function feedback(trial: Trial) {
 }
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 export function Direction() {
-  const { settings, save, sessions, error } = useData();
+  const { settings, save, directionSave, dismissDirectionWarning } = useData();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>("practice");
   const [level, setLevel] = useState(
@@ -127,6 +127,7 @@ export function Direction() {
     audio.stop();
     sync(session);
   }
+  const outcome = directionSave?.sessionId === session?.id ? directionSave : undefined;
   const p = session?.protocol;
   const phase = session?.state;
   const current = session?.current;
@@ -146,6 +147,7 @@ export function Direction() {
                 key={m}
                 aria-pressed={mode === m}
                 onClick={() => {
+                  if (m === mode) return;
                   setMode(m);
                   setLevel(m === "assessment" ? 1200 : settings.difficulty);
                 }}
@@ -192,11 +194,14 @@ export function Direction() {
           {session.snapshot().status === "completed" ? (
             <>
               {p.replay && current && feedback(current)}
-              {sessions.some((s) => s.sessionId === session.id && s.status === "completed") ? (
-                <Summary s={session.snapshot()} />
-              ) : (
-                <p>{error ? t("训练结果未保存") : t("正在保存结果…")}</p>
-              )}
+              <Summary s={session.snapshot()} />
+              <p aria-live="polite">
+                {!outcome
+                  ? t("正在保存结果…")
+                  : outcome.state === "failed"
+                    ? t("训练结果未保存")
+                    : t("训练结果已保存")}
+              </p>
               {p.mode === "assessment" && (
                 <p>
                   {t(
@@ -209,7 +214,14 @@ export function Direction() {
             <p>{t("训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。")}</p>
           )}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => setSession(undefined)}>{t("重新选择")}</Button>
+            <Button
+              onClick={() => {
+                dismissDirectionWarning();
+                setSession(undefined);
+              }}
+            >
+              {t("重新选择")}
+            </Button>
             <Button asChild variant="outline">
               <Link to="/history">{t("查看训练记录")}</Link>
             </Button>

@@ -51,6 +51,7 @@ const catalog = {
   "题。": "correct. ",
   "最近两次同条件练习都达到了目标。": "You met your goal twice under the same conditions. ",
   "先让每一组的表现稳定下来。": "Aim for consistent results. ",
+  "已是最难的预设，建议继续练习": "This is the hardest preset. Keep practicing at",
   建议下一组练习: "Next, try",
   "音分。": "cents.",
   "依据设置中的练习目标（": "Practice target (",
@@ -80,6 +81,10 @@ const catalog = {
   "%。切到后台、离开页面或更改音量将中止本组训练。":
     "%. Leaving, switching tabs or changing volume ends this session.",
   开始: "Start ",
+  关闭提示: "Dismiss notice",
+  训练结果已保存: "Results saved",
+  "记录已保存，但训练记录刷新失败。请重新加载页面。":
+    "Record saved, but history could not refresh. Reload the page.",
   训练结果未保存: "Results not saved",
   "正在保存结果…": "Saving…",
   "两种选项随机猜对的概率为 50%。本次测评仅描述这 20 题的表现，不能确定听辨阈值。":

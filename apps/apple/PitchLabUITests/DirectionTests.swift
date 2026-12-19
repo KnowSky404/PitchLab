@@ -2,6 +2,8 @@ import XCTest
 
 @MainActor
 final class DirectionTests: XCTestCase {
+    private enum LaunchError: Error { case silentOutputUnavailable }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "Direction\(name)"
@@ -9,12 +11,21 @@ final class DirectionTests: XCTestCase {
         add(attachment)
     }
 
-    private func launch(_ language: String) -> XCUIApplication {
+    private func launch(_ language: String, silent: Bool) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-language", language]
-        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        let session = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+        if silent { app.launchArguments.append("--pitchlab-silent-direction=" + session) }
         app.launch()
+        if silent {
+            let marker = app.staticTexts["silent-direction-" + session]
+            guard marker.waitForExistence(timeout: 10) else {
+                app.terminate()
+                throw LaunchError.silentOutputUnavailable
+            }
+        }
         XCTAssertTrue(app.buttons["home-direction"].waitForExistence(timeout: 10))
         return app
     }
@@ -26,10 +37,22 @@ final class DirectionTests: XCTestCase {
         button.tap()
     }
 
-    func testPracticeReplayAndSummary() {
-        let app = launch("zh-Hans")
+    #if DEBUG && targetEnvironment(simulator)
+    func testSilentPracticeReplayAndSummary() throws { try practiceReplayAndSummary(silent: true) }
+    func testSilentPracticeReplayAndSummaryEnglish() throws {
+        try practiceReplayAndSummary(silent: true, language: "en")
+    }
+    func testSilentAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: true) }
+    func testSilentAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: true) }
+    #endif
+
+    func testPracticeReplayAndSummary() throws { try practiceReplayAndSummary(silent: false) }
+
+    private func practiceReplayAndSummary(silent: Bool, language: String = "zh-Hans") throws {
+        let english = language == "en"
+        let app = try launch(language, silent: silent)
         let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let training = pad ? app.descendants(matching: .any)["training"].firstMatch : app.tabBars.buttons["训练"]
+        let training = pad ? app.descendants(matching: .any)["training"].firstMatch : app.tabBars.buttons[english ? "Training" : "训练"]
         training.tap()
         XCTAssertTrue(app.buttons["direction"].waitForExistence(timeout: 5))
         app.buttons["direction"].tap()
@@ -69,12 +92,22 @@ final class DirectionTests: XCTestCase {
         let score = app.staticTexts["correct-count"]
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "5 / 10")
+        let retryRows = app.descendants(matching: .any).matching(identifier: "practice-retried-pairs")
+        XCTAssertEqual(retryRows.count, 1)
+        let retried = retryRows.firstMatch
+        XCTAssertEqual(retried.label, english ? "Pairs retried" : "重试题数")
+        XCTAssertEqual(retried.value as? String, "1")
+        let timing = app.staticTexts[english
+            ? "Each response is timed from the end of the last playback of that pair."
+            : "每题从最后一次播放结束时开始计时。"]
+        XCTAssertTrue(timing.waitForExistence(timeout: 5))
+        XCTAssertLessThan(retried.frame.midY, timing.frame.midY)
         capture("Summary")
         app.buttons["reset-round"].tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        history(app, label: "记录")
+        history(app, label: english ? "History" : "记录")
         let row = app.descendants(matching: .any)["history-practice"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("700"))
@@ -82,8 +115,10 @@ final class DirectionTests: XCTestCase {
         capture("HistoryPractice")
     }
 
-    func testAssessmentEarlyExitAndInterruption() {
-        let app = launch("en")
+    func testAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: false) }
+
+    private func assessmentEarlyExitAndInterruption(silent: Bool) throws {
+        let app = try launch("en", silent: silent)
         app.buttons["home-direction"].tap()
         let assessment = app.segmentedControls.buttons.element(boundBy: 1)
         XCTAssertTrue(assessment.waitForExistence(timeout: 5))
@@ -115,8 +150,10 @@ final class DirectionTests: XCTestCase {
         capture("HistoryAfterInterrupt")
     }
 
-    func testAssessmentSummaryWithoutIndividualAnswers() {
-        let app = launch("en")
+    func testAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: false) }
+
+    private func assessmentSummaryWithoutIndividualAnswers(silent: Bool) throws {
+        let app = try launch("en", silent: silent)
         app.buttons["home-direction"].tap()
         app.segmentedControls.buttons.element(boundBy: 1).tap()
         app.buttons["start-round"].tap()
@@ -133,6 +170,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
         capture("AssessmentSummary")
         history(app)
         let row = app.descendants(matching: .any)["history-assessment"].firstMatch

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
 import { Button } from "../components/Button";
 import { useData } from "../app/data";
+import { practiceTargets } from "../domain/training/analytics";
 import { difficulty, levels } from "../domain/training/protocol";
 import { audio } from "../audio/engine";
 import { audioError } from "../i18n/zh";
@@ -116,7 +117,7 @@ export function Settings() {
             value={settings.target}
             onChange={(e) => configure({ target: Number(e.target.value) })}
           >
-            {[60, 70, 80, 90, 100].map((n) => (
+            {practiceTargets(settings.target).map((n) => (
               <option key={n} value={n}>
                 {n}%
               </option>

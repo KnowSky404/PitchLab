@@ -10,7 +10,10 @@ import { Button } from "../components/Button";
 import { trends } from "../domain/training/analytics";
 import type { Session } from "../domain/training/session";
 import { levels } from "../domain/training/protocol";
-import { answers, day, duration, modes, percent, reasons, statuses, timestamp } from "../i18n/zh";
+import { answers, duration, modes, percent, reasons, statuses, timestamp } from "../i18n/zh";
+
+import { progressOnly } from "../storage/analysis";
+import { historySelection } from "./historySelection";
 
 export function Summary({ s }: { s: Session }) {
   const a = s.summary;
@@ -69,6 +72,7 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
         </details>
       );
     const p = s.protocol;
+    const limited = progressOnly(s);
     return (
       <details key={s.sessionId}>
         <summary>
@@ -80,65 +84,92 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
               {timestamp(s.startedAt)} · {statuses[s.status]}
             </small>
           </span>
-          <b className="ml-auto">{percent(s.summary.accuracy)}</b>
+          <b className="ml-auto">
+            {limited ? (
+              <>
+                {t("已作答")} {s.summary.answered} / {p.trialCount}
+              </>
+            ) : (
+              percent(s.summary.accuracy)
+            )}
+          </b>
           <ChevronDown size={18} />
         </summary>
-        <Summary s={s} />
         {s.volumeChange && (
           <p>
             {t("音量调整为")} {s.volumeChange.to}
             {t("%，训练已中止。")}
           </p>
         )}
-        <p className="metadata">
-          {p.protocolId} v{p.protocolVersion} · {p.trialCount} {t("题 ·")} {p.minHz}–{p.maxHz} Hz ·
-          A4 = {p.tuningHz} {t("Hz · 正弦波")} {p.durationMs} {t("ms · 间隔")} {p.gapMs}{" "}
-          {t("ms · 固定增益")} {s.gain.toFixed(4)} {t("· 音量")} {s.volume}% ·{" "}
-          {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
-        </p>
-        <div className="overflow-x-auto">
-          <table>
-            <caption>{t("逐题记录")}</caption>
-            <thead>
-              <tr>
-                {[
-                  t("题号"),
-                  t("频率 (Hz)"),
-                  t("音分"),
-                  t("回答"),
-                  t("结果"),
-                  t("反应 (ms)"),
-                  t("重播"),
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {s.trials.map((trial) => (
-                <tr key={trial.trialId}>
-                  <td>{trial.order}</td>
-                  <td>
-                    {trial.firstHz.toFixed(2)} → {trial.secondHz.toFixed(2)}
-                  </td>
-                  <td>{trial.signedCents}</td>
-                  <td>{trial.response ? answers[trial.response] : "—"}</td>
-                  <td>
-                    {trial.reason
-                      ? reasons[trial.reason]
-                      : trial.correct === null
-                        ? t("缺答")
-                        : trial.correct
-                          ? t("正确")
-                          : t("错误")}
-                  </td>
-                  <td>{trial.responseTimeMs === null ? "—" : Math.round(trial.responseTimeMs)}</td>
-                  <td>{trial.replayCount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {limited ? (
+          <>
+            <p>
+              {tr(
+                "完成测评后才显示成绩和逐题记录。",
+                "Scores and trial details are shown only for completed assessments.",
+              )}
+            </p>
+            <small>
+              {t("有效")} {s.summary.valid} {t("· 无效")} {s.summary.invalid} {t("· 缺答")}{" "}
+              {s.summary.omissions} · {t("用时")} {duration(s.durationMs)}
+            </small>
+          </>
+        ) : (
+          <>
+            <Summary s={s} />
+            <p className="metadata">
+              {p.protocolId} v{p.protocolVersion} · {p.trialCount} {t("题 ·")} {p.minHz}–{p.maxHz}{" "}
+              Hz · A4 = {p.tuningHz} {t("Hz · 正弦波")} {p.durationMs} {t("ms · 间隔")} {p.gapMs}{" "}
+              {t("ms · 固定增益")} {s.gain.toFixed(4)} {t("· 音量")} {s.volume}% ·{" "}
+              {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
+            </p>
+            <div className="overflow-x-auto">
+              <table>
+                <caption>{t("逐题记录")}</caption>
+                <thead>
+                  <tr>
+                    {[
+                      t("题号"),
+                      t("频率 (Hz)"),
+                      t("音分"),
+                      t("回答"),
+                      t("结果"),
+                      t("反应 (ms)"),
+                      t("重播"),
+                    ].map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.trials.map((trial) => (
+                    <tr key={trial.trialId}>
+                      <td>{trial.order}</td>
+                      <td>
+                        {trial.firstHz.toFixed(2)} → {trial.secondHz.toFixed(2)}
+                      </td>
+                      <td>{trial.signedCents}</td>
+                      <td>{trial.response ? answers[trial.response] : "—"}</td>
+                      <td>
+                        {trial.reason
+                          ? reasons[trial.reason]
+                          : trial.correct === null
+                            ? t("缺答")
+                            : trial.correct
+                              ? t("正确")
+                              : t("错误")}
+                      </td>
+                      <td>
+                        {trial.responseTimeMs === null ? "—" : Math.round(trial.responseTimeMs)}
+                      </td>
+                      <td>{trial.replayCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
         <SingleExport row={s} />{" "}
         <Button variant="danger" onClick={() => remove(s.sessionId)}>
           <Trash2 />
@@ -197,7 +228,10 @@ export function History() {
     [level, setLevel] = useState(""),
     [date, setDate] = useState(""),
     [module, setModule] = useState("");
-  const rows = all.filter(
+  const { kind, rows } = historySelection(
+    all,
+    date,
+    end,
     (s) =>
       (!mode || s.protocol.mode === mode) &&
       (!module || module === s.module) &&
@@ -209,10 +243,9 @@ export function History() {
             : s.protocol.config.motion) === level) &&
       (!id || id === s.protocol.protocolId) &&
       (!status || s.status === status) &&
-      (!policy || policy === s.protocol.feedback) &&
-      (!end || day(s.startedAt) <= end) &&
-      (!date || day(s.startedAt) >= date),
+      (!policy || policy === s.protocol.feedback),
   );
+  const invalidDate = kind === "invalid-range";
   return (
     <div className="stack">
       <div className="line">
@@ -250,12 +283,16 @@ export function History() {
           </select>
           <input
             aria-label={tr("起始日期", "From date")}
+            aria-invalid={invalidDate || undefined}
+            aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
           <input
             aria-label={tr("结束日期", "To date")}
+            aria-invalid={invalidDate || undefined}
+            aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
@@ -316,12 +353,21 @@ export function History() {
             {t("重置筛选")}
           </Button>
         </div>
-        <Export rows={rows} />
-        {!rows.length && exchanged?.length ? (
-          <p>{tr("暂无匹配的 Web 训练记录。", "No matching Web sessions.")}</p>
-        ) : (
-          <Records rows={rows} />
+        {invalidDate && (
+          <p id="history-date-error" role="status">
+            {tr("起始日期不能晚于结束日期。", "From date must not be after To date.")}
+          </p>
         )}
+        <Export rows={rows} />
+        {kind === "no-match" ? (
+          <p className="empty" role="status">
+            {tr("没有符合当前筛选的训练记录。", "No sessions match the selected filters.")}
+          </p>
+        ) : kind === "empty" && exchanged?.length ? (
+          <p>{tr("暂无匹配的 Web 训练记录。", "No matching Web sessions.")}</p>
+        ) : !invalidDate ? (
+          <Records rows={rows} />
+        ) : null}
       </section>
       {exchangeError && (
         <p role="alert">

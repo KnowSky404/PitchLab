@@ -36,9 +36,15 @@ Apple renders both tones and the gap into one 48 kHz mono buffer. A matching suc
 - Starting playback, playback completion and responses checkpoint incomplete sessions. Abrupt closure can leave a checkpoint without an end timestamp. Navigation, hiding the tab, explicit exit or volume change abandons the group. Cancelling playback or losing audio invalidates the group. Only fully answered groups complete. Changing volume records the new value and elapsed time, then ends the session.
 - Validation checks schema, protocol, ordering, bounds, signed intervals and response consistency. Totals are recomputed when reading. Malformed rows are excluded with a warning. Direction-only JSON exports have exportVersion 1, schemaVersion 1, exportedAt, skipped count and all readable sessions. No identifying device data or raw audio is collected.
 
+### Pitch Direction feedback in Web history
+
+Only completed assessments show scores and trial details in History and recent activity. Incomplete, abandoned and invalid assessments show status, answered count against the planned count, valid, invalid and missing counts, and elapsed time. Practice keeps immediate feedback.
+
+For these unfinished assessments the session CSV leaves correct count and accuracy blank. The trial CSV keeps each attempted row and leaves both frequencies, signed cents, response and correctness blank. Blank scores do not count as zero. Markdown includes these sessions and attempts in its totals and excludes them from scored groups. Single, filtered and full JSON backups retain the original records for restoration. Treat backups as private because they include the selected records’ original trial data.
+
 ## Trends and recommendations
 
-Only completed sessions with identical protocol fields, master volume and gain share a trend. Show up to five points per group, starting at two observations. Suggest the next smaller preset when both most recent comparable practice sessions reach the user-selected goal (default 90%, or 9/10). This is an adjustable educational heuristic. It never upgrades a session automatically or estimates a threshold.
+Only completed sessions with identical protocol fields, master volume and gain share a trend. Show up to five points per group, starting at two observations. Suggest the next smaller preset when both most recent comparable practice sessions reach the user-selected goal (default 90%, or 9/10). At the smallest preset (10 cents), acknowledge both successes and recommend staying at that interval without reporting an advance. This is an adjustable educational heuristic. It never upgrades a session automatically or estimates a threshold.
 
 ## Vocal protocols v1
 
