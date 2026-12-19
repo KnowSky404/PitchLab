@@ -30,6 +30,9 @@ test("standard assessment conceals answers and scores all twenty once", async ({
   await p.getByText("查看训练记录").click();
   await p.reload();
   await expect(p.locator("summary")).toContainText("50%");
+  await p.locator("summary").click();
+  await expect(p.locator("tbody tr")).toHaveCount(20);
+  await expect(p.locator(".summary")).toContainText("答对 10 / 20");
   const [saved] = await backup(p);
   expect(saved.protocol.replay).toBe(false);
   expect(saved.trials).toHaveLength(20);

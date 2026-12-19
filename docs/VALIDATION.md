@@ -4,6 +4,8 @@ Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --f
 
 A restored non-preset practice goal remains visible in Settings and continues to apply to the same recommendation rule.
 
+Import synthetic incomplete, abandoned and invalid Pitch Direction assessments. Verify progress without scores or trial tables in History and recent activity. Check that CSV retains rows with feedback fields blank, Markdown counts partial work without scoring it, and filtered JSON preserves the original trials. Confirm that a completed assessment still shows all 20 rows.
+
 History filter checks distinguish no matching sessions from empty storage and reject reversed local date windows without changing stored records.
 
 The suite exercises Web Audio scheduling and completion events, real browser IndexedDB, navigation and reload, a mobile viewport, both session lengths, assessment concealment, filters, settings, export and deletion. Fault injection covers blocked storage and unavailable audio. The explorer test observes oscillator frequencies without replacing playback. Bun tests use injected clocks, deterministic random draws and fake-indexeddb.

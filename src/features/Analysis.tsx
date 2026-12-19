@@ -3,7 +3,14 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import type { TrainingRecord } from "../storage/schema";
 import { exportJSON } from "../storage";
-import { comparisonLines, csv, groups, report, vocalStats } from "../storage/analysis";
+import {
+  comparisonLines,
+  csv,
+  groups,
+  progressOnly,
+  report,
+  vocalStats,
+} from "../storage/analysis";
 import { tr, t } from "../i18n/locale";
 import { vocalGroupLabel, num } from "../i18n/vocal";
 import { timestamp, percent } from "../i18n/zh";
@@ -93,6 +100,14 @@ export function Export({ rows }: { rows: TrainingRecord[] }) {
           }}
         />
       </label>
+      {rows.some(progressOnly) && (
+        <small className="w-full">
+          {tr(
+            "未完成的音高辨别测评在 CSV 中保留进度，成绩、回答和音对数据留空。JSON 备份保留原始记录。",
+            "For unfinished Pitch Direction assessments, CSV keeps progress and leaves scores, answers and tone pairs blank. JSON backups retain the original records.",
+          )}
+        </small>
+      )}
       {message && <small role="status">{message}</small>}
     </div>
   );

@@ -32,7 +32,7 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 ## Local dashboard, history and settings (v0.1)
 
 - The dashboard summarizes recorded time and completed sessions. Show the last assessment with its difficulty and sample count, recent activity, and comparable trends only when repeated observations exist. Keep recommendations configurable.
-- History filters by module, mode, local date and difficulty. Expand a session for trial detail, response statistics, protocol conditions and deletion. Export all valid records on request.
+- History filters by module, mode, local date and difficulty. Show only progress for Pitch Direction assessments until completion, including abandoned and invalid attempts. Apply this rule to recent activity as well. Keep deletion available. Completed assessments and practice retain trial detail, response statistics and protocol conditions. Export all valid records on request.
 - Settings control theme, volume, playback test, default practice difficulty, fixed-do labels and learning goal. Clearing local training data requires confirmation and preserves settings.
 
 ## Planned — Note Identification (v0.5)
