@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { identity } from "./exchange";
 import type { TrainingRecord as Session } from "./schema";
 import { parseRecord, settingsSchema, type Settings } from "./schema";
 
@@ -30,6 +31,17 @@ const schema = z.strictObject({
   sessions: z.array(z.unknown()),
   settings: settingsSchema,
 });
+// Use the same UUID comparison as reviewed deletion, without rewriting source IDs.
+function sessionIndex(sessions: Session[]) {
+  const index = new Map<string, Session>();
+  for (const session of sessions) {
+    const key = identity(session.sessionId);
+    const prior = index.get(key);
+    if (prior) throw Error(prior.sessionId === session.sessionId ? "invalid" : "conflict");
+    index.set(key, session);
+  }
+  return index;
+}
 export function parseBackup(input: unknown): Backup {
   const data = schema.parse(input);
   const sessions = data.sessions.map(parseRecord);
@@ -38,15 +50,20 @@ export function parseBackup(input: unknown): Backup {
     (data.schemaVersion === 1 && sessions.some((s) => s.schemaVersion !== 1))
   )
     throw Error("version");
-  if (new Set(sessions.map((s) => s.sessionId)).size !== sessions.length) throw Error("invalid");
+  sessionIndex(sessions);
   return { ...data, sessions };
 }
 // Never pick a winner for two different measurements sharing an identifier.
 export function additions(existing: Session[], incoming: Session[]) {
-  const index = new Map(existing.map((s) => [s.sessionId, s]));
+  const index = sessionIndex(existing);
   return incoming.filter((s) => {
-    const old = index.get(s.sessionId);
-    if (!old) return true;
+    const key = identity(s.sessionId);
+    const old = index.get(key);
+    if (!old) {
+      index.set(key, s);
+      return true;
+    }
+    if (old.sessionId !== s.sessionId) throw Error("conflict");
     if (JSON.stringify(parseRecord(old)) !== JSON.stringify(parseRecord(s)))
       throw Error("conflict");
     return false;

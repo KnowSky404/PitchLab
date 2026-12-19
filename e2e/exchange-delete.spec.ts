@@ -301,3 +301,34 @@ for (const failure of ["undefined", "non-string", "abort"] as const) {
     });
   });
 }
+
+test("UUID aliases block the whole Web import across reload without a shared archive", async ({
+  page,
+}) => {
+  const copy = (id: string) => JSON.parse(web.source.replaceAll(local.sessionId, id));
+  const alias = copy(local.sessionId.replaceAll("-", "").toLowerCase());
+  const other = copy("unrelated");
+  const later = copy("later");
+  await page.goto("/history");
+  await page.getByLabel("导入 JSON").waitFor();
+  await database(page, { row: local });
+  for (const sessions of [
+    [other, alias, later],
+    [local, alias, later],
+  ]) {
+    await page.reload();
+    page.once("dialog", (d) => d.accept());
+    await page.getByLabel("导入 JSON").setInputFiles({
+      name: "synthetic.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, exportVersion: 1, sessions })),
+    });
+    await expect(page.getByText(/导入失败/)).toBeVisible();
+    await page.reload();
+    await expect(page.locator("summary")).toHaveCount(1);
+    expect(await database(page)).toEqual({ rows: [local], raw: undefined });
+  }
+  await page.locator("summary").click();
+  await remove(page);
+  await expect(page.getByText("暂无训练记录", { exact: true })).toBeVisible();
+});

@@ -245,3 +245,59 @@ test("only a missing key permits a first exchange; a damaged value blocks previe
   raw.close();
   await db.close();
 });
+
+test("restore rejects UUID aliases atomically even without a shared archive", async () => {
+  const name = "restore-identities";
+  const db = repository(name);
+  const copy = (id: string) =>
+    parseSession(JSON.parse(web.source.replaceAll(original.sessionId, id)));
+  const alias = copy(web.id.replaceAll("-", "").toLowerCase());
+  const other = copy("Other");
+  const later = copy("other");
+  const base = await db.snapshot();
+  const settings = { ...base.settings, volume: 23 };
+  const backup = { ...base, settings: { ...settings, volume: 71 } };
+  const raw = await openDB(name, 3);
+  const key = "pitchlab-direction-v1";
+  const state = async () => ({
+    rows: await raw.getAll("sessions"),
+    prefs: await raw.getAll("settings", "user"),
+    archive: await raw.getAll("settings", key),
+  });
+  async function blocked(sessions: (typeof original)[]) {
+    const before = await state();
+    expect(await db.restore({ ...backup, sessions }).catch((e) => e.message)).toBe("conflict");
+    expect(await state()).toEqual(before);
+    expect(
+      await db.importJSON({ schemaVersion: 1, exportVersion: 1, sessions }).catch((e) => e.message),
+    ).toBe("conflict");
+    expect(await state()).toEqual(before);
+  }
+  await db.configure(settings);
+  await blocked([original, alias, later]);
+  await db.save(original);
+  await blocked([copy(web.id), later]);
+  await blocked([other, alias, later]);
+  const archive = `${encodeExchange([apple])}\r\n`;
+  await raw.put("settings", archive, key);
+  await blocked([alias, later]);
+  await raw.delete("sessions", original.sessionId);
+  await blocked([original, alias, later]);
+  await blocked([alias, original, later]);
+  await db.save(alias);
+  await blocked([original, later]);
+  await db.save(original);
+  await blocked([later]);
+  expect(JSON.parse(await db.export()).sessions).toEqual(expect.arrayContaining([original, alias]));
+  await raw.delete("sessions", alias.sessionId);
+  const valid = { ...backup, sessions: [original, other, later] };
+  await db.restore(valid);
+  await db.restore(valid);
+  const restored = await state();
+  expect(restored.rows).toEqual(expect.arrayContaining(valid.sessions));
+  expect(restored.rows).toHaveLength(3);
+  expect(restored.prefs).toEqual([backup.settings]);
+  expect(restored.archive).toEqual([archive]);
+  raw.close();
+  await db.close();
+});
