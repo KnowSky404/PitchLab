@@ -20,6 +20,20 @@ interface Database extends DBSchema {
   sessions: { value: Session; key: string };
   settings: { value: Settings | string; key: string };
 }
+// get() conflates absence with a stored undefined. Defer validation so review
+// can still show local history and flag the damaged archive without rewriting it.
+async function readArchive(store: { getAll(key: string): Promise<unknown[]> }) {
+  const values = await store.getAll(exchangeKey);
+  return {
+    present: values.length > 0,
+    text() {
+      if (!values.length) return undefined;
+      if (typeof values[0] !== "string") throw Error("conflict");
+      return values[0];
+    },
+  };
+}
+
 export function repository(name = "pitchlab", blocked?: () => void) {
   const db = Promise.resolve().then(() =>
     openDB<Database>(name, 3, {
@@ -39,15 +53,14 @@ export function repository(name = "pitchlab", blocked?: () => void) {
     },
     async review() {
       const connection = await db;
-      // Read one consistent snapshot. getAll distinguishes a missing key from stored undefined.
+      // Read one consistent snapshot.
       const read = connection.transaction(["sessions", "settings"]);
-      const [rows, prefs, archives] = await Promise.all([
+      const [rows, prefs, saved] = await Promise.all([
         read.objectStore("sessions").getAll(),
         read.objectStore("settings").get("user"),
-        read.objectStore("settings").getAll(exchangeKey),
+        readArchive(read.objectStore("settings")),
         read.done,
       ]);
-      const [archive] = archives;
       const settings = settingsSchema.parse(prefs ?? defaults);
       const sessions: Session[] = [];
       for (const row of rows) {
@@ -59,8 +72,9 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       }
       sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
       const shared: { exchanged?: ExchangeRow[]; exchangeError?: boolean } = {};
-      if (archives.length) {
+      if (saved.present) {
         try {
+          const archive = saved.text();
           // Display stays available even when local sessions exceed the transfer cap.
           const visible = reconcileArchive(archive, rows) ?? archive;
           if (typeof visible !== "string") throw Error("invalid");
@@ -73,10 +87,10 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       const data = { sessions, settings, skipped, ...shared };
       return {
         data,
-        archivePresent: archives.length > 0,
+        archivePresent: saved.present,
         async originalArchive() {
-          const current = await connection.get("settings", exchangeKey);
-          if (typeof current !== "string" || current !== archive) throw Error("archive");
+          const current = (await readArchive(connection.transaction("settings").store)).text();
+          if (typeof current !== "string" || current !== saved.text()) throw Error("archive");
           const bytes = new TextEncoder().encode(current);
           if (new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) !== current)
             throw Error("archive");
@@ -88,11 +102,11 @@ export function repository(name = "pitchlab", blocked?: () => void) {
           const store = tx.objectStore("settings");
           try {
             const current = await records.getAll();
-            const saved = await store.getAll(exchangeKey);
+            const archive = (await readArchive(store)).text();
             if (
               shared.exchangeError ||
               !equivalent(rows, current, true) ||
-              !equivalent(archives, saved, true)
+              archive !== saved.text()
             )
               throw Error("conflict");
             const identities = current.map((row) => identity(row.sessionId));
@@ -100,7 +114,7 @@ export function repository(name = "pitchlab", blocked?: () => void) {
             if (id === undefined) {
               if (skipped) throw Error("invalid");
               await records.clear();
-              if (archives.length) await store.delete(exchangeKey);
+              if (saved.present) await store.delete(exchangeKey);
             } else {
               const selected = current.find((row) => row.sessionId === id);
               if (!selected || !sessions.some((s) => s.sessionId === id)) throw Error("stale");
@@ -129,9 +143,10 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       const tx = (await db).transaction(["sessions", "settings"]);
       const [records, saved] = await Promise.all([
         tx.objectStore("sessions").getAll(),
-        tx.objectStore("settings").get(exchangeKey),
+        readArchive(tx.objectStore("settings")),
+        tx.done,
       ]);
-      return exchangeState(records, saved);
+      return exchangeState(records, saved.text());
     },
     async confirmDirection(
       expected: string,
@@ -154,9 +169,9 @@ export function repository(name = "pitchlab", blocked?: () => void) {
         const store = tx.objectStore("settings");
         const [records, saved] = await Promise.all([
           tx.objectStore("sessions").getAll(),
-          store.get(exchangeKey),
+          readArchive(store),
         ]);
-        const current = exchangeState(records, saved);
+        const current = exchangeState(records, saved.text());
         if (encodeExchange(current.rows) !== expected) throw Error("conflict");
         const merged = current.union(remote);
         encodeExchange(merged);
@@ -204,7 +219,7 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       try {
         const extra = additions((await records.getAll()).map(parseRecord), backup.sessions);
         const settings = tx.objectStore("settings");
-        const reconciled = reconcileArchive(await settings.get(exchangeKey), extra);
+        const reconciled = reconcileArchive((await readArchive(settings)).text(), extra);
         await Promise.all([
           reconciled !== undefined && settings.put(reconciled, exchangeKey),
           ...extra.map((s) => records.add(s)),

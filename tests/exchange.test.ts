@@ -212,3 +212,36 @@ test("reviewed delete preserves another Web record, the other shared source and 
   raw.close();
   await db.close();
 });
+
+test("only a missing key permits a first exchange; a damaged value blocks preview and confirmation", async () => {
+  const name = "presence-check";
+  const db = repository(name);
+  await db.save(original);
+  const raw = await openDB(name, 3);
+  const key = "pitchlab-direction-v1";
+  const expected = encodeExchange((await db.directionSnapshot()).rows);
+  const before = await db.review();
+  const backup = await db.snapshot();
+  const extra = parseSession(JSON.parse(web.source.replaceAll(original.sessionId, "unrelated")));
+  for (const value of [undefined, null, false, 0, { source: text }]) {
+    await raw.put("settings", value, key);
+    await expect(db.confirmDirection(expected, text, true, signal)).rejects.toThrow();
+    await expect(db.confirmDirection(expected, text, false, signal)).rejects.toThrow();
+    await expect(db.directionSnapshot()).rejects.toThrow();
+    await expect(before.removeReviewed(original.sessionId)).rejects.toThrow();
+    await expect(db.restore({ ...backup, sessions: [extra] })).rejects.toThrow();
+    await expect(
+      db.importJSON({ schemaVersion: 1, exportVersion: 1, sessions: [extra] }),
+    ).rejects.toThrow();
+    expect(await raw.getAll("settings", key)).toEqual([value]);
+    expect(await raw.getAll("settings", "user")).toEqual([]);
+    expect(await raw.getAll("sessions")).toEqual([original]);
+    expect(await db.snapshot()).toEqual(backup);
+  }
+  await raw.delete("settings", key);
+  await db.confirmDirection(expected, text, true, signal);
+  expect(await raw.getAll("settings", key)).toEqual([encodeExchange([apple])]);
+  expect(await raw.getAll("sessions")).toEqual([original]);
+  raw.close();
+  await db.close();
+});

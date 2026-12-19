@@ -40,6 +40,8 @@ Exchanged records are displayed separately and stay out of ordinary analytics an
 
 Run `bun test tests/exchange.test.ts tests/exchangeProvider.test.ts tests/storage.test.ts`, `bun run test:e2e` and the [Apple simulator suite](apple/DEVELOPMENT.md#command-line) from a full checkout. Tests exercise synthetic Gist and WebDAV, canonical re-export, cancellation, identity isolation, old readers, repeated imports, conflicts and preservation of vocal data and preferences. No actual provider permissions, two-device network behavior or production signing are verified by these tests.
 
+Only a missing local archive key means no shared archive exists. A present non-text value, including stored `undefined`, blocks exchange preview, confirmation, Web restore and deletion. Keep browser storage intact. Check that a first download succeeds with a missing key and that a damaged value appearing after preview survives confirmation unchanged alongside the original Web records.
+
 ### Web deletion and recovery
 
 Confirming a single deletion covers the selected Web record and an identical local shared copy. Confirming Clear covers all local sessions and the shared archive. Neither operation deletes remote files or preferences. The browser checks the reviewed session list and original archive again in one write transaction. Changes, conflicting identities or unreadable shared content block deletion. Clear also stops if any Web record was skipped. Reload and review the new state before trying again. A list refresh failure after a committed deletion is reported separately.

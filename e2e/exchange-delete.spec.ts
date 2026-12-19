@@ -5,7 +5,7 @@ const [apple, web] = JSON.parse(archive).entries;
 const local = JSON.parse(web.source);
 const key = "pitchlab-direction-v1";
 const invalid = archive.slice(0, -1);
-async function database(page: Page, seed?: { raw: string; row: typeof local }) {
+async function database(page: Page, seed?: { raw?: unknown; row?: typeof local }) {
   return page.evaluate(
     async ({ key, seed }) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -17,8 +17,8 @@ async function database(page: Page, seed?: { raw: string; row: typeof local }) {
       const rows = tx.objectStore("sessions"),
         kv = tx.objectStore("settings");
       if (seed) {
-        rows.put(seed.row);
-        kv.put(seed.raw, key);
+        if (seed.row) rows.put(seed.row);
+        if (Object.hasOwn(seed, "raw")) kv.put(seed.raw, key);
       }
       const all = rows.getAll(),
         raw = kv.get(key);
@@ -234,3 +234,70 @@ test("two owner downloads restore once in clean storage through explicit local a
     await fresh.close();
   }
 });
+
+for (const failure of ["undefined", "non-string", "abort"] as const) {
+  test(`first exchange preserves both stores on ${failure} during confirmation`, async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    await page.getByLabel("与 Apple 交换音高辨别记录").waitFor();
+    await database(page, { row: local });
+    if (failure === "abort") {
+      await page.evaluate((key) => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, ...keys) {
+          const result = put.call(this, value, ...keys);
+          if (this.name === "settings" && keys[0] === key)
+            result.addEventListener("success", () => {
+              this.transaction.abort();
+              document.body.dataset.exchangeAborted = "yes";
+            });
+          return result;
+        };
+      }, key);
+    }
+    let reads = 0;
+    page.on("dialog", (d) => d.accept());
+    await page.route("https://**/*", async (route) => {
+      if (
+        route.request().url() !== "https://dav.example.invalid/pitchlab-direction.json" ||
+        route.request().method() !== "GET"
+      )
+        return route.abort();
+      if (++reads === 2 && failure !== "abort") {
+        // The second read follows the user's confirmation, before the local transaction.
+        await database(page, { raw: failure === "undefined" ? undefined : { damaged: true } });
+      }
+      return route.fulfill({
+        body: archive,
+        contentType: "application/json",
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-expose-headers": "ETag",
+          etag: '"1"',
+        },
+      });
+    });
+    await page.getByLabel("与 Apple 交换音高辨别记录").check();
+    await page.getByRole("combobox", { name: "服务" }).selectOption("dav");
+    await page.getByLabel("WebDAV URL").fill("https://dav.example.invalid/");
+    await page.getByLabel("用户名").fill("fixture");
+    await page.getByLabel("应用密码").fill("synthetic");
+    await page.getByRole("button", { name: "预览下载" }).click();
+    await expect(page.locator("output")).toContainText(
+      failure === "abort" ? "同步失败" : "记录冲突",
+    );
+    expect(reads).toBe(2);
+    if (failure === "abort")
+      await expect(page.locator("body")).toHaveAttribute("data-exchange-aborted", "yes");
+    await page.reload();
+    await page.getByLabel("与 Apple 交换音高辨别记录").waitFor();
+    await expect(page.getByRole("button", { name: "下载跨平台原件" })).toHaveCount(
+      failure === "abort" ? 0 : 1,
+    );
+    expect(await database(page)).toEqual({
+      rows: [local],
+      raw: failure === "non-string" ? { damaged: true } : undefined,
+    });
+  });
+}
