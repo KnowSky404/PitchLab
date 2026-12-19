@@ -1,6 +1,12 @@
 import { levels } from "./protocol";
 import { comparable, type Session } from "./session";
 
+// Sync accepts every integer percentage in its supported range. Keep an
+// existing non-preset target visible without changing the stored preference.
+export function practiceTargets(selected: number) {
+  return [...new Set([60, 70, 80, 90, 100, selected])].sort((a, b) => a - b);
+}
+
 // Input is newest first. Never pool modes or mix conditions within a series.
 export function trends(rows: Session[]) {
   const groups: Session[][] = [];

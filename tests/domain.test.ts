@@ -1,4 +1,4 @@
-import { trends, recommend } from "../src/domain/training/analytics";
+import { practiceTargets, trends, recommend } from "../src/domain/training/analytics";
 import { expect, test } from "bun:test";
 import {
   midiToHz,
@@ -155,4 +155,10 @@ test("trends and recommendation require comparable completed results", () => {
   expect(recommend([a, c], 90).next).toBe(200);
   expect(recommend([a, { ...b, status: "incomplete" }], 90).next).toBe(200);
   expect(recommend([], 90).next).toBe(1200);
+});
+
+test("preserve a restored practice target in the preset menu without duplicating presets", () => {
+  expect(practiceTargets(95)).toEqual([60, 70, 80, 90, 95, 100]);
+  expect(practiceTargets(60)).toEqual([60, 70, 80, 90, 100]);
+  expect(practiceTargets(81)).toEqual([60, 70, 80, 81, 90, 100]);
 });

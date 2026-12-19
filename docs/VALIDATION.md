@@ -2,6 +2,8 @@
 
 Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --frozen-lockfile`. Run `bun run check`, then `bun x playwright install --with-deps chromium firefox webkit` and `bun run test:e2e`. On Linux, Firefox needs an output device. Start PulseAudio (e.g. `pulseaudio --start --exit-idle-time=-1`) on a headless runner. A virtual sink suffices. Playwright builds the app and starts Wrangler locally on 127.0.0.1:4173. Keep that port free.
 
+A restored non-preset practice goal remains visible in Settings and continues to apply to the same recommendation rule.
+
 The suite exercises Web Audio scheduling and completion events, real browser IndexedDB, navigation and reload, a mobile viewport, both session lengths, assessment concealment, filters, settings, export and deletion. Fault injection covers blocked storage and unavailable audio. The explorer test observes oscillator frequencies without replacing playback. Bun tests use injected clocks, deterministic random draws and fake-indexeddb.
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.

@@ -278,6 +278,10 @@ for (const gist of [true, false])
     p.on("dialog", (d) => d.accept());
     for (const action of ["上传到远端", "上传到远端", "从远端拉取"]) {
       if (action === "从远端拉取") {
+        // An older or hand-edited backup may carry a valid non-preset target.
+        const restored = JSON.parse(content);
+        restored.settings.target = 95;
+        content = JSON.stringify(restored);
         // Start with no form state or stored discovery hints, as on a second device.
         await p.evaluate(() => localStorage.clear());
         await p.reload();
@@ -296,6 +300,7 @@ for (const gist of [true, false])
     expect(writes).toBe(2);
     await p.reload();
     await expect(p.getByLabel("主题")).toHaveValue("dark");
+    await expect(p.getByLabel("练习目标")).toHaveValue("95");
   });
 
 test("duplicate secret Gists require explicit selection", async ({ page: p }) => {
