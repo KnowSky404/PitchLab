@@ -193,9 +193,8 @@ export function Direction() {
           {session.snapshot().status === "completed" ? (
             <>
               {p.replay && current && feedback(current)}
-              {sessions.some((s) => s.sessionId === session.id && s.status === "completed") ? (
-                <Summary s={session.snapshot()} />
-              ) : (
+              <Summary s={session.snapshot()} />
+              {!sessions.some((s) => s.sessionId === session.id && s.status === "completed") && (
                 <p>{error ? t("训练结果未保存") : t("正在保存结果…")}</p>
               )}
               {p.mode === "assessment" && (
