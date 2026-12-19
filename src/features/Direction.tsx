@@ -44,7 +44,7 @@ function feedback(trial: Trial) {
 }
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 export function Direction() {
-  const { settings, save, sessions, error } = useData();
+  const { settings, save, directionSave } = useData();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>("practice");
   const [level, setLevel] = useState(
@@ -127,12 +127,17 @@ export function Direction() {
     audio.stop();
     sync(session);
   }
+  const outcome = directionSave?.sessionId === session?.id ? directionSave : undefined;
   const p = session?.protocol;
   const phase = session?.state;
   const current = session?.current;
   return (
     <div className="narrow stack">
       <h1>{t("音高辨别")}</h1>
+      {outcome?.state === "failed" && <div role="alert">{outcome.message}</div>}
+      {outcome?.state === "refresh-failed" && (
+        <div role="alert">{t("记录已保存，但训练记录刷新失败。请重新加载页面。")}</div>
+      )}
       {!session || !p ? (
         <section className="panel stack setup">
           <div>
@@ -194,9 +199,13 @@ export function Direction() {
             <>
               {p.replay && current && feedback(current)}
               <Summary s={session.snapshot()} />
-              {!sessions.some((s) => s.sessionId === session.id && s.status === "completed") && (
-                <p>{error ? t("训练结果未保存") : t("正在保存结果…")}</p>
-              )}
+              <p aria-live="polite">
+                {!outcome
+                  ? t("正在保存结果…")
+                  : outcome.state === "failed"
+                    ? t("训练结果未保存")
+                    : t("训练结果已保存")}
+              </p>
               {p.mode === "assessment" && (
                 <p>
                   {t(
