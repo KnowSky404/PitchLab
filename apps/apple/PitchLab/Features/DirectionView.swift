@@ -242,6 +242,14 @@ struct DirectionView: View {
                 Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
                     .foregroundStyle(.primary)
             }
+            if let count = session.retriedPairCount {
+                LabeledContent("Pairs retried", value: count.formatted())
+                    .accessibilityValue(Text(count, format: .number))
+                    .accessibilityIdentifier("practice-retried-pairs")
+                Text("Each response is timed from the end of the last playback of that pair.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             if !saved {
                 Text("Could not save this round on this device.")
                     .accessibilityIdentifier("history-save-error")
