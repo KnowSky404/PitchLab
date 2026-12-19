@@ -81,6 +81,7 @@ const catalog = {
   "%。切到后台、离开页面或更改音量将中止本组训练。":
     "%. Leaving, switching tabs or changing volume ends this session.",
   开始: "Start ",
+  关闭提示: "Dismiss notice",
   训练结果已保存: "Results saved",
   "记录已保存，但训练记录刷新失败。请重新加载页面。":
     "Record saved, but history could not refresh. Reload the page.",

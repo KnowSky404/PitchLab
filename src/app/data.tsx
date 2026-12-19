@@ -4,10 +4,12 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useLocation } from "react-router";
 import type { TrainingRecord as Session } from "../storage/schema";
 import { repository } from "../storage";
 import type { Settings } from "../storage/schema";
@@ -20,6 +22,7 @@ type DirectionSave =
   | { sessionId: string; state: "failed"; message: string };
 interface Store extends Data {
   directionSave?: DirectionSave;
+  dismissDirectionWarning: () => void;
   configure: (patch: Partial<Settings>) => void;
   save: (s: Session) => void;
   remove: (id?: string) => void;
@@ -46,6 +49,15 @@ export function Provider({ children }: { children: ReactNode }) {
   const [data, set] = useState<Data>();
   const [error, report] = useState("");
   const [directionSave, setDirectionSave] = useState<DirectionSave>();
+  const [dismissed, setDismissed] = useState<DirectionSave>();
+  // Retire only the outcome already shown on the page we left. A pending write
+  // can still surface its own warning on the destination, even in the same render.
+  const { pathname } = useLocation();
+  const previous = useRef({ pathname, directionSave });
+  useLayoutEffect(() => {
+    if (previous.current.pathname !== pathname) setDismissed(previous.current.directionSave);
+    previous.current = { pathname, directionSave };
+  }, [pathname, directionSave]);
   const latestWrite = useRef<Promise<void> | undefined>(undefined);
   const latestRefresh = useRef<Promise<Data> | undefined>(undefined);
   const fail = useCallback((e: unknown) => report(storageError(e)), []);
@@ -105,6 +117,7 @@ export function Provider({ children }: { children: ReactNode }) {
   }
   const store: Store = {
     directionSave,
+    dismissDirectionWarning: () => setDismissed(directionSave),
     ...data,
     error,
     save(session) {
@@ -151,9 +164,23 @@ export function Provider({ children }: { children: ReactNode }) {
         .catch(fail);
     },
   };
+  const warning =
+    directionSave?.state === "failed"
+      ? directionSave.message
+      : directionSave?.state === "refresh-failed"
+        ? t("记录已保存，但训练记录刷新失败。请重新加载页面。")
+        : undefined;
   return (
     <Context.Provider value={store}>
       {error && <div role="alert">{error}</div>}
+      {warning && dismissed !== directionSave && (
+        <div role="alert">
+          {t("音高辨别 ·")} {warning}{" "}
+          <button type="button" className="text-link" onClick={store.dismissDirectionWarning}>
+            {t("关闭提示")}
+          </button>
+        </div>
+      )}
       {data.skipped > 0 && (
         <div role="alert">
           {t("有")} {data.skipped} {t("条记录无法验证，已从统计和导出中排除。")}
