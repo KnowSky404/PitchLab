@@ -167,6 +167,7 @@ struct DirectionRoundTests {
             round.next()
         }
         let result = try #require(round.result)
+        #expect(round.retriedPairCount == (mode == .practice ? 0 : nil))
         #expect(result.correct == count / 2)
         #expect(result.answered == count)
         #expect(result.omissions == 0)
@@ -179,6 +180,28 @@ struct DirectionRoundTests {
         #expect(round.phase == .completed)
         #expect(round.result == result)
         #expect(!round.canPlay)
+    }
+
+    @Test func completedPracticeCountsDistinctRetriedPairs() throws {
+        var round = try DirectionRound(mode: .practice, level: 700) { 0.4 }
+        for index in 1...round.trialCount {
+            let time = Double(index * 5000)
+            if index == 1 {
+                try completePlayback(&round, at: time - 2400)
+                try completePlayback(&round, at: time - 1200)
+            } else if index == round.trialCount {
+                let token = try startPlayback(&round)
+                round.interrupt()
+                round.finish(token: token, success: true, now: time - 1200)
+            }
+            try completePlayback(&round, at: time)
+            #expect(round.retriedPairCount == nil)
+            round.answer(.higher, now: time + 300)
+            round.next()
+        }
+        #expect(round.retriedPairCount == 2)
+        #expect(round.result?.correct == 5)
+        #expect(round.result?.meanMs == 300)
     }
 
     @Test(arguments: DirectionMode.allCases, [true, false])
@@ -196,6 +219,7 @@ struct DirectionRoundTests {
         round.next()
         #expect(round.phase == .interrupted)
         #expect(round.answered == 1)
+        #expect(round.retriedPairCount == nil)
         #expect(round.omissions == round.trialCount - 1)
         #expect(round.statistics?.accuracy == 1)
         #expect(round.statistics?.meanMs == 200)

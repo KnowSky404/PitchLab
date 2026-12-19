@@ -86,6 +86,12 @@ public struct DirectionRound: Sendable {
         )
     }
 
+    /// Count each retried pair once, including retries after interrupted playback.
+    public var retriedPairCount: Int? {
+        guard mode == .practice, phase == .completed else { return nil }
+        return responses.count { $0.replayCount > 0 }
+    }
+
     public var result: Result? { phase == .completed ? statistics : nil }
 
     public init(mode: DirectionMode, level: Int, minHz: Double = 110, maxHz: Double = 880) throws {
