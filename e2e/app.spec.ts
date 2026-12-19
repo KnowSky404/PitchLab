@@ -58,8 +58,16 @@ test("practice replay, feedback, persistence, filter and delete", async ({ page:
   await p.getByText("查看训练记录").click();
   await p.reload();
   await p.getByLabel("模式").selectOption("assessment");
-  await expect(p.getByText("暂无训练记录")).toBeVisible();
+  await expect(p.getByText("没有符合当前筛选的训练记录。")).toBeVisible();
+  await expect(button(p, "所选 JSON")).toBeDisabled();
   await button(p, "重置筛选").click();
+  await p.getByLabel("起始日期").fill("2027-01-02");
+  await p.getByLabel("结束日期").fill("2027-01-01");
+  await expect(p.getByText("起始日期不能晚于结束日期。")).toBeVisible();
+  await expect(p.getByLabel("起始日期")).toHaveAttribute("aria-invalid", "true");
+  await expect(button(p, "所选 JSON")).toBeDisabled();
+  await button(p, "重置筛选").click();
+  await expect(button(p, "所选 JSON")).toBeEnabled();
   await p.locator("summary").click();
   await expect(p.locator("tbody tr")).toHaveCount(10);
   const [s] = await backup(p);
@@ -100,8 +108,16 @@ test("settings survive refresh and assessment is independent", async ({ page: p 
   await expect(p.getByRole("checkbox")).not.toBeChecked();
   await p.getByText("音高辨别").click();
   await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "100 音分").click();
+  await button(p, "练习模式").click();
+  await expect(button(p, "100 音分")).toHaveAttribute("aria-pressed", "true");
   await button(p, "测评模式").click();
   await expect(button(p, "1200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "200 音分").click();
+  await button(p, "测评模式").click();
+  await expect(button(p, "200 音分")).toHaveAttribute("aria-pressed", "true");
+  await button(p, "练习模式").click();
+  await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
 });
 test("explorer unlocks a single context by gesture and schedules the selected pitch", async ({
   page: p,

@@ -36,7 +36,7 @@ Apple renders both tones and the gap into one 48 kHz mono buffer. A matching suc
 
 ## Trends and recommendations
 
-Only completed sessions with identical protocol fields, master volume and gain share a trend. Show up to five points per group, starting at two observations. Suggest the next smaller preset when both most recent comparable practice sessions reach the user-selected goal (default 90%, or 9/10). This is an adjustable educational heuristic. It never upgrades a session automatically or estimates a threshold.
+Only completed sessions with identical protocol fields, master volume and gain share a trend. Show up to five points per group, starting at two observations. Suggest the next smaller preset when both most recent comparable practice sessions reach the user-selected goal (default 90%, or 9/10). At the smallest preset (10 cents), acknowledge both successes and recommend staying at that interval without reporting an advance. This is an adjustable educational heuristic. It never upgrades a session automatically or estimates a threshold.
 
 ## Vocal protocols v1
 

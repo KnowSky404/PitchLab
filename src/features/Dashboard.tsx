@@ -67,7 +67,7 @@ export function Dashboard() {
   const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
-  const { practice, last, next, advanced } = recommend(complete, settings.target);
+  const { practice, last, next, advanced, goalMet } = recommend(complete, settings.target);
   const total = Math.floor(all.reduce((sum, s) => sum + s.durationMs, 0) / 1000);
   return (
     <div className="dashboard">
@@ -172,8 +172,9 @@ export function Dashboard() {
             <p>
               {t("上次练习了")} {last.protocol.difficulty} {t("音分，答对")} {last.summary.correct}/
               {last.summary.answered} {t("题。")}
-              {advanced ? t("最近两次同条件练习都达到了目标。") : t("先让每一组的表现稳定下来。")}
-              {t("建议下一组练习")} {next} {t("音分。")}
+              {goalMet ? t("最近两次同条件练习都达到了目标。") : t("先让每一组的表现稳定下来。")}
+              {goalMet && !advanced ? t("已是最难的预设，建议继续练习") : t("建议下一组练习")}{" "}
+              {next} {t("音分。")}
               <small>
                 {t("依据设置中的练习目标（")}
                 {settings.target}

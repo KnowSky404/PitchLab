@@ -17,6 +17,7 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 - Use fixed tone duration, gap and waveform within a standard protocol. Draw both frequencies inside the configured bounds. Balance direction across a completed test and avoid systematically different first-tone distributions by direction.
 - Use a moderate starting band (e.g. 110–880 Hz configurable); fixed gain initially, with separately labelled level-roving variants later. Equal digital gain is not equal perceived loudness.
 - Practice: replay permitted, immediate correct answer and signed interval after response. Assessment: fixed trial count (default 20), no answer hints, standardized replay policy (default no replay), delayed feedback.
+- Reselecting the current mode leaves its chosen interval unchanged. Switching modes loads the saved practice default or the 1200-cent assessment default.
 - Explicit start, play, response, next and finish states. Do not enable answers during playback; rapid clicks must not cause overlap or double scoring. Changes to protocol start a new session.
 - Store trial count, correct count, accuracy, response time, signed interval and condition metadata. Report unfinished or invalid trials separately.
 - Acceptance: a novice can complete a 20-trial assessment with no music vocabulary; every answer is derived from actual generated frequencies; replay does not regenerate a trial; accuracy matches the persisted valid trials.

@@ -21,12 +21,12 @@ export function trends(rows: Session[]) {
 export function recommend(rows: Session[], target: number) {
   const practice = rows.filter((s) => s.status === "completed" && s.protocol.mode === "practice");
   const last = practice[0];
-  if (!last) return { practice, last: undefined, next: 1200, advanced: false };
+  if (!last) return { practice, last: undefined, next: 1200, advanced: false, goalMet: false };
   const recent = practice.filter((s) => comparable(s, last)).slice(0, 2);
-  const advanced =
+  const goalMet =
     recent.length === 2 &&
     recent.every((s) => s.summary.accuracy !== null && s.summary.accuracy * 100 >= target);
   const current = last.protocol.difficulty;
-  const next = advanced ? (levels[levels.indexOf(current) + 1] ?? current) : current;
-  return { practice, last, next, advanced };
+  const next = goalMet ? (levels[levels.indexOf(current) + 1] ?? current) : current;
+  return { practice, last, next, advanced: next < current, goalMet };
 }

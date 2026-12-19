@@ -9,7 +9,7 @@ import {
   note,
   nearest,
 } from "../src/domain/music";
-import { protocol, levels, generate, direction } from "../src/domain/training/protocol";
+import { protocol, levels, generate, direction, type Level } from "../src/domain/training/protocol";
 import { Training, comparable, summarize } from "../src/domain/training/session";
 
 test("12-TET, fixed do and octave-sensitive error", () => {
@@ -133,8 +133,8 @@ test("standard assessment, comparability and scoring", () => {
     expect(comparable(a, { ...a, ...b })).toBe(false);
 });
 test("trends and recommendation require comparable completed results", () => {
-  const session = (volume: number, correct: number) => {
-    const s = new Training(protocol("practice", 200), volume, "test", seeded(), clock);
+  const session = (volume: number, correct: number, level: Level = 200) => {
+    const s = new Training(protocol("practice", level), volume, "test", seeded(), clock);
     for (let i = 0; i < 10; i++) {
       const pair = s.play();
       if (!pair) throw new Error("Expected stimulus");
@@ -154,7 +154,20 @@ test("trends and recommendation require comparable completed results", () => {
   expect(recommend(rows, 100).next).toBe(200);
   expect(recommend([a, c], 90).next).toBe(200);
   expect(recommend([a, { ...b, status: "incomplete" }], 90).next).toBe(200);
-  expect(recommend([], 90).next).toBe(1200);
+  const floor = [session(30, 9, 10), session(30, 10, 10)];
+  expect(recommend(floor, 90)).toMatchObject({ next: 10, advanced: false, goalMet: true });
+  expect(recommend(floor, 95)).toMatchObject({ next: 10, advanced: false, goalMet: false });
+  expect(recommend(floor.slice(0, 1), 90)).toMatchObject({
+    next: 10,
+    advanced: false,
+    goalMet: false,
+  });
+  expect(recommend([session(30, 9, 25), session(30, 10, 25)], 89)).toMatchObject({
+    next: 10,
+    advanced: true,
+    goalMet: true,
+  });
+  expect(recommend([], 90)).toMatchObject({ next: 1200, advanced: false, goalMet: false });
 });
 
 test("preserve a restored practice target in the preset menu without duplicating presets", () => {
