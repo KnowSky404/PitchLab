@@ -94,7 +94,7 @@ test("atomic import remains separate after restart, legacy access, repeated impo
   old.close();
   const reopened = repository(name);
   expect(encodeExchange((await reopened.directionSnapshot()).rows)).toBe(text);
-  await reopened.remove();
+  await (await reopened.review()).removeReviewed();
   expect((await reopened.directionSnapshot()).rows).toEqual([]);
   await reopened.close();
 });
@@ -121,7 +121,7 @@ test("legacy restore promotes only an identical full record, without resurrectin
   }
   await restore(original);
   expect((await db.load()).exchanged).toEqual([apple]);
-  await db.remove(original.sessionId);
+  await (await db.review()).removeReviewed(original.sessionId);
   expect((await db.directionSnapshot()).rows).toEqual([apple]);
   await db.close();
 });
@@ -139,5 +139,76 @@ test("stale confirmation, cancellation, ID collision and an incompatible local r
   expect((await db.load()).sessions).toEqual([original]);
   const blocked = { ...original, appVersion: "unsupported version" };
   expect(() => exchangeState([blocked], undefined).union([apple, web])).toThrow("conflict");
+  await db.close();
+});
+
+test("archive-only clear cannot discard invalid, unsupported or non-round-trippable originals", async () => {
+  const name = "archive-only-protection";
+  const db = repository(name);
+  await db.load();
+  const raw = await openDB(name, 3);
+  const key = "pitchlab-direction-v1";
+  for (const value of [undefined, null, {}, "\ud800", "", text.slice(0, -1), text + " "]) {
+    await raw.put("settings", value, key);
+    const review = await db.review();
+    expect(review.data.exchangeError).toBe(true);
+    await expect(review.removeReviewed()).rejects.toThrow();
+    expect(await raw.getAll("settings", key)).toEqual([value]);
+    if (typeof value !== "string" || value === "\ud800")
+      await expect(review.originalArchive()).rejects.toThrow();
+    else expect(await review.originalArchive()).toEqual(new TextEncoder().encode(value));
+  }
+  raw.close();
+  await db.close();
+});
+
+test("review binds selection, range and exact shared source including UUID aliases", async () => {
+  const name = "reviewed-scope";
+  const db = repository(name);
+  await db.save(original);
+  const raw = await openDB(name, 3);
+  const key = "pitchlab-direction-v1";
+  const first = await db.review();
+  const alias = parseSession(
+    JSON.parse(web.source.replaceAll(original.sessionId, web.id.replaceAll("-", ""))),
+  );
+  await db.save(alias);
+  await expect(first.removeReviewed()).rejects.toThrow();
+  for (const archive of [undefined, text]) {
+    if (archive) await raw.put("settings", archive, key);
+    const review = await db.review();
+    for (const target of [undefined, original.sessionId, alias.sessionId]) {
+      await expect(review.removeReviewed(target)).rejects.toThrow();
+      expect(await raw.count("sessions")).toBe(2);
+      expect(await raw.get("settings", key)).toBe(archive);
+    }
+  }
+  await raw.delete("sessions", alias.sessionId);
+  const reviewed = await db.review();
+  await raw.put("settings", text + "\n", key);
+  await expect(reviewed.originalArchive()).rejects.toThrow();
+  await expect(reviewed.removeReviewed(original.sessionId)).rejects.toThrow();
+  expect(await raw.getAll("sessions")).toEqual([original]);
+  expect(await raw.get("settings", key)).toBe(text + "\n");
+  raw.close();
+  await db.close();
+});
+
+test("reviewed delete preserves another Web record, the other shared source and CRLF", async () => {
+  const name = "reviewed-exact";
+  const db = repository(name);
+  await db.save(original);
+  const other = parseSession(JSON.parse(web.source.replaceAll(original.sessionId, "unrelated")));
+  await db.save(other);
+  const raw = await openDB(name, 3);
+  const key = "pitchlab-direction-v1";
+  await raw.put("settings", text + "\r\n", key);
+  const review = await db.review();
+  await review.removeReviewed(original.sessionId);
+  expect(await raw.getAll("sessions")).toEqual([other]);
+  expect(await raw.get("settings", key)).toBe(encodeExchange([apple]) + "\r\n");
+  await expect(review.removeReviewed(other.sessionId)).rejects.toThrow();
+  expect(await raw.getAll("sessions")).toEqual([other]);
+  raw.close();
   await db.close();
 });

@@ -38,9 +38,14 @@ test("migrate without losing sessions, validate, recompute, export and delete", 
   expect(data.sessions).toHaveLength(2);
   expect(data.sessions).toContainEqual(original);
   expect(data.exportVersion).toBe(1);
-  await reopened.remove("1");
+  await (await reopened.review()).removeReviewed("1");
   expect((await reopened.load()).sessions).toEqual([fixture("2")]);
-  await reopened.remove();
+  await expect((await reopened.review()).removeReviewed()).rejects.toThrow("invalid");
+  const legacy = await openDB("migration", 3);
+  expect(await legacy.get("sessions", "bad")).toBeDefined();
+  await legacy.delete("sessions", "bad");
+  legacy.close();
+  await (await reopened.review()).removeReviewed();
   expect(await reopened.load()).toMatchObject({
     sessions: [],
     skipped: 0,

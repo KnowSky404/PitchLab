@@ -5,6 +5,8 @@ import { z } from "zod";
 import { defaults, parseRecord, type Settings, settingsSchema } from "./schema";
 import { additions, parseBackup } from "./sync";
 import {
+  equivalent,
+  identity,
   reconcileArchive,
   decodeExchange,
   encodeExchange,
@@ -33,12 +35,19 @@ export function repository(name = "pitchlab", blocked?: () => void) {
   );
   return {
     async load() {
+      return (await this.review()).data;
+    },
+    async review() {
       const connection = await db;
-      const [rows, prefs, archive] = await Promise.all([
-        connection.getAll("sessions"),
-        connection.get("settings", "user"),
-        connection.get("settings", exchangeKey),
+      // Read one consistent snapshot. getAll distinguishes a missing key from stored undefined.
+      const read = connection.transaction(["sessions", "settings"]);
+      const [rows, prefs, archives] = await Promise.all([
+        read.objectStore("sessions").getAll(),
+        read.objectStore("settings").get("user"),
+        read.objectStore("settings").getAll(exchangeKey),
+        read.done,
       ]);
+      const [archive] = archives;
       const settings = settingsSchema.parse(prefs ?? defaults);
       const sessions: Session[] = [];
       for (const row of rows) {
@@ -50,7 +59,7 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       }
       sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
       const shared: { exchanged?: ExchangeRow[]; exchangeError?: boolean } = {};
-      if (archive !== undefined) {
+      if (archives.length) {
         try {
           // Display stays available even when local sessions exceed the transfer cap.
           const visible = reconcileArchive(archive, rows) ?? archive;
@@ -60,7 +69,61 @@ export function repository(name = "pitchlab", blocked?: () => void) {
           shared.exchangeError = true;
         }
       }
-      return { sessions, settings, skipped: rows.length - sessions.length, ...shared };
+      const skipped = rows.length - sessions.length;
+      const data = { sessions, settings, skipped, ...shared };
+      return {
+        data,
+        archivePresent: archives.length > 0,
+        async originalArchive() {
+          const current = await connection.get("settings", exchangeKey);
+          if (typeof current !== "string" || current !== archive) throw Error("archive");
+          const bytes = new TextEncoder().encode(current);
+          if (new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) !== current)
+            throw Error("archive");
+          return bytes;
+        },
+        async removeReviewed(id?: string) {
+          const tx = connection.transaction(["sessions", "settings"], "readwrite");
+          const records = tx.objectStore("sessions");
+          const store = tx.objectStore("settings");
+          try {
+            const current = await records.getAll();
+            const saved = await store.getAll(exchangeKey);
+            if (
+              shared.exchangeError ||
+              !equivalent(rows, current, true) ||
+              !equivalent(archives, saved, true)
+            )
+              throw Error("conflict");
+            const identities = current.map((row) => identity(row.sessionId));
+            if (new Set(identities).size !== current.length) throw Error("conflict");
+            if (id === undefined) {
+              if (skipped) throw Error("invalid");
+              await records.clear();
+              if (archives.length) await store.delete(exchangeKey);
+            } else {
+              const selected = current.find((row) => row.sessionId === id);
+              if (!selected || !sessions.some((s) => s.sessionId === id)) throw Error("stale");
+              const next = reconcileArchive(archive, [selected]);
+              await records.delete(id);
+              if (next !== undefined && typeof archive === "string") {
+                const suffix = archive.slice(archive.lastIndexOf("}") + 1);
+                await store.put(next + suffix, exchangeKey);
+              }
+            }
+            await tx.done;
+          } catch (error) {
+            // An enqueue can throw synchronously after an earlier request succeeded.
+            try {
+              tx.abort();
+            } catch {
+              /* already finished */
+            }
+            await tx.done.catch(() => {});
+            throw error;
+          }
+        },
+      };
     },
     async directionSnapshot() {
       const tx = (await db).transaction(["sessions", "settings"]);
@@ -179,28 +242,6 @@ export function repository(name = "pitchlab", blocked?: () => void) {
     },
     async configure(value: Settings) {
       await (await db).put("settings", settingsSchema.parse(value), "user");
-    },
-    async remove(id?: string) {
-      const connection = await db;
-      if (id === undefined) {
-        const tx = connection.transaction(["sessions", "settings"], "readwrite");
-        await Promise.all([
-          tx.objectStore("sessions").clear(),
-          tx.objectStore("settings").delete(exchangeKey),
-          tx.done,
-        ]);
-      } else {
-        const tx = connection.transaction(["sessions", "settings"], "readwrite");
-        const sessions = tx.objectStore("sessions");
-        const settings = tx.objectStore("settings");
-        const [row, archive] = await Promise.all([sessions.get(id), settings.get(exchangeKey)]);
-        const reconciled = reconcileArchive(archive, row ? [row] : [], true);
-        await Promise.all([
-          sessions.delete(id),
-          reconciled !== undefined && settings.put(reconciled, exchangeKey),
-          tx.done,
-        ]);
-      }
     },
     async export() {
       const { sessions, skipped } = await this.load();

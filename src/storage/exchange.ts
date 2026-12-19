@@ -111,7 +111,7 @@ export function decodeExchange(text: string) {
 
 // Never silently strip unknown fields or repair older measurements for transfer.
 // Object insertion order in IndexedDB is immaterial. Array order is significant.
-function equivalent(a: unknown, b: unknown): boolean {
+export function equivalent(a: unknown, b: unknown, strictSnapshot = false): boolean {
   if (Object.is(a, b)) return true;
   if (
     !a ||
@@ -121,20 +121,33 @@ function equivalent(a: unknown, b: unknown): boolean {
     Array.isArray(a) !== Array.isArray(b)
   )
     return false;
+  if (strictSnapshot) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.length !== b.length) return false;
+    } else if (
+      Object.getPrototypeOf(a) !== Object.prototype ||
+      Object.getPrototypeOf(b) !== Object.prototype
+    )
+      return false;
+  }
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&
     keys.every(
       (k) =>
         Object.hasOwn(b, k) &&
-        equivalent((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
+        equivalent(
+          (a as Record<string, unknown>)[k],
+          (b as Record<string, unknown>)[k],
+          strictSnapshot,
+        ),
     )
   );
 }
 
 // Legacy restore can promote an identical full record to Web history.
 // Delete only an exact copy. A conflicting source is never a replacement.
-export function reconcileArchive(archive: unknown, records: TrainingRecord[], deleting = false) {
+export function reconcileArchive(archive: unknown, records: TrainingRecord[]) {
   if (archive === undefined || !records.length) return;
   if (typeof archive !== "string") invalid();
   const imported = decodeExchange(archive);
@@ -153,7 +166,7 @@ export function reconcileArchive(archive: unknown, records: TrainingRecord[], de
       equivalent(record, JSON.parse(prior.source))
     )
       matched.add(prior.id);
-    else if (!deleting) throw Error("conflict");
+    else throw Error("conflict");
   }
   if (matched.size) return encodeExchange(imported.filter((row) => !matched.has(row.id)));
 }
