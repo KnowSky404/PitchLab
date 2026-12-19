@@ -244,6 +244,8 @@ struct DirectionView: View {
             }
             if let count = session.retriedPairCount {
                 LabeledContent("Pairs retried", value: count.formatted())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Pairs retried"))
                     .accessibilityValue(Text(count, format: .number))
                     .accessibilityIdentifier("practice-retried-pairs")
                 Text("Each response is timed from the end of the last playback of that pair.")
