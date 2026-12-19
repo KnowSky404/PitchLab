@@ -40,7 +40,7 @@ Reject unknown versions or fields, repeated keys or IDs within one input, malfor
 
 The eligible set is device-only completions plus previous manual imports. No preferences, account identifiers, audio, trials, [CloudKit](ICLOUD.md) cache or pending account uploads. Identity checks in flight block a transfer and account UUID collisions are rejected even after sign-out. Downloads never enroll in iCloud. A subsequent manual upload can include imported scores, including when changing providers.
 
-The [Web sync format](../SYNC.md) uses `pitchlab.json` by default. Web v1 carries settings and full direction trials. Web v2 can also include vocal records and traces. Never reuse a Web destination or rename a Web backup. Both envelopes are rejected. A future lossless bridge should first add a distinct versioned summary record type on both platforms, preserve original trials, traces and settings unchanged, gate settings separately by consent and test round trips and older readers before enabling writes. A score alone cannot reconstruct trials.
+The [Web sync format](../SYNC.md) uses `pitchlab.json` by default. Web v1 carries settings and full direction trials. Web v2 can also include vocal records and traces. Never reuse a Web destination or rename a Web backup. Both envelopes are rejected. For completed Pitch Direction records use [Settings → Exchange with Web](../DIRECTION_EXCHANGE.md) and a separate destination. Shared imports stay out of this Apple-only backup.
 
 ## Verification
 

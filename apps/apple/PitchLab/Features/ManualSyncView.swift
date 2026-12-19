@@ -1,6 +1,11 @@
 import SwiftUI
 
 struct ManualSyncView: View {
+    private let scope: ManualProvider.Scope
+    private var shared: Bool { scope == .exchange }
+
+    init(scope: ManualProvider.Scope = .apple) { self.scope = scope }
+
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @State private var gist = true
@@ -44,7 +49,7 @@ struct ManualSyncView: View {
                 Button("Cancel", role: .cancel) { cancel() }
             }
         }
-        .navigationTitle("Manual sync")
+        .navigationTitle(shared ? "Exchange with Web" : "Manual sync")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { cancel() }
         .onChange(of: phase) { if phase != .active { cancel() } }
@@ -59,9 +64,9 @@ struct ManualSyncView: View {
             }
             .pickerStyle(.segmented)
             .onChange(of: gist) { cancel() }
-            Text("Only Apple device history is included. Web backups, preferences and iCloud records stay separate.")
+            Text(shared ? "Completed Pitch Direction only, including previous imports. Web keeps full trials. Apple shares summaries. No iCloud, voice data or preferences." : "Only Apple device history is included. Web backups, preferences and iCloud records stay separate.")
                 .font(.subheadline)
-            Text(verbatim: ManualBackup.filename)
+            Text(verbatim: scope.filename)
                 .font(.footnote.monospaced())
                 .textSelection(.enabled)
         }
@@ -97,7 +102,7 @@ struct ManualSyncView: View {
         if gist {
             Section("First use") {
                 Text("Create a secret Gist with just the file named above. For an empty backup, copy this template.")
-                Text(verbatim: #"{"entries":[],"format":"pitchlab-apple-history","version":1}"#)
+                Text(verbatim: shared ? #"{"entries":[],"format":"pitchlab-direction","version":1}"# : #"{"entries":[],"format":"pitchlab-apple-history","version":1}"#)
                     .font(.footnote.monospaced())
                     .textSelection(.enabled)
             }
@@ -114,8 +119,12 @@ struct ManualSyncView: View {
             LabeledContent("In the backup", value: String(plan.remoteCount))
             LabeledContent("New records", value: String(plan.additions))
                 .accessibilityIdentifier("manual-count")
+            if plan.shared {
+                LabeledContent("Full trials at source", value: String(plan.trialCount))
+                LabeledContent("Summaries at source", value: String(plan.summaryCount))
+            }
             if plan.creating {
-                Text("A new Apple history file will be created.")
+                Text(shared ? "A new shared file will be created." : "A new Apple history file will be created.")
             }
             if plan.additions == 0 {
                 Text("No records to add.")
@@ -141,14 +150,14 @@ struct ManualSyncView: View {
     private func provider() throws -> ManualProvider {
         #if DEBUG && targetEnvironment(simulator)
         if let mock = Self.fixture {
-            return try ManualProvider(target: gist ? .gist(id: "abcde", token: "fixture")
+            return try ManualProvider(target: gist ? .gist(id: shared ? "fedcb" : "abcde", token: "fixture")
                                       : .webDAV(url: "https://example.invalid/dav/", user: "demo", password: "fixture"),
-                                      transport: mock)
+                                      transport: mock, scope: scope)
         }
         #endif
         return try ManualProvider(target: gist ? .gist(id: address, token: secret)
                                   : .webDAV(url: address, user: username, password: secret),
-                                  transport: ManualHTTPS())
+                                  transport: ManualHTTPS(), scope: scope)
     }
 
     private func prepare(_ action: ManualTransfer.Action) {
@@ -210,7 +219,7 @@ struct ManualSyncView: View {
         case .credentials: notice = "Check your credentials and permissions."
         case .destination: notice = "Enter a Gist ID or a valid HTTPS folder without credentials or query parameters."
         case .missing: notice = "Apple backup not found. Check the destination."
-        case .invalid: notice = "Unsupported backup or response. Use only a dedicated Apple history file."
+        case .invalid: notice = shared ? "Use a dedicated Pitch Direction exchange file. Other backups are not compatible." : "Unsupported backup or response. Use only a dedicated Apple history file."
         case .tooLarge: notice = "Backup exceeds the size or record limit."
         case .conflict: notice = "History changed or records conflict. Check both copies and preview again."
         case .etag: notice = "A strong WebDAV ETag is required to update this file."

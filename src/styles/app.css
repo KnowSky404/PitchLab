@@ -903,7 +903,13 @@ meter {
   display: grid;
   gap: 6px;
 }
-.sync input {
+.sync .exchange-option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+.sync :where(fieldset) input {
   border: 1px solid var(--rule);
   border-radius: 9px;
   padding: 10px;

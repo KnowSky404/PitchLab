@@ -38,9 +38,14 @@ test("migrate without losing sessions, validate, recompute, export and delete", 
   expect(data.sessions).toHaveLength(2);
   expect(data.sessions).toContainEqual(original);
   expect(data.exportVersion).toBe(1);
-  await reopened.remove("1");
+  await (await reopened.review()).removeReviewed("1");
   expect((await reopened.load()).sessions).toEqual([fixture("2")]);
-  await reopened.remove();
+  await expect((await reopened.review()).removeReviewed()).rejects.toThrow("invalid");
+  const legacy = await openDB("migration", 3);
+  expect(await legacy.get("sessions", "bad")).toBeDefined();
+  await legacy.delete("sessions", "bad");
+  legacy.close();
+  await (await reopened.review()).removeReviewed();
   expect(await reopened.load()).toMatchObject({
     sessions: [],
     skipped: 0,
@@ -172,6 +177,14 @@ test("v2 database upgrade, mixed history, trace verification, import and sync", 
   await expect(db.save(s)).rejects.toThrow();
   const b = await db.snapshot();
   expect(b.syncVersion).toBe(2);
+  const fixtureText = await Bun.file(
+    new URL("../shared/test-vectors/direction-exchange-v1.txt", import.meta.url),
+  ).text();
+  const empty = '{"entries":[],"format":"pitchlab-direction","version":1}';
+  expect((await db.directionSnapshot()).rows).toHaveLength(0);
+  await db.confirmDirection(empty, fixtureText, true, new AbortController().signal);
+  expect((await db.load()).exchanged).toHaveLength(2);
+  expect(await db.snapshot()).toEqual(b); // Preserve preferences, vocal measurements and trace.
   expect(b.settings.volume).toBe(47);
   expect(csv(b.sessions, true)).toContain("maeCents");
   expect(csv(b.sessions, false)).toContain("successRate");

@@ -8,6 +8,8 @@ PitchLab 是一个面向音乐零基础用户的开源音感与发声音准训�
 
 [Apple 开发指南](apple/DEVELOPMENT.md)适用于 iOS 和 iPadOS 18 及以上版本。用 Xcode 打开 `apps/apple/PitchLab.xcodeproj`，选择 PitchLab 方案和模拟器。在「音符探索」里点按音符即可试听，切换八度可比较 A4 和 A5。设置中可切换中英文和调整参考音音量。从首页或训练页进入「音高辨别」，听完两个音后判断第二个音更高还是更低。练习共 10 题，可重播并逐题查看答案。测评共 20 题，每题只听一次，最后统一显示成绩。完整答完的成绩会保存在本机，重启后可在「记录」中查看。中途退出的训练不保存。「设置 → 手动同步」支持通过 GitHub 私密 Gist 或 HTTPS WebDAV 在 Apple 设备之间传输本机成绩。[Apple 备份](apple/MANUAL_SYNC.md)与 Web 备份格式不同，不能混用。知道私密 Gist 链接的人都能读取明文和历史版本。普通构建不连接 iCloud。配置好权限的开发设备可在设置中主动开启[私有 iCloud 同步](apple/ICLOUD.md)，仅同步开启后账号可验证时新完成的训练。原生版不使用麦克风。
 
+跨平台传输已完成的音高辨别记录时，在 Web「设置 → 手动同步」勾选「与 Apple 交换音高辨别记录」，在 Apple「设置 → 与 Web 交换记录」选择同一专用目标。使用独立的 [pitchlab-direction.json](DIRECTION_EXCHANGE.md)，保留 Web 逐题数据与 Apple 成绩摘要。导入内容在「训练记录」的跨平台分区单独显示。
+
 ## 网页版
 
 v0.1.0 已实现听辨练习、测评、音符探索和本机训练记录。[在线使用](https://pitchlab.knowsky404.com)，真机音频体验仍需验证。设置中可切换简体中文和英语。

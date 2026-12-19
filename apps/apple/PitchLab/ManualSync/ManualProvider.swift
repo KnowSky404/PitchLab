@@ -11,6 +11,27 @@ struct ManualProvider: Sendable {
         case webDAV(url: String, user: String, password: String)
     }
 
+    enum Scope: Sendable {
+        case apple, exchange
+
+        var filename: String { self == .apple ? ManualBackup.filename : DirectionExchange.filename }
+
+        func decode(_ data: Data) throws -> [ExchangeRow] {
+            switch self {
+            case .apple: try ManualBackup.decode(data).map(ExchangeRow.init(apple:))
+            case .exchange: try DirectionExchange.decode(data)
+            }
+        }
+
+        func encode(_ rows: [ExchangeRow]) throws -> Data {
+            switch self {
+            case .apple: try ManualBackup.encode(rows.map { try $0.appleEntry() })
+            case .exchange: try DirectionExchange.encode(rows)
+            }
+        }
+    }
+
+    let scope: Scope
     private let endpoint: URL
     private let gistID: String?
     private let authorization: String
@@ -18,7 +39,8 @@ struct ManualProvider: Sendable {
 
     var destination: String { endpoint.absoluteString }
 
-    init(target: Target, transport: any ManualTransport) throws {
+    init(target: Target, transport: any ManualTransport, scope: Scope = .apple) throws {
+        self.scope = scope
         self.transport = transport
         switch target {
         case let .gist(id, token):
@@ -31,7 +53,7 @@ struct ManualProvider: Sendable {
             gistID = id
             authorization = "Bearer " + token
         case let .webDAV(url, user, password):
-            endpoint = try Self.webDAVEndpoint(url)
+            endpoint = try Self.webDAVEndpoint(url, filename: scope.filename)
             guard !user.isEmpty, !password.isEmpty, !user.contains(":"),
                   (user + password).rangeOfCharacter(from: .controlCharacters) == nil
             else { throw ManualError.credentials }
@@ -56,7 +78,7 @@ struct ManualProvider: Sendable {
         }
     }
 
-    private static func webDAVEndpoint(_ input: String) throws -> URL {
+    private static func webDAVEndpoint(_ input: String, filename: String) throws -> URL {
         // Validate the literal authority and path before URL normalization. No
         // percent decoding, dot segments, user info or alternate file names.
         guard input.hasPrefix("https://"), !input.contains("%"),
@@ -68,14 +90,14 @@ struct ManualProvider: Sendable {
               parts.path.wholeMatch(of: #/[A-Za-z0-9._~/-]*/#) != nil, !parts.path.contains("//")
         else { throw ManualError.destination }
         let segments = parts.path.split(separator: "/")
-        let isFile = parts.path.hasSuffix("/" + ManualBackup.filename)
+        let isFile = parts.path.hasSuffix("/" + filename)
         let folders = segments.dropLast(isFile ? 1 : 0)
         guard folders.allSatisfy({ !$0.hasSuffix(".") && !$0.lowercased().hasSuffix(".json") }),
               isFile || parts.path.hasSuffix("/") || segments.last?.contains(".") != true
         else { throw ManualError.destination }
         if !isFile {
             if !parts.path.hasSuffix("/") { parts.path += "/" }
-            parts.path += ManualBackup.filename
+            parts.path += filename
         }
         guard let url = parts.url else { throw ManualError.destination }
         return url
@@ -94,16 +116,16 @@ struct ManualProvider: Sendable {
             return ManualSnapshot(data: nil, etag: nil)
         }
         guard response.status == 200 else { throw ManualError.invalid }
-        _ = try ManualBackup.decode(response.data)
+        _ = try scope.decode(response.data)
         return ManualSnapshot(data: response.data, etag: response.headers["etag"])
     }
 
     func write(_ data: Data, replacing snapshot: ManualSnapshot) async throws {
-        let entries = try ManualBackup.decode(data)
+        let entries = try scope.decode(data)
         if let original = snapshot.data {
             // The codec has already rejected duplicate identifiers.
             let retained = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
-            let previous = try ManualBackup.decode(original)
+            let previous = try scope.decode(original)
             guard previous.allSatisfy({ retained[$0.id] == $0 }) else { throw ManualError.conflict }
         }
 
@@ -116,7 +138,7 @@ struct ManualProvider: Sendable {
             // Gist PATCH is not atomic. Narrow the race and never retry a write.
             guard try await readGist(gistID, owner: user) == original else { throw ManualError.conflict }
             owner = user
-            let files = [ManualBackup.filename: ["content": String(decoding: data, as: UTF8.self)]]
+            let files = [scope.filename: ["content": String(decoding: data, as: UTF8.self)]]
             update.httpBody = try JSONEncoder().encode(["files": files])
         } else {
             owner = nil
@@ -179,10 +201,10 @@ struct ManualProvider: Sendable {
     private func gistContent(_ response: ManualResponse, id: String, owner: Int64) throws -> Data {
         guard response.status == 200, let gist = try? JSONDecoder().decode(Gist.self, from: response.data),
               gist.id == id, gist.owner.id == owner, !gist.public, gist.truncated != true,
-              gist.files.count == 1, let file = gist.files[ManualBackup.filename],
-              file.filename == ManualBackup.filename, !file.truncated else { throw ManualError.invalid }
+              gist.files.count == 1, let file = gist.files[scope.filename],
+              file.filename == scope.filename, !file.truncated else { throw ManualError.invalid }
         let data = Data(file.content.utf8)
-        _ = try ManualBackup.decode(data)
+        _ = try scope.decode(data)
         return data
     }
 

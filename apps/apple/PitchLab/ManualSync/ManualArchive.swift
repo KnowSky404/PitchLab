@@ -15,22 +15,43 @@ struct ManualArchive {
         }
     }
 
+    private var exchangeFile: URL { folder.appending(path: DirectionExchange.filename) }
+
+    func loadExchange() throws -> [ExchangeRow] {
+        do {
+            return try DirectionExchange.decode(Data(contentsOf: exchangeFile))
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        }
+    }
+
+    func replaceExchange(_ rows: [ExchangeRow]) throws {
+        try write(DirectionExchange.encode(rows), to: exchangeFile)
+    }
+
     func replace(_ entries: [HistoryEntry]) throws {
-        let data = try ManualBackup.encode(entries)
+        try write(ManualBackup.encode(entries), to: file)
+    }
+
+    private func write(_ data: Data, to destination: URL) throws {
         var path = folder
         try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try path.setResourceValues(values)
-        try data.write(to: file, options: [.atomic, .completeFileProtection])
+        try data.write(to: destination, options: [.atomic, .completeFileProtection])
     }
 
     /// Reject collisions even when an account is signed out. Never open account
     /// files or include their contents in the preview or provider payload.
     func rejectAccountIDs(in rows: [HistoryEntry]) throws {
+        try rejectAccountKeys(rows.map { $0.id.uuidString })
+    }
+
+    func rejectAccountKeys(_ keys: [String]) throws {
         let manager = FileManager.default
         guard manager.fileExists(atPath: root.path) else { return }
-        let names = Set(rows.map { $0.id.uuidString + ".json" })
+        let names = Set(keys.map { $0 + ".json" })
         for directory in try manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
             let name = directory.lastPathComponent
             if name.hasPrefix("pending-") || name.hasPrefix("cache-") {

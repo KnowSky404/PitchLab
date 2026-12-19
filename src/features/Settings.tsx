@@ -1,5 +1,5 @@
 import { Sync } from "./Sync";
-import { t, locale } from "../i18n/locale";
+import { t, tr, locale } from "../i18n/locale";
 import { useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
 import { Button } from "../components/Button";
@@ -27,7 +27,7 @@ export function Volume() {
   );
 }
 export function Settings() {
-  const { settings, configure, remove, download } = useData();
+  const { settings, configure, remove, download, downloadArchive } = useData();
   const [languageError, setLanguageError] = useState(false);
   const [playing, start] = useState(false),
     [failure, fail] = useState(false);
@@ -138,10 +138,22 @@ export function Settings() {
           )}
         </p>
         <div className="flex flex-wrap gap-3">
+          <small>
+            {tr(
+              "Web JSON 不含跨平台归档。清空记录会同时删除该归档。请分别备份，保管好原件，并在独立环境核对。点击下载不代表备份已验证，损坏的原件可能无法恢复。",
+              "Web JSON excludes shared history. Clear removes it too. Back up both files privately and check them in a separate environment. A download click cannot verify a backup. A damaged original may be unrecoverable.",
+            )}
+          </small>
           <Button variant="outline" onClick={download}>
             <Download />
             {t("导出 JSON")}
           </Button>
+          {downloadArchive && (
+            <Button variant="outline" onClick={downloadArchive}>
+              <Download />
+              {tr("下载跨平台原件", "Download original shared archive")}
+            </Button>
+          )}
           <Button variant="danger" onClick={() => remove()}>
             <Trash2 />
             {t("清空训练记录")}

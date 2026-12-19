@@ -40,6 +40,12 @@ struct SettingsView: View {
                     Label("Manual sync", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .accessibilityIdentifier("manual-sync")
+                NavigationLink {
+                    ManualSyncView(scope: .exchange)
+                } label: {
+                    Label("Exchange with Web", systemImage: "arrow.left.arrow.right")
+                }
+                .accessibilityIdentifier("direction-exchange")
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")

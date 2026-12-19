@@ -4,6 +4,8 @@ PitchLab is a monorepo with two independent local-first clients. Web stays at th
 
 The Apple HistoryStore writes a protected file per completed UUID before any optional network work. Foundation file moves separate device-only, pending and confirmed records. An injected adapter reconciles immutable summaries with the private CloudKit database in eligible developer builds. The [manual providers](apple/MANUAL_SYNC.md) use a separate, strict summary format and a protected local snapshot of imported scores. Preview, remote validation and atomic import stay outside the training path. See [iCloud and account boundaries](apple/ICLOUD.md).
 
+[Pitch Direction exchange](DIRECTION_EXCHANGE.md) preserves immutable Web full sessions and Apple summaries as distinct variants. Web stores imports at an independent IndexedDB key, Apple in a separate protected snapshot. Neither client feeds exchanges into existing analytics.
+
 The sections below describe the Web client.
 
 ## Stack

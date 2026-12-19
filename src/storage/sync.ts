@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { identity } from "./exchange";
 import type { TrainingRecord as Session } from "./schema";
 import { parseRecord, settingsSchema, type Settings } from "./schema";
 
@@ -23,13 +24,24 @@ export class MultipleBackups extends Error {
     super("multiple");
   }
 }
-const maxBytes = 950000;
+export const maxBytes = 950000;
 const schema = z.strictObject({
   schemaVersion: z.literal([1, 2]),
   syncVersion: z.literal([1, 2]),
   sessions: z.array(z.unknown()),
   settings: settingsSchema,
 });
+// Use the same UUID comparison as reviewed deletion, without rewriting source IDs.
+function sessionIndex(sessions: Session[]) {
+  const index = new Map<string, Session>();
+  for (const session of sessions) {
+    const key = identity(session.sessionId);
+    const prior = index.get(key);
+    if (prior) throw Error(prior.sessionId === session.sessionId ? "invalid" : "conflict");
+    index.set(key, session);
+  }
+  return index;
+}
 export function parseBackup(input: unknown): Backup {
   const data = schema.parse(input);
   const sessions = data.sessions.map(parseRecord);
@@ -38,15 +50,20 @@ export function parseBackup(input: unknown): Backup {
     (data.schemaVersion === 1 && sessions.some((s) => s.schemaVersion !== 1))
   )
     throw Error("version");
-  if (new Set(sessions.map((s) => s.sessionId)).size !== sessions.length) throw Error("invalid");
+  sessionIndex(sessions);
   return { ...data, sessions };
 }
 // Never pick a winner for two different measurements sharing an identifier.
 export function additions(existing: Session[], incoming: Session[]) {
-  const index = new Map(existing.map((s) => [s.sessionId, s]));
+  const index = sessionIndex(existing);
   return incoming.filter((s) => {
-    const old = index.get(s.sessionId);
-    if (!old) return true;
+    const key = identity(s.sessionId);
+    const old = index.get(key);
+    if (!old) {
+      index.set(key, s);
+      return true;
+    }
+    if (old.sessionId !== s.sessionId) throw Error("conflict");
     if (JSON.stringify(parseRecord(old)) !== JSON.stringify(parseRecord(s)))
       throw Error("conflict");
     return false;
@@ -77,7 +94,7 @@ export function endpoint(d: Destination) {
   }
   return u.href;
 }
-function auth(d: Destination) {
+export function auth(d: Destination) {
   if (d.kind === "gist") return `Bearer ${d.token.trim()}`;
   const bytes = new TextEncoder().encode(`${d.user}:${d.password}`);
   return `Basic ${btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""))}`;
@@ -114,14 +131,19 @@ async function request(
 function checkSize(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error("size");
 }
-async function bounded(response: Response, limit: number) {
+export async function bounded(
+  response: Response,
+  limit: number,
+  options: { signal?: AbortSignal; preserveBOM?: boolean } = {},
+) {
   const reader = response.body?.getReader();
   if (!reader) throw Error("invalid");
   let size = 0,
     text = "";
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: options.preserveBOM });
   for (;;) {
     const { done, value } = await reader.read();
+    options.signal?.throwIfAborted();
     if (done) return text + decoder.decode();
     size += value.byteLength;
     if (size > limit) {

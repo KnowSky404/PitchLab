@@ -27,6 +27,12 @@ final class HistoryStore {
     private var binding: String?
     private var verified: String?
     private var local: [HistoryEntry] = []
+    private var exchange: [ExchangeRow] = []
+    private(set) var exchangeError = false
+    var sharedHistory: [ExchangeRow] {
+        let deviceIDs = Set(local.map { $0.id.uuidString })
+        return exchange.filter { !deviceIDs.contains($0.id) }.sorted { $0.completedAt > $1.completedAt }
+    }
     private var scoped: [HistoryEntry] = []
     private(set) var status: Status = .local
     private(set) var storageError = false
@@ -73,6 +79,14 @@ final class HistoryStore {
         } catch {
             storageError = true
         }
+        do {
+            let rows = try manual.loadExchange()
+            try manual.rejectAccountKeys(rows.map(\.id))
+            try checkOverlap(rows)
+            exchange = rows
+        } catch {
+            exchangeError = true
+        }
     }
 
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
@@ -92,8 +106,46 @@ final class HistoryStore {
         return ordered
     }
 
+    private func checkOverlap(_ rows: [ExchangeRow]) throws {
+        guard Set(rows.map(\.id)).count == rows.count else { throw ManualError.invalid }
+        let indexed = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+        for item in local {
+            if let existing = indexed[item.id.uuidString], existing != (try ExchangeRow(apple: item)) {
+                throw ManualError.conflict
+            }
+        }
+    }
+
+    func transferRows(_ scope: ManualProvider.Scope) throws -> [ExchangeRow] {
+        let deviceRows = try manualRows().map(ExchangeRow.init(apple:))
+        if scope == .apple { return deviceRows }
+        guard !exchangeError, try manual.loadExchange() == exchange else { throw ManualError.conflict }
+        try manual.rejectAccountKeys(exchange.map(\.id))
+        return try DirectionExchange.merge(deviceRows, exchange)
+    }
+
+    func validateTransfer(_ rows: [ExchangeRow]) throws {
+        try manual.rejectAccountKeys(rows.map(\.id))
+        try checkOverlap(rows)
+        let existing = Dictionary(uniqueKeysWithValues: exchange.map { ($0.id, $0) })
+        for row in rows {
+            if let prior = existing[row.id], prior != row { throw ManualError.conflict }
+        }
+    }
+
+    func importExchange(_ rows: [ExchangeRow], expected: [ExchangeRow]) throws {
+        guard try transferRows(.exchange) == expected else { throw ManualError.conflict }
+        try validateTransfer(rows)
+        let union = try DirectionExchange.merge(expected, rows)
+        let additions = union.dropFirst(expected.count)
+        guard !additions.isEmpty else { return }
+        let next = (exchange + additions).sorted { $0.id < $1.id }
+        try manual.replaceExchange(next)
+        exchange = next
+    }
+
     func validateManualIncoming(_ rows: [HistoryEntry]) throws {
-        try manual.rejectAccountIDs(in: rows)
+        try validateTransfer(rows.map(ExchangeRow.init(apple:)))
     }
 
     func importManual(_ rows: [HistoryEntry], expected: [HistoryEntry]) throws {
@@ -122,6 +174,7 @@ final class HistoryStore {
             return prior.mode == entry.mode && prior.level == entry.level && prior.correct == entry.correct
         }
         do {
+            guard !exchange.contains(where: { $0.id == id.uuidString }) else { return false }
             try device.save(entry)
             local.append(entry)
             if let verified, let cloud, status != .invalid {
@@ -227,6 +280,7 @@ final class HistoryStore {
                 let waiting = try queue(key).load()
                 try validate(waiting, against: confirmed, allowMatching: false)
                 let saved = confirmed + waiting
+                try rejectSharedIDs(saved)
                 try validate(saved, against: local, allowMatching: false)
                 verified = key
                 scoped = saved
@@ -234,6 +288,7 @@ final class HistoryStore {
                 try Task.checkCancellation()
                 guard try await cloud.account() == key else { throw HistoryCloudError.changed }
                 try Task.checkCancellation()
+                try rejectSharedIDs(remote)
                 try validate(remote, against: local, allowMatching: false)
                 try validate(remote, against: scoped, allowMatching: true)
                 let existing = Set(scoped.map(\.id))
@@ -255,6 +310,11 @@ final class HistoryStore {
                 failed(error)
             }
         }
+    }
+
+    private func rejectSharedIDs(_ rows: [HistoryEntry]) throws {
+        let shared = Set(exchange.map(\.id))
+        guard rows.allSatisfy({ !shared.contains($0.id.uuidString) }) else { throw HistoryCloudError.invalid }
     }
 
     private func validate(_ incoming: [HistoryEntry], against saved: [HistoryEntry], allowMatching: Bool) throws {
