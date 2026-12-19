@@ -286,14 +286,23 @@ export function parseVocal(input: unknown) {
             : "failure")
     )
       invalid();
-    if (t.trace) {
-      if (
-        t.trace.some(([at], j, all) => at >= rules.responseMs || (j > 0 && at <= all[j - 1][0])) ||
-        !equivalent(m, measure(c, t.trialId, f, t.trace, true, t.replays).metrics)
-      )
-        invalid();
-    }
+    if (t.trace?.some(([at], j, all) => at >= rules.responseMs || (j > 0 && at <= all[j - 1][0])))
+      invalid();
   }
+  // V1 has no spread-rule discriminator. Require one rule to reproduce every
+  // traced trial in the session, and retain the stored metrics in either case.
+  const reproduces = (rule: "inclusive" | "legacy") =>
+    s.trials.every((t) => {
+      if (!t.trace) return true;
+      if (rule === "inclusive") {
+        const current = measure(c, t.trialId, t.targetHz, t.trace, true, t.replays);
+        return equivalent(t.metrics, current.metrics);
+      }
+      if (c.kind !== "matching" || t.targetHz === null) return false;
+      const metrics = match(t.trace, t.targetHz, c.tolerance, c.holdMs, "legacy");
+      return equivalent(t.metrics, trial.parse({ ...t, metrics }).metrics);
+    });
+  if (!reproduces("inclusive") && (c.kind !== "matching" || !reproduces("legacy"))) invalid();
   const count = (outcome: string) => s.trials.filter((t) => t.metrics.outcome === outcome).length;
   const successful = count("success"),
     unsuccessful = count("failure"),
