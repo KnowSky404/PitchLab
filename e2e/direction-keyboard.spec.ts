@@ -6,13 +6,16 @@ for (const assessment of [false, true]) {
   }) => {
     // Keep the real completion events and silence the scheduled tones.
     await page.addInitScript(() => {
-      const Base = window.AudioContext;
-      window.AudioContext = class extends Base {
-        override createGain() {
-          const gain = super.createGain();
-          gain.gain.linearRampToValueAtTime = (_, time) => gain.gain.setValueAtTime(0, time);
-          return gain;
-        }
+      const createGain = AudioContext.prototype.createGain;
+      AudioContext.prototype.createGain = function () {
+        const node = createGain.call(this);
+        const gain = node.gain;
+        const set = gain.setValueAtTime.bind(gain);
+        const ramp = gain.linearRampToValueAtTime.bind(gain);
+        gain.value = 0;
+        gain.setValueAtTime = (_, time) => set(0, time);
+        gain.linearRampToValueAtTime = (_, time) => ramp(0, time);
+        return node;
       };
     });
     await page.goto("/direction");
