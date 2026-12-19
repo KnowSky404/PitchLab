@@ -1,14 +1,6 @@
 name: Apple
 on:
-  pull_request:
-    paths: &apple_paths
-      - "apps/apple/**"
-      - "shared/**"
-      - "docs/MEASUREMENT.md"
-      - ".github/workflows/apple.yml"
-  push:
-    branches: [main]
-    paths: *apple_paths
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

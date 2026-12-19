@@ -10,7 +10,9 @@ import { Button } from "../components/Button";
 import { trends } from "../domain/training/analytics";
 import type { Session } from "../domain/training/session";
 import { levels } from "../domain/training/protocol";
-import { answers, day, duration, modes, percent, reasons, statuses, timestamp } from "../i18n/zh";
+import { answers, duration, modes, percent, reasons, statuses, timestamp } from "../i18n/zh";
+
+import { historySelection } from "./historySelection";
 
 export function Summary({ s }: { s: Session }) {
   const a = s.summary;
@@ -197,7 +199,10 @@ export function History() {
     [level, setLevel] = useState(""),
     [date, setDate] = useState(""),
     [module, setModule] = useState("");
-  const rows = all.filter(
+  const { kind, rows } = historySelection(
+    all,
+    date,
+    end,
     (s) =>
       (!mode || s.protocol.mode === mode) &&
       (!module || module === s.module) &&
@@ -209,10 +214,9 @@ export function History() {
             : s.protocol.config.motion) === level) &&
       (!id || id === s.protocol.protocolId) &&
       (!status || s.status === status) &&
-      (!policy || policy === s.protocol.feedback) &&
-      (!end || day(s.startedAt) <= end) &&
-      (!date || day(s.startedAt) >= date),
+      (!policy || policy === s.protocol.feedback),
   );
+  const invalidDate = kind === "invalid-range";
   return (
     <div className="stack">
       <div className="line">
@@ -250,12 +254,16 @@ export function History() {
           </select>
           <input
             aria-label={tr("起始日期", "From date")}
+            aria-invalid={invalidDate || undefined}
+            aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
           <input
             aria-label={tr("结束日期", "To date")}
+            aria-invalid={invalidDate || undefined}
+            aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={end}
             onChange={(e) => setEnd(e.target.value)}
@@ -316,8 +324,19 @@ export function History() {
             {t("重置筛选")}
           </Button>
         </div>
+        {invalidDate && (
+          <p id="history-date-error" role="status">
+            {tr("起始日期不能晚于结束日期。", "From date must not be after To date.")}
+          </p>
+        )}
         <Export rows={rows} />
-        <Records rows={rows} />
+        {kind === "no-match" ? (
+          <p className="empty" role="status">
+            {tr("没有符合当前筛选的训练记录。", "No sessions match the selected filters.")}
+          </p>
+        ) : !invalidDate ? (
+          <Records rows={rows} />
+        ) : null}
       </section>
       <Trends rows={rows.filter((s) => s.module === "direction")} />
       <VocalTrends rows={rows} />
