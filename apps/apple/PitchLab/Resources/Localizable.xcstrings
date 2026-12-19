@@ -782,6 +782,28 @@
         }
       }
     },
+    "Pairs retried": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试题数"
+          }
+        }
+      }
+    },
+    "Each response is timed from the end of the last playback of that pair.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每题从最后一次播放结束时开始计时。"
+          }
+        }
+      }
+    },
     "Last pair": {
       "extractionState": "manual",
       "localizations": {

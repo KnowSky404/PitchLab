@@ -69,6 +69,9 @@ final class DirectionTests: XCTestCase {
         let score = app.staticTexts["correct-count"]
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "5 / 10")
+        let retried = app.descendants(matching: .any)["practice-retried-pairs"].firstMatch
+        XCTAssertTrue(retried.exists)
+        XCTAssertEqual(retried.value as? String, "1")
         capture("Summary")
         app.buttons["reset-round"].tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
@@ -133,6 +136,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
         capture("AssessmentSummary")
         history(app)
         let row = app.descendants(matching: .any)["history-assessment"].firstMatch
