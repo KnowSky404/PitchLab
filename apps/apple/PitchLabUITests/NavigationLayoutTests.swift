@@ -40,6 +40,37 @@ final class NavigationLayoutTests: XCTestCase {
         }
     }
 
+    func testDesignSurfacesAcrossPrimaryTabs() {
+        continueAfterFailure = false
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = pad ? .landscapeLeft : .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launch()
+        func select(_ id: String, _ label: String) {
+            let button = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            button.tap()
+        }
+        XCTAssertTrue(app.buttons["daily"].waitForExistence(timeout: 10))
+        capture("DesignHome")
+        select("training", "Training")
+        XCTAssertTrue(app.buttons["explorer"].waitForExistence(timeout: 5))
+        capture("DesignTraining")
+        app.buttons["explorer"].tap()
+        XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+        capture("DesignExplorer")
+        select("history", "History")
+        XCTAssertTrue(app.staticTexts["No sessions yet"].waitForExistence(timeout: 5))
+        capture("DesignHistory")
+        select("settings", "Settings")
+        XCTAssertTrue(app.buttons["manual-sync"].waitForExistence(timeout: 5))
+        capture("DesignSettings")
+    }
+
     private func assertTopTabs(_ tabs: [XCUIElement], in app: XCUIApplication) {
         let frames = tabs.map(\.frame)
         let averageY = frames.map(\.midY).reduce(0, +) / CGFloat(frames.count)

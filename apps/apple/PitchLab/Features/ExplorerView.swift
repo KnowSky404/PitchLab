@@ -21,6 +21,7 @@ struct ExplorerView: View {
                 readout(note(pitchClass))
                 if player.failed {
                     Label("Playback failed. Check your audio output and try again.", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Color.pitchNegative)
                         .accessibilityIdentifier("playback-error")
                 }
                 VStack(alignment: .leading, spacing: 12) {
@@ -45,13 +46,14 @@ struct ExplorerView: View {
                 }
                 Label("Each step is one semitone. Move up one octave to double the frequency.", systemImage: "lightbulb")
                     .font(.subheadline)
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: 740)
             .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .pitchPage()
         .navigationTitle("Tone Explorer")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { player.stop() }
@@ -70,7 +72,7 @@ struct ExplorerView: View {
                 .accessibilityIdentifier("frequency")
             Text(verbatim: "MIDI \(note.midi)  ·  A4 = 440 Hz")
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Color.primary.opacity(0.7))
+                .foregroundStyle(Color.pitchMuted)
             if size == .regular {
                 SinePreview(frequency: note.frequency)
             }
@@ -86,13 +88,12 @@ struct ExplorerView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 34)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Color(uiColor: .systemBackground))
+            .buttonStyle(PitchActionStyle())
             .accessibilityIdentifier(player.isPlaying ? "stop" : "play")
             .padding(.top, 8)
         }
         .padding(20)
-        .background(Color.pitch.opacity(0.08), in: .rect(cornerRadius: 24))
+        .pitchPanel()
     }
 
     private func key(_ note: Note) -> some View {
@@ -107,13 +108,7 @@ struct ExplorerView: View {
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 62)
-            .background(selected ? Color.pitch.opacity(0.14) : Color(uiColor: .secondarySystemBackground),
-                        in: .rect(cornerRadius: 14))
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: 14).strokeBorder(Color.pitch, lineWidth: 2)
-                }
-            }
+            .pitchPanel(corner: 14, selected: selected)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -135,7 +130,7 @@ private struct SinePreview: View {
                 var axis = Path()
                 axis.move(to: CGPoint(x: 0, y: center))
                 axis.addLine(to: CGPoint(x: size.width, y: center))
-                context.stroke(axis, with: .color(.secondary.opacity(0.4)))
+                context.stroke(axis, with: .color(.pitchRule))
                 var wave = Path()
                 wave.move(to: CGPoint(x: 0, y: center))
                 for sample in 1...512 {
@@ -147,7 +142,7 @@ private struct SinePreview: View {
             }
             .frame(height: 112)
             Text("Sine wave over 8 milliseconds")
-                .font(.caption).foregroundStyle(Color.primary.opacity(0.7))
+                .font(.caption).foregroundStyle(Color.pitchMuted)
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)

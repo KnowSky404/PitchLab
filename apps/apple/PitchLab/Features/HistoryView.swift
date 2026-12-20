@@ -7,10 +7,14 @@ struct HistoryView: View {
         List {
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .pitchRow()
             }
-            if history.supported { HistoryStatus() }
+            if history.supported { HistoryStatus().pitchRow() }
             if history.exchangeError {
                 Label("Shared records could not be verified.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .pitchRow()
             }
             if !history.sharedHistory.isEmpty {
                 Section("Shared Pitch Direction") {
@@ -24,7 +28,7 @@ struct HistoryView: View {
                                 Text("cents")
                             }
                             Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.pitchMuted)
                             Text(verbatim: "\(row.correct) / \(row.total)")
                                 .font(.title3.bold().monospacedDigit())
                                 .foregroundStyle(Color.pitch)
@@ -33,6 +37,7 @@ struct HistoryView: View {
                         .padding(.vertical, 6)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier(row.isWeb ? "exchange-web" : "exchange-apple")
+                        .pitchRow()
                     }
                 }
             }
@@ -41,20 +46,22 @@ struct HistoryView: View {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
                     Text("Finish a Pitch Direction round to see your results here.")
+                        .foregroundStyle(Color.pitchMuted)
                 } actions: {
                     NavigationLink("Practice Pitch Direction") { DirectionView() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(PitchActionStyle(role: .secondary))
                         .controlSize(.large)
                 }
                 .listRowBackground(Color.clear)
             } else if !history.entries.isEmpty {
                 Section("Pitch Direction") {
                     ForEach(history.entries) { entry in
-                        HistoryRow(entry: entry)
+                        HistoryRow(entry: entry).pitchRow()
                     }
                 }
             }
         }
+        .pitchListPage()
         .navigationTitle("History")
         .onAppear { history.refresh() }
     }
@@ -78,7 +85,7 @@ private struct HistoryRow: View {
                 .font(.headline)
                 Text(entry.completedAt, format: .dateTime.year().month().day().hour().minute())
                     .font(.subheadline)
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
             }
             if !type.isAccessibilitySize { Spacer() }
             VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
@@ -105,12 +112,14 @@ struct HistorySettings: View {
                     set: { $0 ? history.enable() : history.disable() }
                 ))
                 .disabled(!history.enabled && history.status == .checking)
+                .pitchRow()
                 if history.enabled {
                     Button("Check iCloud now") { history.refresh() }
                         .disabled(history.status == .checking)
+                        .pitchRow()
                 }
             }
-            HistoryStatus()
+            HistoryStatus().pitchRow()
         } header: {
             Text("Training history")
         } footer: {

@@ -13,12 +13,14 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("language")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Reference tone level") {
                     Text(volume, format: .percent.precision(.fractionLength(0)))
                 }
                 .listRowSeparator(.hidden)
+                .pitchRow()
                 Slider(value: $volume, in: 0.05...1, step: 0.05) {
                     Text("Reference tone level")
                 } minimumValueLabel: {
@@ -27,6 +29,7 @@ struct SettingsView: View {
                     Image(systemName: "speaker.wave.3")
                 }
                 .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+                .pitchRow()
             } header: {
                 Text("Playback")
             } footer: {
@@ -40,26 +43,33 @@ struct SettingsView: View {
                     Label("Manual sync", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .accessibilityIdentifier("manual-sync")
+                .pitchRow()
                 NavigationLink {
                     ManualSyncView(scope: .exchange)
                 } label: {
                     Label("Exchange with Web", systemImage: "arrow.left.arrow.right")
                 }
                 .accessibilityIdentifier("direction-exchange")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
+                    .pitchRow()
                 LabeledContent("Tuning", value: "A4 = 440 Hz")
+                    .pitchRow()
                 LabeledContent("License", value: "MIT")
+                    .pitchRow()
                 Link(destination: URL(string: "https://github.com/KnowSky404/PitchLab")!) {
                     Label("View project on GitHub", systemImage: "arrow.up.right.square")
                 }
+                .pitchRow()
             } header: {
                 Text("About PitchLab")
             } footer: {
                 Text("Preferences stay on this device. PitchLab does not use your microphone or save recordings.")
             }
         }
+        .pitchListPage()
         .navigationTitle("Settings")
     }
 }

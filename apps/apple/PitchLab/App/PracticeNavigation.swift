@@ -89,11 +89,11 @@ private struct TopTabCapsule: View {
                 } label: {
                     Text(section.title)
                         .font(.subheadline.weight(selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Color.pitch : Color.pitchTabInk)
+                        .foregroundStyle(selected ? Color.pitch : Color.pitchInk)
                         .padding(.horizontal, 18)
                         .frame(minWidth: 44, minHeight: 44)
                         .background {
-                            if selected { Capsule().fill(Color.pitchTabSelection) }
+                            if selected { Capsule().fill(Color.pitchSelection) }
                         }
                         .contentShape(Capsule())
                 }
@@ -103,7 +103,7 @@ private struct TopTabCapsule: View {
             }
         }
         .padding(4)
-        .background(Color.pitchTabSurface, in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.pitchTabRule, lineWidth: 1).allowsHitTesting(false) }
+        .background(Color.pitchSurface, in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false) }
     }
 }

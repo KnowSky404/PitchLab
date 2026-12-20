@@ -33,6 +33,7 @@ struct DirectionView: View {
             .frame(maxWidth: 660)
             .frame(maxWidth: .infinity)
         }
+        .pitchPage()
         .navigationTitle("Pitch Direction")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { endRound() }
@@ -45,7 +46,7 @@ struct DirectionView: View {
             Text("Is the second tone higher or lower?")
                 .font(.title.bold())
             Text("Turn down your device volume first. Compare pitch, not loudness. Stop if uncomfortable.")
-                .foregroundStyle(Color.primary.opacity(0.7))
+                .foregroundStyle(Color.pitchMuted)
             Picker("Mode", selection: $mode) {
                 Text("Practice").tag(DirectionMode.practice)
                 Text("Assessment").tag(DirectionMode.assessment)
@@ -61,7 +62,7 @@ struct DirectionView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Pitch difference").font(.headline)
                 Text("Start with 1,200 cents (one octave). Smaller differences are harder to hear.")
-                    .font(.subheadline).foregroundStyle(Color.primary.opacity(0.7))
+                    .font(.subheadline).foregroundStyle(Color.pitchMuted)
                 let count = type.isAccessibilitySize ? 1 : (type >= .xxLarge ? 3 : 4)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
                     ForEach(DirectionRound.levels, id: \.self) { value in
@@ -71,11 +72,12 @@ struct DirectionView: View {
             }
             if setupFailed {
                 Text("Couldn’t prepare this round. Choose a different interval.")
+                    .foregroundStyle(Color.pitchNegative)
             }
             primary(mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
             Text("Only completed rounds are added to History.")
-                .font(.footnote).foregroundStyle(Color.primary.opacity(0.7))
+                .font(.footnote).foregroundStyle(Color.pitchMuted)
         }
     }
 
@@ -90,13 +92,7 @@ struct DirectionView: View {
             }
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(selected ? Color.pitch.opacity(0.14) : Color(uiColor: .secondarySystemBackground),
-                        in: .rect(cornerRadius: 12))
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.pitch, lineWidth: 2)
-                }
-            }
+            .pitchPanel(corner: 12, selected: selected)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -143,7 +139,7 @@ struct DirectionView: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(24)
-        .background(Color.pitch.opacity(0.09), in: .rect(cornerRadius: 22))
+        .pitchPanel()
 
         if session.phase == .answered {
             feedback(session)
@@ -192,7 +188,7 @@ struct DirectionView: View {
                 .font(.title3.bold())
                 .frame(maxWidth: .infinity, minHeight: 54)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(PitchActionStyle(role: .secondary))
         .accessibilityIdentifier(response == .higher ? "higher" : "lower")
     }
 
@@ -203,6 +199,7 @@ struct DirectionView: View {
                 Label(answer.correct ? "Correct" : "Incorrect",
                       systemImage: answer.correct ? "checkmark.circle.fill" : "xmark.circle")
                     .font(.headline)
+                    .foregroundStyle(answer.correct ? Color.pitchPositive : Color.pitchNegative)
                 Text(answer.direction == .higher ? "The second tone was higher." : "The second tone was lower.")
                 HStack {
                     Text(verbatim: (answer.signedCents > 0 ? "+" : "") + String(answer.signedCents))
@@ -213,7 +210,7 @@ struct DirectionView: View {
                 let hz = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
                 Text(verbatim: "\(pair.firstHz.formatted(hz)) Hz → \(pair.secondHz.formatted(hz)) Hz")
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("direction-feedback")
@@ -233,14 +230,14 @@ struct DirectionView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(24)
-            .background(Color.pitch.opacity(0.09), in: .rect(cornerRadius: 22))
+            .pitchPanel()
             LabeledContent("Accuracy") {
                 Text(result.accuracy, format: .percent.precision(.fractionLength(0)))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.pitchInk)
             }
             LabeledContent("Average response time") {
                 Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.pitchInk)
             }
             if let count = session.retriedPairCount {
                 LabeledContent("Pairs retried", value: count.formatted())
@@ -250,10 +247,11 @@ struct DirectionView: View {
                     .accessibilityIdentifier("practice-retried-pairs")
                 Text("Each response is timed from the end of the last playback of that pair.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.pitchMuted)
             }
             if !saved {
                 Text("Could not save this round on this device.")
+                    .foregroundStyle(Color.pitchNegative)
                     .accessibilityIdentifier("history-save-error")
             }
             if session.mode == .practice {
@@ -293,8 +291,7 @@ struct DirectionView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
-        .buttonStyle(.borderedProminent)
-        .foregroundStyle(Color(uiColor: .systemBackground))
+        .buttonStyle(PitchActionStyle())
         .accessibilityIdentifier(id)
     }
 

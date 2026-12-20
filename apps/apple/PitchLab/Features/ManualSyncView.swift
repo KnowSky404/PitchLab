@@ -33,11 +33,13 @@ struct ManualSyncView: View {
             if Self.fixture != nil {
                 Label("Simulation · No network", systemImage: "testtube.2")
                     .accessibilityIdentifier("simulated-provider")
+                    .pitchRow()
             }
             #endif
             if let notice {
                 Text(notice)
                     .accessibilityIdentifier("manual-notice")
+                    .pitchRow()
             }
             if let preview {
                 review(preview)
@@ -45,10 +47,11 @@ struct ManualSyncView: View {
                 form
             }
             if operation != nil {
-                ProgressView(writing ? "Writing and verifying…" : "Checking the backup…")
-                Button("Cancel", role: .cancel) { cancel() }
+                ProgressView(writing ? "Writing and verifying…" : "Checking the backup…").pitchRow()
+                Button("Cancel", role: .cancel) { cancel() }.pitchRow()
             }
         }
+        .pitchListPage()
         .navigationTitle(shared ? "Exchange with Web" : "Manual sync")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { cancel() }
@@ -64,22 +67,29 @@ struct ManualSyncView: View {
             }
             .pickerStyle(.segmented)
             .onChange(of: gist) { cancel() }
+            .pitchRow()
             Text(shared ? "Completed Pitch Direction only, including previous imports. Web keeps full trials. Apple shares summaries. No iCloud, voice data or preferences." : "Only Apple device history is included. Web backups, preferences and iCloud records stay separate.")
                 .font(.subheadline)
+                .foregroundStyle(Color.pitchMuted)
+                .pitchRow()
             Text(verbatim: scope.filename)
                 .font(.footnote.monospaced())
                 .textSelection(.enabled)
+                .pitchRow()
         }
         Section {
             TextField(gist ? "Secret Gist ID" : "HTTPS folder URL", text: $address)
                 .keyboardType(gist ? .asciiCapable : .URL)
                 .accessibilityIdentifier("manual-address")
+                .pitchRow()
             if !gist {
                 TextField("WebDAV username", text: $username)
                     .accessibilityIdentifier("manual-user")
+                    .pitchRow()
             }
             SecureField(gist ? "GitHub token" : "WebDAV app password", text: $secret)
                 .accessibilityIdentifier("manual-secret")
+                .pitchRow()
         } footer: {
             if gist {
                 Text("Use your own dedicated secret Gist. Anyone with its link can read the plaintext and earlier versions. Use one writer at a time.")
@@ -93,8 +103,10 @@ struct ManualSyncView: View {
         Section {
             Button("Preview download") { prepare(.download) }
                 .accessibilityIdentifier("manual-download")
+                .pitchRow()
             Button("Preview upload") { prepare(.upload) }
                 .accessibilityIdentifier("manual-upload")
+                .pitchRow()
         } footer: {
             Text("Preview contacts the provider with your credentials. Nothing is written until you confirm. Credentials are not saved.")
         }
@@ -141,7 +153,7 @@ struct ManualSyncView: View {
                     Button(plan.action == .upload ? "Confirm upload" : "Confirm download") { confirm(plan) }
                         .accessibilityIdentifier("manual-confirm")
                 }
-                Button("Cancel", role: .cancel) { cancel() }
+                Button("Cancel", role: .cancel) { cancel() }.pitchRow()
                     .accessibilityIdentifier("manual-cancel")
             }
         }
