@@ -37,6 +37,21 @@ struct DirectionExchangeTests {
         #expect(bytes + Data([10]) == data)
     }
 
+    @Test func detailsUseOnlyValidatedImportedTrials() throws {
+        let rows = try fixtureRows()
+        let native = try #require(rows.first(where: { !$0.isWeb }))
+        let web = try #require(rows.first(where: { $0.isWeb }))
+        #expect(throws: ManualError.invalid) { try WebDirection(native.source) }
+        let detail = try WebDirection(web.source).detailTrials
+        #expect(detail.map(\.id) == Array(1...10))
+        #expect(detail.filter(\.correct).count == 6)
+        #expect(detail.filter { $0.expected == .higher }.count == 5)
+        for trial in detail {
+            #expect(trial.correct == (trial.response == trial.expected))
+        }
+        #expect(throws: ManualError.invalid) { try WebDirection(web.source + " ") }
+    }
+
     private func wire(_ source: String, kind: String = "web-trials") throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

@@ -56,23 +56,27 @@ struct HistoryView: View {
             if !shared.isEmpty {
                 Section("Shared Pitch Direction") {
                     ForEach(shared) { row in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
-                                .font(.headline)
-                            HStack {
-                                Text(row.mode == .practice ? "Practice" : "Assessment")
-                                Text(verbatim: "· \(row.level)")
-                                Text("cents")
+                        NavigationLink {
+                            HistoryDetailView(source: .shared(row.id))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
+                                    .font(.headline)
+                                HStack {
+                                    Text(row.mode == .practice ? "Practice" : "Assessment")
+                                    Text(verbatim: "· \(row.level)")
+                                    Text("cents")
+                                }
+                                Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+                                    .foregroundStyle(Color.pitchMuted)
+                                Text(verbatim: "\(row.correct) / \(row.total)")
+                                    .font(.title3.bold().monospacedDigit())
+                                    .foregroundStyle(Color.pitch)
+                                Text("Correct answers").font(.caption)
                             }
-                            Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
-                                .foregroundStyle(Color.pitchMuted)
-                            Text(verbatim: "\(row.correct) / \(row.total)")
-                                .font(.title3.bold().monospacedDigit())
-                                .foregroundStyle(Color.pitch)
-                            Text("Correct answers").font(.caption)
+                            .padding(.vertical, 6)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.vertical, 6)
-                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier(row.isWeb ? "exchange-web" : "exchange-apple")
                         .pitchRow()
                     }
@@ -93,7 +97,13 @@ struct HistoryView: View {
             } else if !native.isEmpty {
                 Section("Pitch Direction") {
                     ForEach(native) { entry in
-                        HistoryRow(entry: entry).pitchRow()
+                        NavigationLink {
+                            HistoryDetailView(source: .native(entry.id))
+                        } label: {
+                            HistoryRow(entry: entry)
+                        }
+                        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
+                        .pitchRow()
                     }
                 }
             }
@@ -172,7 +182,6 @@ private struct HistoryRow: View {
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
     }
 }
 

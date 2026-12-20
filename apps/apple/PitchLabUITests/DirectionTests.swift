@@ -114,6 +114,14 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("700"))
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
+        let detail = app.navigationBars[english ? "Round details" : "训练详情"]
+        XCTAssertTrue(detail.exists)
+        detail.buttons.firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
         if english {
             let disclosure = app.buttons["history-filters"]
             XCTAssertTrue(disclosure.waitForExistence(timeout: 5))

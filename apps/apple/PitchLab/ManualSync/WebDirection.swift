@@ -9,6 +9,14 @@ struct WebDirection {
     let mode: DirectionMode
     let level: Int
     let correct: Int
+    let detailTrials: [DetailTrial]
+
+    struct DetailTrial: Identifiable {
+        let id: Int
+        let response: DirectionAnswer
+        let expected: DirectionAnswer
+        let correct: Bool
+    }
 
     // Decode only independent values. Reconstruct the entire canonical record,
     // including field order, constants, nulls and derived metrics, then compare
@@ -60,20 +68,23 @@ struct WebDirection {
         var increases = 0
         var score = 0
         var trials: [String] = []
+        var detail: [DetailTrial] = []
         for (i, trial) in session.trials.enumerated() {
             let higher = trial.secondHz > trial.firstHz
             let cents = higher ? level : -level
-            let hit = trial.response == (higher ? "higher" : "lower")
+            let expected: DirectionAnswer = higher ? .higher : .lower
+            let hit = trial.response == expected.rawValue
             let p = session.protocol
             guard (p.minHz...p.maxHz).contains(trial.firstHz),
                   (p.minHz...p.maxHz).contains(trial.secondHz),
                   abs(1200 * log2(trial.secondHz / trial.firstHz) - Double(cents)) <= 1e-6,
-                  DirectionAnswer(rawValue: trial.response) != nil, trial.responseTimeMs >= 0,
+                  let response = DirectionAnswer(rawValue: trial.response), trial.responseTimeMs >= 0,
                   (0...9_007_199_254_740_991).contains(trial.replayCount),
                   mode == .practice || trial.replayCount == 0 else { throw ManualError.invalid }
             if higher { increases += 1 }
             if hit { score += 1 }
             let order = i + 1
+            detail.append(DetailTrial(id: order, response: response, expected: expected, correct: hit))
             let times = #""responseTimeMs":\#(Self.number(trial.responseTimeMs)),"replayCount":\#(trial.replayCount)"#
             let tones = #""firstHz":\#(Self.number(trial.firstHz)),"secondHz":\#(Self.number(trial.secondHz))"#
             trials.append(
@@ -98,6 +109,7 @@ struct WebDirection {
             #""startedAt":"\#(session.startedAt)","endedAt":"\#(session.endedAt)","durationMs":\#(Self.number(session.durationMs)),"# +
             #""status":"completed","trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(source.utf8) else { throw ManualError.invalid }
+        detailTrials = detail
     }
 
     private static func conditions(_ p: Conditions, mode: DirectionMode) throws -> String {
