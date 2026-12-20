@@ -126,6 +126,7 @@ final class DirectionTests: XCTestCase {
             XCTAssertFalse(row.exists)
             app.buttons["history-filter-reset"].tap()
             XCTAssertTrue(row.waitForExistence(timeout: 5))
+            if !app.buttons["history-export-csv"].isHittable { app.swipeUp() }
             app.buttons["history-export-csv"].tap()
             let save = app.buttons["Save"].firstMatch
             XCTAssertTrue(save.waitForExistence(timeout: 10))

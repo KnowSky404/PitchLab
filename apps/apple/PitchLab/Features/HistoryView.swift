@@ -1,10 +1,14 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HistoryView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @State private var selection = HistorySelection()
+    @State private var exportDocument: HistoryCSVDocument?
+    @State private var presentingExporter = false
+    @State private var showingExportError = false
 
     private var displayCalendar: Calendar {
         var value = calendar
@@ -94,12 +98,47 @@ struct HistoryView: View {
                 }
             }
             if history.hasDeviceHistory && !history.storageError {
-                HistoryExport(selection: selection, calendar: localCalendar)
+                HistoryExport(selection: selection, calendar: localCalendar) {
+                    prepareExport(in: localCalendar)
+                }
             }
         }
         .pitchListPage()
         .navigationTitle("History")
         .onAppear { history.refresh() }
+        // Keep presentation attached even when the export row scrolls offscreen.
+        .fileExporter(
+            isPresented: $presentingExporter, document: exportDocument,
+            contentType: .commaSeparatedText, defaultFilename: "pitchlab-apple-history"
+        ) { result in
+            exportDocument = nil
+            if case let .failure(error) = result,
+               (error as? CocoaError)?.code != .userCancelled {
+                showingExportError = true
+            }
+        }
+        .alert("Couldn’t export training history", isPresented: $showingExportError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("No records were changed. Check the filters and completed device rounds before retrying.")
+        }
+    }
+
+    private func prepareExport(in calendar: Calendar) {
+        guard !presentingExporter, !selection.isInvalid(in: calendar) else { return }
+        do {
+            let rows = try history.manualRows().filter {
+                selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
+            }
+            guard !rows.isEmpty else {
+                showingExportError = true
+                return
+            }
+            exportDocument = HistoryCSVDocument(content: HistoryCSV.encode(rows))
+            presentingExporter = true
+        } catch {
+            showingExportError = true
+        }
     }
 }
 
