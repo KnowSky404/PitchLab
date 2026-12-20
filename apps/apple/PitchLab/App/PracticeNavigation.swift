@@ -63,6 +63,7 @@ struct PracticeNavigation: View {
 }
 
 private struct TopTabCapsule: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Binding var selection: SectionID
 
     var body: some View {
@@ -80,7 +81,19 @@ private struct TopTabCapsule: View {
         .padding(.vertical, 4)
     }
 
-    private var buttons: some View {
+    @ViewBuilder private var buttons: some View {
+        if #available(iOS 26.0, *), !reduceTransparency {
+            // Only one glass surface: selection remains a color/shape inside it.
+            tabButtons
+                .glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            tabButtons
+                .background(Color.pitchSurface, in: Capsule())
+                .overlay { Capsule().strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false) }
+        }
+    }
+
+    private var tabButtons: some View {
         HStack(spacing: 4) {
             ForEach(SectionID.allCases) { section in
                 let selected = selection == section
@@ -103,7 +116,5 @@ private struct TopTabCapsule: View {
             }
         }
         .padding(4)
-        .background(Color.pitchSurface, in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false) }
     }
 }

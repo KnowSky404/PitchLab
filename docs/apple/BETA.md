@@ -1,6 +1,6 @@
 # PitchLab Apple private beta
 
-Version 0.1.0, build 4, for iPhone and iPad running iOS or iPadOS 18 or newer. This document describes a private beta candidate, not an App Store or TestFlight release.
+Version 0.1.0, build 5, for iPhone and iPad running iOS or iPadOS 18 or newer. This document describes a private beta candidate, not an App Store or TestFlight release.
 
 The offline beta covers Tone Explorer, Pitch Direction practice and assessment, completed-round history and local settings. It uses the existing Pitch Direction v1 scoring and does not request the microphone. The optional Gist and WebDAV features are not required for the offline flow. This beta does not certify live provider behavior or private CloudKit sync. A locally configured CloudKit Debug build is not the distribution candidate.
 
@@ -38,3 +38,6 @@ windows (including landscape) and keeps the system tabs when the window is compa
 Build 4 applies the [shared design system](../../Design.md) to Apple page, panel,
 text, feedback and action colors in both appearances. The training protocol, audio,
 history, sync, and native tab behavior are unchanged.
+
+Build 5 uses system Liquid Glass on the iPad top capsule on iPadOS 26 and
+newer. Reduce Transparency and older iPadOS retain the opaque capsule.
