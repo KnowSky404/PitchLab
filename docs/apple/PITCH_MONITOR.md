@@ -67,3 +67,28 @@ The host tests exercise fake callbacks and input windows; they do not replace
 verification that the eventual adapter removes audio taps, stops the engine
 and drops queued PCM on all termination paths. No hardware adapter or UI is
 connected yet.
+
+## Adapter event contract and approval gate
+
+**Current milestone remains playback-only.** No record usage description,
+production capture source or Monitor navigation is present. `PitchMonitor`
+defines the data-only boundary and is exercised by an offline fake source. It
+presents estimated Hz, nearest note and signed deviation, optional independent
+target deviation, and a trace of at most five seconds and 128 points. Unvoiced
+points are gaps. The anchor candidate follows the Web rule: at least 14 voiced
+points among the last 15, at most 45 cents across them, the eighth sorted voiced
+value within 65–1000 Hz, rounded to 0.01 Hz. It is not saved or classified.
+
+For the approved future capture milestone:
+
+| Event | Adapter responsibility |
+| --- | --- |
+| Explicit Start on visible foreground Monitor | Dispatch the returned permission command through the system API. Never request in a view initializer or on launch. Describe foreground, device-only analysis and no recording. |
+| Permission granted for the current token | Use the returned start command to establish the actual input format and activate exactly one foreground session. Keep the mic off during playback-only use; never route microphone audio to output. |
+| PCM callback | Copy only bounded chunks to a serial analysis owner; never call analysis, block waiting, or access views on the real-time audio callback. If any chunk is lost, invalidate the current source rather than bridge the gap. |
+| Stop, leaving Monitor, scene becoming inactive, interruption, route/format loss | Cancel pending start, remove the tap, stop engine, deactivate the owned session, and drop queued samples for that token. A source receiving Stop before an asynchronously dispatched Start must never activate. Do not auto-restart. |
+| High-level rendering | Present separate idle/request/denied/interrupted/no-signal states with accessible text, not just color. Publish only bounded value snapshots, never raw PCM. Keep capture outside scoring, history, exports and sync. |
+| Validation | Use a fake source to cover reducer commands and UI state before a separately authorized physical mic test. Verify permission failure, route loss, background and audio interruption stop the actual engine; measure input latency separately. |
+
+Any future scalar anchor persistence must be local, explicit, reversible, and
+separate from PCM disclosure or sync. Do not turn it on by adding this foundation.
