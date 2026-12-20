@@ -10,7 +10,7 @@ From the repository root, run
 open apps/apple/PitchLab.xcodeproj
 ```
 
-Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 5. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. Simulator installation is not hardware distribution. See [the private beta handoff](BETA.md) for the separately gated device path.
+Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 6. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. Simulator installation is not hardware distribution. See [the private beta handoff](BETA.md) for the separately gated device path.
 
 ## Command line
 

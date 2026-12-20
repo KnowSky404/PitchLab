@@ -1,6 +1,6 @@
 # PitchLab Apple private beta
 
-Version 0.1.0, build 5, for iPhone and iPad running iOS or iPadOS 18 or newer. This document describes a private beta candidate, not an App Store or TestFlight release.
+Version 0.1.0, build 6, for iPhone and iPad running iOS or iPadOS 18 or newer. This document describes a private beta candidate, not an App Store or TestFlight release.
 
 The offline beta covers Tone Explorer, Pitch Direction practice and assessment, completed-round history and local settings. It uses the existing Pitch Direction v1 scoring and does not request the microphone. The optional Gist and WebDAV features are not required for the offline flow. This beta does not certify live provider behavior or private CloudKit sync. A locally configured CloudKit Debug build is not the distribution candidate.
 
@@ -44,3 +44,8 @@ newer. Reduce Transparency and older iPadOS retain the opaque capsule.
 
 Build 5 adds an offline training CSV from History. The report describes completed
 device summaries and is not a backup or a sync action. See [Apple/Web parity](WEB_PARITY.md).
+
+Build 6 includes completed-history filters by mode, pitch interval and local
+completion date, and exports the matching device subset. An offline detector
+and a CloudKit signing preflight are engineering foundations only: this build
+does not request microphone access, enable private iCloud, or enroll devices.
