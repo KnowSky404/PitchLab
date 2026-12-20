@@ -2,8 +2,27 @@ import SwiftUI
 
 struct HistoryView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @State private var selection = HistorySelection()
+
+    private var displayCalendar: Calendar {
+        var value = calendar
+        value.timeZone = timeZone
+        return value
+    }
 
     var body: some View {
+        let localCalendar = displayCalendar
+        let nativeEntries = history.entries
+        let exchangeEntries = history.sharedHistory
+        let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty
+        let native = nativeEntries.filter {
+            selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
+        }
+        let shared = exchangeEntries.filter {
+            selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
+        }
         List {
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
@@ -16,9 +35,23 @@ struct HistoryView: View {
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
             }
-            if !history.sharedHistory.isEmpty {
+            if hasRecords || selection.isActive {
+                HistoryFilters(selection: $selection)
+            }
+            if selection.isInvalid(in: localCalendar) {
+                Label("The start date must be on or before the end date.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .accessibilityIdentifier("history-invalid-range")
+                    .pitchRow()
+            } else if hasRecords && native.isEmpty && shared.isEmpty {
+                Text("No records match these filters.")
+                    .foregroundStyle(Color.pitchMuted)
+                    .accessibilityIdentifier("history-no-filter-matches")
+                    .pitchRow()
+            }
+            if !shared.isEmpty {
                 Section("Shared Pitch Direction") {
-                    ForEach(history.sharedHistory) { row in
+                    ForEach(shared) { row in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
                                 .font(.headline)
@@ -41,7 +74,7 @@ struct HistoryView: View {
                     }
                 }
             }
-            if history.entries.isEmpty && history.sharedHistory.isEmpty && !history.storageError && !history.exchangeError {
+            if !hasRecords && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -53,15 +86,15 @@ struct HistoryView: View {
                         .controlSize(.large)
                 }
                 .listRowBackground(Color.clear)
-            } else if !history.entries.isEmpty {
+            } else if !native.isEmpty {
                 Section("Pitch Direction") {
-                    ForEach(history.entries) { entry in
+                    ForEach(native) { entry in
                         HistoryRow(entry: entry).pitchRow()
                     }
                 }
             }
             if history.hasDeviceHistory && !history.storageError {
-                HistoryExport()
+                HistoryExport(selection: selection, calendar: localCalendar)
             }
         }
         .pitchListPage()

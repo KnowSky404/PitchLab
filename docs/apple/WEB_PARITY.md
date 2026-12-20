@@ -6,11 +6,13 @@ Scope: iPhone/iPad build 5 compared to the Web source on its baseline and the pu
 | --- | --- | --- | --- |
 | Reference Tone Explorer | C2–B6, piano layout and letter shortcuts; pitch, frequency, solfège, MIDI, audio stop | Partial. C3–B5 note grid, core readouts and stop; no letter shortcuts | Expand comfortable reference octave range and independently validate physical output and keyboard navigation |
 | Pitch Direction | Practice and assessment, playback/replay rules, summaries, filtering, detailed trial history | Partial. Two native modes and completed summaries; no stored native trial detail or full history analytics | Agree on a versioned local trial format and retention before changing persistence; retain distinct assessment rules and the existing scoring |
-| Offline history reporting | Full and subset exports, CSV/JSON/Markdown, completed-session analysis | Partial. Build 5 exports a CSV report of completed device summaries; not a Web backup, filtered export or restore | Design filters and cross-platform reporting explicitly; show different evidence levels, never fabricate trials |
+| Offline history reporting | Full and subset exports, CSV/JSON/Markdown, completed-session analysis | Partial. Native supports mode, interval and completion-date filters and CSV of matching completed device summaries; not a Web backup or restore | Design cross-platform reporting explicitly; show different evidence levels, never fabricate trials |
 | Manual Gist/WebDAV | Browser backups and the separate Pitch Direction exchange format | Partial. Native backup and separate compatible Pitch Direction exchange; device and Web sources are labeled | Confirm existing formats with synthetic provider cases before live accounts; keep the Apple-only backup and Web backup formats distinct |
 | Pitch and vocal work | Microphone opt-in; pitch monitor, voluntary pitch control, matching and associated analysis | Missing. Native exposure is playback only | Native signal/state/privacy spec first, then synthetic numerical validation, explicit device-test consent, tracking across interruptions and input routes |
 | Local preferences and UI | Language, level, appearance, solfège preferences | Partial. Language and level, system appearance; iPhone bottom and iPad adaptive tabs | Preserve native navigation and document opt-in preferences, don't conflate playback gain and perceived volume |
 | Private iCloud | Not offered | Native-only opt-in developer builds; distribution candidate has no iCloud entitlement | Re-validate on two consenting physical devices with isolated accounts and proper signing before claiming support |
+
+The dependency-ordered [implementation and acceptance ledger](PARITY_MILESTONES.md) tracks the remaining gaps.
 
 ## Offline report vs backup
 
