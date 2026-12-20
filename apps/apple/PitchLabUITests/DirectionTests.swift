@@ -109,6 +109,7 @@ final class DirectionTests: XCTestCase {
         app.launch()
         history(app, label: english ? "History" : "记录")
         let row = app.descendants(matching: .any)["history-practice"].firstMatch
+        XCTAssertTrue(app.buttons["history-export-csv"].waitForExistence(timeout: 5))
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("700"))
         XCTAssertTrue(row.label.contains("5 / 10"))

@@ -1,0 +1,19 @@
+# Apple and Web feature parity
+
+Scope: iPhone/iPad build 5 compared to the Web source on its baseline and the public [PitchLab site](https://pitchlab.knowsky404.com/). The deployed HTML served `index-WxVhXGAr.js` and `index-Cdvhcat_.css` during this audit. This inventory is source-verified, not physical-device, signed CloudKit, or live-provider acceptance.
+
+| Area | Web | Apple | Next acceptance or prerequisite |
+| --- | --- | --- | --- |
+| Reference Tone Explorer | C2–B6, piano layout and letter shortcuts; pitch, frequency, solfège, MIDI, audio stop | Partial. C3–B5 note grid, core readouts and stop; no letter shortcuts | Expand comfortable reference octave range and independently validate physical output and keyboard navigation |
+| Pitch Direction | Practice and assessment, playback/replay rules, summaries, filtering, detailed trial history | Partial. Two native modes and completed summaries; no stored native trial detail or full history analytics | Agree on a versioned local trial format and retention before changing persistence; retain distinct assessment rules and the existing scoring |
+| Offline history reporting | Full and subset exports, CSV/JSON/Markdown, completed-session analysis | Partial. Build 5 exports a CSV report of completed device summaries; not a Web backup, filtered export or restore | Design filters and cross-platform reporting explicitly; show different evidence levels, never fabricate trials |
+| Manual Gist/WebDAV | Browser backups and the separate Pitch Direction exchange format | Partial. Native backup and separate compatible Pitch Direction exchange; device and Web sources are labeled | Confirm existing formats with synthetic provider cases before live accounts; keep the Apple-only backup and Web backup formats distinct |
+| Pitch and vocal work | Microphone opt-in; pitch monitor, voluntary pitch control, matching and associated analysis | Missing. Native exposure is playback only | Native signal/state/privacy spec first, then synthetic numerical validation, explicit device-test consent, tracking across interruptions and input routes |
+| Local preferences and UI | Language, level, appearance, solfège preferences | Partial. Language and level, system appearance; iPhone bottom and iPad adaptive tabs | Preserve native navigation and document opt-in preferences, don't conflate playback gain and perceived volume |
+| Private iCloud | Not offered | Native-only opt-in developer builds; distribution candidate has no iCloud entitlement | Re-validate on two consenting physical devices with isolated accounts and proper signing before claiming support |
+
+## Offline report vs backup
+
+**History → Export training CSV** asks the user to choose an output location with the system Files interface. The app itself does not contact a sync provider or modify history. It exports completed native records available to the device manual-history view, including native summaries previously imported into that view. It excludes the separately stored Web-exchange archive and private iCloud-scoped history. Storage validation conflicts stop the export; the UI never silently falls back to a partial snapshot.
+
+The UTF-8 CSV uses CRLF, newest-first rows and these typed fields: `completed_at_utc` (ISO 8601 UTC with milliseconds), `mode` (`practice` or `assessment`), `difference_cents`, `correct`, and `total`. It contains no identifiers, credentials, account metadata, recordings or trial data. It is not read by the Web or Apple backup/import flows. Use [the documented exchange](../DIRECTION_EXCHANGE.md) when the goal is interoperability rather than a spreadsheet report.

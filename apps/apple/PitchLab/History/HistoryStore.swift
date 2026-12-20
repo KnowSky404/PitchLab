@@ -41,6 +41,7 @@ final class HistoryStore {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var repeatRequested = false
 
+    var hasDeviceHistory: Bool { !local.isEmpty }
     var supported: Bool { cloud != nil }
     var enabled: Bool { binding != nil }
     var usingCloudArchive: Bool { verified != nil }

@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Export training CSV": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出训练记录 CSV"
+          }
+        }
+      }
+    },
+    "Exports completed device records only. Shared and iCloud-only records are excluded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅导出已完成的本机记录，不包含共享记录或仅保存在 iCloud 的记录。"
+          }
+        }
+      }
+    },
+    "Couldn’t export training history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出训练记录"
+          }
+        }
+      }
+    },
+    "No records were changed. Check for completed device rounds and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有修改任何记录。请确认本机有已完成的训练后重试。"
+          }
+        }
+      }
+    },
     "Home": {
       "extractionState": "manual",
       "localizations": {

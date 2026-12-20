@@ -60,6 +60,9 @@ struct HistoryView: View {
                     }
                 }
             }
+            if history.hasDeviceHistory && !history.storageError {
+                HistoryExport()
+            }
         }
         .pitchListPage()
         .navigationTitle("History")

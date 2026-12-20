@@ -41,3 +41,6 @@ history, sync, and native tab behavior are unchanged.
 
 Build 5 uses system Liquid Glass on the iPad top capsule on iPadOS 26 and
 newer. Reduce Transparency and older iPadOS retain the opaque capsule.
+
+Build 5 adds an offline training CSV from History. The report describes completed
+device summaries and is not a backup or a sync action. See [Apple/Web parity](WEB_PARITY.md).
