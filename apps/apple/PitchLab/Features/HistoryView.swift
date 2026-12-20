@@ -6,7 +6,7 @@ struct HistoryView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @State private var selection = HistorySelection()
-    @State private var exportDocument: HistoryCSVDocument?
+    @State private var exportDocument: HistoryReportDocument?
     @State private var presentingExporter = false
     @State private var showingExportError = false
 
@@ -108,8 +108,8 @@ struct HistoryView: View {
                 }
             }
             if history.hasDeviceHistory && !history.storageError {
-                HistoryExport(selection: selection, calendar: localCalendar) {
-                    prepareExport(in: localCalendar)
+                HistoryExport(selection: selection, calendar: localCalendar) { format in
+                    prepareExport(format, in: localCalendar)
                 }
             }
         }
@@ -119,7 +119,8 @@ struct HistoryView: View {
         // Keep presentation attached even when the export row scrolls offscreen.
         .fileExporter(
             isPresented: $presentingExporter, document: exportDocument,
-            contentType: .commaSeparatedText, defaultFilename: "pitchlab-apple-history"
+            contentType: exportDocument?.format.contentType ?? .commaSeparatedText,
+            defaultFilename: exportDocument?.format.filename ?? HistoryReportFormat.csv.filename
         ) { result in
             exportDocument = nil
             if case let .failure(error) = result,
@@ -134,7 +135,7 @@ struct HistoryView: View {
         }
     }
 
-    private func prepareExport(in calendar: Calendar) {
+    private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {
         guard !presentingExporter, !selection.isInvalid(in: calendar) else { return }
         do {
             let rows = try history.manualRows().filter {
@@ -144,7 +145,7 @@ struct HistoryView: View {
                 showingExportError = true
                 return
             }
-            exportDocument = HistoryCSVDocument(content: HistoryCSV.encode(rows))
+            exportDocument = HistoryReportDocument(content: format.encode(rows), format: format)
             presentingExporter = true
         } catch {
             showingExportError = true

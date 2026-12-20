@@ -134,18 +134,29 @@ final class DirectionTests: XCTestCase {
             XCTAssertFalse(row.exists)
             app.buttons["history-filter-reset"].tap()
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            if !app.buttons["history-export-csv"].isHittable { app.swipeUp() }
-            app.buttons["history-export-csv"].tap()
-            let save = app.descendants(matching: .any).matching(NSPredicate(
-                format: "identifier == %@ OR (elementType == %d AND label == %@)",
-                "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, "Save"
-            )).firstMatch
-            XCTAssertTrue(save.waitForExistence(timeout: 10))
-            let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
-                .first(where: { $0.isHittable && $0.frame.width >= 24 }))
-            cancel.tap()
-            XCTAssertTrue(row.waitForExistence(timeout: 5))
-            XCTAssertTrue(row.label.contains("5 / 10"))
+            for id in ["history-export-csv", "history-export-markdown"] {
+                if id == "history-export-markdown" {
+                    filter.tap()
+                    app.buttons["Practice"].firstMatch.tap()
+                    XCTAssertTrue(row.exists)
+                }
+                let export = app.buttons[id]
+                if !export.isHittable { app.swipeUp() }
+                if id == "history-export-markdown" {
+                    XCTAssertTrue(export.label.contains("filtered"))
+                }
+                export.tap()
+                let save = app.descendants(matching: .any).matching(NSPredicate(
+                    format: "identifier == %@ OR (elementType == %d AND label == %@)",
+                    "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, "Save"
+                )).firstMatch
+                XCTAssertTrue(save.waitForExistence(timeout: 10))
+                let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
+                    .first(where: { $0.isHittable && $0.frame.width >= 24 }))
+                cancel.tap()
+                XCTAssertTrue(row.waitForExistence(timeout: 5))
+                XCTAssertTrue(row.label.contains("5 / 10"))
+            }
         }
     }
 
