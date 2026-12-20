@@ -45,3 +45,25 @@ separately authorized physical-device run for audible/voice behavior. Keep raw
 PCM ephemeral and out of records, logs, exports and cloud sync. See the
 [measurement protocol](../MEASUREMENT.md) before adding trace/anchor parity or
 scored vocal exercises.
+
+## Offline capture-session boundary
+
+`PitchCaptureSession` implements the next layer as a pure, adapter-driven
+contract. It starts idle and not foreground until the containing scene says
+otherwise. Each explicit start returns a fresh token. Complete permission for
+that token, confirm the active route sample rate once, then feed contiguous
+mono frames on one serial analysis owner. A denial, stop, backgrounding,
+format/route change, dropped chunk or interruption prevents implicit resume
+and invalidates old PCM delivery. Stale permission completions or callbacks
+cannot reactivate a session.
+
+The ring stores only one analysis window. Input chunks are limited to 4,096
+samples per call; an oversized chunk interrupts instead of silently stitching
+data across a gap. Split larger contiguous callbacks before dispatch if the
+adapter can guarantee order and bounded buffering. The boundary reports frame
+end based on the cumulative accepted sample count (round to whole milliseconds
+when constructing Web-compatible measurements), not callback arrival time.
+The host tests exercise fake callbacks and input windows; they do not replace
+verification that the eventual adapter removes audio taps, stops the engine
+and drops queued PCM on all termination paths. No hardware adapter or UI is
+connected yet.
