@@ -84,16 +84,27 @@ private struct TopTabCapsule: View {
     @ViewBuilder private var buttons: some View {
         if #available(iOS 26.0, *), !reduceTransparency {
             // Only one glass surface: selection remains a color/shape inside it.
-            tabButtons
-                .glassEffect(.regular.interactive(), in: .capsule)
+            tabButtons(glass: true)
+                .glassEffect(.regular.tint(.pitch.opacity(0.13)).interactive(), in: .capsule)
+                // Keep ink/color variations behind the system glass even at
+                // scroll rest; the top inset otherwise samples a flat page.
+                .background {
+                    Capsule()
+                        .fill(.linearGradient(
+                            colors: [Color.pitch.opacity(0.20), .clear, Color.pitch.opacity(0.09)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
         } else {
-            tabButtons
+            tabButtons(glass: false)
                 .background(Color.pitchSurface, in: Capsule())
                 .overlay { Capsule().strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false) }
         }
     }
 
-    private var tabButtons: some View {
+    private func tabButtons(glass: Bool) -> some View {
         HStack(spacing: 4) {
             ForEach(SectionID.allCases) { section in
                 let selected = selection == section
@@ -106,7 +117,9 @@ private struct TopTabCapsule: View {
                         .padding(.horizontal, 18)
                         .frame(minWidth: 44, minHeight: 44)
                         .background {
-                            if selected { Capsule().fill(Color.pitchSelection) }
+                            if selected {
+                                Capsule().fill(glass ? Color.pitch.opacity(0.13) : Color.pitchSelection)
+                            }
                         }
                         .contentShape(Capsule())
                 }
