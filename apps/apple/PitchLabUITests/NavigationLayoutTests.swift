@@ -69,6 +69,13 @@ final class NavigationLayoutTests: XCTestCase {
         select("settings", "Settings")
         XCTAssertTrue(app.buttons["manual-sync"].waitForExistence(timeout: 5))
         capture("DesignSettings")
+        if pad {
+            app.swipeUp()
+            let tabs = ["home", "training", "history", "settings"].map { app.buttons[$0] }
+            XCTAssertTrue(tabs.allSatisfy(\.isHittable))
+            assertTopTabs(tabs, in: app)
+            capture("DesignSettingsScrolled")
+        }
     }
 
     private func assertTopTabs(_ tabs: [XCUIElement], in app: XCUIApplication) {

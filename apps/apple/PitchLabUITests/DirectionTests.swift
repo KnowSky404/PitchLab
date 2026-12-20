@@ -114,6 +114,16 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("700"))
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
+        if english {
+            app.buttons["history-export-csv"].tap()
+            let save = app.buttons["Save"].firstMatch
+            XCTAssertTrue(save.waitForExistence(timeout: 10))
+            let cancel = app.buttons["Cancel"].firstMatch
+            XCTAssertTrue(cancel.exists)
+            cancel.tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.label.contains("5 / 10"))
+        }
     }
 
     func testAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: false) }
