@@ -69,9 +69,9 @@ final class PracticeTests: XCTestCase {
         if !app.buttons["octave"].isHittable { app.swipeDown() }
         chooseOctave(5)
         XCTAssertEqual(app.staticTexts["selected-note"].label, "B5")
+        XCTAssertTrue(app.buttons["play"].exists)
         app.buttons["note-72"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C5")
-        XCTAssertTrue(app.buttons["play"].exists)
         app.buttons["note-81"].tap()
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("880"))
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
