@@ -128,10 +128,13 @@ final class DirectionTests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             if !app.buttons["history-export-csv"].isHittable { app.swipeUp() }
             app.buttons["history-export-csv"].tap()
-            let save = app.buttons["Save"].firstMatch
+            let save = app.descendants(matching: .any).matching(NSPredicate(
+                format: "identifier == %@ OR (elementType == %d AND label == %@)",
+                "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, "Save"
+            )).firstMatch
             XCTAssertTrue(save.waitForExistence(timeout: 10))
-            let cancel = app.buttons["Cancel"].firstMatch
-            XCTAssertTrue(cancel.exists)
+            let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
+                .first(where: { $0.isHittable && $0.frame.width >= 24 }))
             cancel.tap()
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             XCTAssertTrue(row.label.contains("5 / 10"))
