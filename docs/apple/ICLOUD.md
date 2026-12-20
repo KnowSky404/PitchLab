@@ -22,7 +22,14 @@ Use a disposable local project copy and an authorized Apple development team wit
 1. In the local copy select the PitchLab app target, the authorized team and a matching development provisioning profile. Verify the app identifier and that the profile permits iCloud and CloudKit.
 2. Under Signing & Capabilities select iCloud, CloudKit and the authorized container as the sole default container. Verify the signed entitlements for CloudKit, its container identifiers and the Development environment. No push delivery or background fetch is used. Keep entitlements and personal settings out of Git.
 3. For the app target's Debug configuration only, append `PITCHLAB_CLOUDKIT` to Active Compilation Conditions while retaining `DEBUG` and inherited flags. Install on both development devices. Never enable this flag on a device lacking the entitlement. The adapter uses the default container only after consent.
-4. Verify both devices point to the same Development database. First writes can create development record types. Never promote a schema, archive or distribute this validation build.
+4. Check the signed app and the embedded provisioning profile together. From the repository root, run this local, read-only check; do not paste profile contents or identifiers into a report:
+
+   ```sh
+   python3 apps/apple/scripts/check_cloudkit_signing.py /path/to/PitchLab.app "$PITCHLAB_DEVELOPMENT_CONTAINER"
+   ```
+
+   Set the variable locally to the authorized container. A plain beta or wildcard provisioning profile must fail. A pass checks signing metadata only: check the build condition and that each intended device is already authorized separately; it does not contact iCloud. If decoding fails under a tool sandbox, run it in the local Mac Terminal rather than bypassing the check.
+5. Verify both devices point to the same Development database. First writes can create development record types. Never promote a schema, archive or distribute this validation build.
 
 For an unsigned compile check of the opt-in branch, run from the repository root
 
