@@ -22,7 +22,7 @@ private enum SectionID: String, CaseIterable, Identifiable {
         }
     }
 
-    @ViewBuilder var content: some View {
+    @MainActor @ViewBuilder var content: some View {
         switch self {
         case .home: HomeView()
         case .training: TrainingView()

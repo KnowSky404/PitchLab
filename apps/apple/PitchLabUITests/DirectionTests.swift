@@ -115,10 +115,10 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
         if english {
-            let disclosure = app.descendants(matching: .any)["history-filters"].firstMatch
+            let disclosure = app.buttons["history-filters"]
             XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
             disclosure.tap()
-            let filter = app.buttons["history-mode-filter"].firstMatch
+            let filter = app.descendants(matching: .any)["history-mode-filter"].firstMatch
             XCTAssertTrue(filter.waitForExistence(timeout: 5))
             filter.tap()
             app.buttons["Assessment"].firstMatch.tap()
