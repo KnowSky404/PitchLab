@@ -1354,13 +1354,24 @@
         }
       }
     },
-    "iCloud unavailable. Check your sign-in.": {
+    "Could not verify iCloud. Check your account and connection.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud 不可用，请检查登录状态。"
+            "value": "无法验证 iCloud，请检查账号和网络。"
+          }
+        }
+      }
+    },
+    "iCloud support code: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 排查代码：%@"
           }
         }
       }

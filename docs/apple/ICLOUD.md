@@ -42,6 +42,20 @@ xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab \
 
 The [normal simulator tests](DEVELOPMENT.md#command-line) use isolated temporary directories and an injected in-memory transport for deterministic fault tests. Neither check signs in to iCloud, provisions resources or proves that Apple servers accept the schema.
 
+## Read a failed check without exposing user data
+
+In a CloudKit validation build, the status may include a short support code. Report only that code, OS version and whether the switch stayed on. It is not an account identifier or a server message. A code before the dash is the stage; the optional number after the dash is an Apple CloudKit error code.
+
+| Stage | Operation |
+| --- | --- |
+| A1 | Check iCloud account availability |
+| A2 | Verify the private account identity |
+| Z1 / Z2 | Read / create the private development zone |
+| H1 / H2 | Read paged history / check the anchor |
+| W1 | Save the anchor or new history entries |
+
+Account failures still hide private rows and cancel stale operations. A temporary operation failure preserves the verified archive and can be retried. A code does not prove a missing schema or an account sign-out by itself. Do not submit screenshots that show training data or use guides that require switching the user's personal iCloud account.
+
 ## Signed two-device acceptance
 
 Use only dedicated test accounts and synthetic practice rounds. Avoid changing an owner's personal iCloud account.

@@ -231,13 +231,18 @@ private struct HistoryStatus: View {
             case .reconciled:
                 Label("Last iCloud check succeeded", systemImage: "checkmark.icloud")
             case .unavailable:
-                Label("iCloud unavailable. Check your sign-in.", systemImage: "icloud.slash")
+                Label("Could not verify iCloud. Check your account and connection.", systemImage: "icloud.slash")
             case .changed:
                 Label("Account changed. Reconnect with the original account or turn sync off.", systemImage: "icloud.slash")
             case .pending:
                 Label("iCloud check incomplete. Try again later.", systemImage: "clock")
             case .invalid:
                 Label("History conflict. Sync paused to protect your records.", systemImage: "exclamationmark.icloud")
+            }
+            if let diagnostic = history.cloudDiagnostic {
+                Text("iCloud support code: \(diagnostic.supportCode)")
+                    .font(.footnote.monospaced())
+                    .textSelection(.enabled)
             }
             if !history.usingCloudArchive && history.status != .local {
                 Text("Only device history is visible. New rounds stay on this device.")

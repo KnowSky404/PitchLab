@@ -2,7 +2,31 @@ import Foundation
 import Observation
 import PitchLabCore
 
-enum HistoryCloudError: Error { case unavailable, changed, invalid, temporary }
+struct HistoryCloudDiagnostic: Equatable {
+    enum Stage: String {
+        case accountStatus = "A1"
+        case accountIdentity = "A2"
+        case zoneRead = "Z1"
+        case zoneCreate = "Z2"
+        case historyRead = "H1"
+        case anchorRead = "H2"
+        case recordSave = "W1"
+    }
+
+    let stage: Stage
+    let code: Int?
+
+    /// Fixed stage and optional numeric code only. Never show or store the errors' payloads.
+    var supportCode: String {
+        code.map { "\(stage.rawValue)-\($0)" } ?? stage.rawValue
+    }
+}
+
+enum HistoryCloudError: Error, Equatable {
+    case unavailable, changed, invalid, temporary
+    case accountFailure(HistoryCloudDiagnostic)
+    case operationFailure(HistoryCloudDiagnostic)
+}
 
 @MainActor
 protocol HistoryCloud: AnyObject {
@@ -36,6 +60,7 @@ final class HistoryStore {
     private var scoped: [HistoryEntry] = []
     private(set) var status: Status = .local
     private(set) var storageError = false
+    private(set) var cloudDiagnostic: HistoryCloudDiagnostic?
     @ObservationIgnored private var checks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var operation: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
@@ -193,6 +218,7 @@ final class HistoryStore {
     private func checkEligibility(_ entry: HistoryEntry, key: String, cloud: any HistoryCloud) {
         let ticket = generation
         status = .checking
+        cloudDiagnostic = nil
         checks[entry.id] = Task {
             defer { checks[entry.id] = nil }
             do {
@@ -241,6 +267,7 @@ final class HistoryStore {
         operation?.cancel()
         operation = nil
         repeatRequested = false
+        cloudDiagnostic = nil
         verified = nil
         scoped = []
     }
@@ -258,6 +285,7 @@ final class HistoryStore {
         guard let cloud else { return }
         let ticket = generation
         status = .checking
+        cloudDiagnostic = nil
         operation = Task {
             defer {
                 if ticket == generation {
@@ -332,6 +360,13 @@ final class HistoryStore {
 
     private func failed(_ error: Error) {
         switch error {
+        case HistoryCloudError.accountFailure(let diagnostic):
+            invalidate()
+            status = .unavailable
+            cloudDiagnostic = diagnostic
+        case HistoryCloudError.operationFailure(let diagnostic):
+            status = .pending
+            cloudDiagnostic = diagnostic
         case HistoryCloudError.changed, HistoryCloudError.unavailable:
             invalidate()
             status = (error as? HistoryCloudError) == .changed ? .changed : .unavailable

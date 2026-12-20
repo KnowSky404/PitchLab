@@ -10,10 +10,13 @@ private final class MemoryCloud: HistoryCloud {
     var rows: [String: [HistoryEntry]] = [:]
     var uploadAttempts = 0
     var failWrites = false
+    var accountFailure: HistoryCloudError?
+    var readFailure: HistoryCloudError?
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
 
     func account() throws -> String {
+        if let accountFailure { throw accountFailure }
         guard let current else { throw HistoryCloudError.unavailable }
         return current
     }
@@ -21,6 +24,7 @@ private final class MemoryCloud: HistoryCloud {
     func fetch(for account: String) throws -> [HistoryEntry] {
         guard current == account else { throw HistoryCloudError.changed }
         onRead?()
+        if let readFailure { throw readFailure }
         return rows[account] ?? []
     }
 
@@ -77,6 +81,47 @@ struct HistorySyncTests {
         #expect(phone.entries.count == 1)
         #expect(try phone.manualRows().isEmpty)
         #expect(cloud.uploadAttempts == 1)
+    }
+
+    @Test func accountDiagnosticHidesPrivateHistoryAndClearsWhenDisabled() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let row = try #require(HistoryEntry(id: UUID(), completedAt: completed, mode: .practice, level: 50, correct: 4))
+        cloud.rows["A"] = [row]
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.entries == [row])
+
+        cloud.accountFailure = .accountFailure(.init(stage: .accountIdentity, code: 9))
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .unavailable)
+        #expect(phone.entries.isEmpty)
+        #expect(!phone.usingCloudArchive)
+        #expect(phone.cloudDiagnostic?.supportCode == "A2-9")
+
+        phone.disable()
+        #expect(phone.status == .local)
+        #expect(phone.cloudDiagnostic == nil)
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func operationDiagnosticClearsAfterSuccessfulRetry() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.enabled)
+        #expect(phone.status == .pending)
+        #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
+        #expect(cloud.uploadAttempts == 0)
+
+        cloud.readFailure = nil
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .reconciled)
+        #expect(phone.cloudDiagnostic == nil)
     }
 
     @Test func defaultIsLocalAndRelaunchIsIdempotent() async throws {
