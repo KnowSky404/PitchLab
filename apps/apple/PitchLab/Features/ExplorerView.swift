@@ -10,7 +10,7 @@ struct ExplorerView: View {
     @State private var octave = 4
     @State private var pitchClass = 9
 
-    // The octave picker and chromatic grid constrain MIDI to 48...83.
+    // The octave picker and chromatic grid constrain MIDI to 36...95 (C2–B6).
     private func note(_ index: Int) -> Note {
         try! Note(midi: (octave + 1) * 12 + index)
     }
@@ -27,11 +27,11 @@ struct ExplorerView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Octave").font(.headline)
                     Picker("Octave", selection: $octave) {
-                        ForEach(3...5, id: \.self) { value in
+                        ForEach(2...6, id: \.self) { value in
                             Text(verbatim: "C\(value) – B\(value)").tag(value)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     .accessibilityIdentifier("octave")
                     .onChange(of: octave) { player.stop() }
                 }

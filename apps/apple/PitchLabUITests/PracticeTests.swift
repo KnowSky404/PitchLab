@@ -45,7 +45,31 @@ final class PracticeTests: XCTestCase {
         app.buttons["note-60"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
-        app.segmentedControls.buttons.element(boundBy: 2).tap()
+        func chooseOctave(_ octave: Int) {
+            let picker = app.buttons["octave"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            let option = app.buttons["C\(octave) – B\(octave)"]
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+        }
+        chooseOctave(2)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C2")
+        XCTAssertTrue(app.staticTexts["frequency"].label.contains("65"))
+        XCTAssertTrue(app.buttons["play"].exists)
+        chooseOctave(6)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C6")
+        let upper = app.buttons["note-95"]
+        if !upper.isHittable { app.swipeUp() }
+        XCTAssertTrue(upper.waitForExistence(timeout: 5))
+        upper.tap()
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "B6")
+        XCTAssertTrue(app.staticTexts["frequency"].label.contains("1975") ||
+                      app.staticTexts["frequency"].label.contains("1,975"))
+        if !app.buttons["octave"].isHittable { app.swipeDown() }
+        chooseOctave(5)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "B5")
+        app.buttons["note-72"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C5")
         XCTAssertTrue(app.buttons["play"].exists)
         app.buttons["note-81"].tap()

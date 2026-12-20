@@ -7,7 +7,7 @@ Use the [Web-to-Apple inventory](WEB_PARITY.md), [measurement contracts](../MEAS
 | H1 | Completed-history mode, interval and local completion-date filters; filtered device CSV | Test reversed ranges, time zones and DST, matching rows, reset and export scope |
 | H2 | Native record detail, report formats and explicit backup/restore | Version the format and define source fidelity; test conflicts and never coerce a native summary into a full Web session |
 | H3 | Safe deletion and like-for-like trends | Review deletion per device/import/account. Add protocol version, ranges and signal level before grouping comparable trends; do not infer those fields for older summaries |
-| T1 | Reference Explorer parity | Expand to C2–B6 using shared vectors; focus-safe physical keyboard controls, audible output and interruption acceptance |
+| T1 | Reference Explorer parity | C2–B6 native octave picker and chromatic grid; keep focus-safe physical keyboard controls, audible output and interruption acceptance as follow-up |
 | A0 | Native audio capture boundary | Define explicit microphone permission UX, AVAudioSession lifecycle, no background input/network/raw recordings and injectable provider. Test denial, revocation, interruption, route change, and cleanup before consented hardware testing |
 | A1 | Live Pitch Monitor | A0; use Web reference vectors and validate sample rates, confidence, silence, clipping and latency without scoring |
 | A2 | Voluntary Pitch Control | A1; port accepted exercise vectors and retain separation of practice and assessment |
