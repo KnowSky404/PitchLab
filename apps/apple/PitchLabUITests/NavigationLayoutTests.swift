@@ -1,0 +1,62 @@
+import XCTest
+
+@MainActor
+final class NavigationLayoutTests: XCTestCase {
+    func testNativeNavigationPlacementAndRotation() {
+        continueAfterFailure = false
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = pad ? .landscapeLeft : .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["daily"].waitForExistence(timeout: 10))
+        if pad {
+            let topTabs = ["home", "training", "history", "settings"].map { app.buttons[$0] }
+            XCTAssertTrue(topTabs.allSatisfy(\.isHittable))
+            XCTAssertFalse(app.tabBars.firstMatch.exists)
+            XCTAssertGreaterThan(app.frame.width, app.frame.height)
+            assertTopTabs(topTabs, in: app)
+            capture("iPadLandscapeTopTabs")
+            topTabs[1].tap()
+            XCTAssertTrue(app.buttons["explorer"].waitForExistence(timeout: 5))
+            app.buttons["explorer"].tap()
+            XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+            XCUIDevice.shared.orientation = .portrait
+            XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+            XCTAssertLessThan(app.frame.width, app.frame.height)
+            assertTopTabs(topTabs, in: app)
+            XCTAssertFalse(app.tabBars.firstMatch.exists)
+            capture("iPadPortraitRetainedNavigation")
+        } else {
+            let bottom = app.tabBars.firstMatch
+            XCTAssertTrue(bottom.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(bottom.frame.midY, app.frame.midY)
+            XCTAssertEqual(bottom.buttons.count, 4)
+            XCTAssertFalse(app.buttons["training"].exists)
+            capture("iPhoneBottomTabs")
+        }
+    }
+
+    private func assertTopTabs(_ tabs: [XCUIElement], in app: XCUIApplication) {
+        let frames = tabs.map(\.frame)
+        let averageY = frames.map(\.midY).reduce(0, +) / CGFloat(frames.count)
+        XCTAssertLessThan(averageY, app.frame.minY + app.frame.height * 0.25)
+        for frame in frames {
+            XCTAssertEqual(frame.midY, averageY, accuracy: 4)
+            XCTAssertGreaterThanOrEqual(frame.height, 44)
+        }
+        let extent = frames.dropFirst().reduce(frames[0]) { $0.union($1) }
+        XCTAssertEqual(extent.midX, app.frame.midX, accuracy: 16)
+        XCTAssertEqual(frames.map(\.midX), frames.map(\.midX).sorted())
+    }
+
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+}
