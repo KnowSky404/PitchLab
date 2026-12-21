@@ -1,3 +1,4 @@
+#if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
 import CloudKit
 import CryptoKit
 import Foundation
@@ -177,3 +178,4 @@ final class CloudKitHistory: HistoryCloud {
         }
     }
 }
+#endif

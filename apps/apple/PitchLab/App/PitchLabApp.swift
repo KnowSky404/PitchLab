@@ -1,4 +1,6 @@
+#if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
 import CloudKit
+#endif
 import SwiftUI
 
 @main
@@ -17,9 +19,11 @@ struct PitchLabApp: App {
                     if phase == .active { history.refresh() }
                     if phase == .background { history.suspend() }
                 }
+                #if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
                 .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged).receive(on: DispatchQueue.main)) { _ in
                     history.accountChanged()
                 }
+                #endif
                 .tint(.pitch)
         }
     }
