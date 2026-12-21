@@ -22,3 +22,9 @@ material, device identifiers, exports or personal records to the evidence.
 References: [Apple required-reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
 [Apple privacy manifest format](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
 and [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/).
+
+The app's manifest records `CA92.1` for private UserDefaults/AppStorage
+preferences and consent bookkeeping. This does not declare any reason to read
+other apps' defaults or transfer preference values from those defaults. It does
+not settle the App Store Connect privacy questionnaire or attest that a future
+signed archive with provider features has no data collection.
