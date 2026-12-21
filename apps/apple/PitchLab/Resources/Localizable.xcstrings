@@ -1365,13 +1365,24 @@
         }
       }
     },
-    "This build saves rounds locally. Manual sync is available separately. iCloud is unavailable.": {
+    "Training history is saved on this device. You can still use Manual Sync.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本在本机保存成绩，可另行手动同步，暂不支持 iCloud。"
+            "value": "训练记录保存在本机，仍可使用手动同步。"
+          }
+        }
+      }
+    },
+    "iCloud sync is not included in this build": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此构建未包含 iCloud 同步"
           }
         }
       }
