@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage("appearance") private var appearance = PitchAppearance.system
     @AppStorage("language") private var language = "zh-Hans"
     @AppStorage("volume") private var volume = 0.35
 
@@ -34,6 +35,16 @@ struct SettingsView: View {
                 Text("Playback")
             } footer: {
                 Text("This changes the tone signal only. Start with low device volume. Stop if listening feels uncomfortable.")
+            }
+            Section("Appearance") {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(PitchAppearance.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("appearance")
+                .pitchRow()
             }
             HistorySettings()
             Section {

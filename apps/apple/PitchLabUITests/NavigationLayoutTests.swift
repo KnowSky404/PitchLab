@@ -78,6 +78,42 @@ final class NavigationLayoutTests: XCTestCase {
         }
     }
 
+    func testAppearancePersistsAcrossRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func select(_ id: String, _ label: String) {
+            let tab = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            XCTAssertTrue(tab.waitForExistence(timeout: 8))
+            tab.tap()
+        }
+        func choose(_ value: String) {
+            let picker = app.buttons["appearance"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            app.buttons[value].firstMatch.tap()
+            XCTAssertTrue(picker.value as? String == value || picker.label.contains(value))
+        }
+        app.launch()
+        select("settings", "Settings")
+        choose("Dark")
+        select("home", "Home")
+        capture("AppearanceDarkHome")
+        app.terminate()
+        app.launch()
+        select("settings", "Settings")
+        let picker = app.buttons["appearance"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.value as? String == "Dark" || picker.label.contains("Dark"))
+        choose("Light")
+        select("home", "Home")
+        capture("AppearanceLightHome")
+        select("settings", "Settings")
+        choose("Match system")
+    }
+
     private func assertTopTabs(_ tabs: [XCUIElement], in app: XCUIApplication) {
         let frames = tabs.map(\.frame)
         let averageY = frames.map(\.midY).reduce(0, +) / CGFloat(frames.count)

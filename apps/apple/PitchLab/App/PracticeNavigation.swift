@@ -1,5 +1,27 @@
 import SwiftUI
 
+enum PitchAppearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "Match system"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
 private enum SectionID: String, CaseIterable, Identifiable {
     case home, training, history, settings
     var id: Self { self }
@@ -34,6 +56,7 @@ private enum SectionID: String, CaseIterable, Identifiable {
 
 struct PracticeNavigation: View {
     @Environment(\.horizontalSizeClass) private var size
+    @AppStorage("appearance") private var appearance = PitchAppearance.system
     @State private var selection: SectionID = .home
     @AppStorage("language") private var language = "zh-Hans"
 
@@ -57,6 +80,7 @@ struct PracticeNavigation: View {
                 TopTabCapsule(selection: $selection)
             }
         }
+        .preferredColorScheme(appearance.scheme)
         .environment(\.locale, Locale(identifier: language))
         .id(language)
     }
