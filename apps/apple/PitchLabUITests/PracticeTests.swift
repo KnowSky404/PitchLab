@@ -26,17 +26,27 @@ final class PracticeTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
         }
         let toggle = app.switches["show-solfege"]
+        func setSolfege(_ enabled: Bool) {
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            let value = enabled ? "1" : "0"
+            if toggle.value as? String != value {
+                // SwiftUI reports the entire labeled row as a switch. Touch its
+                // trailing visual control, not the center of the label row.
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            }
+            XCTAssertEqual(toggle.value as? String, value)
+        }
         let note = app.buttons["note-60"]
         let syllable = app.staticTexts["selected-solfege"]
         app.launch()
         section("settings", "Settings")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        if toggle.value as? String == "0" { toggle.tap() }
+        setSolfege(true)
         showExplorer()
         XCTAssertEqual(syllable.label, "La")
         XCTAssertEqual(note.label, "C4, Do")
         section("settings", "Settings")
-        toggle.tap()
+        setSolfege(false)
         showExplorer()
         XCTAssertFalse(syllable.exists)
         XCTAssertEqual(note.label, "C4")
@@ -46,7 +56,7 @@ final class PracticeTests: XCTestCase {
         section("settings", "Settings")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "0")
-        toggle.tap()
+        setSolfege(true)
     }
 
     func testPractice() {
