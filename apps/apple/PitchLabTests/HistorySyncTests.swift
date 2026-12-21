@@ -106,13 +106,43 @@ struct HistorySyncTests {
         #expect(cloud.uploadAttempts == 0)
     }
 
-    @Test func operationDiagnosticClearsAfterSuccessfulRetry() async throws {
+    @Test func failedFirstEnableDoesNotPersistConsentOrExportNewRounds() async throws {
         defer { cleanup() }
         let phone = try device("phone")
+        let completedRound = try round()
+        let id = UUID()
+        cloud.onRead = { #expect(phone.record(completedRound, id: id, at: completed)) }
         cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
         phone.enable()
         await phone.waitForIdle()
+        #expect(!phone.enabled)
+        #expect(!phone.usingCloudArchive)
+        #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
+        #expect(phone.entries.map(\.id) == [id])
+        let reopened = try device("phone")
+        #expect(!reopened.enabled)
+        cloud.onRead = nil
+        cloud.readFailure = nil
+        reopened.refresh()
+        await reopened.waitForIdle()
+        #expect(!reopened.enabled)
+        reopened.enable()
+        await reopened.waitForIdle()
+        #expect(reopened.enabled)
+        #expect(reopened.entries.map(\.id) == [id])
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func operationDiagnosticClearsAfterSuccessfulRetry() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
+        phone.refresh()
+        await phone.waitForIdle()
         #expect(phone.enabled)
+        #expect(try device("phone").enabled)
         #expect(phone.status == .pending)
         #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
         #expect(cloud.uploadAttempts == 0)

@@ -301,38 +301,52 @@ final class HistoryStore {
                 try Task.checkCancellation()
                 guard ticket == generation else { return }
                 guard enrolling || binding == key else { throw HistoryCloudError.changed }
-                if enrolling {
-                    binding = key
-                    defaults.set(key, forKey: consentKey)
-                }
                 let confirmed = try cache(key).load()
                 let waiting = try queue(key).load()
                 try validate(waiting, against: confirmed, allowMatching: false)
                 let saved = confirmed + waiting
                 try rejectSharedIDs(saved)
                 try validate(saved, against: local, allowMatching: false)
-                verified = key
-                scoped = saved
+                if !enrolling {
+                    verified = key
+                    scoped = saved
+                }
                 let remote = try await cloud.fetch(for: key)
                 try Task.checkCancellation()
                 guard try await cloud.account() == key else { throw HistoryCloudError.changed }
                 try Task.checkCancellation()
                 try rejectSharedIDs(remote)
                 try validate(remote, against: local, allowMatching: false)
-                try validate(remote, against: scoped, allowMatching: true)
-                let existing = Set(scoped.map(\.id))
+                let visible = enrolling ? saved : scoped
+                try validate(remote, against: visible, allowMatching: true)
+                let existing = Set(visible.map(\.id))
                 let remoteIDs = Set(remote.map(\.id))
                 for entry in remote where !existing.contains(entry.id) {
                     try cache(key).save(entry)
                 }
                 let pending = try queue(key).load()
-                scoped = try cache(key).load() + pending
+                let reconciled = try cache(key).load() + pending
+                if !enrolling { scoped = reconciled }
                 let missing = pending.filter { !remoteIDs.contains($0.id) }
                 if !missing.isEmpty { try await cloud.upload(missing, for: key) }
                 try Task.checkCancellation()
                 guard try await cloud.account() == key else { throw HistoryCloudError.changed }
                 guard ticket == generation else { return }
+                if enrolling {
+                    // A local or manual record can arrive while the last account
+                    // check is suspended; revalidate before exposing the archive.
+                    try rejectSharedIDs(reconciled)
+                    try validate(reconciled, against: local, allowMatching: false)
+                }
                 for entry in pending { try queue(key).move(entry.id, to: cache(key)) }
+                if enrolling {
+                    // Do not persist consent or expose the private archive until the
+                    // first explicit check finishes on the verified account.
+                    binding = key
+                    defaults.set(key, forKey: consentKey)
+                    verified = key
+                    scoped = reconciled
+                }
                 status = .reconciled
             } catch {
                 guard ticket == generation else { return }
