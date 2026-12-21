@@ -9,6 +9,46 @@ final class PracticeTests: XCTestCase {
         add(image)
     }
 
+    func testSolfegePreferenceShowsAndHidesExplorerLabels() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func section(_ id: String, _ label: String) {
+            let item = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            XCTAssertTrue(item.waitForExistence(timeout: 8))
+            item.tap()
+        }
+        func showExplorer() {
+            section("training", "Training")
+            if app.buttons["explorer"].isHittable { app.buttons["explorer"].tap() }
+            XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+        }
+        let toggle = app.switches["show-solfege"]
+        let note = app.buttons["note-60"]
+        let syllable = app.staticTexts["selected-solfege"]
+        app.launch()
+        section("settings", "Settings")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        if toggle.value as? String == "0" { toggle.tap() }
+        showExplorer()
+        XCTAssertEqual(syllable.label, "La")
+        XCTAssertEqual(note.label, "C4, Do")
+        section("settings", "Settings")
+        toggle.tap()
+        showExplorer()
+        XCTAssertFalse(syllable.exists)
+        XCTAssertEqual(note.label, "C4")
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
+        app.terminate()
+        app.launch()
+        section("settings", "Settings")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0")
+        toggle.tap()
+    }
+
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()

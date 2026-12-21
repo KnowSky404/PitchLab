@@ -5,6 +5,7 @@ struct ExplorerView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.horizontalSizeClass) private var size
+    @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
     @Environment(TonePlayer.self) private var player
     @State private var octave = 4
@@ -66,6 +67,12 @@ struct ExplorerView: View {
             Text(note.name)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .accessibilityIdentifier("selected-note")
+            if showSolfege {
+                Text(note.solfege)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.pitchMuted)
+                    .accessibilityIdentifier("selected-solfege")
+            }
             Text(verbatim: note.frequency.formatted(.number.precision(.fractionLength(2))) + " Hz")
                 .font(.title2.monospacedDigit())
                 .foregroundStyle(Color.pitch)
@@ -104,7 +111,7 @@ struct ExplorerView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(note.name).font(.headline)
-                Text(note.solfege).font(.caption)
+                if showSolfege { Text(note.solfege).font(.caption) }
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 62)
@@ -112,7 +119,7 @@ struct ExplorerView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "\(note.name), \(note.solfege)"))
+        .accessibilityLabel(Text(verbatim: showSolfege ? "\(note.name), \(note.solfege)" : note.name))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("note-\(note.midi)")
     }

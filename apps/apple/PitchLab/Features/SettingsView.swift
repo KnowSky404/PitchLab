@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("appearance") private var appearance = PitchAppearance.system
     @AppStorage("language") private var language = "zh-Hans"
+    @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
 
     var body: some View {
@@ -45,6 +46,11 @@ struct SettingsView: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("appearance")
                 .pitchRow()
+            }
+            Section("Tone Explorer") {
+                Toggle("Show solfège", isOn: $showSolfege)
+                    .accessibilityIdentifier("show-solfege")
+                    .pitchRow()
             }
             HistorySettings()
             Section {
