@@ -6,18 +6,7 @@
     {
       "name": "up-full",
       "motion": "up",
-      "centsByBin": [
-        0,
-        20,
-        40,
-        60,
-        80,
-        100,
-        120,
-        140,
-        160,
-        180
-      ],
+      "centsByBin": [0, 20, 40, 60, 80, 100, 120, 140, 160, 180],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -36,18 +25,7 @@
     {
       "name": "down-full",
       "motion": "down",
-      "centsByBin": [
-        180,
-        160,
-        140,
-        120,
-        100,
-        80,
-        60,
-        40,
-        20,
-        0
-      ],
+      "centsByBin": [180, 160, 140, 120, 100, 80, 60, 40, 20, 0],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -66,18 +44,7 @@
     {
       "name": "arch-full",
       "motion": "arch",
-      "centsByBin": [
-        0,
-        20,
-        40,
-        70,
-        110,
-        120,
-        85,
-        65,
-        35,
-        5
-      ],
+      "centsByBin": [0, 20, 40, 70, 110, 120, 85, 65, 35, 5],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -96,18 +63,7 @@
     {
       "name": "dip-full",
       "motion": "dip",
-      "centsByBin": [
-        0,
-        -20,
-        -40,
-        -70,
-        -110,
-        -120,
-        -85,
-        -65,
-        -35,
-        -5
-      ],
+      "centsByBin": [0, -20, -40, -70, -110, -120, -85, -65, -35, -5],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -126,18 +82,7 @@
     {
       "name": "steady",
       "motion": "steady",
-      "centsByBin": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "centsByBin": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -156,18 +101,7 @@
     {
       "name": "wrong-direction",
       "motion": "up",
-      "centsByBin": [
-        180,
-        160,
-        140,
-        120,
-        100,
-        80,
-        60,
-        40,
-        20,
-        0
-      ],
+      "centsByBin": [180, 160, 140, 120, 100, 80, 60, 40, 20, 0],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -186,18 +120,7 @@
     {
       "name": "endpoints-only",
       "motion": "up",
-      "centsByBin": [
-        0,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        160
-      ],
+      "centsByBin": [0, null, null, null, null, null, null, null, null, 160],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -216,18 +139,7 @@
     {
       "name": "missing-center",
       "motion": "arch",
-      "centsByBin": [
-        0,
-        20,
-        40,
-        80,
-        null,
-        null,
-        90,
-        60,
-        40,
-        0
-      ],
+      "centsByBin": [0, 20, 40, 80, null, null, 90, 60, 40, 0],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -246,28 +158,9 @@
     {
       "name": "gaps-with-outer-fallback",
       "motion": "up",
-      "centsByBin": [
-        null,
-        0,
-        20,
-        40,
-        60,
-        80,
-        100,
-        120,
-        145,
-        null
-      ],
+      "centsByBin": [null, 0, 20, 40, 60, 80, 100, 120, 145, null],
       "hopMs": 40,
-      "skip": [
-        15,
-        16,
-        17,
-        59,
-        60,
-        61,
-        99
-      ],
+      "skip": [15, 16, 17, 59, 60, 61, 99],
       "expected": {
         "frames": 93,
         "validMs": 3720,
@@ -284,18 +177,7 @@
     {
       "name": "empty-response",
       "motion": "steady",
-      "centsByBin": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
+      "centsByBin": [null, null, null, null, null, null, null, null, null, null],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -314,18 +196,7 @@
     {
       "name": "enough-coverage-insufficient-pairs",
       "motion": "up",
-      "centsByBin": [
-        0,
-        null,
-        40,
-        null,
-        80,
-        null,
-        120,
-        null,
-        160,
-        null
-      ],
+      "centsByBin": [0, null, 40, null, 80, null, 120, null, 160, null],
       "hopMs": 50,
       "skip": [],
       "expected": {
@@ -344,18 +215,7 @@
     {
       "name": "missing-consistency",
       "motion": "up",
-      "centsByBin": [
-        0,
-        100,
-        20,
-        130,
-        30,
-        140,
-        40,
-        150,
-        50,
-        160
-      ],
+      "centsByBin": [0, 100, 20, 130, 30, 140, 40, 150, 50, 160],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -374,18 +234,7 @@
     {
       "name": "just-under-direction-boundary",
       "motion": "up",
-      "centsByBin": [
-        0,
-        10,
-        20,
-        30,
-        40,
-        50,
-        60,
-        70,
-        75,
-        79.99
-      ],
+      "centsByBin": [0, 10, 20, 30, 40, 50, 60, 70, 75, 79.99],
       "hopMs": 40,
       "skip": [],
       "expected": {
@@ -404,18 +253,7 @@
     {
       "name": "just-over-direction-boundary",
       "motion": "up",
-      "centsByBin": [
-        0,
-        10,
-        20,
-        30,
-        40,
-        50,
-        60,
-        70,
-        75,
-        80.01
-      ],
+      "centsByBin": [0, 10, 20, 30, 40, 50, 60, 70, 75, 80.01],
       "hopMs": 40,
       "skip": [],
       "expected": {
