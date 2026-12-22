@@ -110,3 +110,14 @@ statistics and insufficient coverage. It excludes Web legacy import-only
 rounding behavior. No audible reference, target draw, replay, microphone,
 session persistence or assessment-feedback policy is added. See the
 [shared fixtures](../../shared/test-vectors/README.md#vocal-matching-v1).
+
+## Synthetic PCM-to-score integration
+
+The offline Core test harness drives actual window assembly and pitch detection
+with generated 16 kHz mono samples, then evaluates the completed five-second
+response. It checks frame-end rounding, timeout exclusion, audible-input-free
+generated tones, glide direction, broken holds and silence. The 64 ms leading
+window is not counted as voiced response time. The test-only synthetic driver
+does not invoke OS authorization, use an audio route or play a reference.
+Exercise timing on physical input, clock anchoring to real playback, I/O
+ownership and route cleanup still require dedicated device acceptance.
