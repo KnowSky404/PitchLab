@@ -47,7 +47,18 @@ final class HistoryStore {
     private let root: URL
     private let cloud: (any HistoryCloud)?
     private let defaults: UserDefaults
-    private let consentKey = "pitchLab.history.v1.consent"
+    enum CloudEnvironment {
+        case development, production
+
+        var consentKey: String {
+            switch self {
+            case .development: "pitchLab.history.v1.consent"
+            case .production: "pitchLab.history.v1.production.consent"
+            }
+        }
+    }
+
+    private let consentKey: String
     private var binding: String?
     private var verified: String?
     private var local: [HistoryEntry] = []
@@ -85,17 +96,27 @@ final class HistoryStore {
             return HistoryStore(root: URL.temporaryDirectory.appending(path: id.uuidString))
         }
         #endif
-        #if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
+        #if !targetEnvironment(simulator) && ((DEBUG && PITCHLAB_CLOUDKIT) || (!DEBUG && PITCHLAB_CLOUDKIT_TESTFLIGHT))
+        #if PITCHLAB_CLOUDKIT_TESTFLIGHT && !DEBUG
+        return HistoryStore(root: root, cloud: CloudKitHistory(), cloudEnvironment: .production)
+        #else
         return HistoryStore(root: root, cloud: CloudKitHistory())
+        #endif
         #else
         return HistoryStore(root: root)
         #endif
     }
 
-    init(root: URL, cloud: (any HistoryCloud)? = nil, defaults: UserDefaults = .standard) {
+    init(
+        root: URL,
+        cloud: (any HistoryCloud)? = nil,
+        defaults: UserDefaults = .standard,
+        cloudEnvironment: CloudEnvironment = .development
+    ) {
         self.root = root
         self.cloud = cloud
         self.defaults = defaults
+        consentKey = cloudEnvironment.consentKey
         if cloud != nil { binding = defaults.string(forKey: consentKey) }
         do {
             local = try device.load()

@@ -8,7 +8,7 @@ A UUID is assigned at round start. Retry uses that ID even when the timestamp or
 
 ## Consent and reconciliation
 
-- Only a configured development device offers **Settings → Training history → Sync new rounds with iCloud**. It starts off. Turning it on checks the current private account and saves the opt-in only after the first reconciliation succeeds. A failed or interrupted first check leaves the switch off; retry explicitly. Rounds completed while that first check is underway stay device-only. Successful prior opt-in is not cleared by a transient refresh failure. A local SHA-256 digest of the container-scoped CloudKit user record name binds consent and partitions files. The raw account identifier is never saved, logged or added to a payload. The digest stays outside the training data.
+- Only an explicitly CloudKit-enabled device build offers **Settings → Training history → Sync new rounds with iCloud**. It starts off. Turning it on checks the current private account and saves the opt-in only after the first reconciliation succeeds. A failed or interrupted first check leaves the switch off; retry explicitly. Rounds completed while that first check is underway stay device-only. Successful prior opt-in is not cleared by a transient refresh failure. A local SHA-256 digest of the container-scoped CloudKit user record name binds consent and partitions files. The raw account identifier is never saved, logged or added to a payload. The digest stays outside the training data.
 - Every completed round lands on the device first. With consent and an active verified account, a fresh identity check can move that specific file to its pending directory. A missing identity, cancellation before verification, app termination during the check or a different account leaves it device-only. No later iCloud scan uploads device-only scores, including those from before opt-in. Device-local rows are visible to anyone who can open the app on this device.
 - Account verification does not guarantee network reachability. A verified pending file survives an upload failure and app restart. Open History, return to the foreground, complete another eligible round or use **Check iCloud now** to retry. There is no background promise. The success label describes a completed check only. Check each device again to observe eventual convergence.
 - On backgrounding, an account-change notification or identity failure, discard in-memory account rows and cancel stale operations. A different account cannot reuse the binding. Switch back to the original account or explicitly disable and enable for a new one. Turning sync off hides account history and stops new requests. Local caches and private server data remain. A submitted request may already have reached the server.
@@ -50,7 +50,7 @@ In a CloudKit validation build, the status may include a short support code. Rep
 | --- | --- |
 | A1 | Check iCloud account availability |
 | A2 | Verify the private account identity |
-| Z1 / Z2 | Read / create the private development zone |
+| Z1 / Z2 | Read / create the private zone |
 | H1 / H2 | Read paged history / check the anchor |
 | W1 | Save the anchor or new history entries |
 
@@ -68,3 +68,27 @@ Use only dedicated test accounts and synthetic practice rounds. Avoid changing a
 6. Record OS, outcome and error category only. Keep account names, identifiers and actual training files out of reports. Restore the ordinary build after testing.
 
 Apple references include [capability setup](https://developer.apple.com/documentation/cloudkit/enabling-cloudkit-in-your-app), [account availability](https://developer.apple.com/documentation/cloudkit/ckcontainer/accountstatus(completionhandler:)), [account notifications](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/ckaccountchanged), [private custom zones](https://developer.apple.com/documentation/cloudkit/ckrecordzone), [paged changes](https://developer.apple.com/documentation/cloudkit/ckdatabase/recordzonechanges(inzonewith:since:desiredkeys:resultslimit:)) and [parent requirements](https://developer.apple.com/documentation/cloudkit/ckrecord/parent).
+
+## Internal TestFlight candidate
+
+The standard Release build remains offline. For an explicitly authorized internal
+TestFlight archive, use the Release configuration with
+`SWIFT_ACTIVE_COMPILATION_CONDITIONS=PITCHLAB_CLOUDKIT_TESTFLIGHT` and the matching
+App Store distribution profile. Add a local entitlements file containing the
+sole approved CloudKit container, CloudKit service and Production environment.
+Keep team/profile/entitlement input files local. Export as App Store Connect
+internal-only. Run `check_cloudkit_signing.py --internal-testflight` against the
+final exported application and independently verify the CloudKit adapter is
+present and microphone/experimental capture remain absent.
+
+Production starts separately opted out, even if a Development build was previously
+enabled. Neither Development consent nor its queued/cached records become eligible
+for the Production build. Previously completed device-local rounds stay local;
+only new completed rounds are eligible after the first successful Production
+check. Turning off sync does not delete server records.
+
+Before distribution, verify that the exact container's Production schema has
+`HistoryAnchor` (no custom fields) and `HistoryEntry` (one Bytes field,
+`payload`), with no unrelated schema, index, or security-role changes. Profile
+validation and offline tests do not prove server availability. Keep two-device
+acceptance separate from signing, and report incomplete runtime verification.

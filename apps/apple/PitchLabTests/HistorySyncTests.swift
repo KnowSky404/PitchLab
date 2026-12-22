@@ -133,6 +133,42 @@ struct HistorySyncTests {
         #expect(cloud.uploadAttempts == 0)
     }
 
+    @Test func productionRequiresFreshConsentWithoutLosingLocalHistory() async throws {
+        defer { cleanup() }
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + "phone"))
+        let deviceRoot = root.appending(path: "phone")
+        let deviceID = UUID()
+        let development = try device("phone")
+        let completedRound = try round()
+        #expect(development.record(completedRound, id: deviceID, at: completed))
+        development.enable()
+        await development.waitForIdle()
+        #expect(development.enabled)
+        #expect(cloud.uploadAttempts == 0)
+
+        let productionCloud = MemoryCloud()
+        productionCloud.current = "production-A"
+        let production = HistoryStore(
+            root: deviceRoot, cloud: productionCloud, defaults: defaults, cloudEnvironment: .production
+        )
+        #expect(production.supported)
+        #expect(!production.enabled)
+        production.refresh()
+        await production.waitForIdle()
+        #expect(production.entries.map(\.id) == [deviceID])
+        #expect(productionCloud.uploadAttempts == 0)
+        production.enable()
+        await production.waitForIdle()
+        #expect(production.enabled)
+        #expect(productionCloud.uploadAttempts == 0)
+        production.disable()
+        let restarted = HistoryStore(
+            root: deviceRoot, cloud: productionCloud, defaults: defaults, cloudEnvironment: .production
+        )
+        #expect(!restarted.enabled)
+        #expect(try device("phone").enabled)
+    }
+
     @Test func operationDiagnosticClearsAfterSuccessfulRetry() async throws {
         defer { cleanup() }
         let phone = try device("phone")

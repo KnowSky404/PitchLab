@@ -1,4 +1,4 @@
-#if DEBUG && PITCHLAB_CLOUDKIT && !targetEnvironment(simulator)
+#if !targetEnvironment(simulator) && ((DEBUG && PITCHLAB_CLOUDKIT) || (!DEBUG && PITCHLAB_CLOUDKIT_TESTFLIGHT))
 import CloudKit
 import CryptoKit
 import Foundation
@@ -35,7 +35,13 @@ final class CloudKitHistory: HistoryCloud {
         guard !name.isEmpty, name != CKCurrentUserDefaultName else {
             throw HistoryCloudError.accountFailure(.init(stage: .accountIdentity, code: nil))
         }
-        return SHA256.hash(data: Data(name.utf8)).map { String(format: "%02x", $0) }.joined()
+        // Account-scoped cache and pending records must not carry over from Development.
+        #if PITCHLAB_CLOUDKIT_TESTFLIGHT && !DEBUG
+        let identity = "PitchLab.CloudKit.Production.v1\u{0}" + name
+        #else
+        let identity = name
+        #endif
+        return SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     private func diagnostic(_ stage: HistoryCloudDiagnostic.Stage, _ error: any Error) -> HistoryCloudDiagnostic {
