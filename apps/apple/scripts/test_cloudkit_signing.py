@@ -2,7 +2,7 @@ import copy
 from datetime import datetime, timezone
 import unittest
 
-from check_cloudkit_signing import APP, CONTAINERS, ENVIRONMENT, SERVICES, TEAM, validate
+from check_cloudkit_signing import APP, CONTAINERS, ENVIRONMENT, SERVICES, TEAM, profile_permits_leaf, validate
 
 
 class CloudKitSigningTests(unittest.TestCase):
@@ -54,3 +54,40 @@ class CloudKitSigningTests(unittest.TestCase):
         self.assertIn("expired", self.validate())
         self.signed[TEAM] = "OTHERTEAM1"
         self.assertIn("team", self.validate())
+
+    def test_internal_distribution_rejects_other_environment_and_profiles(self):
+        def result():
+            return validate({"CFBundleIdentifier": APP}, self.signed, self.profile,
+                            self.container, self.now, internal_testflight=True)
+
+        self.assertIn("distribution", result())
+        del self.profile["ProvisionedDevices"]
+        allowed = self.profile["Entitlements"]
+        allowed["beta-reports-active"] = True
+        allowed["get-task-allow"] = False
+        allowed[ENVIRONMENT] = ["Development", "Production"]
+        allowed[SERVICES] = ["*"]
+        self.signed.pop("get-task-allow")
+        self.assertIn("Production", result())
+        self.signed[ENVIRONMENT] = "Production"
+        self.assertIsNone(result())
+        self.signed[SERVICES] = ["*"]
+        self.assertIn("CloudKit", result())
+        self.signed[SERVICES] = ["CloudKit"]
+        self.signed["aps-environment"] = "production"
+        self.assertIn("unexpected", result())
+        self.signed.pop("aps-environment")
+        self.profile["ProvisionsAllDevices"] = True
+        self.assertIn("distribution", result())
+
+    def test_profile_must_list_exact_leaf_and_not_only_another_chain_certificate(self):
+        profile = {"DeveloperCertificates": [b"other leaf", b"issuing certificate"]}
+        self.assertFalse(profile_permits_leaf(profile, b"the leaf"))
+        profile["DeveloperCertificates"].append(b"the leaf")
+        self.assertTrue(profile_permits_leaf(profile, b"the leaf"))
+
+    def test_profile_certificate_metadata_fails_closed(self):
+        for certs, leaf in ((None, b"leaf"), (b"leaf", b"leaf"), ([], b"leaf"),
+                            ([b"leaf", "not bytes"], b"leaf"), ([b""], b"")):
+            with self.subTest(certs=certs, leaf=leaf):
+                self.assertFalse(profile_permits_leaf({"DeveloperCertificates": certs}, leaf))
