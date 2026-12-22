@@ -23,3 +23,24 @@ At extreme positive finite values outside the vectors, dividing two frequencies 
 ## Pitch Direction exchange v1
 
 The [wire fixture](direction-exchange-v1.txt) contains one synthetic Apple practice score and one complete synthetic Web practice session with a replay. The text extension preserves compact JSON bytes across formatters. See the [contract and verification steps](../../docs/DIRECTION_EXCHANGE.md).
+
+## Vocal Control v1
+
+The vocal-control-v1.json fixture is generated solely from synthetic, piecewise
+constant cent offsets relative to 220 Hz. Expand each case on its given hop,
+remove the listed observation indices, and supply nil for unvoiced bins.
+Expected fields are pinned outputs of the existing Web v1 calculation, not an
+independent measurement or a recording. Both the Swift and Bun tests compare
+every result field. Exact values are required for outcomes, flags and frame
+counts; the absolute tolerance covers math-library differences only.
+
+Cases cover all five motions, wrong direction, inverse movement, insufficient
+coverage, missing midpoint or adjacent pairs, timestamp gaps, both adjacent
+sides of the 80-cent rule, and silence. Swift also rejects malformed/out-of-order
+input before evaluation. No capture, target selection, session scoring or
+persistence is validated by these vectors.
+
+```sh
+bun test tests/vocal-control-vectors.test.ts
+swift test --package-path apps/apple/Packages/PitchLabCore
+```

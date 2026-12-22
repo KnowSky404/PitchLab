@@ -92,3 +92,12 @@ For the approved future capture milestone:
 
 Any future scalar anchor persistence must be local, explicit, reversible, and
 separate from PCM disclosure or sync. Do not turn it on by adding this foundation.
+
+## Vocal Control v1 measurement foundation
+
+The native core can evaluate an already bounded foreground response trace
+against the Web Vocal Control v1 rules, with no input source or UI connection.
+It preserves voiced-time weighting, null gaps, endpoint and midpoint
+prerequisites, consistency thresholds and unmeasurable results. This is a
+synthetic-only numerical checkpoint, not a device exercise. The existing
+[Web measurement contract](../MEASUREMENT.md#vocal-control) is unchanged.
