@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Export filtered training JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出筛选后的训练 JSON"
+          }
+        }
+      }
+    },
+    "Export training JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出训练 JSON"
+          }
+        }
+      }
+    },
     "Record source": {
       "extractionState": "manual",
       "localizations": {

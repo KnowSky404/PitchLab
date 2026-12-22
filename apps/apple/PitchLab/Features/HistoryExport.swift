@@ -21,6 +21,13 @@ struct HistoryExport: View {
             .disabled(selection.isInvalid(in: calendar))
             .accessibilityIdentifier("history-export-markdown")
             .pitchRow()
+            Button { action(.json) } label: {
+                Label(selection.isActive ? "Export filtered training JSON" : "Export training JSON",
+                      systemImage: "curlybraces")
+            }
+            .disabled(selection.isInvalid(in: calendar))
+            .accessibilityIdentifier("history-export-json")
+            .pitchRow()
         } footer: {
             Text(selection.isActive
                  ? "Exports matching completed device records only. Shared and iCloud-only records are excluded."
@@ -34,6 +41,7 @@ extension HistoryReportFormat {
     var contentType: UTType {
         switch self {
         case .csv: .commaSeparatedText
+        case .json: .json
         case .markdown: UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
         }
     }
@@ -41,6 +49,7 @@ extension HistoryReportFormat {
     var filename: String {
         switch self {
         case .csv: "pitchlab-apple-history.csv"
+        case .json: "pitchlab-apple-history-report.json"
         case .markdown: "pitchlab-apple-history.md"
         }
     }
@@ -67,5 +76,5 @@ struct HistoryReportDocument: FileDocument {
 }
 
 private extension HistoryReportFormat {
-    static let allReportContentTypes = [Self.csv.contentType, Self.markdown.contentType]
+    static let allReportContentTypes = [Self.csv.contentType, Self.markdown.contentType, Self.json.contentType]
 }

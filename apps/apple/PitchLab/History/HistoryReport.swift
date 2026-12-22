@@ -5,8 +5,25 @@ import Foundation
 enum HistoryReportFormat: Sendable {
     case csv
     case markdown
+    case json
 
-    func encode(_ entries: [HistoryEntry]) -> Data {
+    private struct JSONReport: Encodable {
+        let format = "pitchlab-apple-history-report"
+        let version = 1
+        let scope = "device-only"
+        let rows: [Row]
+    }
+
+    private struct Row: Encodable {
+        let completed_at_utc, mode: String
+        let difference_cents, correct, total: Int
+
+        var columns: [String] {
+            [completed_at_utc, mode, String(difference_cents), String(correct), String(total)]
+        }
+    }
+
+    func encode(_ entries: [HistoryEntry]) throws -> Data {
         let timestamp = ISO8601DateFormatter()
         timestamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         timestamp.timeZone = TimeZone(secondsFromGMT: 0)
@@ -14,15 +31,20 @@ enum HistoryReportFormat: Sendable {
             $0.completedAt == $1.completedAt
                 ? $0.id.uuidString < $1.id.uuidString : $0.completedAt > $1.completedAt
         }
-        let separator: String
-        var report: String
+        let rows = ordered.map { entry in
+            Row(completed_at_utc: timestamp.string(from: entry.completedAt), mode: entry.mode.rawValue,
+                difference_cents: entry.level, correct: entry.correct, total: entry.total)
+        }
         switch self {
+        case .json:
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            return try encoder.encode(JSONReport(rows: rows))
         case .csv:
-            separator = ","
-            report = "completed_at_utc,mode,difference_cents,correct,total\r\n"
+            let header = "completed_at_utc,mode,difference_cents,correct,total\r\n"
+            return Data((header + rows.map { $0.columns.joined(separator: ",") + "\r\n" }.joined()).utf8)
         case .markdown:
-            separator = " | "
-            report = """
+            let header = """
             # PitchLab training history
 
             Completed device rounds only. Shared and iCloud-only records are excluded.
@@ -31,16 +53,7 @@ enum HistoryReportFormat: Sendable {
             | --- | --- | ---: | ---: | ---: |
 
             """
+            return Data((header + rows.map { "| " + $0.columns.joined(separator: " | ") + " |\n" }.joined()).utf8)
         }
-        for row in ordered {
-            let fields = [timestamp.string(from: row.completedAt), row.mode.rawValue,
-                          String(row.level), String(row.correct), String(row.total)]
-            let columns = fields.joined(separator: separator)
-            switch self {
-            case .csv: report += columns + "\r\n"
-            case .markdown: report += "| " + columns + " |\n"
-            }
-        }
-        return Data(report.utf8)
     }
 }

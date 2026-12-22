@@ -134,15 +134,15 @@ final class DirectionTests: XCTestCase {
             XCTAssertFalse(row.exists)
             app.buttons["history-filter-reset"].tap()
             XCTAssertTrue(row.waitForExistence(timeout: 5))
-            for id in ["history-export-csv", "history-export-markdown"] {
+            for id in ["history-export-csv", "history-export-markdown", "history-export-json"] {
                 if id == "history-export-markdown" {
                     filter.tap()
                     app.buttons["Practice"].firstMatch.tap()
                     XCTAssertTrue(row.exists)
                 }
                 let export = app.buttons[id]
-                if !export.isHittable { app.swipeUp() }
-                if id == "history-export-markdown" {
+                for _ in 0..<3 where !export.isHittable { app.swipeUp() }
+                if id != "history-export-csv" {
                     XCTAssertTrue(export.label.contains("filtered"))
                 }
                 export.tap()

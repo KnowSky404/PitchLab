@@ -79,6 +79,12 @@ export unrelated device records. The wire bytes, export formats and CloudKit sum
 
 For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
 
+Native History can export matching completed device summaries as JSON, CSV or Markdown.
+The pitchlab-apple-history-report.json file is a versioned analysis report, not an import/backup:
+each row has UTC completion, mode, cents, correct answers and total. It omits persistent IDs,
+per-trial data, imported exchange sources and any iCloud-only scores. Verify deterministic output,
+device-only selection, independent backup rejection and Files export without writing on cancel.
+
 ### Silent Direction interaction tests (Debug simulator only)
 
 Use an isolated simulator and select **only** these four tests, one destination at a time. The full suite and the original Direction tests use real audio.

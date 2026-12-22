@@ -148,7 +148,7 @@ struct HistoryView: View {
                 showingExportError = true
                 return
             }
-            exportDocument = HistoryReportDocument(content: format.encode(rows), format: format)
+            exportDocument = HistoryReportDocument(content: try format.encode(rows), format: format)
             presentingExporter = true
         } catch {
             showingExportError = true
