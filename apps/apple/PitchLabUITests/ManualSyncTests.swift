@@ -44,13 +44,24 @@ final class ManualSyncTests: XCTestCase {
         for (id, showsTrials) in [("exchange-web", true), ("exchange-apple", false)] {
             app.descendants(matching: .any)[id].firstMatch.tap()
             XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
+            let conditions = app.descendants(matching: .any)["history-detail-conditions"].firstMatch
             if showsTrials {
+                XCTAssertTrue(conditions.waitForExistence(timeout: 5))
+                conditions.tap()
+                let protocolLabel = app.staticTexts["pitch-direction v1"]
+                if !protocolLabel.isHittable { app.swipeUp() }
+                XCTAssertTrue(protocolLabel.waitForExistence(timeout: 5))
+                if !conditions.isHittable { app.swipeDown() }
+                conditions.tap()
                 let trial = app.descendants(matching: .any)["history-detail-trial-1"].firstMatch
                 if !trial.isHittable { app.swipeUp() }
                 XCTAssertTrue(trial.waitForExistence(timeout: 5))
                 XCTAssertTrue(trial.label.contains(pad ? "Expected answer" : "正确答案"))
+                XCTAssertTrue(trial.label.contains(pad ? "Frequency pair" : "音对频率"))
+                XCTAssertTrue(trial.label.contains(pad ? "Replays" : "重播次数"))
                 XCTAssertFalse(app.staticTexts["history-detail-summary-only"].exists)
             } else {
+                XCTAssertFalse(conditions.exists)
                 XCTAssertTrue(app.staticTexts["history-detail-summary-only"].exists)
                 XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
             }

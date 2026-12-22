@@ -1,6 +1,138 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Frequency pair (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音对频率（Hz）"
+          }
+        }
+      }
+    },
+    "Signed interval (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带正负的音分差"
+          }
+        }
+      }
+    },
+    "Response time (ms)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反应时间（毫秒）"
+          }
+        }
+      }
+    },
+    "Replays": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播次数"
+          }
+        }
+      }
+    },
+    "Protocol": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练协议"
+          }
+        }
+      }
+    },
+    "Frequency range (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "频率范围（Hz）"
+          }
+        }
+      }
+    },
+    "Training volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练音量"
+          }
+        }
+      }
+    },
+    "Signal gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信号增益"
+          }
+        }
+      }
+    },
+    "A4 = 440 Hz · Sine tones 400 ms · Gap 200 ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A4 = 440 Hz · 正弦音 400 毫秒 · 间隔 200 毫秒"
+          }
+        }
+      }
+    },
+    "Replay allowed · Immediate feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可重播 · 即时反馈"
+          }
+        }
+      }
+    },
+    "One listen · Feedback after the round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅听一次 · 训练结束后反馈"
+          }
+        }
+      }
+    },
+    "Training conditions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练条件"
+          }
+        }
+      }
+    },
     "Show solfège": {
       "extractionState": "manual",
       "localizations": {

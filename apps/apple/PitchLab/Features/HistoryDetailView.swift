@@ -11,6 +11,8 @@ struct HistoryDetailView: View {
 
     let source: Source
     @Environment(HistoryStore.self) private var history
+    @Environment(\.locale) private var locale
+    @State private var showingConditions = false
 
     var body: some View {
         List {
@@ -29,6 +31,7 @@ struct HistoryDetailView: View {
                             correct: row.correct, total: row.total,
                             provenance: row.isWeb ? "Web · Full trials" : "Apple · Summary only")
                     if row.isWeb, let web = try? WebDirection(row.source) {
+                        conditions(web.detailConditions)
                         Section("Individual answers") {
                             ForEach(web.detailTrials) { trial in
                                 VStack(alignment: .leading, spacing: 6) {
@@ -40,6 +43,18 @@ struct HistoryDetailView: View {
                                     Text(trial.correct ? "Correct" : "Incorrect")
                                     Text("Your answer: \(answer(trial.response))")
                                     Text("Expected answer: \(answer(trial.expected))")
+                                    LabeledContent("Frequency pair (Hz)") {
+                                        Text(verbatim: "\(number(trial.firstHz, places: 2)) → \(number(trial.secondHz, places: 2))")
+                                    }
+                                    LabeledContent("Signed interval (cents)") {
+                                        Text(trial.signedCents, format: .number.sign(strategy: .always()))
+                                    }
+                                    LabeledContent("Response time (ms)") {
+                                        Text(verbatim: number(trial.responseTimeMs, places: 0))
+                                    }
+                                    LabeledContent("Replays") {
+                                        Text(trial.replayCount, format: .number)
+                                    }
                                 }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityIdentifier("history-detail-trial-\(trial.id)")
@@ -88,6 +103,36 @@ struct HistoryDetailView: View {
             .accessibilityIdentifier("history-detail-score")
             .pitchRow()
         }
+    }
+
+    private func conditions(_ info: WebDirection.DetailConditions) -> some View {
+        Section {
+            DisclosureGroup(isExpanded: $showingConditions) {
+                LabeledContent("Protocol") {
+                    Text(verbatim: "pitch-direction v1")
+                }
+                LabeledContent("Frequency range (Hz)") {
+                    Text(verbatim: "\(number(info.minHz, places: 2))–\(number(info.maxHz, places: 2))")
+                }
+                LabeledContent("Training volume") {
+                    Text(Double(info.volumePercent) / 100, format: .percent)
+                }
+                LabeledContent("Signal gain") {
+                    Text(verbatim: number(info.gain, places: 4))
+                }
+                Text("A4 = 440 Hz · Sine tones 400 ms · Gap 200 ms")
+                Text(info.allowsReplay ? "Replay allowed · Immediate feedback"
+                                       : "One listen · Feedback after the round")
+            } label: {
+                Text("Training conditions")
+            }
+            .accessibilityIdentifier("history-detail-conditions")
+            .pitchRow()
+        }
+    }
+
+    private func number(_ value: Double, places: Int) -> String {
+        value.formatted(.number.precision(.fractionLength(places)).locale(locale))
     }
 
     private func answer(_ value: DirectionAnswer) -> Text {

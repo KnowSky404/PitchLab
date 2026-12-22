@@ -9,6 +9,7 @@ struct WebDirection {
     let mode: DirectionMode
     let level: Int
     let correct: Int
+    let detailConditions: DetailConditions
     let detailTrials: [DetailTrial]
 
     struct DetailTrial: Identifiable {
@@ -16,6 +17,17 @@ struct WebDirection {
         let response: DirectionAnswer
         let expected: DirectionAnswer
         let correct: Bool
+        let firstHz, secondHz: Double
+        let signedCents: Int
+        let responseTimeMs: Double
+        let replayCount: Int
+    }
+
+    struct DetailConditions {
+        let minHz, maxHz: Double
+        let volumePercent: Int
+        let gain: Double
+        let allowsReplay: Bool
     }
 
     // Decode only independent values. Reconstruct the entire canonical record,
@@ -84,7 +96,11 @@ struct WebDirection {
             if higher { increases += 1 }
             if hit { score += 1 }
             let order = i + 1
-            detail.append(DetailTrial(id: order, response: response, expected: expected, correct: hit))
+            detail.append(DetailTrial(
+                id: order, response: response, expected: expected, correct: hit,
+                firstHz: trial.firstHz, secondHz: trial.secondHz, signedCents: cents,
+                responseTimeMs: trial.responseTimeMs, replayCount: trial.replayCount
+            ))
             let times = #""responseTimeMs":\#(Self.number(trial.responseTimeMs)),"replayCount":\#(trial.replayCount)"#
             let tones = #""firstHz":\#(Self.number(trial.firstHz)),"secondHz":\#(Self.number(trial.secondHz))"#
             trials.append(
@@ -103,13 +119,18 @@ struct WebDirection {
         let accuracy = Self.number(Double(score) / Double(count))
         let summary = #"{"valid":\#(count),"invalid":0,"answered":\#(count),"correct":\#(score),"omissions":0,"# +
             #""accuracy":\#(accuracy),"meanMs":\#(Self.number(mean)),"medianMs":\#(Self.number(median))}"#
-        let gain = Self.number(0.16 * Double(session.volume) / 100)
+        let numericGain = 0.16 * Double(session.volume) / 100
+        let gain = Self.number(numericGain)
         let expected = #"{"schemaVersion":1,"appVersion":"\#(session.appVersion)","sessionId":"\#(session.sessionId)","# +
             #""module":"direction","protocol":\#(conditions),"volume":\#(session.volume),"gain":\#(gain),"volumeChange":null,"# +
             #""startedAt":"\#(session.startedAt)","endedAt":"\#(session.endedAt)","durationMs":\#(Self.number(session.durationMs)),"# +
             #""status":"completed","trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(source.utf8) else { throw ManualError.invalid }
         detailTrials = detail
+        detailConditions = DetailConditions(
+            minHz: session.protocol.minHz, maxHz: session.protocol.maxHz,
+            volumePercent: session.volume, gain: numericGain, allowsReplay: mode == .practice
+        )
     }
 
     private static func conditions(_ p: Conditions, mode: DirectionMode) throws -> String {

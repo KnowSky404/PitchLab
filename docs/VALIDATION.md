@@ -70,6 +70,11 @@ For the Web exchange deletion guard, run the synthetic storage tests and e2e/exc
 
 Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. History checks cover relaunch, interrupted assessment exclusion, duplicate IDs, invalid data, deferred uploads and account changes using an in-memory transport. Run [manual sync verification](apple/MANUAL_SYNC.md#verification) on both families with synthetic provider responses. Check preview cancellation, readback, rejected Web files, credential isolation and stale writes. Follow [signed two-device acceptance](apple/ICLOUD.md) separately. Physical playback, audio interruption and assistive technology acceptance remain separate.
 
+For imported Web Direction detail, open a completed fixture in native History and expand Training conditions.
+Verify the protocol, frequency range, volume, gain and feedback policy. Verify the first trial's pair,
+signed cents, recorded response time and replay count against the original source. Apple summaries
+must not show Web conditions or fabricated trials. The wire bytes, exports and CloudKit summaries remain unchanged.
+
 For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
 
 ### Silent Direction interaction tests (Debug simulator only)
