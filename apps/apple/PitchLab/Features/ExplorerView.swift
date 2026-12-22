@@ -8,6 +8,7 @@ struct ExplorerView: View {
     @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
     @Environment(TonePlayer.self) private var player
+    @FocusState private var shortcutFocus: Bool
     @State private var octave = 4
     @State private var pitchClass = 9
 
@@ -38,6 +39,9 @@ struct ExplorerView: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tap a note to listen").font(.headline)
+                    if UIDevice.current.userInterfaceIdiom == .pad {
+                        keyboardControl
+                    }
                     let count = type.isAccessibilitySize ? 2 : (size == .regular ? 6 : 4)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
                         ForEach(0..<12, id: \.self) { index in
@@ -57,9 +61,52 @@ struct ExplorerView: View {
         .pitchPage()
         .navigationTitle("Tone Explorer")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { player.stop() }
-        .onChange(of: phase) { if phase != .active { player.stop() } }
+        .onDisappear {
+            shortcutFocus = false
+            player.stop()
+        }
+        .onChange(of: phase) {
+            if phase != .active {
+                shortcutFocus = false
+                player.stop()
+            }
+        }
         .onChange(of: volume) { player.stop() }
+    }
+
+    private var keyboardControl: some View {
+        // The control itself must retain keyboard focus. There is no ancestor
+        // key handler to intercept text editing, navigation, or another page.
+        Button {
+            shortcutFocus = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Focus note shortcuts", systemImage: "keyboard")
+                    .font(.subheadline.bold())
+                Text(verbatim: ExplorerShortcuts.keys.map { $0.uppercased() }.joined(separator: " "))
+                    .font(.caption.monospaced())
+                Text(shortcutFocus ? "Note shortcuts focused" : "Select this control to play notes with the keyboard.")
+                    .font(.caption)
+            }
+            .foregroundStyle(Color.pitch)
+        }
+        .focusable()
+        .focused($shortcutFocus)
+        .accessibilityIdentifier("explorer-note-shortcuts")
+        .onKeyPress(phases: .down) { press in
+            guard shortcutFocus, phase == .active,
+                  press.modifiers.intersection([.command, .control, .option]).isEmpty,
+                  let index = ExplorerShortcuts.pitchClass(for: press.characters) else {
+                return .ignored
+            }
+            selectAndPlay(note(index))
+            return .handled
+        }
+    }
+
+    private func selectAndPlay(_ note: Note) {
+        pitchClass = note.pitchClass
+        player.play(frequency: note.frequency, volume: volume)
     }
 
     private func readout(_ note: Note) -> some View {
@@ -106,8 +153,7 @@ struct ExplorerView: View {
     private func key(_ note: Note) -> some View {
         let selected = note.pitchClass == pitchClass
         return Button {
-            pitchClass = note.pitchClass
-            player.play(frequency: note.frequency, volume: volume)
+            selectAndPlay(note)
         } label: {
             VStack(spacing: 4) {
                 Text(note.name).font(.headline)

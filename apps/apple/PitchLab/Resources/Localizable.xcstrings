@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Focus note shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦音符快捷键"
+          }
+        }
+      }
+    },
+    "Note shortcuts focused": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音符快捷键已聚焦"
+          }
+        }
+      }
+    },
+    "Select this control to play notes with the keyboard.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中此控件后可用键盘播放音符。"
+          }
+        }
+      }
+    },
     "Export filtered training JSON": {
       "extractionState": "manual",
       "localizations": {

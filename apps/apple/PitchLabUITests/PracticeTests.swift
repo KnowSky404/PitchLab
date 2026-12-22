@@ -59,6 +59,39 @@ final class PracticeTests: XCTestCase {
         setSolfege(true)
     }
 
+    func testExplorerNoteKeysRequireScopedFocusOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launch()
+        let open = app.buttons["daily"]
+        XCTAssertTrue(open.waitForExistence(timeout: 8))
+        open.tap()
+        let note = app.staticTexts["selected-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.label, "A4")
+        let control = app.buttons["explorer-note-shortcuts"]
+        XCTAssertTrue(control.isHittable)
+        control.tap()
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("u", modifierFlags: .alternate)
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("k", modifierFlags: [])
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("j", modifierFlags: .shift)
+        XCTAssertEqual(note.label, "B4")
+
+        let settings = app.buttons["settings"]
+        XCTAssertTrue(settings.isHittable)
+        settings.tap()
+        XCTAssertFalse(control.isHittable)
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertFalse(note.isHittable)
+    }
+
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()
