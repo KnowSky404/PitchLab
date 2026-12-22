@@ -84,6 +84,87 @@ struct PracticeDetailFolderTests {
     }
 
     @MainActor
+    @Test func clearRemovesOnlySidecarsAndIgnoresOtherHistory() throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let details = detailFolder(root)
+        #expect(details.clear() == .none)
+        let history = HistoryStore(root: root)
+        let round = try complete()
+        #expect(history.record(round, id: UUID()))
+        let entry = try #require(history.entries.first)
+        #expect(history.devicePracticeTrials(entry)?.count == 10)
+        let external = root.appending(path: "export.json")
+        let marker = Data("do not change".utf8)
+        try marker.write(to: external)
+        let summary = HistoryFolder(url: root.appending(path: "device")).file(entry.id)
+        let originalSummary = try Data(contentsOf: summary)
+        #expect(history.clearDevicePracticeDetails() == .cleared)
+        #expect(history.clearDevicePracticeDetails() == .none)
+        #expect(history.entries == [entry])
+        #expect(history.devicePracticeTrials(entry) == nil)
+        #expect(try Data(contentsOf: summary) == originalSummary)
+        #expect(try Data(contentsOf: external) == marker)
+        #expect(history.record(round, id: UUID()))
+        #expect(history.entries.count == 2)
+        #expect(history.entries.count { history.devicePracticeTrials($0) != nil } == 1)
+    }
+
+    @MainActor
+    @Test func clearAbortsBeforeTouchingAnyFileWhenNamespaceIsMalformed() throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = HistoryStore(root: root)
+        #expect(history.record(try complete(), id: UUID()))
+        let entry = try #require(history.entries.first)
+        let details = detailFolder(root)
+        let normal = details.file(entry.id)
+        let original = try Data(contentsOf: normal)
+        let bad = details.file(UUID())
+        let manager = FileManager.default
+        try manager.createDirectory(at: bad, withIntermediateDirectories: false)
+        let marker = bad.appending(path: "do-not-remove")
+        try original.write(to: marker)
+        #expect(details.clear() == .incomplete)
+        #expect(try Data(contentsOf: normal) == original)
+        #expect(try Data(contentsOf: marker) == original)
+
+        try manager.removeItem(at: bad)
+        try manager.createSymbolicLink(at: bad, withDestinationURL: normal)
+        #expect(details.clear() == .incomplete)
+        #expect(try Data(contentsOf: normal) == original)
+        #expect(try bad.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+        try manager.removeItem(at: bad)
+        let unknown = details.url.appending(path: "unrecognized.json")
+        try original.write(to: unknown)
+        #expect(details.clear() == .incomplete)
+        #expect(try Data(contentsOf: unknown) == original)
+        #expect(try Data(contentsOf: normal) == original)
+    }
+
+    @MainActor
+    @Test func clearNeverReportsSuccessForFailedOrUnverifiedRemoval() throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = HistoryStore(root: root)
+        let round = try complete()
+        #expect(history.record(round, id: UUID()))
+        #expect(history.record(round, id: UUID()))
+        let details = detailFolder(root)
+        #expect(details.clear(remove: { _ in }) == .incomplete)
+        var calls = 0
+        let outcome = details.clear { file in
+            calls += 1
+            if calls == 2 { throw CocoaError(.fileWriteNoPermission) }
+            try FileManager.default.removeItem(at: file)
+        }
+        #expect(outcome == .incomplete)
+        #expect(calls == 2)
+        #expect(history.entries.count == 2)
+        #expect(history.entries.count { history.devicePracticeTrials($0) != nil } == 1)
+    }
+
+    @MainActor
     @Test func retentionRetiresOldDetailsButKeepsEveryScore() throws {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }

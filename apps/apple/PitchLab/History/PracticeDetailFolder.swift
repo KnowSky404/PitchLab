@@ -5,6 +5,10 @@ import PitchLabCore
 struct PracticeDetailFolder {
     enum Failure: Error { case unsafePath }
 
+    enum ClearResult: Equatable {
+        case none, cleared, incomplete
+    }
+
     static let limit = 50
     private static let maxBytes = 16_384
     let url: URL
@@ -115,13 +119,60 @@ struct PracticeDetailFolder {
         try bytes.write(to: file(entry.id), options: [.atomic, .completeFileProtection])
     }
 
+    /// A user-confirmed deletion affects only this exact, flat sidecar namespace.
+    /// Preflight the whole set; a removal or verification failure is never success.
+    func clear(remove: (URL) throws -> Void = FileManager.default.removeItem(at:)) -> ClearResult {
+        do {
+            let entries = try clearCandidates()
+            guard !entries.isEmpty else { return .none }
+            for path in entries {
+                guard try isSafeDirectory(), try isSafeRegularFile(path) else { return .incomplete }
+                try remove(path)
+            }
+            guard try clearCandidates().isEmpty else { return .incomplete }
+            return .cleared
+        } catch {
+            // Removal can fail after some files are gone. Do not say everything
+            // remains, and do not infer success from the absence of an error.
+            return .incomplete
+        }
+    }
+
+    private func clearCandidates() throws -> [URL] {
+        do {
+            guard try isSafeDirectory() else { throw Failure.unsafePath }
+        } catch CocoaError.fileReadNoSuchFile {
+            // A dangling symlink still exists as a directory entry. Check its
+            // parent without opening or resolving it before treating this as empty.
+            let parent = url.deletingLastPathComponent()
+            do {
+                let attributes = try parent.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                guard attributes.isDirectory == true, attributes.isSymbolicLink == false else {
+                    throw Failure.unsafePath
+                }
+                let siblings = try FileManager.default.contentsOfDirectory(atPath: parent.path)
+                guard !siblings.contains(url.lastPathComponent) else { throw Failure.unsafePath }
+                return []
+            } catch CocoaError.fileReadNoSuchFile {
+                return []
+            }
+        }
+        let entries = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+        guard try entries.allSatisfy({ path in
+            guard let id = UUID(uuidString: path.deletingPathExtension().lastPathComponent),
+                  path.lastPathComponent == file(id).lastPathComponent else { return false }
+            return try isSafeRegularFile(path)
+        }) else { throw Failure.unsafePath }
+        return entries.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
     private func isSafeDirectory() throws -> Bool {
         let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        return values.isDirectory == true && values.isSymbolicLink != true
+        return values.isDirectory == true && values.isSymbolicLink == false
     }
 
     private func isSafeRegularFile(_ path: URL) throws -> Bool {
         let values = try path.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        return values.isRegularFile == true && values.isSymbolicLink != true
+        return values.isRegularFile == true && values.isSymbolicLink == false
     }
 }

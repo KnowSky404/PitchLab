@@ -148,11 +148,22 @@ final class HistoryStore {
 
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
 
+    private var practiceDetailsRevision = UUID()
+
+    func clearDevicePracticeDetails() -> PracticeDetailFolder.ClearResult {
+        let result = practiceDetails.clear()
+        practiceDetailsRevision = UUID()
+        return result
+    }
+
     private var practiceDetails: PracticeDetailFolder {
         PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
     }
 
     func devicePracticeTrials(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
+        // Re-render an open history detail after a deletion attempt, even
+        // when only some sidecars were removed before an I/O error.
+        _ = practiceDetailsRevision
         // Imported and account-scoped rows are never eligible, even if their
         // UUID/score resembles a current device row.
         guard !storageError, local.contains(entry),

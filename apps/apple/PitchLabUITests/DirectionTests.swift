@@ -42,6 +42,63 @@ final class DirectionTests: XCTestCase {
     func testSilentPracticeReplayAndSummaryEnglish() throws {
         try practiceReplayAndSummary(silent: true, language: "en")
     }
+    func testCancelThenClearOnlySavedLocalPracticeDetails() throws {
+        let app = try launch("en", silent: true)
+        app.buttons["home-direction"].tap()
+        app.buttons["start-round"].tap()
+        for index in 1...10 {
+            XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+            app.buttons["higher"].tap()
+            if index < 10 { app.buttons["next-pair"].tap() }
+        }
+        XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
+        let clear = app.buttons["clear-local-practice-details"]
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func settings() {
+            let tab = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+            tab.tap()
+            for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
+            XCTAssertTrue(clear.isHittable)
+        }
+
+        func openHistoryDetail() {
+            history(app)
+            let row = app.descendants(matching: .any)["history-practice"].firstMatch
+            if row.isHittable {
+                XCTAssertTrue(row.label.contains("5 / 10"))
+                row.tap()
+            }
+            XCTAssertTrue(app.navigationBars["Round details"].waitForExistence(timeout: 5))
+        }
+
+        settings()
+        clear.tap()
+        var confirmation = app.alerts["Clear local practice details?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        openHistoryDetail()
+        let trial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
+        for _ in 0..<3 where !trial.exists { app.swipeUp() }
+        XCTAssertTrue(trial.exists)
+
+        settings()
+        clear.tap()
+        confirmation = app.alerts["Clear local practice details?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        // iOS 27 exposes both the alert's SwiftUI host and native button.
+        let confirm = confirmation.buttons.matching(identifier: "confirm-clear-practice-details").firstMatch
+        XCTAssertTrue(confirm.isHittable)
+        confirm.tap()
+        let status = app.staticTexts["clear-practice-details-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Local practice details cleared. Your scores are unchanged.")
+
+        openHistoryDetail()
+        XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
+        XCTAssertFalse(trial.exists)
+    }
     func testSilentAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: true) }
     func testSilentAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: true) }
     #endif

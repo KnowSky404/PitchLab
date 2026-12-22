@@ -1,6 +1,83 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Clear local practice details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除本机练习逐题详情"
+          }
+        }
+      }
+    },
+    "Clear local practice details?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除本机练习逐题详情？"
+          }
+        }
+      }
+    },
+    "Clear details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除详情"
+          }
+        }
+      }
+    },
+    "This removes saved individual answers from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删除本机已保存的逐题答案，不影响成绩、iCloud 或已导出的文件。之后的离线练习仍可保存详情。"
+          }
+        }
+      }
+    },
+    "Local practice details cleared. Your scores are unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除本机练习逐题详情，成绩不变。"
+          }
+        }
+      }
+    },
+    "There are no saved practice details on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备没有已保存的练习逐题详情。"
+          }
+        }
+      }
+    },
+    "Could not verify that all local practice details were cleared. Some details may remain. Your scores are unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认已清除全部本机练习逐题详情，可能仍有部分详情。成绩不变。"
+          }
+        }
+      }
+    },
     "Apple · This device": {
       "extractionState": "manual",
       "localizations": {
