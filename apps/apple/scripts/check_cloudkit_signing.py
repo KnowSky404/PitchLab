@@ -46,6 +46,9 @@ def validate(info, signed, profile, expected_container, now, *, internal_testfli
             or expected_container not in allowed_containers):
         return "expected sole iCloud container is not signed and permitted"
     allowed_services = allowed.get(SERVICES)
+    # Apple may encode a wildcard as a string in distribution profiles.
+    if isinstance(allowed_services, str):
+        allowed_services = [allowed_services]
     if (signed.get(SERVICES) != ["CloudKit"] or not isinstance(allowed_services, list)
             or not ({"CloudKit", "*"} & set(allowed_services))):
         return "CloudKit is not signed and permitted"

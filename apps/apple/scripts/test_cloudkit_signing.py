@@ -71,6 +71,11 @@ class CloudKitSigningTests(unittest.TestCase):
         self.assertIn("Production", result())
         self.signed[ENVIRONMENT] = "Production"
         self.assertIsNone(result())
+        allowed[SERVICES] = "*"
+        self.assertIsNone(result())
+        allowed[SERVICES] = "CloudDocuments"
+        self.assertIn("CloudKit", result())
+        allowed[SERVICES] = "*"
         self.signed[SERVICES] = ["*"]
         self.assertIn("CloudKit", result())
         self.signed[SERVICES] = ["CloudKit"]
