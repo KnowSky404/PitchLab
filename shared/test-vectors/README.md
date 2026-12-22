@@ -44,3 +44,19 @@ persistence is validated by these vectors.
 bun test tests/vocal-control-vectors.test.ts
 swift test --package-path apps/apple/Packages/PitchLabCore
 ```
+
+## Vocal Matching v1
+
+The vocal-matching-v1.json vectors expand each run into numeric offsets from
+its target, preserving null and omitted observations. Compare every result
+field to the pinned outputs of the current inclusive Web v1 scorer. Cases
+cover 40% coverage, tolerance edges, 45-cent spread boundaries, the exact
+requested hold, lack of continuity across nulls or skipped timestamps,
++/- corrections and late drift after a hold. Swift additionally rejects
+invalid targets and accepts the protocol's inclusive 65–1000 Hz bounds.
+These fixtures contain no recorded audio or operating-system capture details.
+
+```sh
+bun test tests/vocal-control-vectors.test.ts tests/vocal-matching-vectors.test.ts
+swift test --package-path apps/apple/Packages/PitchLabCore
+```

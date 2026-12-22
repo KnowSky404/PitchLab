@@ -101,3 +101,12 @@ It preserves voiced-time weighting, null gaps, endpoint and midpoint
 prerequisites, consistency thresholds and unmeasurable results. This is a
 synthetic-only numerical checkpoint, not a device exercise. The existing
 [Web measurement contract](../MEASUREMENT.md#vocal-control) is unchanged.
+
+## Vocal Matching v1 measurement foundation
+
+The native core also scores synthetic, completed Vocal Matching v1 response
+windows, including in-tune weight, stable hold boundaries, error/correction
+statistics and insufficient coverage. It excludes Web legacy import-only
+rounding behavior. No audible reference, target draw, replay, microphone,
+session persistence or assessment-feedback policy is added. See the
+[shared fixtures](../../shared/test-vectors/README.md#vocal-matching-v1).

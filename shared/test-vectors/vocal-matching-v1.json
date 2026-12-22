@@ -1,0 +1,634 @@
+{
+  "version": 1,
+  "absoluteTolerance": 1e-8,
+  "cases": [
+    {
+      "name": "correct-from-flat",
+      "targetHz": 440,
+      "tolerance": 50,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 25,
+          "repeat": [-120]
+        },
+        {
+          "frames": 100,
+          "repeat": [0]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 48.000000000000064,
+        "outcome": "success",
+        "initialCents": -120.00000000000023,
+        "finalCents": 0,
+        "initialAbsCents": 120.00000000000023,
+        "finalAbsCents": 0,
+        "maeCents": 24.000000000000057,
+        "medianAbsCents": 0,
+        "rmseCents": 53.66563145999505,
+        "inTuneFraction": 0.8,
+        "longestMs": 4000,
+        "entryMs": 1000,
+        "qualifiedMs": 2000,
+        "reductionCents": 120.00000000000023,
+        "correction": "up",
+        "corrected": true
+      }
+    },
+    {
+      "name": "correct-from-sharp",
+      "targetHz": 440,
+      "tolerance": 50,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 25,
+          "repeat": [120]
+        },
+        {
+          "frames": 100,
+          "repeat": [0]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 47.99999999999999,
+        "outcome": "success",
+        "initialCents": 119.99999999999994,
+        "finalCents": 0,
+        "initialAbsCents": 119.99999999999994,
+        "finalAbsCents": 0,
+        "maeCents": 23.999999999999996,
+        "medianAbsCents": 0,
+        "rmseCents": 53.66563145999494,
+        "inTuneFraction": 0.8,
+        "longestMs": 4000,
+        "entryMs": 1000,
+        "qualifiedMs": 2000,
+        "reductionCents": 119.99999999999994,
+        "correction": "down",
+        "corrected": true
+      }
+    },
+    {
+      "name": "no-reliable-signal",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [null]
+        }
+      ],
+      "expected": {
+        "frames": 0,
+        "validMs": 0,
+        "coverage": 0,
+        "sdCents": null,
+        "outcome": "unmeasurable",
+        "initialCents": null,
+        "finalCents": null,
+        "initialAbsCents": null,
+        "finalAbsCents": null,
+        "maeCents": null,
+        "medianAbsCents": null,
+        "rmseCents": null,
+        "inTuneFraction": null,
+        "longestMs": 0,
+        "entryMs": null,
+        "qualifiedMs": null,
+        "reductionCents": null,
+        "correction": null,
+        "corrected": false
+      }
+    },
+    {
+      "name": "empty-response",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [],
+      "expected": {
+        "frames": 0,
+        "validMs": 0,
+        "coverage": 0,
+        "sdCents": null,
+        "outcome": "unmeasurable",
+        "initialCents": null,
+        "finalCents": null,
+        "initialAbsCents": null,
+        "finalAbsCents": null,
+        "maeCents": null,
+        "medianAbsCents": null,
+        "rmseCents": null,
+        "inTuneFraction": null,
+        "longestMs": 0,
+        "entryMs": null,
+        "qualifiedMs": null,
+        "reductionCents": null,
+        "correction": null,
+        "corrected": false
+      }
+    },
+    {
+      "name": "short-holds-separated-by-null",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [0, 0, 0, 0, 0, 0, 0, 0, 0, null]
+        }
+      ],
+      "expected": {
+        "frames": 113,
+        "validMs": 4520,
+        "coverage": 0.904,
+        "sdCents": 0,
+        "outcome": "failure",
+        "initialCents": 0,
+        "finalCents": 0,
+        "initialAbsCents": 0,
+        "finalAbsCents": 0,
+        "maeCents": 0,
+        "medianAbsCents": 0,
+        "rmseCents": 0,
+        "inTuneFraction": 1,
+        "longestMs": 360,
+        "entryMs": 0,
+        "qualifiedMs": null,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "coverage-at-forty-percent",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 50,
+          "repeat": [0]
+        },
+        {
+          "frames": 75,
+          "repeat": [null]
+        }
+      ],
+      "expected": {
+        "frames": 50,
+        "validMs": 2000,
+        "coverage": 0.4,
+        "sdCents": 0,
+        "outcome": "success",
+        "initialCents": 0,
+        "finalCents": 0,
+        "initialAbsCents": 0,
+        "finalAbsCents": 0,
+        "maeCents": 0,
+        "medianAbsCents": 0,
+        "rmseCents": 0,
+        "inTuneFraction": 1,
+        "longestMs": 2000,
+        "entryMs": 0,
+        "qualifiedMs": 500,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "coverage-under-forty-percent",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 49,
+          "repeat": [0]
+        },
+        {
+          "frames": 76,
+          "repeat": [null]
+        }
+      ],
+      "expected": {
+        "frames": 49,
+        "validMs": 1960,
+        "coverage": 0.392,
+        "sdCents": 0,
+        "outcome": "unmeasurable",
+        "initialCents": 0,
+        "finalCents": 0,
+        "initialAbsCents": 0,
+        "finalAbsCents": 0,
+        "maeCents": 0,
+        "medianAbsCents": 0,
+        "rmseCents": 0,
+        "inTuneFraction": 1,
+        "longestMs": 1960,
+        "entryMs": 0,
+        "qualifiedMs": 500,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "spread-just-within",
+      "targetHz": 440,
+      "tolerance": 25,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [-22.4995, 22.4995]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 22.498780004479897,
+        "outcome": "success",
+        "initialCents": -22.499499999999966,
+        "finalCents": -22.499499999999966,
+        "initialAbsCents": 22.499499999999966,
+        "finalAbsCents": 22.499499999999966,
+        "maeCents": 22.499499999999962,
+        "medianAbsCents": 22.499499999999966,
+        "rmseCents": 22.499500000000026,
+        "inTuneFraction": 1,
+        "longestMs": 5000,
+        "entryMs": 0,
+        "qualifiedMs": 1000,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "spread-inclusive",
+      "targetHz": 440,
+      "tolerance": 25,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [-22.5, 22.5]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 22.49927998847968,
+        "outcome": "success",
+        "initialCents": -22.49999999999997,
+        "finalCents": -22.49999999999997,
+        "initialAbsCents": 22.49999999999997,
+        "finalAbsCents": 22.49999999999997,
+        "maeCents": 22.50000000000004,
+        "medianAbsCents": 22.49999999999997,
+        "rmseCents": 22.50000000000005,
+        "inTuneFraction": 1,
+        "longestMs": 5000,
+        "entryMs": 0,
+        "qualifiedMs": 1000,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "spread-just-outside",
+      "targetHz": 440,
+      "tolerance": 25,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [-22.5005, 22.5005]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 22.49977997247942,
+        "outcome": "failure",
+        "initialCents": null,
+        "finalCents": null,
+        "initialAbsCents": null,
+        "finalAbsCents": null,
+        "maeCents": 22.50050000000006,
+        "medianAbsCents": 22.500500000000095,
+        "rmseCents": 22.50050000000004,
+        "inTuneFraction": 1,
+        "longestMs": 40,
+        "entryMs": 0,
+        "qualifiedMs": null,
+        "reductionCents": null,
+        "correction": null,
+        "corrected": false
+      }
+    },
+    {
+      "name": "within-tolerance-inclusive",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 2000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [10, -10]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 9.999679994879886,
+        "outcome": "success",
+        "initialCents": -10.000000000000066,
+        "finalCents": -10.000000000000066,
+        "initialAbsCents": 10.000000000000066,
+        "finalAbsCents": 10.000000000000066,
+        "maeCents": 10.000000000000027,
+        "medianAbsCents": 10.000000000000016,
+        "rmseCents": 10.000000000000037,
+        "inTuneFraction": 1,
+        "longestMs": 5000,
+        "entryMs": 0,
+        "qualifiedMs": 2000,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "outside-tolerance",
+      "targetHz": 440,
+      "tolerance": 10,
+      "holdMs": 2000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [10.01, -10.01]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 10.009679674874643,
+        "outcome": "failure",
+        "initialCents": -10.009999999999978,
+        "finalCents": -10.009999999999978,
+        "initialAbsCents": 10.009999999999978,
+        "finalAbsCents": 10.009999999999978,
+        "maeCents": 10.009999999999922,
+        "medianAbsCents": 10.009999999999865,
+        "rmseCents": 10.009999999999918,
+        "inTuneFraction": 0,
+        "longestMs": 0,
+        "entryMs": null,
+        "qualifiedMs": null,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "candidate-exactly-five-hundred-ms",
+      "targetHz": 440,
+      "tolerance": 25,
+      "holdMs": 500,
+      "hopMs": 50,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 10,
+          "repeat": [0]
+        },
+        {
+          "frames": 90,
+          "repeat": [120]
+        }
+      ],
+      "expected": {
+        "frames": 100,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 36,
+        "outcome": "success",
+        "initialCents": 0,
+        "finalCents": 119.99999999999994,
+        "initialAbsCents": 0,
+        "finalAbsCents": 119.99999999999994,
+        "maeCents": 107.99999999999997,
+        "medianAbsCents": 119.99999999999994,
+        "rmseCents": 113.84199576606164,
+        "inTuneFraction": 0.1,
+        "longestMs": 500,
+        "entryMs": 0,
+        "qualifiedMs": 500,
+        "reductionCents": -119.99999999999994,
+        "correction": "up",
+        "corrected": false
+      }
+    },
+    {
+      "name": "candidate-below-five-hundred-ms",
+      "targetHz": 440,
+      "tolerance": 25,
+      "holdMs": 500,
+      "hopMs": 50,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 9,
+          "repeat": [0]
+        },
+        {
+          "frames": 91,
+          "repeat": [120]
+        }
+      ],
+      "expected": {
+        "frames": 100,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 34.341811251010036,
+        "outcome": "failure",
+        "initialCents": 0,
+        "finalCents": 119.99999999999994,
+        "initialAbsCents": 0,
+        "finalAbsCents": 119.99999999999994,
+        "maeCents": 109.19999999999997,
+        "medianAbsCents": 119.99999999999994,
+        "rmseCents": 114.47270417003347,
+        "inTuneFraction": 0.09,
+        "longestMs": 450,
+        "entryMs": 0,
+        "qualifiedMs": null,
+        "reductionCents": -119.99999999999994,
+        "correction": "up",
+        "corrected": false
+      }
+    },
+    {
+      "name": "timestamp-gaps-do-not-bridge-holds",
+      "targetHz": 440,
+      "tolerance": 50,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [
+        9, 10, 20, 21, 31, 32, 42, 43, 53, 54, 64, 65, 75, 76, 86, 87, 97, 98, 108, 109, 119, 120
+      ],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [0]
+        }
+      ],
+      "expected": {
+        "frames": 103,
+        "validMs": 4120,
+        "coverage": 0.824,
+        "sdCents": 0,
+        "outcome": "failure",
+        "initialCents": 0,
+        "finalCents": 0,
+        "initialAbsCents": 0,
+        "finalAbsCents": 0,
+        "maeCents": 0,
+        "medianAbsCents": 0,
+        "rmseCents": 0,
+        "inTuneFraction": 1,
+        "longestMs": 360,
+        "entryMs": 0,
+        "qualifiedMs": null,
+        "reductionCents": 0,
+        "correction": "steady",
+        "corrected": false
+      }
+    },
+    {
+      "name": "relative-onset-and-late-drift",
+      "targetHz": 220,
+      "tolerance": 50,
+      "holdMs": 1000,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 15,
+          "repeat": [null]
+        },
+        {
+          "frames": 35,
+          "repeat": [-120]
+        },
+        {
+          "frames": 35,
+          "repeat": [0]
+        },
+        {
+          "frames": 40,
+          "repeat": [80]
+        }
+      ],
+      "expected": {
+        "frames": 110,
+        "validMs": 4400,
+        "coverage": 0.88,
+        "sdCents": 82.62231103637663,
+        "outcome": "success",
+        "initialCents": -120.00000000000023,
+        "finalCents": 80.00000000000001,
+        "initialAbsCents": 120.00000000000023,
+        "finalAbsCents": 80.00000000000001,
+        "maeCents": 67.27272727272735,
+        "medianAbsCents": 80.00000000000001,
+        "rmseCents": 83.12094145936346,
+        "inTuneFraction": 0.3181818181818182,
+        "longestMs": 1400,
+        "entryMs": 1400,
+        "qualifiedMs": 2400,
+        "reductionCents": 40.00000000000021,
+        "correction": "up",
+        "corrected": false
+      }
+    },
+    {
+      "name": "unstable-but-measurable",
+      "targetHz": 440,
+      "tolerance": 50,
+      "holdMs": 500,
+      "hopMs": 40,
+      "skip": [],
+      "runs": [
+        {
+          "frames": 125,
+          "repeat": [-40, 40]
+        }
+      ],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 39.998719979519386,
+        "outcome": "failure",
+        "initialCents": null,
+        "finalCents": null,
+        "initialAbsCents": null,
+        "finalAbsCents": null,
+        "maeCents": 40.00000000000003,
+        "medianAbsCents": 40.000000000000085,
+        "rmseCents": 40.00000000000006,
+        "inTuneFraction": 1,
+        "longestMs": 40,
+        "entryMs": 0,
+        "qualifiedMs": null,
+        "reductionCents": null,
+        "correction": null,
+        "corrected": false
+      }
+    }
+  ]
+}
