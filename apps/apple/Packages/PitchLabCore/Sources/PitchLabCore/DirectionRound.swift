@@ -36,6 +36,12 @@ public struct DirectionRound: Sendable {
         public var correct: Bool { response == direction }
     }
 
+    public struct PracticeTrial: Equatable, Identifiable, Sendable {
+        public let id: Int
+        public let pair: Pair
+        public let feedback: Feedback
+    }
+
     public struct Result: Equatable, Sendable {
         public let correct: Int
         public let answered: Int
@@ -93,6 +99,15 @@ public struct DirectionRound: Sendable {
     }
 
     public var result: Result? { phase == .completed ? statistics : nil }
+
+    /// Only the active, naturally completed practice round has full detail.
+    /// Assessments, partial rounds, and persisted summaries never project trials.
+    public var completedPracticeTrials: [PracticeTrial]? {
+        guard mode == .practice, phase == .completed, responses.count == pairs.count else { return nil }
+        return zip(pairs, responses).enumerated().map { offset, values in
+            PracticeTrial(id: offset + 1, pair: values.0, feedback: values.1)
+        }
+    }
 
     public init(mode: DirectionMode, level: Int, minHz: Double = 110, maxHz: Double = 880) throws {
         try self.init(mode: mode, level: level, minHz: minHz, maxHz: maxHz) {

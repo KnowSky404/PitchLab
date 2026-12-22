@@ -5,6 +5,8 @@ struct DirectionView: View {
     @Environment(HistoryStore.self) private var history
     @State private var roundID = UUID()
     @State private var saved = false
+    @State private var recentDetailAvailable = false
+    @State private var showsRecentDetail = false
     @Environment(TonePlayer.self) private var player
     @Environment(\.scenePhase) private var scene
     @Environment(\.dynamicTypeSize) private var type
@@ -36,7 +38,10 @@ struct DirectionView: View {
         .pitchPage()
         .navigationTitle("Pitch Direction")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { endRound() }
+        .onDisappear {
+            clearRecentDetail()
+            endRound()
+        }
         .onChange(of: scene) { if scene != .active { interrupt() } }
         .onChange(of: volume) { endRound() }
     }
@@ -181,6 +186,7 @@ struct DirectionView: View {
             round?.answer(response, now: now)
             if let round, round.phase == .completed {
                 saved = history.record(round, id: roundID)
+                recentDetailAvailable = round.mode == .practice
             }
         } label: {
             Label(response == .higher ? "Higher" : "Lower",
@@ -257,6 +263,9 @@ struct DirectionView: View {
             if session.mode == .practice {
                 Text("Last pair").font(.headline)
                 feedback(session)
+                if recentDetailAvailable, let trials = session.completedPracticeTrials {
+                    recentTrialReview(trials)
+                }
             } else {
                 Text("Chance is 50%. This score describes these 20 pairs and does not establish a hearing threshold.")
                     .font(.subheadline)
@@ -270,8 +279,70 @@ struct DirectionView: View {
             LabeledContent("Unanswered", value: String(session.omissions))
         }
         primary("Choose a new round", icon: "arrow.counterclockwise", id: "reset-round") {
+            clearRecentDetail()
             round = nil
         }
+    }
+
+    private func clearRecentDetail() {
+        recentDetailAvailable = false
+        showsRecentDetail = false
+    }
+
+    @ViewBuilder
+    private func recentTrialReview(_ trials: [DirectionRound.PracticeTrial]) -> some View {
+        Button {
+            showsRecentDetail.toggle()
+        } label: {
+            HStack {
+                Text("Review this practice round").font(.headline)
+                Spacer()
+                Image(systemName: showsRecentDetail ? "chevron.up" : "chevron.down")
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(showsRecentDetail ? "Expanded" : "Collapsed"))
+        .accessibilityIdentifier("practice-trial-review")
+        if showsRecentDetail {
+            Text("Individual answers are available here until you leave this screen. History saves only the score summary.")
+                .font(.footnote)
+                .foregroundStyle(Color.pitchMuted)
+                .accessibilityIdentifier("practice-trial-disclosure")
+            ForEach(trials) { trial in
+                let answer = trial.feedback
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Trial \(trial.id)", systemImage: answer.correct ? "checkmark.circle" : "xmark.circle")
+                        .font(.headline)
+                    Text(answer.correct ? "Correct" : "Incorrect")
+                    Text("Your answer: \(answerText(answer.response))")
+                    Text("Expected answer: \(answerText(answer.direction))")
+                    LabeledContent("Frequency pair (Hz)") {
+                        let hz = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
+                        Text(verbatim: "\(trial.pair.firstHz.formatted(hz)) → \(trial.pair.secondHz.formatted(hz))")
+                    }
+                    LabeledContent("Signed interval (cents)") {
+                        Text(answer.signedCents, format: .number.sign(strategy: .always()))
+                    }
+                    LabeledContent("Response time (ms)") {
+                        Text(answer.responseTimeMs, format: .number.precision(.fractionLength(0)))
+                    }
+                    LabeledContent("Replays") {
+                        Text(answer.replayCount, format: .number)
+                    }
+                }
+                .padding(16)
+                .pitchPanel()
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("practice-review-trial-\(trial.id)")
+            }
+        }
+    }
+
+    private func answerText(_ answer: DirectionAnswer) -> Text {
+        answer == .higher ? Text("Higher") : Text("Lower")
     }
 
     private func conditions(_ session: DirectionRound) -> some View {

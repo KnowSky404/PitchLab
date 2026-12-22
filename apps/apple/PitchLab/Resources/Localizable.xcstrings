@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Review this practice round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回顾本轮练习"
+          }
+        }
+      }
+    },
+    "Individual answers are available here until you leave this screen. History saves only the score summary.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮逐题答案仅在当前页面显示。训练记录只保存成绩摘要。"
+          }
+        }
+      }
+    },
     "Focus note shortcuts": {
       "extractionState": "manual",
       "localizations": {

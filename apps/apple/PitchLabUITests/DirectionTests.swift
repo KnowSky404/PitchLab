@@ -103,6 +103,19 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(timing.waitForExistence(timeout: 5))
         XCTAssertLessThan(retried.frame.midY, timing.frame.midY)
         capture("Summary")
+        let review = app.buttons["practice-trial-review"]
+        XCTAssertTrue(review.exists)
+        let firstTrial = app.descendants(matching: .any)["practice-review-trial-1"].firstMatch
+        XCTAssertFalse(firstTrial.exists)
+        for _ in 0..<3 where !review.isHittable { app.swipeUp() }
+        review.tap()
+        XCTAssertTrue(firstTrial.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstTrial.label.contains("700"))
+        XCTAssertTrue(app.staticTexts["practice-trial-disclosure"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["practice-review-trial-10"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-review-trial-11"].firstMatch.exists)
+        review.tap()
+        XCTAssertFalse(firstTrial.exists)
         app.buttons["reset-round"].tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
         app.terminate()
@@ -179,6 +192,7 @@ final class DirectionTests: XCTestCase {
         app.buttons["end-round"].tap()
         XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertFalse(app.buttons["practice-trial-review"].exists)
 
         app.buttons["reset-round"].tap()
         app.buttons["start-round"].tap()
@@ -216,6 +230,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
+        XCTAssertFalse(app.buttons["practice-trial-review"].exists)
         capture("AssessmentSummary")
         history(app)
         let row = app.descendants(matching: .any)["history-assessment"].firstMatch
