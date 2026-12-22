@@ -8,7 +8,7 @@ struct ExplorerView: View {
     @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
     @Environment(TonePlayer.self) private var player
-    @FocusState private var shortcutFocus: Bool
+    @State private var visible = false
     @State private var octave = 4
     @State private var pitchClass = 9
 
@@ -40,7 +40,10 @@ struct ExplorerView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tap a note to listen").font(.headline)
                     if UIDevice.current.userInterfaceIdiom == .pad {
-                        keyboardControl
+                        ExplorerKeyboardControl(isActive: visible && phase == .active) { index in
+                            selectAndPlay(note(index))
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     let count = type.isAccessibilitySize ? 2 : (size == .regular ? 6 : 4)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
@@ -61,47 +64,13 @@ struct ExplorerView: View {
         .pitchPage()
         .navigationTitle("Tone Explorer")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { visible = true }
         .onDisappear {
-            shortcutFocus = false
+            visible = false
             player.stop()
         }
-        .onChange(of: phase) {
-            if phase != .active {
-                shortcutFocus = false
-                player.stop()
-            }
-        }
+        .onChange(of: phase) { if phase != .active { player.stop() } }
         .onChange(of: volume) { player.stop() }
-    }
-
-    private var keyboardControl: some View {
-        // The control itself must retain keyboard focus. There is no ancestor
-        // key handler to intercept text editing, navigation, or another page.
-        Button {
-            shortcutFocus = true
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("Focus note shortcuts", systemImage: "keyboard")
-                    .font(.subheadline.bold())
-                Text(verbatim: ExplorerShortcuts.keys.map { $0.uppercased() }.joined(separator: " "))
-                    .font(.caption.monospaced())
-                Text(shortcutFocus ? "Note shortcuts focused" : "Select this control to play notes with the keyboard.")
-                    .font(.caption)
-            }
-            .foregroundStyle(Color.pitch)
-        }
-        .focusable()
-        .focused($shortcutFocus)
-        .accessibilityIdentifier("explorer-note-shortcuts")
-        .onKeyPress(phases: .down) { press in
-            guard shortcutFocus, phase == .active,
-                  press.modifiers.intersection([.command, .control, .option]).isEmpty,
-                  let index = ExplorerShortcuts.pitchClass(for: press.characters) else {
-                return .ignored
-            }
-            selectAndPlay(note(index))
-            return .handled
-        }
     }
 
     private func selectAndPlay(_ note: Note) {
@@ -171,6 +140,112 @@ struct ExplorerView: View {
     }
 }
 
+
+/// Owns only the visible control's first responder. This is not a window handler,
+/// UIKeyCommand registry, or text field: it cannot intercept typing elsewhere.
+private struct ExplorerKeyboardControl: UIViewRepresentable {
+    @Environment(\.locale) private var locale
+    let isActive: Bool
+    let play: (Int) -> Void
+
+    func makeUIView(context: Context) -> KeyboardButton {
+        let button = KeyboardButton(type: .system)
+        button.accessibilityIdentifier = "explorer-note-shortcuts"
+        button.addTarget(button, action: #selector(KeyboardButton.requestFocus), for: .touchUpInside)
+        button.refresh()
+        return button
+    }
+
+    func updateUIView(_ button: KeyboardButton, context: Context) {
+        button.title = String(localized: "Focus note shortcuts", locale: locale)
+        button.focusedStatus = String(localized: "Note shortcuts focused", locale: locale)
+        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", locale: locale)
+        button.play = play
+        button.active = isActive
+        if !isActive { button.leave() }
+        button.refresh()
+    }
+
+    static func dismantleUIView(_ button: KeyboardButton, coordinator: ()) {
+        button.leave()
+        button.play = nil
+    }
+
+    final class KeyboardButton: UIButton {
+        var active = false
+        var title = ""
+        var focusedStatus = ""
+        var idleStatus = ""
+        private var heldKeys: Set<UIKeyboardHIDUsage> = []
+        var play: ((Int) -> Void)?
+
+        override var canBecomeFirstResponder: Bool { active && window != nil }
+
+        @objc func requestFocus() {
+            guard active else { return }
+            _ = becomeFirstResponder()
+            refresh()
+        }
+
+        override func resignFirstResponder() -> Bool {
+            heldKeys.removeAll()
+            let result = super.resignFirstResponder()
+            refresh()
+            return result
+        }
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            if newWindow == nil { leave() }
+            super.willMove(toWindow: newWindow)
+        }
+
+        func leave() {
+            if isFirstResponder { _ = resignFirstResponder() }
+        }
+
+        func refresh() {
+            let status = isFirstResponder ? focusedStatus : idleStatus
+            var style = UIButton.Configuration.tinted()
+            style.title = title
+            style.subtitle = ExplorerShortcuts.keys.map { $0.uppercased() }.joined(separator: " ") + "\n" + status
+            style.image = UIImage(systemName: "keyboard")
+            style.imagePadding = 8
+            style.titleAlignment = .leading
+            style.subtitleLineBreakMode = .byWordWrapping
+            configuration = style
+            accessibilityLabel = title
+            accessibilityValue = status
+        }
+
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            if active, isFirstResponder, canBecomeFirstResponder, presses.count == 1,
+               let key = presses.first?.key,
+               key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
+               let note = ExplorerShortcuts.pitchClass(for: key.characters) {
+                if heldKeys.insert(key.keyCode).inserted { play?(note) }
+            } else {
+                super.pressesBegan(presses, with: event)
+            }
+        }
+
+        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let unhandled = removeHeldKeys(presses)
+            if !unhandled.isEmpty { super.pressesEnded(unhandled, with: event) }
+        }
+
+        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let unhandled = removeHeldKeys(presses)
+            if !unhandled.isEmpty { super.pressesCancelled(unhandled, with: event) }
+        }
+
+        private func removeHeldKeys(_ presses: Set<UIPress>) -> Set<UIPress> {
+            Set(presses.filter { press in
+                guard let code = press.key?.keyCode else { return true }
+                return heldKeys.remove(code) == nil
+            })
+        }
+    }
+}
 
 /// A mathematical preview at a fixed time scale, independent of device volume.
 private struct SinePreview: View {

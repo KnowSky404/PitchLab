@@ -72,9 +72,12 @@ final class PracticeTests: XCTestCase {
         let note = app.staticTexts["selected-note"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         XCTAssertEqual(note.label, "A4")
-        let control = app.buttons["explorer-note-shortcuts"]
+        let control = app.descendants(matching: .any)["explorer-note-shortcuts"].firstMatch
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertEqual(note.label, "A4")
         XCTAssertTrue(control.isHittable)
         control.tap()
+        XCTAssertEqual(control.value as? String, "Note shortcuts focused")
         app.typeKey("a", modifierFlags: [])
         XCTAssertEqual(note.label, "C4")
         app.typeKey("u", modifierFlags: .alternate)
@@ -90,6 +93,13 @@ final class PracticeTests: XCTestCase {
         XCTAssertFalse(control.isHittable)
         app.typeKey("a", modifierFlags: [])
         XCTAssertFalse(note.isHittable)
+
+        app.buttons["home"].tap()
+        if open.isHittable { open.tap() }
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let preservedNote = note.label
+        app.typeKey(preservedNote == "C4" ? "j" : "a", modifierFlags: [])
+        XCTAssertEqual(note.label, preservedNote)
     }
 
     func testPractice() {
