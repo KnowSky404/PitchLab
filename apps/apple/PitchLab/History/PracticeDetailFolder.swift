@@ -1,0 +1,127 @@
+import Foundation
+import PitchLabCore
+
+/// Bounded, device-local practice evidence. Not an archive, sync payload, or import format.
+struct PracticeDetailFolder {
+    enum Failure: Error { case unsafePath }
+
+    static let limit = 50
+    private static let maxBytes = 16_384
+    let url: URL
+
+    enum Answer: String, Codable, Sendable {
+        case higher, lower
+
+        init(_ value: DirectionAnswer) { self = value == .higher ? .higher : .lower }
+        var direction: DirectionAnswer { self == .higher ? .higher : .lower }
+    }
+
+    struct Trial: Codable, Identifiable, Sendable {
+        let id: Int
+        let firstHz: Double
+        let secondHz: Double
+        let cents: Int
+        let response: Answer
+        let elapsedMs: Double
+        let replays: Int
+
+        var direction: DirectionAnswer { secondHz > firstHz ? .higher : .lower }
+        var correct: Bool { response.direction == direction }
+
+        init(_ trial: DirectionRound.PracticeTrial) {
+            id = trial.id
+            firstHz = trial.pair.firstHz
+            secondHz = trial.pair.secondHz
+            cents = trial.feedback.signedCents
+            response = Answer(trial.feedback.response)
+            elapsedMs = trial.feedback.responseTimeMs
+            replays = trial.feedback.replayCount
+        }
+
+        func agrees(with entry: HistoryEntry, index: Int) -> Bool {
+            guard id == index, (110...880).contains(firstHz), (110...880).contains(secondHz),
+                  cents == (direction == .higher ? entry.level : -entry.level),
+                  abs(1200 * log2(secondHz / firstHz) - Double(cents)) < 0.001,
+                  elapsedMs.isFinite, elapsedMs >= 0,
+                  replays >= 0 else { return false }
+            return true
+        }
+    }
+
+    private struct File: Codable {
+        var version: Int
+        let summary: HistoryEntry
+        let trials: [Trial]
+
+        func agrees(with entry: HistoryEntry) -> Bool {
+            entry.mode == .practice && version == 1 && summary == entry &&
+                trials.count == entry.total &&
+                trials.enumerated().allSatisfy { $0.element.agrees(with: entry, index: $0.offset + 1) } &&
+                trials.count(where: \.correct) == entry.correct &&
+                trials.count { $0.direction == .higher } == entry.total / 2
+        }
+    }
+
+    func file(_ id: UUID) -> URL { url.appending(path: id.uuidString + ".json") }
+
+    func load(_ entry: HistoryEntry) -> [Trial]? {
+        let path = file(entry.id)
+        guard (try? isSafeDirectory()) == true,
+              (try? isSafeRegularFile(path)) == true,
+              let handle = try? FileHandle(forReadingFrom: path) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: Self.maxBytes + 1),
+              data.count <= Self.maxBytes,
+              let detail = try? JSONDecoder().decode(File.self, from: data),
+              detail.agrees(with: entry) else { return nil }
+        return detail.trials
+    }
+
+    /// The caller has already written the unchanged summary on this device.
+    /// Create nothing if the bound cannot be enforced or attachment is ambiguous.
+    func save(_ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry, device: HistoryFolder) throws {
+        let detail = File(version: 1, summary: entry, trials: trials.map(Trial.init))
+        let bytes = try JSONEncoder().encode(detail)
+        guard bytes.count <= Self.maxBytes, detail.agrees(with: entry) else { return }
+        guard try device.load(entry.id) == entry else { return }
+
+        var directory = url
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard try isSafeDirectory() else { throw Failure.unsafePath }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+
+        let recognized = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" && UUID(uuidString: $0.deletingPathExtension().lastPathComponent) != nil }
+        guard try recognized.allSatisfy(isSafeRegularFile) else { throw Failure.unsafePath }
+        // Read at most the summaries that already have sidecars, not the full
+        // history. Abort rather than prune when a backing row cannot be verified.
+        let ids = Set(recognized.compactMap { UUID(uuidString: $0.deletingPathExtension().lastPathComponent) } + [entry.id])
+        let native = try ids.compactMap { id -> HistoryEntry? in
+            do { return try device.load(id) }
+            catch CocoaError.fileReadNoSuchFile { return nil }
+        }
+        let kept = Set(native.filter { $0.mode == .practice }
+            .sorted {
+                $0.completedAt == $1.completedAt ? $0.id.uuidString > $1.id.uuidString : $0.completedAt > $1.completedAt
+            }
+            .prefix(Self.limit).map { file($0.id).lastPathComponent })
+        for candidate in recognized where !kept.contains(candidate.lastPathComponent) {
+            guard try isSafeRegularFile(candidate) else { throw Failure.unsafePath }
+            try FileManager.default.removeItem(at: candidate)
+        }
+        guard kept.contains(file(entry.id).lastPathComponent) else { return }
+        try bytes.write(to: file(entry.id), options: [.atomic, .completeFileProtection])
+    }
+
+    private func isSafeDirectory() throws -> Bool {
+        let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        return values.isDirectory == true && values.isSymbolicLink != true
+    }
+
+    private func isSafeRegularFile(_ path: URL) throws -> Bool {
+        let values = try path.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        return values.isRegularFile == true && values.isSymbolicLink != true
+    }
+}

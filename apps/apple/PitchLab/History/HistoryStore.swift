@@ -148,6 +148,18 @@ final class HistoryStore {
 
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
 
+    private var practiceDetails: PracticeDetailFolder {
+        PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
+    }
+
+    func devicePracticeTrials(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
+        // Imported and account-scoped rows are never eligible, even if their
+        // UUID/score resembles a current device row.
+        guard !storageError, local.contains(entry),
+              let native = try? device.load(entry.id), native == entry else { return nil }
+        return practiceDetails.load(entry)
+    }
+
     private var manual: ManualArchive { ManualArchive(root: root) }
 
     /// A training completion awaiting an identity check still has a device file.
@@ -234,6 +246,10 @@ final class HistoryStore {
             guard !exchange.contains(where: { $0.id == id.uuidString }) else { return false }
             try device.save(entry)
             local.append(entry)
+            if !enabled, operation == nil, let trials = round.completedPracticeTrials {
+                // A sidecar failure never changes a successful score save.
+                try? practiceDetails.save(trials, for: entry, device: device)
+            }
             if let verified, let cloud, status != .invalid {
                 checkEligibility(entry, key: verified, cloud: cloud)
             }

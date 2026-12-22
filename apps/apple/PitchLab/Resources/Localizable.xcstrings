@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Apple · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple · 本机"
+          }
+        }
+      }
+    },
     "Review this practice round": {
       "extractionState": "manual",
       "localizations": {
@@ -12,13 +23,13 @@
         }
       }
     },
-    "Individual answers are available here until you leave this screen. History saves only the score summary.": {
+    "This review belongs to the current round. Recent offline practice details may also be available in History on this device.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本轮逐题答案仅在当前页面显示。训练记录只保存成绩摘要。"
+            "value": "这是当前轮次的回顾。最近的离线练习逐题详情也可能保存在本机记录中。"
           }
         }
       }

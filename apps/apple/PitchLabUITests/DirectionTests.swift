@@ -128,8 +128,11 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
         row.tap()
-        XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
+        let localTrial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
+        for _ in 0..<3 where !localTrial.exists { app.swipeUp() }
+        XCTAssertTrue(localTrial.waitForExistence(timeout: 5))
+        XCTAssertTrue(localTrial.label.contains("700"))
+        XCTAssertFalse(app.staticTexts["history-detail-summary-only"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
         let detail = app.navigationBars[english ? "Round details" : "训练详情"]
         XCTAssertTrue(detail.exists)

@@ -1,7 +1,7 @@
 import Foundation
 import PitchLabCore
 
-/// Only the final Pitch Direction v1 score and its comparison conditions leave the round.
+/// Shared archives contain only the final Pitch Direction v1 score and its comparison conditions.
 struct HistoryEntry: Codable, Equatable, Identifiable, Sendable {
     let id: UUID
     let completedAt: Date
@@ -95,6 +95,12 @@ struct HistoryFolder: Sendable {
             guard path.lastPathComponent == file(row.id).lastPathComponent else { throw Failure.invalidFile }
             return row
         }
+    }
+
+    func load(_ id: UUID) throws -> HistoryEntry {
+        let row = try JSONDecoder().decode(HistoryEntry.self, from: Data(contentsOf: file(id)))
+        guard row.id == id else { throw Failure.invalidFile }
+        return row
     }
 
     func save(_ entry: HistoryEntry) throws {

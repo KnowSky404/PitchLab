@@ -67,6 +67,34 @@ struct HistorySyncTests {
         return round
     }
 
+    @Test func offlineDetailsStayOnOriginDeviceAndNeverEnterCloudArchive() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let pad = try device("pad")
+        let practice = try round()
+        let localID = UUID()
+        let cloudID = UUID()
+        #expect(phone.record(practice, id: localID, at: completed))
+        let local = try #require(phone.entries.first)
+        #expect(phone.devicePracticeTrials(local)?.count == 10)
+
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(cloud.uploadAttempts == 0)
+        #expect(phone.record(practice, id: cloudID, at: completed))
+        await phone.waitForIdle()
+        let remote = try #require(phone.entries.first(where: { $0.id == cloudID }))
+        #expect(phone.devicePracticeTrials(remote) == nil)
+        #expect(phone.devicePracticeTrials(local)?.count == 10)
+        #expect(cloud.rows["A"] == [remote])
+
+        pad.enable()
+        await pad.waitForIdle()
+        #expect(pad.entries == [remote])
+        #expect(pad.devicePracticeTrials(remote) == nil)
+        #expect(pad.devicePracticeTrials(local) == nil)
+    }
+
     @Test func manualSyncCannotReadACompletionAwaitingAccountVerification() async throws {
         defer { cleanup() }
         let phone = try device("phone")

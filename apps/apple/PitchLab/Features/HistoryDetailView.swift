@@ -19,9 +19,39 @@ struct HistoryDetailView: View {
             switch source {
             case .native(let id):
                 if let entry = history.entries.first(where: { $0.id == id }) {
+                    let details = history.devicePracticeTrials(entry)
                     summary(mode: entry.mode, level: entry.level, completedAt: entry.completedAt,
-                            correct: entry.correct, total: entry.total, provenance: "Apple · Summary only")
-                    summaryOnly
+                            correct: entry.correct, total: entry.total,
+                            provenance: details == nil ? "Apple · Summary only" : "Apple · This device")
+                    if let trials = details {
+                        Section("Individual answers") {
+                            ForEach(trials) { trial in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Label("Trial \(trial.id)", systemImage: trial.correct ? "checkmark.circle" : "xmark.circle")
+                                    Text(trial.correct ? "Correct" : "Incorrect")
+                                    Text("Your answer: \(answer(trial.response.direction))")
+                                    Text("Expected answer: \(answer(trial.direction))")
+                                    LabeledContent("Frequency pair (Hz)") {
+                                        Text(verbatim: "\(number(trial.firstHz, places: 2)) → \(number(trial.secondHz, places: 2))")
+                                    }
+                                    LabeledContent("Signed interval (cents)") {
+                                        Text(trial.cents, format: .number.sign(strategy: .always()))
+                                    }
+                                    LabeledContent("Response time (ms)") {
+                                        Text(verbatim: number(trial.elapsedMs, places: 0))
+                                    }
+                                    LabeledContent("Replays") {
+                                        Text(trial.replays, format: .number)
+                                    }
+                                }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("history-detail-local-trial-\(trial.id)")
+                                .pitchRow()
+                            }
+                        }
+                    } else {
+                        summaryOnly
+                    }
                 } else {
                     unavailable
                 }

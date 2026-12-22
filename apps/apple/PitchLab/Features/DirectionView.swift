@@ -307,7 +307,7 @@ struct DirectionView: View {
         .accessibilityValue(Text(showsRecentDetail ? "Expanded" : "Collapsed"))
         .accessibilityIdentifier("practice-trial-review")
         if showsRecentDetail {
-            Text("Individual answers are available here until you leave this screen. History saves only the score summary.")
+            Text("This review belongs to the current round. Recent offline practice details may also be available in History on this device.")
                 .font(.footnote)
                 .foregroundStyle(Color.pitchMuted)
                 .accessibilityIdentifier("practice-trial-disclosure")
