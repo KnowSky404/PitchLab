@@ -7,8 +7,9 @@ test("Web vocal-control v1 produces the shared Apple reference metrics", () => {
   expect(vectors.version).toBe(1);
   for (const input of vectors.cases) {
     const points: Point[] = [];
+    const skipped = new Set<number>(input.skip);
     for (let i = 0; i * input.hopMs < 5000; i++) {
-      if (input.skip.includes(i)) continue;
+      if (skipped.has(i)) continue;
       const ms = i * input.hopMs;
       const cents = input.centsByBin[Math.floor(ms / 500)];
       points.push([ms, cents === null ? null : transpose(vectors.referenceHz, cents)]);
@@ -18,11 +19,11 @@ test("Web vocal-control v1 produces the shared Apple reference metrics", () => {
     for (const [field, value] of Object.entries(actual)) {
       const expected = input.expected[field as keyof typeof input.expected];
       if (typeof value === "number" && typeof expected === "number") {
-        expect(Math.abs(value - expected), input.name + ": " + field).toBeLessThanOrEqual(
+        expect(Math.abs(value - expected), `${input.name}: ${field}`).toBeLessThanOrEqual(
           vectors.absoluteTolerance,
         );
       } else {
-        expect(value, input.name + ": " + field).toEqual(expected);
+        expect(value, `${input.name}: ${field}`).toEqual(expected);
       }
     }
   }
