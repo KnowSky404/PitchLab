@@ -47,12 +47,12 @@ final class ManualSyncTests: XCTestCase {
         for (id, showsTrials) in [("exchange-web", true), ("exchange-apple", false)] {
             app.descendants(matching: .any)[id].firstMatch.tap()
             XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
-            let conditions = app.descendants(matching: .any)["history-detail-conditions"].firstMatch
+            let conditions = app.buttons["history-detail-conditions"].firstMatch
             if showsTrials {
                 XCTAssertTrue(conditions.waitForExistence(timeout: 5))
                 conditions.tap()
-                let protocolLabel = app.staticTexts["pitch-direction v1"]
-                if !protocolLabel.isHittable { app.swipeUp() }
+                let protocolLabel = app.descendants(matching: .any)["history-detail-web-protocol"].firstMatch
+                for _ in 0..<2 where !protocolLabel.exists { app.swipeUp() }
                 XCTAssertTrue(protocolLabel.waitForExistence(timeout: 5))
                 if !conditions.isHittable { app.swipeDown() }
                 conditions.tap()

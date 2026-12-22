@@ -107,27 +107,39 @@ struct HistoryDetailView: View {
 
     private func conditions(_ info: WebDirection.DetailConditions) -> some View {
         Section {
-            DisclosureGroup(isExpanded: $showingConditions) {
+            Button {
+                showingConditions.toggle()
+            } label: {
+                HStack {
+                    Text("Training conditions")
+                    Spacer()
+                    Image(systemName: showingConditions ? "chevron.up" : "chevron.down")
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityValue(showingConditions ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityIdentifier("history-detail-conditions")
+            .pitchRow()
+            if showingConditions {
                 LabeledContent("Protocol") {
                     Text(verbatim: "pitch-direction v1")
                 }
+                .accessibilityIdentifier("history-detail-web-protocol")
+                .pitchRow()
                 LabeledContent("Frequency range (Hz)") {
                     Text(verbatim: "\(number(info.minHz, places: 2))–\(number(info.maxHz, places: 2))")
-                }
+                }.pitchRow()
                 LabeledContent("Training volume") {
                     Text(Double(info.volumePercent) / 100, format: .percent)
-                }
+                }.pitchRow()
                 LabeledContent("Signal gain") {
                     Text(verbatim: number(info.gain, places: 4))
-                }
-                Text("A4 = 440 Hz · Sine tones 400 ms · Gap 200 ms")
+                }.pitchRow()
+                Text("A4 = 440 Hz · Sine tones 400 ms · Gap 200 ms").pitchRow()
                 Text(info.allowsReplay ? "Replay allowed · Immediate feedback"
-                                       : "One listen · Feedback after the round")
-            } label: {
-                Text("Training conditions")
+                                       : "One listen · Feedback after the round").pitchRow()
             }
-            .accessibilityIdentifier("history-detail-conditions")
-            .pitchRow()
         }
     }
 
