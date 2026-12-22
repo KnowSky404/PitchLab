@@ -8,6 +8,11 @@ final class CloudKitHistory: HistoryCloud {
     private lazy var container = CKContainer.default()
     private var database: CKDatabase { container.privateCloudDatabase }
     private let zoneID = CKRecordZone.ID(zoneName: "PitchLabHistoryV1", ownerName: CKCurrentUserDefaultName)
+    #if DEBUG
+    private let allowsLegacyAnchor = true
+    #else
+    private let allowsLegacyAnchor = false
+    #endif
     private var anchor: (account: String, id: CKRecord.ID)?
 
     func account() async throws -> String {
@@ -117,7 +122,7 @@ final class CloudKitHistory: HistoryCloud {
         for (id, record) in records {
             try Task.checkCancellation()
             if record.recordType == "HistoryAnchor" {
-                guard record.parent == nil, record.allKeys().isEmpty else { throw HistoryCloudError.invalid }
+                guard isValidAnchor(record) else { throw HistoryCloudError.invalid }
                 parent = id
                 continue
             }
@@ -135,10 +140,22 @@ final class CloudKitHistory: HistoryCloud {
             anchor = (account, parent)
         } else {
             let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: zoneID)
-            try await insert([CKRecord(recordType: "HistoryAnchor", recordID: id)], for: account)
+            let record = CKRecord(recordType: "HistoryAnchor", recordID: id)
+            record[HistoryCloudAnchorSchema.versionKey] = NSNumber(value: HistoryCloudAnchorSchema.version)
+            try await insert([record], for: account)
             anchor = (account, id)
         }
         return entries
+    }
+
+    private func isValidAnchor(_ record: CKRecord) -> Bool {
+        record.recordType == "HistoryAnchor" && record.share == nil && record.parent == nil
+            && record.encryptedValues.allKeys().isEmpty
+            && HistoryCloudAnchorSchema.accepts(
+                keys: record.allKeys(),
+                version: record[HistoryCloudAnchorSchema.versionKey] as? Int64,
+                allowsLegacy: allowsLegacyAnchor
+            )
     }
 
     func upload(_ entries: [HistoryEntry], for account: String) async throws {
@@ -149,8 +166,7 @@ final class CloudKitHistory: HistoryCloud {
         // Read back even a freshly created parent. CloudKit requires the parent to
         // exist in the destination database. Never include it in a child write.
         let parent = try await checked(account, .anchorRead) { try await database.record(for: anchor.id) }
-        guard parent.recordID == anchor.id, parent.recordType == "HistoryAnchor",
-              parent.share == nil, parent.parent == nil, parent.allKeys().isEmpty, parent.encryptedValues.allKeys().isEmpty
+        guard parent.recordID == anchor.id, isValidAnchor(parent)
         else { throw HistoryCloudError.invalid }
 
         let encoder = JSONEncoder()

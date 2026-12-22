@@ -28,6 +28,16 @@ enum HistoryCloudError: Error, Equatable {
     case operationFailure(HistoryCloudDiagnostic)
 }
 
+enum HistoryCloudAnchorSchema {
+    static let versionKey = "schemaVersion"
+    static let version: Int64 = 1
+
+    static func accepts(keys: [String], version stored: Int64?, allowsLegacy: Bool) -> Bool {
+        if keys.isEmpty { return allowsLegacy && stored == nil }
+        return keys == [versionKey] && stored == version
+    }
+}
+
 @MainActor
 protocol HistoryCloud: AnyObject {
     func account() async throws -> String

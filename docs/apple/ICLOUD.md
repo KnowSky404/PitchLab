@@ -13,7 +13,7 @@ A UUID is assigned at round start. Retry uses that ID even when the timestamp or
 - Account verification does not guarantee network reachability. A verified pending file survives an upload failure and app restart. Open History, return to the foreground, complete another eligible round or use **Check iCloud now** to retry. There is no background promise. The success label describes a completed check only. Check each device again to observe eventual convergence.
 - On backgrounding, an account-change notification or identity failure, discard in-memory account rows and cancel stale operations. A different account cannot reuse the binding. Switch back to the original account or explicitly disable and enable for a new one. Turning sync off hides account history and stops new requests. Local caches and private server data remain. A submitted request may already have reached the server.
 - Only pending UUIDs can be uploaded. A successful upload or identical server copy moves the file to the confirmed cache. Imported and previously confirmed rows are never uploaded from cache. This milestone has no delete propagation. Removing a server row does not purge existing local caches. Invalid data or conflicting contents for a UUID block reconciliation without overwriting either copy.
-- The adapter pages through the private custom zone `PitchLabHistoryV1` from the beginning. Each `HistoryEntry` record uses the UUID as its name and one Bytes field `payload`. Each child requires an existing randomly named empty `HistoryAnchor` parent in the same zone. Never copy an anchor to another account. Requests verify identity before and after I/O. Inserts use optimistic conflict checks in batches of up to 100. There are no public, shared or Web records.
+- The adapter pages through the private custom zone `PitchLabHistoryV1` from the beginning. Each `HistoryEntry` record uses the UUID as its name and one Bytes field `payload`. Each child requires an existing randomly named `HistoryAnchor` parent in the same zone. The anchor has one Int64 field, `schemaVersion`, set to 1; Development can also read legacy empty anchors without rewriting them, while Production requires the version marker. Never copy an anchor to another account. Requests verify identity before and after I/O. Inserts use optimistic conflict checks in batches of up to 100. There are no public, shared or Web records.
 
 ## Developer-only setup
 
@@ -88,7 +88,7 @@ only new completed rounds are eligible after the first successful Production
 check. Turning off sync does not delete server records.
 
 Before distribution, verify that the exact container's Production schema has
-`HistoryAnchor` (no custom fields) and `HistoryEntry` (one Bytes field,
+`HistoryAnchor` (one Int64 field, `schemaVersion`) and `HistoryEntry` (one Bytes field,
 `payload`), with no unrelated schema, index, or security-role changes. Profile
 validation and offline tests do not prove server availability. Keep two-device
 acceptance separate from signing, and report incomplete runtime verification.

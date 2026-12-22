@@ -133,6 +133,16 @@ struct HistorySyncTests {
         #expect(cloud.uploadAttempts == 0)
     }
 
+    @Test func anchorVersionIsRequiredInProductionAndLegacyIsDevelopmentOnly() {
+        #expect(HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 1, allowsLegacy: false))
+        #expect(HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 1, allowsLegacy: true))
+        #expect(HistoryCloudAnchorSchema.accepts(keys: [], version: nil, allowsLegacy: true))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: [], version: nil, allowsLegacy: false))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: nil, allowsLegacy: true))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 2, allowsLegacy: false))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion", "unexpected"], version: 1, allowsLegacy: true))
+    }
+
     @Test func productionRequiresFreshConsentWithoutLosingLocalHistory() async throws {
         defer { cleanup() }
         let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + "phone"))
