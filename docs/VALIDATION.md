@@ -73,7 +73,9 @@ Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator che
 For imported Web Direction detail, open a completed fixture in native History and expand Training conditions.
 Verify the protocol, frequency range, volume, gain and feedback policy. Verify the first trial's pair,
 signed cents, recorded response time and replay count against the original source. Apple summaries
-must not show Web conditions or fabricated trials. The wire bytes, exports and CloudKit summaries remain unchanged.
+must not show Web conditions or fabricated trials. Filter by imported Web trials, verify the imported
+Apple summary is absent, then clear the filter and verify it returns. Shared-source filters cannot
+export unrelated device records. The wire bytes, export formats and CloudKit summaries remain unchanged.
 
 For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
 

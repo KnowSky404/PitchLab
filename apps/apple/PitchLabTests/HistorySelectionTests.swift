@@ -19,6 +19,19 @@ struct HistorySelectionTests {
         #expect(HistorySelection().matches(mode: .practice, level: 1200, date: now, in: calendar))
     }
 
+    @Test func provenanceCombinesWithVerifiedModeAndSeparatesImportsFromDeviceExport() {
+        let date = Date(timeIntervalSince1970: 1_730_000_000)
+        let web = HistorySelection(source: .webExchange, mode: .practice)
+        #expect(web.isActive)
+        #expect(!web.includes(.native))
+        #expect(web.matches(source: .webExchange, mode: .practice, level: 700, date: date, in: calendar))
+        #expect(!web.matches(source: .webExchange, mode: .assessment, level: 700, date: date, in: calendar))
+        #expect(!web.matches(source: .appleExchange, mode: .practice, level: 700, date: date, in: calendar))
+        #expect(!web.matches(mode: .practice, level: 700, date: date, in: calendar))
+        #expect(HistorySelection().includes(.appleExchange))
+        #expect(HistorySelection(source: .native).includes(.native))
+    }
+
     @Test func inclusiveDayRangeAcrossShortDay() throws {
         let c = calendar
         let start = try #require(c.date(from: DateComponents(year: 2026, month: 3, day: 8)))

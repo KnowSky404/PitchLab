@@ -25,7 +25,10 @@ struct HistoryView: View {
             selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
         }
         let shared = exchangeEntries.filter {
-            selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
+            selection.matches(
+                source: $0.isWeb ? .webExchange : .appleExchange, mode: $0.mode,
+                level: $0.level, date: $0.completedAt, in: localCalendar
+            )
         }
         List {
             if history.storageError {
@@ -107,7 +110,7 @@ struct HistoryView: View {
                     }
                 }
             }
-            if history.hasDeviceHistory && !history.storageError {
+            if selection.includes(.native) && history.hasDeviceHistory && !history.storageError {
                 HistoryExport(selection: selection, calendar: localCalendar) { format in
                     prepareExport(format, in: localCalendar)
                 }
@@ -136,7 +139,7 @@ struct HistoryView: View {
     }
 
     private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {
-        guard !presentingExporter, !selection.isInvalid(in: calendar) else { return }
+        guard !presentingExporter, selection.includes(.native), !selection.isInvalid(in: calendar) else { return }
         do {
             let rows = try history.manualRows().filter {
                 selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)

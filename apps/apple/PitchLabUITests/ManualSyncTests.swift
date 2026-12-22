@@ -26,7 +26,10 @@ final class ManualSyncTests: XCTestCase {
             button.tap()
         }
         section("settings", "设置")
-        app.buttons["direction-exchange"].tap()
+        let exchange = app.buttons["direction-exchange"]
+        for _ in 0..<3 where !exchange.isHittable { app.swipeUp() }
+        XCTAssertTrue(exchange.isHittable)
+        exchange.tap()
         XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
         capture("Exchange")
         app.buttons["manual-download"].tap()
@@ -67,6 +70,19 @@ final class ManualSyncTests: XCTestCase {
             }
             app.navigationBars[pad ? "Round details" : "训练详情"].buttons.firstMatch.tap()
         }
+
+        app.buttons["history-filters"].tap()
+        let source = app.descendants(matching: .any)["history-source-filter"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        source.tap()
+        let webFilter = app.buttons[pad ? "Imported Web trials" : "导入的 Web 逐题记录"].firstMatch
+        XCTAssertTrue(webFilter.waitForExistence(timeout: 5))
+        webFilter.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exchange-web"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        app.buttons["history-filter-reset"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
     }
 
     func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
