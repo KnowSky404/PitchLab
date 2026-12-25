@@ -1,0 +1,149 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Check the saved place before trying again. You can still start a new round.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查保存的进度后重试。你仍可以开始新一轮。"
+          }
+        }
+      }
+    },
+    "Unscored practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不计分练习"
+          }
+        }
+      }
+    },
+    "All ten pairs answered. No score was saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已答完十组音。未保存分数。"
+          }
+        }
+      }
+    },
+    "Save your place?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存当前练习进度？"
+          }
+        }
+      }
+    },
+    "Save and leave": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存并离开"
+          }
+        }
+      }
+    },
+    "Keep only an ID, interval and answered count on this device until you continue or discard. Continue with new pairs and no score. No answers or sounds are saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机仅保留标识、音高差和已答数量，直到你继续或放弃。继续时使用新的音对，不计分。不保存答案或声音。"
+          }
+        }
+      }
+    },
+    "Discard your saved place?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃已保存的进度？"
+          }
+        }
+      }
+    },
+    "Discard place": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃进度"
+          }
+        }
+      }
+    },
+    "Saved practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停的练习"
+          }
+        }
+      }
+    },
+    "Continue removes this saved place and plays new pairs for the remaining questions. There is no score. Pause again to save another place.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续时会移除已保存的进度，剩余题目将播放新的音对，不计分。你可以再次暂停来保存进度。"
+          }
+        }
+      }
+    },
+    "Continue without a score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续练习（不计分）"
+          }
+        }
+      }
+    },
+    "Pause for later": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停并稍后继续"
+          }
+        }
+      }
+    },
+    "Practice stopped. No score was saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止练习。未保存分数。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

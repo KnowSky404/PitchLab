@@ -91,6 +91,7 @@ final class HistoryStore {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var repeatRequested = false
 
+    var practicePause: PracticePauseFile { PracticePauseFile(root: root) }
     var hasDeviceHistory: Bool { !local.isEmpty }
     var supported: Bool { cloud != nil }
     var enabled: Bool { binding != nil }
