@@ -81,6 +81,7 @@ final class VocalTests: XCTestCase {
         snapshot("History")
         tap("vocal-reports")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-session"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[pad ? "已保存的训练" : "Saved sessions"].exists)
         snapshot("Reports")
         tap("vocal-filters")
         tap("vocal-module")
