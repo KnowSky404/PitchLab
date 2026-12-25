@@ -7,7 +7,8 @@ struct ReferenceTone {
     private let frequency: Double
     private let secondHz: Double?
     private let volume: Double
-    private var singleMs = 2_000
+    // Free listening follows Web Explorer. Matching supplies its own protocol duration.
+    private var singleMs = 820
 
     private static func valid(_ hz: Double) -> Bool {
         hz > 0 && hz < Double(rate) / 2

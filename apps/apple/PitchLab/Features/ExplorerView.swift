@@ -4,6 +4,8 @@ import SwiftUI
 struct ExplorerView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorScheme) private var appearance
+    @ScaledMetric(relativeTo: .subheadline) private var keyScale: CGFloat = 1
     @Environment(\.horizontalSizeClass) private var size
     @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
@@ -14,7 +16,9 @@ struct ExplorerView: View {
 
     private var supportsShortcuts: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    // The octave picker and chromatic grid constrain MIDI to 36...95 (C2–B6).
+    private var usesTopTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && size == .regular }
+
+    // The octave picker and note controls constrain MIDI to 36...95 (C2–B6).
     private func note(_ index: Int) -> Note {
         try! Note(midi: (octave + 1) * 12 + index)
     }
@@ -22,6 +26,12 @@ struct ExplorerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
+                if usesTopTabs {
+                    Text("Tone Explorer")
+                        .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("explorer-heading")
+                }
                 readout(note(pitchClass))
                 if player.failed {
                     Label("Playback failed. Check your audio output and try again.", systemImage: "exclamationmark.triangle")
@@ -56,10 +66,12 @@ struct ExplorerView: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                    let count = type.isAccessibilitySize ? 2 : (size == .regular ? 6 : 4)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
-                        ForEach(0..<12, id: \.self) { index in
-                            key(note(index))
+                    if type.isAccessibilitySize {
+                        noteGrid
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            piano
+                            noteGrid
                         }
                     }
                 }
@@ -73,7 +85,7 @@ struct ExplorerView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle("Tone Explorer")
+        .navigationTitle(usesTopTabs ? Text(verbatim: "") : Text("Tone Explorer"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { visible = true }
         .onDisappear {
@@ -148,28 +160,75 @@ struct ExplorerView: View {
         .pitchPanel()
     }
 
-    private func key(_ note: Note) -> some View {
+    private var noteGrid: some View {
+        let count = type.isAccessibilitySize ? 2 : (size == .regular ? 6 : 4)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
+            ForEach(0..<12, id: \.self) { index in
+                key(note(index))
+            }
+        }
+    }
+
+    private var piano: some View {
+        GeometryReader { geometry in
+            ForEach(ExplorerPiano.keys(in: geometry.size, scale: keyScale)) { placement in
+                key(note(placement.id), piano: placement)
+                    .frame(width: placement.frame.width, height: placement.frame.height)
+                    .position(x: placement.frame.midX, y: placement.frame.midY)
+                    .zIndex(placement.sharp ? 1 : 0)
+                    .accessibilitySortPriority(Double(12 - placement.id))
+            }
+        }
+        .frame(minWidth: ExplorerPiano.minimumWidth(scale: keyScale), maxWidth: .infinity)
+        .frame(height: 228 * max(1, keyScale))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func key(_ note: Note, piano: ExplorerPiano.Key? = nil) -> some View {
         let selected = note.pitchClass == pitchClass
         let shortcut = supportsShortcuts ? ExplorerShortcuts.key(for: note) : nil
+        let title = VStack(spacing: 4) {
+            Text(note.name).font(piano == nil ? .headline : .subheadline.bold())
+            if showSolfege { Text(note.solfege).font(.caption) }
+            if let shortcut {
+                HStack(spacing: 4) {
+                    Image(systemName: "keyboard")
+                    Text(verbatim: shortcut).bold()
+                }
+                .font(.caption)
+            }
+        }
         return Button {
             selectAndPlay(note)
         } label: {
-            VStack(spacing: 4) {
-                Text(note.name).font(.headline)
-                if showSolfege { Text(note.solfege).font(.caption) }
-                if let shortcut {
-                    HStack(spacing: 4) {
-                        Image(systemName: "keyboard")
-                        Text(verbatim: shortcut).bold()
-                    }
-                    .font(.caption)
-                    .foregroundStyle(Color.pitchMuted)
+            if let piano {
+                let light = appearance == .dark ? Color.pitchInk : Color.pitchSurface
+                let dark = appearance == .dark ? Color.pitchSurface : Color.pitchInk
+                let fill = selected ? Color.pitchActionStart : (piano.sharp ? dark : light)
+                let ink = selected ? Color.pitchActionInk : (piano.sharp ? light : dark)
+                let shape = UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8)
+                VStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                        .font(.caption.bold())
+                        .opacity(selected ? 1 : 0)
+                    title
                 }
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .foregroundStyle(ink)
+                .background(fill, in: shape)
+                .overlay {
+                    shape.strokeBorder(piano.sharp ? dark : Color.pitchRule, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+                .contentShape(piano.hitArea)
+            } else {
+                title
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 62)
+                    .pitchPanel(corner: 14, selected: selected)
+                    .contentShape(.rect)
             }
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 62)
-            .pitchPanel(corner: 14, selected: selected)
-            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: showSolfege ? "\(note.name), \(note.solfege)" : note.name))
@@ -178,7 +237,6 @@ struct ExplorerView: View {
         .accessibilityIdentifier("note-\(note.midi)")
     }
 }
-
 
 /// Owns only the visible control's first responder. This is not a window handler,
 /// UIKeyCommand registry, or text field: it cannot intercept typing elsewhere.
