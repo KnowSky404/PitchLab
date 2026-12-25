@@ -100,17 +100,6 @@
         }
       }
     },
-    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Nothing is imported.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练，以及不含轨迹且训练条件各栏留空的已完成声乐训练。不会导入任何数据。"
-          }
-        }
-      }
-    },
     "Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions, traces or condition notes.": {
       "extractionState": "manual",
       "localizations": {
@@ -221,13 +210,178 @@
         }
       }
     },
-    "These values stay in the preview. The same volume setting can sound different on another device.": {
+    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Checking alone changes nothing.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这些设置仅供预览。不同设备使用相同的音量设置时，听起来可能有差异。"
+            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练，以及不含轨迹且训练条件各栏留空的已完成人声训练。仅检查不会更改任何内容。"
+          }
+        }
+      }
+    },
+    "Selected settings applied to this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将所选设置应用到本机。"
+          }
+        }
+      }
+    },
+    "Undo settings changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销设置更改"
+          }
+        }
+      }
+    },
+    "Could not verify the changes. Check your device settings and review again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认更改。请检查本机设置后重新核对。"
+          }
+        }
+      }
+    },
+    "Review changes to this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对本机设置更改"
+          }
+        }
+      }
+    },
+    "Only confirmed changes apply. The same volume setting can sound different on another device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅应用已确认的更改。不同设备使用相同的音量设置时，听起来可能有差异。"
+          }
+        }
+      }
+    },
+    "All supported settings already match.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有支持的设置均已一致。"
+          }
+        }
+      }
+    },
+    "Current · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机 · %@"
+          }
+        }
+      }
+    },
+    "Web · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web · %@"
+          }
+        }
+      }
+    },
+    "Equal percentages can sound different. Start with low device volume.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同的百分比听起来也可能不同。请先调低设备音量。"
+          }
+        }
+      }
+    },
+    "Apply selected settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用所选设置"
+          }
+        }
+      }
+    },
+    "Choose changes for this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要更改的本机设置"
+          }
+        }
+      }
+    },
+    "Only differences are shown. You can undo before leaving, backgrounding or choosing another file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示有差异的设置。离开页面、将应用切至后台或选择其他文件前可以撤销。"
+          }
+        }
+      }
+    },
+    "Apply selected settings to this device?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将所选设置应用到本机？"
+          }
+        }
+      }
+    },
+    "Apply changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认应用"
+          }
+        }
+      }
+    },
+    "This replaces only the selected preferences. History and sync settings stay unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只替换选中的偏好。历史记录和同步设置保持不变。"
           }
         }
       }
