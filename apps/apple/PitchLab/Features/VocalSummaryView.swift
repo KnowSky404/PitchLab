@@ -1,0 +1,109 @@
+import PitchLabCore
+import SwiftUI
+
+extension VocalSummary {
+    var title: LocalizedStringKey {
+        switch mode {
+        case .control: motion.flatMap(VocalControl.Motion.init(rawValue:))?.title ?? "Pitch Control"
+        case .guided: "Guided"
+        case .delayed: "Delayed feedback"
+        case .unassisted: "Unassisted assessment"
+        }
+    }
+}
+
+struct VocalSummaryView: View {
+    let summary: VocalSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(summary.title).font(.headline).accessibilityIdentifier("vocal-result")
+            if let tolerance = summary.tolerance, let hold = summary.holdMs {
+                Text("±\(tolerance) cents · \(Double(hold) / 1000, format: .number) s")
+            }
+            ForEach(summary.trials.indices, id: \.self) { index in
+                let item = summary.trials[index]
+                Divider()
+                if summary.trials.count > 1 {
+                    Text("Trial \(index + 1) of \(summary.trials.count)").font(.headline)
+                }
+                switch item.outcome {
+                case .success:
+                    Label("Goal reached", systemImage: "checkmark.circle")
+                case .failure:
+                    Label("Goal not reached", systemImage: "arrow.counterclockwise")
+                case .unmeasurable:
+                    Label("Not enough reliable pitch to score", systemImage: "waveform.slash")
+                }
+                LabeledContent("Voiced time", value: item.coverage, format: .percent.precision(.fractionLength(1)))
+                if let target = item.targetHz {
+                    LabeledContent("Target frequency") {
+                        Text("\(target, format: .number.precision(.fractionLength(2))) Hz")
+                    }
+                    if item.replayed { Text("Reference replayed") }
+                }
+                if let hold = item.longestMs {
+                    LabeledContent("Longest hold") {
+                        Text("\(hold / 1000, format: .number.precision(.fractionLength(2))) s")
+                    }
+                }
+                if let consistency = item.consistency {
+                    LabeledContent("Consistency", value: consistency, format: .percent.precision(.fractionLength(1)))
+                }
+                cents("Pitch change", item.changeCents)
+                cents("Change at turn", item.turnCents)
+                cents("Pitch deviation (SD)", item.sdCents)
+                cents("Mean absolute error", item.meanAbsoluteCents)
+                cents("Final error", item.finalCents)
+            }
+        }
+        .padding()
+        .pitchPanel()
+    }
+
+    @ViewBuilder private func cents(_ label: LocalizedStringKey, _ value: Double?) -> some View {
+        if let value {
+            LabeledContent(label) {
+                Text("\(value, format: .number.precision(.fractionLength(1))) cents")
+            }
+        }
+    }
+}
+
+struct VocalHistorySection: View {
+    @Environment(VocalHistory.self) private var store
+    @State private var pendingDelete: UUID?
+
+    var body: some View {
+        if store.failed {
+            Text("Vocal summaries are unavailable. No records were replaced.")
+                .foregroundStyle(Color.pitchNegative)
+        }
+        if !store.summaries.isEmpty {
+            Section("Vocal summaries on this device") {
+                ForEach(store.summaries) { item in
+                    DisclosureGroup {
+                        VocalSummaryView(summary: item)
+                        Button("Delete summary", role: .destructive) { pendingDelete = item.id }
+                            .disabled(store.failed)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(item.mode == .control ? "Pitch Control" : "Vocal Pitch Matching")
+                            Text(item.title).font(.subheadline)
+                            Text(item.date, format: .dateTime.year().month().day().hour().minute())
+                                .font(.caption).foregroundStyle(Color.pitchMuted)
+                        }
+                    }
+                    .accessibilityIdentifier("vocal-history")
+                }
+            }
+            .pitchRow()
+            .confirmationDialog("Delete this vocal summary?", isPresented: Binding(
+                get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
+            ), titleVisibility: .visible, presenting: pendingDelete) { id in
+                Button("Delete summary", role: .destructive) { store.delete(id) }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+}
