@@ -1,4 +1,5 @@
 import Foundation
+import PitchLabCore
 import Testing
 @testable import PitchLab
 
@@ -72,6 +73,7 @@ struct WebRestoreTests {
         let stale = try preview([second], store)
         let undoFirst = try preview([first], store).confirm(in: store)
         #expect(throws: ManualError.conflict) { try stale.confirm(in: store) }
+        #expect(!store.restoreError && store.webRestoreToken != nil)
         let plan = try preview([first, second], store)
         #expect(plan.additions == 1 && plan.duplicates == 1)
         let undo = try plan.confirm(in: store)
@@ -178,6 +180,7 @@ struct WebRestoreTests {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try Data("private".utf8).write(to: folder.appending(path: web.id + ".json"))
             #expect(throws: ManualError.conflict) { try ready.confirm(in: store) }
+            #expect(!store.restoreError && store.webRestoreToken != nil)
             try FileManager.default.removeItem(at: folder)
         }
         try DirectionImportReview(rows: [web], history: store).confirm(history: store)
@@ -185,6 +188,45 @@ struct WebRestoreTests {
         #expect(try preview([row], store).duplicates == 1)
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(store.sharedHistory == [web])
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func externalReplacementRevokesVisibleCopiesAndActionsInTheSameStore(damaged: Bool, removing: Bool) throws {
+        defer { cleanup() }
+        let row = try fixture()
+        let other = row.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let shared = try ExchangeRow(webSource: row.replacingOccurrences(of: "c6ab3821", with: "e6ab3821"))
+        let replacement = try DirectionExchange.encode([ExchangeRow(webSource: other)], archive: .restored)
+        let changed = damaged ? Data("damaged".utf8) : replacement
+        let store = HistoryStore(root: root)
+        let (round, signal) = try PracticePlaybackTests.completed()
+        let completed = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(store.record(round, id: signal.id, at: completed, playback: signal))
+        try DirectionImportReview(rows: [shared], history: store).confirm(history: store)
+        _ = try preview([row], store).confirm(in: store)
+        let existing = try #require(store.restoredWeb.first)
+        let transfers = try store.transferRows(.exchange)
+        let native = store.entries
+        let oldBytes = try Data(contentsOf: file)
+        let removal = try WebRestoreRemoval(row: existing, history: store)
+        let addition = try preview([other], store)
+        try changed.write(to: file, options: .atomic)
+        if removing {
+            #expect(throws: ManualError.self) { try removal.confirm(in: store) }
+        } else {
+            #expect(throws: ManualError.self) { try addition.confirm(in: store) }
+        }
+        // These drive the History link, local list, open detail and pending actions.
+        #expect(store.restoreError && store.webRestoreToken == nil)
+        #expect(store.restoredWeb.isEmpty)
+        #expect(throws: ManualError.conflict) { try removal.confirm(in: store) }
+        #expect(throws: ManualError.conflict) { try addition.confirm(in: store) }
+        #expect(throws: ManualError.conflict) { try WebRestoreRemoval(row: existing, history: store) }
+        #expect(try Data(contentsOf: file) == changed)
+        #expect(store.entries == native && store.sharedHistory == [shared])
+        #expect(try store.transferRows(.exchange) == transfers)
+        try oldBytes.write(to: file, options: .atomic)
+        #expect(store.restoreError && store.webRestoreToken == nil && store.restoredWeb.isEmpty)
     }
 
     #if DEBUG && targetEnvironment(simulator)
@@ -223,11 +265,14 @@ struct WebRestoreTests {
         history.afterFilePublication = { throw ManualError.invalid }
         #expect(throws: ManualError.invalid) { try addition.confirm(in: history) }
         #expect(try Data(contentsOf: file) == bytes)
+        #expect(!history.restoreError && history.webRestoreToken != nil)
+        #expect(history.restoredWeb.map(\.source) == [row])
         history.afterFilePublication = nil
         #endif
         let malformed = Data("damaged".utf8)
         try malformed.write(to: file, options: .atomic)
         #expect(throws: ManualError.self) { try addition.confirm(in: history) }
+        #expect(history.restoreError && history.webRestoreToken == nil && history.restoredWeb.isEmpty)
         let restarted = HistoryStore(root: root)
         #expect(restarted.restoreError && restarted.webRestoreToken == nil)
         #expect(try Data(contentsOf: file) == malformed)

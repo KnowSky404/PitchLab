@@ -542,10 +542,23 @@ extension HistoryStore {
         return generation
     }
 
-    func checkRestore(_ rows: [ExchangeRow], token: UUID) throws -> [ExchangeRow] {
-        guard token == webRestoreToken, try manual.loadRestoredWeb() == restoredWeb else {
-            throw ManualError.conflict
+    private func invalidateRestoredWeb() {
+        restoreError = true
+        restoredWeb = []
+    }
+
+    private func verifyRestoredWeb() throws {
+        do {
+            guard try manual.loadRestoredWeb() == restoredWeb else { throw ManualError.conflict }
+        } catch {
+            invalidateRestoredWeb()
+            throw error
         }
+    }
+
+    func checkRestore(_ rows: [ExchangeRow], token: UUID) throws -> [ExchangeRow] {
+        guard token == webRestoreToken else { throw ManualError.conflict }
+        try verifyRestoredWeb()
         try manual.rejectAccountKeys(rows.map(\.id))
         let outside = try transferRows(.exchange)
         let index = Dictionary(uniqueKeysWithValues: outside.map { ($0.id, $0) })
@@ -569,9 +582,12 @@ extension HistoryStore {
                 #endif
             }
         } catch ManualError.uncertain {
-            restoreError = true
-            restoredWeb = []
+            invalidateRestoredWeb()
             throw ManualError.uncertain
+        } catch {
+            // A rejected preimage may mean an external change. A verified rollback is still readable.
+            try verifyRestoredWeb()
+            throw error
         }
         restoreRevision = UUID()
         restoredWeb = next

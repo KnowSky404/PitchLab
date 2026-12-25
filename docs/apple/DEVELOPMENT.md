@@ -74,4 +74,6 @@ Only complete Direction v1 trials are eligible. The entire file, including setti
 
 Open **History → Restored Web rounds on this device** in local mode to see individual answers. This separate list does not participate in native filters, scores, reports, transfers or iCloud. Undo the last restore before leaving the page or starting another selection. After relaunch, swipe a restored round and confirm removal of that local copy. The local archive is protected and excluded from system backups. Keep the original Web file for recovery. Older builds ignore this separate file. Reverting this feature does not delete it.
 
+If checking the local archive detects damage or a replacement, the current session hides the copies and disables restore actions until relaunch. The application leaves the file untouched. A verified rollback keeps the original copies available.
+
 Use WebRestoreTests for version, conflict, readback failure, account, relaunch and undo coverage. Exercise WebRestoreUITests on both simulator families. Separately verify the Files flow with a synthetic Web writer backup, cancel the first preview, confirm the second, restart and open full trials from History. Verify that undo removes only the new copies and that the exchange and native histories remain unchanged. Use disposable data and never point a test at a personal document.
