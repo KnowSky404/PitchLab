@@ -27,7 +27,7 @@ final class WebInspectionTests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 10))
         cancel.tap()
         XCTAssertTrue(choose.wait(for: \.isHittable, toEqual: true, timeout: 8))
-        XCTAssertFalse(app.buttons["web-check-practice"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["web-check-practice"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["web-check-failed"].exists)
     }
 }

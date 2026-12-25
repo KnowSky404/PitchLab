@@ -189,6 +189,11 @@ struct DirectionExchangeTests {
         #expect(decoded.first?.mode == .assessment)
         #expect(decoded.first?.correct == 20)
         #expect(decoded.first?.total == 20)
+        let sample = try #require(decoded.first?.source)
+        let backup = #"{"schemaVersion":1,"syncVersion":1,"sessions":[\#(sample)],"settings":{"theme":"light","volume":50,"difficulty":1200,"solfege":false,"target":80}}"#
+        let check = try WebFileInspection(bytes: Data(backup.utf8))
+        #expect(check.practices == 0)
+        #expect(check.assessments == 1)
         let replayed = try assessment(increases: 10, replays: 1)
         let unbalanced = try assessment(increases: 9, replays: 0)
         #expect(throws: ManualError.invalid) { try DirectionExchange.decode(replayed) }

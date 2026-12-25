@@ -37,6 +37,7 @@ struct WebFileInspectionTests {
         let alias = row.replacingOccurrences(of: "c6ab3821", with: "C6Ab3821")
         let inputs = [
             backup(row + "," + row), backup(row + "," + alias), backup(row + ",{}"),
+            valid.replacingOccurrences(of: #""order":1,"#, with: #""order":1,"order":1,"#),
             valid.replacingOccurrences(of: "completed", with: "incomplete"),
             valid.replacingOccurrences(of: "direction\"", with: "vocal\""),
             valid.replacingOccurrences(of: "130.375", with: "131.375"),
