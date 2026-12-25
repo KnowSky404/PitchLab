@@ -17,6 +17,60 @@ struct WebVocalInspectionTests {
         Data(#"{"schemaVersion":\#(version),"syncVersion":\#(version),"sessions":[\#(rows.joined(separator: ","))],"settings":{"theme":"light","volume":20,"difficulty":100,"solfege":true,"target":80}}"#.utf8)
     }
 
+    @Test func allTracedTrialsMustShareOneWebSpreadRule() throws {
+        // Web parseVocal, using the original and current metrics from
+        // tests/vocal-compat.test.ts. Reinsert the repeated synthetic points.
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-matching-spread.txt")
+        let points = (0..<125).map { i in
+            let hz = i.isMultiple(of: 2) ? "434.31853533627884" : "445.75578578542996"
+            return "[\(i * 40),\(hz)]"
+        }
+        let trace = "[" + points.joined(separator: ",") + "]"
+        let rows = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map {
+            String($0).replacingOccurrences(of: #""trace":null"#, with: #""trace":\#(trace)"#)
+        }
+        try #require(rows.count == 2)
+        for (index, row) in rows.enumerated() {
+            let result = try WebVocalInspection(row)
+            #expect(result.tracedTrials == 3)
+            #expect(result.successes == index * 3)
+            let restored = try WebRestoreSource(bytes: backup([row]))
+            #expect(restored.rows[0].source.utf8.elementsEqual(row.utf8))
+        }
+        // Use the first current trial and two legacy trials with the matching
+        // summary. Per-trial acceptance would incorrectly validate this.
+        let separator = #",{"trialId":"boundary-2""#
+        let current = rows[1].components(separatedBy: separator)
+        let original = rows[0].components(separatedBy: separator)
+        try #require(current.count == 2 && original.count == 2)
+        let mixed = (current[0] + separator + original[1])
+            .replacingOccurrences(of: #""successful":0,"unsuccessful":3"#, with: #""successful":1,"unsuccessful":2"#)
+            .replacingOccurrences(of: #""successRate":0"#, with: #""successRate":0.3333333333333333"#)
+        #expect(throws: ManualError.invalid) { try WebVocalInspection(mixed) }
+        let invalid = rows[0].replacingOccurrences(of: #""longestMs":40"#, with: #""longestMs":80"#)
+        #expect(throws: ManualError.invalid) { try WebVocalInspection(invalid) }
+    }
+
+    @Test func traceReproductionRejectsInvalidSamplesOrChangedMetrics() throws {
+        let rows = try fixtures()
+        for (i, hz) in ["440", "440", "420", "null"].enumerated() {
+            let pairs = (0..<125).map { "[\($0 * 40),\(hz)]" }.joined(separator: ",")
+            let source = rows[i].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(pairs)]"#)
+            let result = try WebVocalInspection(source)
+            #expect(result.tracedTrials == (i == 3 ? 3 : 1))
+        }
+        let control = rows[0]
+        let valid = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        for change in [
+            "[0,440],[0,440]", "[5000,440]", "[0,59.9]", "[0,1051]", "[null,440]", "[0,440,0]",
+            valid + ",[4990,null],[4995,null]", valid.replacingOccurrences(of: ",440]", with: ",441]")
+        ] {
+            let row = control.replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(change)]"#)
+            #expect(throws: ManualError.invalid) { try WebRestoreSource(bytes: backup([rows[1], row])) }
+        }
+    }
+
     @Test func mixedFilesAreValidatedBeforeExposingAnySessions() async throws {
         let vector = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appending(path: "../../../shared/test-vectors/direction-exchange-v1.txt")

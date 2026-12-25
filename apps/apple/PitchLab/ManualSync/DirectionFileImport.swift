@@ -86,26 +86,26 @@ extension ManualArchive {
         guard renameatx_np(dir, stagingName, dir, name, flags) == 0 else { throw ManualError.conflict }
         // After a swap, never unlink the preimage until we know which bytes are active.
         removeStage = false
-        guard !present || (try? DirectionFileInput.verifiedBytes(stage)) == preimage else {
+        guard !present || (try? DirectionFileInput.verifiedBytes(stage, cancellable: false)) == preimage else {
             throw ManualError.uncertain
         }
         do {
             try afterPublication()
-            guard try DirectionFileInput.verifiedBytes(path) == newBytes else { throw ManualError.invalid }
+            guard try DirectionFileInput.verifiedBytes(path, cancellable: false) == newBytes else { throw ManualError.invalid }
             removeStage = present
         } catch {
             // Never replace a file that changed independently, or discard the recovery copy.
-            guard (try? DirectionFileInput.verifiedBytes(path)) == newBytes else { throw ManualError.uncertain }
+            guard (try? DirectionFileInput.verifiedBytes(path, cancellable: false)) == newBytes else { throw ManualError.uncertain }
             if let preimage {
-                guard (try? DirectionFileInput.verifiedBytes(stage)) == preimage,
+                guard (try? DirectionFileInput.verifiedBytes(stage, cancellable: false)) == preimage,
                       renameatx_np(dir, stagingName, dir, name, UInt32(RENAME_SWAP)) == 0,
-                      (try? DirectionFileInput.verifiedBytes(path)) == preimage else { throw ManualError.uncertain }
+                      (try? DirectionFileInput.verifiedBytes(path, cancellable: false)) == preimage else { throw ManualError.uncertain }
             } else {
                 guard renameatx_np(dir, name, dir, stagingName, UInt32(RENAME_EXCL)) == 0,
                       fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) < 0, errno == ENOENT
                 else { throw ManualError.uncertain }
             }
-            guard (try? DirectionFileInput.verifiedBytes(stage)) == newBytes else { throw ManualError.uncertain }
+            guard (try? DirectionFileInput.verifiedBytes(stage, cancellable: false)) == newBytes else { throw ManualError.uncertain }
             removeStage = true
             throw error
         }

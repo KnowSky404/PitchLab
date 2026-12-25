@@ -1,10 +1,12 @@
 import Foundation
 
 extension ManualArchive {
+    // Verification must finish even when the invoking task was cancelled.
+    // Failure here hides both archives and invalidates the operation token.
     func loadRestoredWeb() throws -> [ExchangeRow] {
         let file = root.appending(path: "manual").appending(path: DirectionExchange.Archive.restored.filename)
         do {
-            return try DirectionExchange.decode(DirectionFileInput.verifiedBytes(file), archive: .restored)
+            return try DirectionExchange.decode(DirectionFileInput.verifiedBytes(file, cancellable: false), archive: .restored)
         } catch ManualError.missing {
             return []
         }
@@ -13,7 +15,7 @@ extension ManualArchive {
     func loadWebSessions() throws -> [WebSession] {
         let file = root.appending(path: "manual").appending(path: WebSessionFile.name)
         do {
-            return try WebSessionFile.decode(DirectionFileInput.verifiedBytes(file))
+            return try WebSessionFile.decode(DirectionFileInput.verifiedBytes(file, cancellable: false))
         } catch ManualError.missing {
             return []
         }
@@ -58,6 +60,8 @@ enum WebRestoreArchive {
 
 @MainActor
 struct WebRestoreReview {
+    let id = UUID()
+    let newTraces: Int
     let source: WebRestoreSource
     private let archive: WebRestoreArchive
     private let existing: [WebSession]
@@ -86,12 +90,13 @@ struct WebRestoreReview {
             }
             return !known.contains(row.id)
         }
+        newTraces = added.reduce(0) { $0 + $1.traceCount }
         next = (existing + added).sorted { $0.id < $1.id }
         try archive.validate(next)
     }
 
-    func confirm(in history: HistoryStore) throws -> WebRestoreRemoval {
-        guard additions > 0, history.restoreRevision == revision,
+    func confirm(in history: HistoryStore, allowingTracesFor consent: UUID? = nil) throws -> WebRestoreRemoval {
+        guard newTraces == 0 || consent == id, additions > 0, history.restoreRevision == revision,
               try history.checkRestore(source.rows, token: token, vocals: vocals) == outside
         else { throw ManualError.conflict }
         try history.replaceRestoredWeb(next, replacing: existing, in: archive, token: token, revision: revision)

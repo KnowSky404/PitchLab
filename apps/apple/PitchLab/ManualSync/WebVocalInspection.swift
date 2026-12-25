@@ -1,6 +1,7 @@
 import Foundation
+import PitchLabCore
 
-/// Reconstruct the Web writer's completed, untraced vocal record. Retain no
+/// Reconstruct the Web writer's completed vocal record. Retain no
 /// source rows, capture metadata, settings or condition text in the result.
 struct WebVocalInspection: Equatable, Sendable {
     let id: String
@@ -13,6 +14,7 @@ struct WebVocalInspection: Equatable, Sendable {
     let measurable: Int
     let trials: Int
     let hasConditions: Bool
+    let tracedTrials: Int
 
     private struct Session: Decodable {
         let appVersion, sessionId, module, startedAt, endedAt: String
@@ -57,6 +59,7 @@ struct WebVocalInspection: Equatable, Sendable {
     private struct Trial: Decodable {
         let targetHz: Double?
         let replays: Int
+        let trace: [[Double?]]?
         let metrics: Metrics
     }
 
@@ -124,6 +127,9 @@ struct WebVocalInspection: Equatable, Sendable {
             #""autoGainControl":\#(literal(a.autoGainControl))}"#
         let spec = try Self.specification(s.module, c, count)
         var trials = [String]()
+        var inclusive = true
+        var legacy = !control
+        tracedTrials = s.trials.count { $0.trace != nil }
         for (i, trial) in s.trials.enumerated() {
             let m = trial.metrics
             guard (0...126).contains(m.frames), (0...5000).contains(m.validMs),
@@ -133,10 +139,29 @@ struct WebVocalInspection: Equatable, Sendable {
                   trial.replays == 0 || (trial.replays == 1 && !control && c.feedback == "guided")
             else { throw ManualError.invalid }
             let fields = control ? try Self.glide(trial, c) : try Self.match(trial, c)
+            let serialized: String
+            if let points = trial.trace {
+                // The same decoder verifies local archives and rollback. Only
+                // check cancellation in the caller handling an external selection.
+                guard points.count <= 126 else { throw ManualError.invalid }
+                let samples = try points.map { pair -> VocalResponseTrace.Observation in
+                    guard pair.count == 2, let ms = pair[0] else { throw ManualError.invalid }
+                    return .init(elapsedMs: ms, frequencyHz: pair[1])
+                }
+                guard let trace = try? VocalResponseTrace(samples) else { throw ManualError.invalid }
+                // Web v1 has no marker. One rule must reproduce every traced trial.
+                if inclusive { inclusive = try Self.matches(trace, trial, c, legacy: false) }
+                if legacy { legacy = try Self.matches(trace, trial, c, legacy: true) }
+                guard inclusive || legacy else { throw ManualError.invalid }
+                let pairs = samples.map { "[\(number($0.elapsedMs)),\(number($0.frequencyHz))]" }
+                serialized = "[" + pairs.joined(separator: ",") + "]"
+            } else {
+                serialized = "null"
+            }
             let metrics = #"{"frames":\#(m.frames),"validMs":\#(number(m.validMs)),"coverage":\#(number(m.validMs / 5000)),"# +
                 #""sdCents":\#(number(m.sdCents)),"outcome":"\#(m.outcome)",\#(fields)}"#
             trials.append(#"{"trialId":"\#(s.sessionId)-\#(i + 1)","targetHz":\#(number(trial.targetHz)),"# +
-                #""replays":\#(trial.replays),"trace":null,"metrics":\#(metrics)}"#)
+                #""replays":\#(trial.replays),"trace":\#(serialized),"metrics":\#(metrics)}"#)
         }
         let yes = s.trials.filter { $0.metrics.outcome == "success" }.count
         let no = s.trials.filter { $0.metrics.outcome == "failure" }.count
@@ -156,6 +181,44 @@ struct WebVocalInspection: Equatable, Sendable {
         successes = yes
         measurable = measured
         self.trials = count
+    }
+
+    private static func matches(
+        _ trace: VocalResponseTrace, _ trial: Trial, _ config: Config, legacy: Bool
+    ) throws -> Bool {
+        let m = trial.metrics
+        func same(_ x: Double?, _ y: Double?) -> Bool {
+            guard let x, let y else { return x == nil && y == nil }
+            return abs(x - y) < 1e-7
+        }
+        func core(_ frames: Int, _ valid: Double, _ sd: Double?, _ outcome: String) -> Bool {
+            m.frames == frames && same(m.validMs, valid) && same(m.sdCents, sd) && m.outcome == outcome
+        }
+        if let motion = config.motion.flatMap(VocalControl.Motion.init(rawValue:)) {
+            let v = try VocalControl.evaluate(trace, motion: motion)
+            return core(v.frames, v.validMs, v.sdCents, v.outcome.rawValue)
+                && same(m.startHz, v.startHz) && same(m.changeCents, v.changeCents)
+                && same(m.turnCents, v.turnCents) && same(m.consistency, v.consistency)
+                && m.directionCorrect == v.directionCorrect
+        }
+        guard let hz = trial.targetHz,
+              let hold = config.holdMs.flatMap(VocalMatching.Hold.init(rawValue:)),
+              let tolerance = config.tolerance.flatMap(VocalMatching.Tolerance.init(rawValue:))
+        else { throw ManualError.invalid }
+        let v = try legacy
+            ? VocalMatching.evaluateLegacyWebImport(trace, targetHz: hz, tolerance: tolerance, hold: hold)
+            : VocalMatching.evaluate(trace, targetHz: hz, tolerance: tolerance, hold: hold)
+        let direction = m.initialCents.flatMap { first in m.finalCents.map { last in
+            last > first ? "up" : last < first ? "down" : "steady"
+        } }
+        let reduction = m.initialCents.flatMap { first in m.finalCents.map { abs(first) - abs($0) } }
+        return core(v.frames, v.validMs, v.sdCents, v.outcome.rawValue)
+            && same(m.initialCents, v.initialCents) && same(m.finalCents, v.finalCents)
+            && same(m.maeCents, v.maeCents) && same(m.medianAbsCents, v.medianAbsCents)
+            && same(m.rmseCents, v.rmseCents) && same(m.inTuneFraction, v.inTuneFraction)
+            && same(m.longestMs, v.longestMs) && same(m.entryMs, v.entryMs)
+            && same(m.qualifiedMs, v.qualifiedMs) && same(reduction, v.reductionCents)
+            && direction == v.correction?.rawValue && m.corrected == v.corrected
     }
 
     private static func specification(_ module: String, _ c: Config, _ count: Int) throws -> String {

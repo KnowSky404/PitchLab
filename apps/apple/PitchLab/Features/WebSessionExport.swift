@@ -6,6 +6,7 @@ struct WebExportReview {
     private let rows: [WebSession]
     private let token: UUID
     private let revision: UUID
+    var traceCount: Int { rows.reduce(0) { $0 + $1.traceCount } }
     var count: Int { rows.count }
     var vocalCount: Int { rows.count(where: \.isVocal) }
 
@@ -17,8 +18,8 @@ struct WebExportReview {
         _ = try history.checkRestore(rows, token: token, vocals: vocals)
     }
 
-    func data(history: HistoryStore, vocals: VocalHistory, at date: Date = .now) throws -> Data {
-        guard history.restoreRevision == revision, history.restoredSessions == rows,
+    func data(history: HistoryStore, vocals: VocalHistory, at date: Date = .now, includingTraces: Bool = false) throws -> Data {
+        guard traceCount == 0 || includingTraces, history.restoreRevision == revision, history.restoredSessions == rows,
               let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         else { throw ManualError.conflict }
         _ = try history.checkRestore(rows, token: token, vocals: vocals)
@@ -49,17 +50,20 @@ struct WebSessionExport: View {
         .alert(Text("Save restored Web history as JSON?", tableName: "WebRestore"), isPresented: Binding(
             get: { review != nil }, set: { if !$0 { review = nil } }
         ), presenting: review) { plan in
-            Button("Continue to Files") {
+            Button {
                 guard phase == .active, !exporting else { return }
                 do {
-                    let data = try plan.data(history: history, vocals: vocals)
+                    let data = try plan.data(history: history, vocals: vocals, includingTraces: plan.traceCount > 0)
                     document = HistoryReportDocument(content: data, format: .json)
                     exporting = true
                 } catch { failed = true }
+            } label: {
+                if plan.traceCount > 0 { Text("Export with traces", tableName: "WebRestore") }
+                else { Text("Continue to Files") }
             }
             Button("Cancel", role: .cancel) {}
         } message: { plan in
-            Text("All restored rounds · \(plan.count). Vocal rounds · \(plan.vocalCount). Includes trial results, capture details and any condition notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            Text("All restored rounds · \(plan.count). Vocal rounds · \(plan.vocalCount). Pitch traces · \(plan.traceCount). Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: "pitchlab-restored-history.json") { result in

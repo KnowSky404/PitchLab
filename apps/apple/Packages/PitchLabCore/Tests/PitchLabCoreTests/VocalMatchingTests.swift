@@ -40,6 +40,19 @@ private struct MatchingVectors: Decodable {
 }
 
 struct VocalMatchingTests {
+    @Test func webLegacyReproductionDoesNotChangeLiveScoring() throws {
+        // Independent Web regression from tests/vocal-compat.test.ts.
+        let trace = try VocalResponseTrace((0..<125).map { index in
+            let hz = index.isMultiple(of: 2) ? 434.31853533627884 : 445.75578578542996
+            return .init(elapsedMs: Double(index * 40), frequencyHz: hz)
+        })
+        let current = try VocalMatching.evaluate(trace, targetHz: 440, tolerance: .twentyFive, hold: .oneSecond)
+        let old = try VocalMatching.evaluateLegacyWebImport(trace, targetHz: 440, tolerance: .twentyFive, hold: .oneSecond)
+        #expect(current.outcome == .success && current.longestMs == 5000)
+        #expect(old.outcome == .failure && old.longestMs == 40)
+        #expect(old.qualifiedMs == nil && old.initialCents == nil)
+    }
+
     @Test func allV1MetricsMatchSharedWebVectors() throws {
         let vectors = try MatchingVectors.load()
         #expect(vectors.version == 1)

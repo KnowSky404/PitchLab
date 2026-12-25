@@ -37,6 +37,80 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func cancelledVerificationDoesNotInvalidateIntactTraces() async throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let row = try vocalRows()[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let review = try preview([row], store)
+        _ = try review.confirm(in: store, allowingTracesFor: review.id)
+        let disk = try Data(contentsOf: mixedFile)
+        let token = try #require(store.webRestoreToken)
+        let vocals = vocalStore
+        let check = Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(Task.isCancelled)
+            return try WebExportReview(history: store, vocals: vocals).traceCount
+        }
+        let count = try await check.value
+        #expect(count == 1)
+        #expect(!store.restoreError && store.webRestoreToken == token)
+        #expect(store.restoredSessions.map(\.source) == [row])
+        #expect(try Data(contentsOf: mixedFile) == disk)
+    }
+
+    @Test func cancellationAfterSwapStillChecksAndRestoresPreimage() async throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let rows = try vocalRows()
+        _ = try preview([rows[0]], store).confirm(in: store)
+        let original = try Data(contentsOf: mixedFile)
+        let token = try #require(store.webRestoreToken)
+        let review = try preview(rows, store)
+        store.afterFilePublication = {
+            withUnsafeCurrentTask { $0?.cancel() }
+            throw ManualError.invalid
+        }
+        let change = Task { @MainActor in
+            _ = try review.confirm(in: store)
+        }
+        let result = await change.result
+        guard case .failure(let error) = result else {
+            Issue.record("Unexpected publication")
+            return
+        }
+        #expect(change.isCancelled && (error as? ManualError) == .invalid)
+        #expect(try Data(contentsOf: mixedFile) == original)
+        #expect(store.webRestoreToken == token && !store.restoreError)
+        #expect(store.restoredSessions.count == 1)
+    }
+
+    @Test func traceConsentIsSpecificToOnePreviewAndToExport() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let row = try vocalRows()[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let first = try preview([row], store)
+        let second = try preview([row], store)
+        #expect(second.newTraces == 1)
+        #expect(throws: ManualError.conflict) { try first.confirm(in: store) }
+        #expect(throws: ManualError.conflict) { try second.confirm(in: store, allowingTracesFor: first.id) }
+        #expect(!FileManager.default.fileExists(atPath: mixedFile.path))
+        let undo = try second.confirm(in: store, allowingTracesFor: second.id)
+        let duplicate = try preview([row], store)
+        #expect(duplicate.additions == 0 && duplicate.newTraces == 0)
+        let restarted = HistoryStore(root: root)
+        let plan = try WebExportReview(history: restarted, vocals: vocalStore)
+        #expect(plan.traceCount == 1)
+        #expect(throws: ManualError.conflict) { try plan.data(history: restarted, vocals: vocalStore) }
+        let data = try plan.data(history: restarted, vocals: vocalStore, includingTraces: true)
+        #expect(try WebRestoreSource(bytes: data).rows[0].source == row)
+        #expect(try restarted.manualRows().isEmpty)
+        try undo.confirm(in: store)
+        #expect(HistoryStore(root: root).restoredSessions.isEmpty)
+        #expect(throws: ManualError.self) { try plan.data(history: restarted, vocals: vocalStore, includingTraces: true) }
+    }
+
     @Test func canonicallyEquivalentNotesCannotOverwriteDifferentSourceBytes() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
