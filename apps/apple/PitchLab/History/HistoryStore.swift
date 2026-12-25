@@ -184,7 +184,8 @@ final class HistoryStore {
         guard recent.count >= 2 else { return (recent, nil) }
         let comparison = PracticeComparison(
             recent: recent, scopedIDs: accountIDs, device: device.url,
-            details: practiceDetails.url, revision: practiceDetailsRevision
+            details: practiceDetails.url, revision: practiceDetailsRevision,
+            accessGeneration: generation, usingCloudArchive: usingCloudArchive
         )
         return (recent, comparison)
     }

@@ -47,12 +47,41 @@ struct PracticeComparisonTests {
         let lookup = try #require(home.comparison)
         let previous = await lookup.previousCorrect()
         #expect(previous == 7)
+        #expect(lookup.mayPresent(in: reopened, sceneActive: true))
+        #expect(!lookup.mayPresent(in: reopened, sceneActive: false))
         #expect(reopened.clearDevicePracticeDetails() == .cleared)
+        #expect(!lookup.mayPresent(in: reopened, sceneActive: true))
         let cleared = goal.home(in: reopened)
         #expect(cleared.latest == home.latest)
         #expect(cleared.comparison != lookup)
         let missing = await cleared.comparison?.previousCorrect()
         #expect(missing == nil)
+    }
+
+    @Test func cancelledOrSupersededLookupCannotPublishACompletedRead() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1, correct: 7)
+        try add(store, at: 2, correct: 9)
+        let request = try #require(goal.home(in: store).comparison)
+        let cancelled = Task { @MainActor in
+            let score = await request.previousCorrect()
+            // Cancel only this task, deterministically between reading and publishing.
+            withUnsafeCurrentTask { $0?.cancel() }
+            return (score, Task.isCancelled, request.mayPresent(in: store, sceneActive: true))
+        }
+        let (score, wasCancelled, allowed) = await cancelled.value
+        #expect(score == 7)
+        #expect(wasCancelled)
+        #expect(!allowed)
+        #expect(request.mayPresent(in: store, sceneActive: true))
+
+        try add(store, at: 3, correct: 8)
+        #expect(!request.mayPresent(in: store, sceneActive: true))
+        let replacement = try #require(goal.home(in: store).comparison)
+        let previous = await replacement.previousCorrect()
+        #expect(previous == 9)
+        #expect(replacement.mayPresent(in: store, sceneActive: true))
     }
 
     @Test func neverSkipsPastUnknownEvidenceOrFallsBackToAnOlderPair() async throws {

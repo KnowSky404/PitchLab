@@ -43,14 +43,14 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         setSolfege(true)
         showExplorer()
-        XCTAssertEqual(syllable.label, "La")
+        XCTAssertEqual(syllable.label, "Do")
         XCTAssertEqual(note.label, "C4, Do")
         section("settings", "Settings")
         setSolfege(false)
         showExplorer()
         XCTAssertFalse(syllable.exists)
         XCTAssertEqual(note.label, "C4")
-        XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
         app.terminate()
         app.launch()
         section("settings", "Settings")
@@ -60,6 +60,47 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    func testSilentExplorerStartingNotes() {
+        continueAfterFailure = false
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        for language in ["en", "zh-Hans"] {
+            let app = XCUIApplication()
+            let session = UUID().uuidString
+            app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session,
+                                   "--pitchlab-wait-for-stop=" + session]
+            app.launch()
+            defer { app.terminate() }
+            guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+                return XCTFail("Missing silent playback marker")
+            }
+            func open(_ tab: String, _ label: String, _ id: String) {
+                let topTabs = pad && !app.tabBars.firstMatch.exists
+                let section = topTabs ? app.buttons[tab] : app.tabBars.buttons[label]
+                XCTAssertTrue(section.waitForExistence(timeout: 5))
+                section.tap()
+                let button = app.buttons[id]
+                for _ in 0..<3 where !button.isHittable { app.swipeUp() }
+                XCTAssertTrue(button.isHittable)
+                button.tap()
+            }
+            let note = app.staticTexts["selected-note"]
+            open("training", language == "en" ? "Training" : "训练", "explorer")
+            XCTAssertTrue(note.wait(for: \.label, toEqual: "C4", timeout: 5))
+            XCTAssertEqual(app.staticTexts["selected-solfege"].label, "Do")
+            XCTAssertEqual(app.staticTexts["frequency"].label.replacingOccurrences(of: ",", with: "."), "261.63 Hz")
+            XCTAssertTrue(app.buttons["play"].exists)
+            XCTAssertFalse(app.buttons["stop"].waitForExistence(timeout: 1))
+            capture("FreeExplorer-" + language)
+            open("home", language == "en" ? "Home" : "首页", "daily")
+            XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 5))
+            XCTAssertEqual(app.staticTexts["selected-solfege"].label, "La")
+            XCTAssertEqual(app.staticTexts["frequency"].label.replacingOccurrences(of: ",", with: "."), "440.00 Hz")
+            XCTAssertTrue(app.buttons["play"].exists)
+            XCTAssertFalse(app.buttons["stop"].waitForExistence(timeout: 1))
+        }
+    }
+
     // Use default text size and at least 343 pt of available width after horizontal padding.
     func testSilentExplorerPianoKeys() {
         continueAfterFailure = false
@@ -315,13 +356,15 @@ final class PracticeTests: XCTestCase {
         capture("Training")
         app.buttons["explorer"].tap()
         XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
-        XCTAssertTrue(app.staticTexts["frequency"].label.contains("440"))
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
+        XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
         capture("Explorer")
         app.buttons["play"].tap()
         XCTAssertTrue(app.buttons["stop"].exists)
         app.buttons["stop"].tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 2))
+        app.buttons["note-62"].tap()
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "D4")
         app.buttons["note-60"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
