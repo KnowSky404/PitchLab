@@ -64,6 +64,9 @@ struct WebRestoreView: View {
                     .pitchRow()
             }
         }
+        // A long disclosure can leave the result and undo button above the
+        // viewport. Begin each new preview and its result at the first row.
+        .id(review?.id)
         .pitchListPage()
         .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
