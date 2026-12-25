@@ -72,6 +72,17 @@ struct SettingsView: View {
                 .accessibilityIdentifier("direction-exchange")
                 .pitchRow()
                 DirectionFileExport()
+                NavigationLink {
+                    DirectionImportView()
+                } label: {
+                    Label {
+                        Text("Import Pitch Direction", tableName: "DirectionImport")
+                    } icon: {
+                        Image(systemName: "square.and.arrow.down")
+                    }
+                }
+                .accessibilityIdentifier("direction-file-import")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")

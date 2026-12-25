@@ -19,8 +19,8 @@ struct ManualArchive {
 
     func loadExchange() throws -> [ExchangeRow] {
         do {
-            return try DirectionExchange.decode(Data(contentsOf: exchangeFile))
-        } catch CocoaError.fileReadNoSuchFile {
+            return try DirectionExchange.decode(DirectionFileInput.verifiedBytes(exchangeFile))
+        } catch ManualError.missing {
             return []
         }
     }
