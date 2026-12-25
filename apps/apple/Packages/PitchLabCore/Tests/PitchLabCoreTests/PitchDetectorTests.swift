@@ -39,7 +39,7 @@ struct PitchDetectorTests {
         }
     }
 
-    @Test(arguments: [44_100.0, 48_000])
+    @Test(arguments: [16_000.0, 44_100, 48_000, 96_000])
     func distinguishWeakFundamentalsAndTrueOctaves(rate: Double) throws {
         var detector = try PitchDetector(sampleRate: rate)
         for midi in 36...83 {
@@ -63,14 +63,14 @@ struct PitchDetectorTests {
         }
     }
 
-    @Test
-    func invalidAndUnvoicedFramesDoNotLeakPreviousResult() throws {
+    @Test(arguments: [16_000.0, 44_100, 48_000, 96_000])
+    func invalidAndUnvoicedFramesDoNotLeakPreviousResult(rate: Double) throws {
         for rate in [15_999.0, 96_001, .infinity, .nan] {
             #expect(throws: PitchDetector.InputError.unsupportedSampleRate) {
                 try PitchDetector(sampleRate: rate)
             }
         }
-        var detector = try PitchDetector(sampleRate: 44_100)
+        var detector = try PitchDetector(sampleRate: rate)
         #expect(throws: PitchDetector.InputError.wrongFrameLength) { try detector.analyze([]) }
         #expect(throws: PitchDetector.InputError.wrongFrameLength) {
             try detector.analyze([Float](repeating: 0, count: detector.frameSampleCount + 1))

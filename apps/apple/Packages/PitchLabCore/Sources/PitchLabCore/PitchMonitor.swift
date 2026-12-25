@@ -1,12 +1,12 @@
 import Foundation
 
-/// Offline boundary between a future foreground input adapter and Monitor's
+/// Boundary between a foreground input adapter and Monitor's
 /// ephemeral presentation state. Consume all events on one serial owner.
 public struct PitchMonitor: Sendable {
     public typealias Token = PitchCaptureSession.Token
 
     /// Commands for an input source. Stopping a pending source must be safe;
-    /// any later callback will be ignored. No platform source ships in this slice.
+    /// any later callback will be ignored.
     public enum Command: Equatable, Sendable {
         case requestPermission(Token)
         case startSource(Token)
@@ -32,6 +32,39 @@ public struct PitchMonitor: Sendable {
         public let elapsedMilliseconds: Double
         /// Nil marks a gap; it is never rendered or summarized as zero Hz.
         public let frequencyHz: Double?
+    }
+
+    /// The sole result crossing from PCM analysis to presentation. Deliberately
+    /// excludes session, measurement internals, frame window and detector scratch.
+    public struct Snapshot: Equatable, Sendable {
+        fileprivate let token: Token?
+        public let phase: PitchCaptureSession.Phase
+        public let trace: [Point]
+        public let current: Display?
+        public let targetHz: Double?
+        public let comfortableAnchorCandidateHz: Double?
+    }
+
+    public var snapshot: Snapshot {
+        Snapshot(token: token, phase: phase, trace: trace, current: current, targetHz: targetHz,
+                 comfortableAnchorCandidateHz: comfortableAnchorCandidateHz)
+    }
+
+    /// The foreground controller holds the permission grant only. A worker
+    /// starts its own copy and exclusively owns the assembler. Reject results
+    /// from an obsolete grant and apply the latest target, even mid-analysis.
+    public func presentation(of reading: Snapshot) -> Snapshot? {
+        guard phase == .ready, let token, reading.token == token, reading.phase == .monitoring else {
+            return nil
+        }
+        let display = reading.current.map { value in
+            Display(frequencyHz: value.frequencyHz, note: value.note,
+                    nearestErrorCents: value.nearestErrorCents,
+                    targetErrorCents: targetHz.flatMap { try? Pitch.cents(actual: value.frequencyHz, target: $0) },
+                    confidence: value.confidence)
+        }
+        return Snapshot(token: token, phase: reading.phase, trace: reading.trace, current: display,
+                        targetHz: targetHz, comfortableAnchorCandidateHz: reading.comfortableAnchorCandidateHz)
     }
 
     public private(set) var trace: [Point] = []

@@ -91,13 +91,29 @@ final class TonePlayer {
     @ObservationIgnored private var operation: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
+    @ObservationIgnored private var monitorLease: UUID?
+
+    func reserveForMonitor(_ token: UUID) async -> Bool {
+        guard monitorLease == nil else { return false }
+        stop()
+        monitorLease = token
+        await operation?.value
+        return monitorLease == token
+    }
+
+    func ownsMonitor(_ token: UUID) -> Bool { monitorLease == token }
+
+    func releaseMonitor(_ token: UUID) {
+        if monitorLease == token { monitorLease = nil }
+    }
+
     /// Unlike the control state this excludes a pending activation or replacement.
     var rendering: Bool { get async { await output.rendering } }
 
     func play(frequency: Double, volume: Double) {
         let tone = ReferenceTone(frequency: frequency, volume: volume)
         replace(with: tone)
-        failed = tone == nil
+        if tone == nil { failed = true }
     }
 
     func playPair(
@@ -106,7 +122,7 @@ final class TonePlayer {
     ) {
         let tone = ReferenceTone(firstHz: firstHz, secondHz: secondHz, volume: volume)
         replace(with: tone, completion: completion)
-        failed = tone == nil
+        if tone == nil { failed = true }
     }
 
     func stop() {
@@ -117,6 +133,12 @@ final class TonePlayer {
         with tone: ReferenceTone?, interrupted: Bool = false,
         completion: (@MainActor (Bool) -> Void)? = nil
     ) {
+        if monitorLease != nil {
+            guard tone != nil else { return }
+            failed = true
+            completion?(false)
+            return
+        }
         isPlaying = tone != nil
         failed = false
         let previous = operation

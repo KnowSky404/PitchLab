@@ -46,6 +46,44 @@ struct PitchMonitorTests {
     }
 
     @Test
+    func presentationExcludesPCMAndRejectsObsoleteAnalysis() throws {
+        var control = PitchMonitor()
+        _ = control.setForeground(true)
+        guard case let .requestPermission(token)? = control.requestStart() else {
+            throw FakeSource.Failure.missingCommand
+        }
+        _ = control.receive(.permission(token, granted: true))
+        var worker = control
+        _ = worker.receive(.started(token, sampleRate: Self.rate))
+        let pcm = (0..<1600).map { Float(0.4 * sin(880 * Double.pi * Double($0) / Self.rate)) }
+        _ = worker.receive(.samples(token, pcm))
+        let update = worker.snapshot
+        let labels = Mirror(reflecting: update).children.compactMap(\.label)
+        #expect(labels == ["token", "phase", "trace", "current", "targetHz", "comfortableAnchorCandidateHz"])
+        #expect(control.phase == .ready)
+        #expect(control.setTarget(hz: 220) == true)
+        let reading = try #require(control.presentation(of: update))
+        #expect(reading.current?.note.name == "A4")
+        let cents = try #require(reading.current?.targetErrorCents)
+        #expect(abs(cents - 1200) < 10)
+        #expect(control.setTarget(hz: nil) == true)
+        #expect(control.presentation(of: update)?.current?.targetErrorCents == nil)
+        _ = control.receive(.interrupted(token))
+        #expect(control.presentation(of: update) == nil)
+        guard case let .requestPermission(next)? = control.requestStart() else {
+            throw FakeSource.Failure.missingCommand
+        }
+        _ = control.receive(.permission(next, granted: true))
+        #expect(control.presentation(of: update) == nil)
+        var nextWorker = control
+        _ = nextWorker.receive(.started(next, sampleRate: Self.rate))
+        let nextUpdate = nextWorker.snapshot
+        #expect(control.presentation(of: nextUpdate) != nil)
+        _ = control.stop()
+        #expect(control.presentation(of: nextUpdate) == nil)
+    }
+
+    @Test
     func fakeSourceProducesBoundedTraceAndExplicitAnchorCandidate() throws {
         var fake = FakeSource()
         _ = try fake.start()
