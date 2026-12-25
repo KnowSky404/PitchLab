@@ -159,11 +159,14 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 6))
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
-        let setup = app.staticTexts["vocal-setup-saved"]
+        snapshot("ExpandedHistory")
+        let setup = app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch
         for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
+        if !setup.isHittable { print(app.debugDescription) }
         XCTAssertTrue(setup.isHittable)
-        let rates = app.staticTexts["vocal-setup-rates"]
+        let rates = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " Hz")).firstMatch
         for _ in 0..<3 where !rates.isHittable { app.swipeUp(velocity: .slow) }
+        if !rates.isHittable { print(app.debugDescription) }
         XCTAssertTrue(rates.isHittable)
         XCTAssertEqual(rates.label.filter { $0.isNumber }, "16000")
         snapshot("LocalSetup")
