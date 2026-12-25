@@ -12,13 +12,13 @@
         }
       }
     },
-    "Check a Web v1 backup or history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.": {
+    "Check a Web v1 or v2 sync backup or a v1 history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检查仅包含已完成音高辨别训练的 Web v1 备份或历史导出文件。不会导入记录或更改设置。"
+            "value": "检查仅含已完成音高辨别训练的 Web v1、v2 同步备份或 v1 历史导出文件。不会导入记录或更改设置。"
           }
         }
       }
@@ -89,13 +89,13 @@
         }
       }
     },
-    "Cannot verify this file. Only standard Web v1 files up to 950,000 bytes with completed Direction sessions and no skipped records are supported. Vocal, partial and newer records require Web.": {
+    "Cannot verify this file. Choose a Web v1 or v2 sync backup or a v1 history export up to 950,000 bytes with only completed Direction sessions and no skipped records. Use Web for vocal and partial records.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法核验此文件。仅支持不超过 950,000 字节、只含已完成音高辨别训练且无跳过记录的标准 Web v1 文件。声乐、未完成和新版记录请用 Web 版查看。"
+            "value": "无法核验此文件。请选择不超过 950,000 字节、仅含已完成音高辨别训练且无跳过记录的 Web v1、v2 同步备份或 v1 历史导出文件。声乐和未完成的记录请用 Web 版查看。"
           }
         }
       }
@@ -107,6 +107,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "选取 Web JSON 文件"
+          }
+        }
+      }
+    },
+    "Web v2 backup with settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web v2 备份（含设置）"
           }
         }
       }

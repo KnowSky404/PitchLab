@@ -11,8 +11,8 @@ struct WebFileInspectionTests {
             return try #require(item).source
         }
     }
-    private func backup(_ rows: String) -> String {
-        #"{"schemaVersion":1,"syncVersion":1,"sessions":[\#(rows)],"settings":{"theme":"system","volume":35,"difficulty":1200,"solfege":true,"target":90}}"#
+    private func backup(_ rows: String, version: Int = 1) -> String {
+        #"{"schemaVersion":\#(version),"syncVersion":\#(version),"sessions":[\#(rows)],"settings":{"theme":"system","volume":35,"difficulty":1200,"solfege":true,"target":90}}"#
     }
     private func history(_ rows: String) -> String {
         #"{"exportVersion":1,"schemaVersion":1,"appVersion":"0.3.0-dev.1","exportedAt":"2026-12-25T12:00:00.123Z","skipped":0,"sessions":[\#(rows)]}"#
@@ -22,14 +22,39 @@ struct WebFileInspectionTests {
         let row = try source
         let second = row.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
         let checked = try WebFileInspection(bytes: Data(backup(row + "," + second).utf8))
-        #expect(checked.includesSettings)
+        #expect(checked.format == .backupV1)
         #expect(checked.practices == 2)
         #expect(checked.assessments == 0)
         let pretty = history(row).replacingOccurrences(of: ",", with: ",\n  ")
         let exported = try WebFileInspection(bytes: Data(pretty.utf8))
-        #expect(!exported.includesSettings)
+        #expect(exported.format == .historyV1)
         #expect(exported.practices == 1)
         #expect(try WebFileInspection(bytes: Data(backup("").utf8)).practices == 0)
+    }
+
+    @Test func checksRetainedWebSyncVersionWithoutRelaxingNestedRecords() throws {
+        let row = try source
+        func wrapped(_ rows: String, version: Int = 2) -> Data {
+            Data(backup(rows, version: version).utf8)
+        }
+        let checked = try WebFileInspection(bytes: wrapped(row))
+        #expect(checked.format == .backupV2)
+        #expect(checked.practices == 1)
+        #expect(checked.assessments == 0)
+        #expect(try WebFileInspection(bytes: wrapped("")).format == .backupV2)
+        let newer = row.replacingOccurrences(of: #""schemaVersion":1"#, with: #""schemaVersion":2"#)
+        let export = history(row).replacingOccurrences(of: #""exportVersion":1,"schemaVersion":1"#,
+                                                      with: #""exportVersion":2,"schemaVersion":2"#)
+        let mismatch = backup(row).replacingOccurrences(of: #""schemaVersion":1,"syncVersion":1"#,
+                                                       with: #""schemaVersion":2,"syncVersion":1"#)
+        for data in [
+            wrapped(row, version: 3), wrapped(newer), wrapped(row + "," + newer),
+            wrapped(row + "," + row), wrapped(row.replacingOccurrences(of: "completed", with: "incomplete")),
+            Data(export.utf8), Data(mismatch.utf8)
+        ] {
+            #expect(throws: ManualError.self) { try WebFileInspection(bytes: data) }
+        }
+        #expect(throws: ManualError.self) { try DirectionExchange.decode(wrapped(row)) }
     }
 
     @Test func rejectsAmbiguousOrUnsupportedFilesAsAWhole() throws {
