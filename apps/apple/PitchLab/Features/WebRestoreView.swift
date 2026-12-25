@@ -105,7 +105,7 @@ struct WebRestoreView: View {
                 .accessibilityIdentifier("restore-duplicates")
             Text("New rounds · \(plan.additions)", tableName: "DirectionImport")
                 .accessibilityIdentifier("restore-new")
-            Text("Save full trials on this device only. Settings, existing rounds and trends stay unchanged. These copies never enter iCloud or manual transfers.", tableName: "WebRestore")
+            Text("Save full trials on this device only. Settings, existing rounds and trends stay unchanged. PitchLab excludes these copies from CloudKit, Gist and WebDAV sync.", tableName: "WebRestore")
             if plan.source.inspection.controls + plan.source.inspection.matches > 0 {
                 Text("Pitch Control · \(plan.source.inspection.controls)", tableName: "WebInspection")
                 Text("Vocal Pitch Matching · \(plan.source.inspection.matches)", tableName: "WebInspection")

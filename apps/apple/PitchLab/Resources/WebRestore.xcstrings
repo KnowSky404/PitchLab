@@ -78,13 +78,13 @@
         }
       }
     },
-    "Save full trials on this device only. Settings, existing rounds and trends stay unchanged. These copies never enter iCloud or manual transfers.": {
+    "Save full trials on this device only. Settings, existing rounds and trends stay unchanged. PitchLab excludes these copies from CloudKit, Gist and WebDAV sync.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只在本机保存逐题详情，不更改设置、已有记录和趋势。这些副本不会进入 iCloud 或手动传输。"
+            "value": "只在本机保存逐题详情，不更改设置、已有记录和趋势。PitchLab 不会通过 CloudKit、Gist 或 WebDAV 同步这些副本。"
           }
         }
       }
