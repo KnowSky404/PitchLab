@@ -63,6 +63,12 @@ struct WebSessionExport: View {
     @State private var document: HistoryReportDocument?
     @State private var failed = false
 
+    private var prompt: Text {
+        selection == nil
+            ? Text("Save all restored Web rounds as JSON?", tableName: "WebRestore")
+            : Text("Save only selected Web rounds as JSON?", tableName: "WebRestore")
+    }
+
     var body: some View {
         Button {
             guard phase == .active, !exporting else { return }
@@ -78,7 +84,7 @@ struct WebSessionExport: View {
         .disabled(exporting || selection?.ids.isEmpty == true)
         .accessibilityIdentifier("web-sessions-export")
         .pitchRow()
-        .alert(Text("Save restored Web history as JSON?", tableName: "WebRestore"), isPresented: Binding(
+        .alert(prompt, isPresented: Binding(
             get: { review != nil }, set: { if !$0 { review = nil } }
         ), presenting: review) { plan in
             Button {
