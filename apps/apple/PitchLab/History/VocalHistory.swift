@@ -126,6 +126,14 @@ struct VocalSummary: Codable, Equatable, Identifiable {
 final class VocalHistory {
     private(set) var summaries: [VocalSummary] = []
     private(set) var failed = false
+    private(set) var revision = UUID()
+    @ObservationIgnored private var source: Data?
+
+    // A picker in any window holds the lease. Dismissing it or closing the
+    // window releases it without leaving a persistent lock behind.
+    final class ExportLease { fileprivate init() {} }
+    @ObservationIgnored private weak var exportLease: ExportLease?
+
     private let folder: URL
     private var file: URL { folder.appending(path: "vocal-summaries-v1.json") }
     private let limit = 50
@@ -142,11 +150,17 @@ final class VocalHistory {
 
     init(folder: URL) {
         self.folder = folder
-        do { summaries = try read() }
-        catch { failed = true }
+        do {
+            guard let data = try readSource() else { return }
+            let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
+            guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
+                  saved.allSatisfy(\.valid) else { throw Failure.invalid }
+            summaries = saved
+            source = data
+        } catch { failed = true }
     }
 
-    private func read() throws -> [VocalSummary] {
+    private func readSource() throws -> Data? {
         do {
             let directory = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard directory.isDirectory == true, directory.isSymbolicLink == false else { throw Failure.invalid }
@@ -155,23 +169,31 @@ final class VocalHistory {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             // Only absence during lookup is a new history. A later read
             // failure or an unexpected path must block writes.
-            return []
+            return nil
         }
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
-        guard let data = try handle.read(upToCount: 262_145), data.count <= 262_144 else {
-            throw Failure.invalid
-        }
-        let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
-        guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
-              saved.allSatisfy(\.valid) else { throw Failure.invalid }
-        return saved
+        let length = try handle.seekToEnd()
+        guard length > 0, length <= 262_144 else { throw Failure.invalid }
+        try handle.seek(toOffset: 0)
+        guard let data = try handle.read(upToCount: Int(length) + 1),
+              data.count == Int(length) else { throw Failure.invalid }
+        return data
     }
 
-    /// Check the exact source again before the user opens the Files picker.
+    /// Compare the complete bounded source, including rows outside the filter.
     func verifiedRows() throws -> [VocalSummary] {
-        guard !failed, try read() == summaries else { throw Failure.invalid }
+        guard !failed, try readSource() == source else { throw Failure.invalid }
         return summaries
+    }
+
+    func beginExport(reviewedAt version: UUID, rows: [VocalSummary]) throws -> ExportLease {
+        guard exportLease == nil, version == revision, !rows.isEmpty else { throw Failure.invalid }
+        let current = try verifiedRows()
+        guard rows.allSatisfy(current.contains) else { throw Failure.invalid }
+        let lease = ExportLease()
+        exportLease = lease
+        return lease
     }
 
     func save(_ item: VocalSummary) {
@@ -179,12 +201,27 @@ final class VocalHistory {
         write(Array(([item] + summaries).prefix(limit)))
     }
 
-    func delete(_ id: UUID) { write(summaries.filter { $0.id != id }) }
+    func delete(_ target: VocalSummary, reviewedAt version: UUID) -> Bool {
+        guard version == revision, exportLease == nil,
+              let index = summaries.firstIndex(of: target) else { return false }
+        var remaining = summaries
+        remaining.remove(at: index)
+        return write(remaining)
+    }
 
-    private func write(_ items: [VocalSummary]) {
-        guard !failed else { return }
+    @discardableResult
+    private func write(_ items: [VocalSummary]) -> Bool {
+        guard !failed else { return false }
         do {
             _ = try verifiedRows()
+            // A newer client may have stored fields this decoder ignored.
+            // Refuse to rewrite the file if a round trip would drop any.
+            if let source {
+                let encoded = try JSONEncoder().encode(summaries)
+                guard let original = try JSONSerialization.jsonObject(with: source) as? NSArray,
+                      let known = try JSONSerialization.jsonObject(with: encoded) as? NSArray,
+                      original.isEqual(known) else { throw Failure.invalid }
+            }
             var directory = folder
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             var properties = URLResourceValues()
@@ -192,8 +229,17 @@ final class VocalHistory {
             try directory.setResourceValues(properties)
             let data = try JSONEncoder().encode(items)
             guard data.count <= 262_144 else { throw Failure.invalid }
+            // All app writes are serialized on the main actor. Do not suspend
+            // between checking the last committed source and replacing it.
+            _ = try verifiedRows()
             try data.write(to: file, options: [.atomic, .completeFileProtection])
+            source = data
             summaries = items
-        } catch { failed = true }
+            revision = UUID()
+            return true
+        } catch {
+            failed = true
+            return false
+        }
     }
 }

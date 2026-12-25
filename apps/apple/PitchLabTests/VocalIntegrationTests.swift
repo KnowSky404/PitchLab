@@ -134,7 +134,7 @@ struct VocalIntegrationTests {
         let reopened = VocalHistory(folder: root)
         #expect(reopened.summaries == [summary])
         #expect(try store.verifiedRows() == [summary])
-        reopened.delete(summary.id)
+        #expect(reopened.delete(summary, reviewedAt: reopened.revision))
         // Another writer committed a valid empty snapshot after review.
         #expect(try reopened.verifiedRows().isEmpty)
         #expect(throws: (any Error).self) { try store.verifiedRows() }
@@ -147,7 +147,7 @@ struct VocalIntegrationTests {
         let malformed = Data("unreadable".utf8)
         try malformed.write(to: file)
         #expect(throws: (any Error).self) { try store.verifiedRows() }
-        store.delete(summary.id)
+        #expect(!store.delete(summary, reviewedAt: store.revision))
         #expect(store.failed)
         let damaged = VocalHistory(folder: root)
         #expect(damaged.failed)

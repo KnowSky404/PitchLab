@@ -14,8 +14,10 @@ struct VocalReportsView: View {
     @State private var document: HistoryReportDocument?
     @State private var exporting = false
     @State private var exportError = false
+    @State private var exportLease: VocalHistory.ExportLease?
 
     private struct Preview {
+        let revision: UUID
         let rows: [VocalSummary]
         let format: VocalReport.Format
     }
@@ -47,9 +49,12 @@ struct VocalReportsView: View {
                             DisclosureGroup {
                                 VocalSummaryView(summary: row)
                                 Button("Export this session as JSON") {
-                                    preview = Preview(rows: [row], format: .json)
+                                    preview = Preview(revision: history.revision, rows: [row], format: .json)
                                 }
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("vocal-single")
+                                DeleteVocalSummaryButton(summary: row)
+                                    .disabled(preview != nil || exporting)
                             } label: {
                                 sessionLabel(row)
                             }
@@ -76,9 +81,15 @@ struct VocalReportsView: View {
             contentType: document?.format.contentType ?? .json,
             defaultFilename: documentName
         ) { result in
-            document = nil
             if case let .failure(error) = result, (error as? CocoaError)?.code != .userCancelled {
                 exportError = true
+            }
+        }
+        .onChange(of: exporting) {
+            // A cancellation may dismiss Files without a completion callback.
+            if !exporting {
+                exportLease = nil
+                document = nil
             }
         }
         .alert("Couldn’t export training history", isPresented: $exportError) {
@@ -93,11 +104,11 @@ struct VocalReportsView: View {
     private func export(_ choice: Preview) {
         guard !exporting else { return }
         do {
-            let current = try history.verifiedRows()
-            guard choice.rows.allSatisfy(current.contains) else { throw VocalReport.Failure.invalidSelection }
+            let lease = try history.beginExport(reviewedAt: choice.revision, rows: choice.rows)
             let bytes = try VocalReport(choice.rows).data(choice.format)
             document = HistoryReportDocument(content: bytes, format: choice.format.fileFormat)
             documentName = choice.format.filename
+            exportLease = lease
             exporting = true
         } catch { exportError = true }
     }
@@ -129,7 +140,7 @@ struct VocalReportsView: View {
             .accessibilityIdentifier("vocal-format")
             .pitchRow()
             Button {
-                preview = Preview(rows: rows, format: format)
+                preview = Preview(revision: history.revision, rows: rows, format: format)
             } label: {
                 Label("Review export (\(rows.count))", systemImage: "square.and.arrow.up")
             }

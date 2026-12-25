@@ -89,6 +89,8 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["vocal-empty"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["vocal-preview"].exists)
         tap("vocal-reset")
+        tap("vocal-module")
+        app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
         tap("vocal-filters")
         tap("vocal-format")
         app.buttons[pad ? "逐题明细 CSV" : "Trial CSV"].firstMatch.tap()
@@ -134,6 +136,39 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         XCTAssertTrue(session.waitForExistence(timeout: 5))
         XCTAssertFalse(app.alerts.firstMatch.exists)
+
+        // Cancel once, then remove only the expanded control summary.
+        let deleteTitle = pad ? "删除摘要" : "Delete summary"
+        let remove = app.buttons.matching(NSPredicate(format: "label == %@", deleteTitle)).firstMatch
+        let confirmation = app.alerts[pad ? "删除这条人声练习摘要？" : "Delete this vocal summary?"]
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.isHittable && remove.isEnabled)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@",
+            pad ? "保持平稳" : "Hold steady", pad ? "无法撤销" : "cannot be undone"
+        )).firstMatch.exists)
+        snapshot("DeleteConsent")
+        confirmation.buttons[pad ? "取消" : "Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        let count = app.buttons["vocal-preview"]
+        for _ in 0..<3 where !count.isHittable { app.swipeDown() }
+        XCTAssertEqual(count.label, pad ? "确认导出范围（2 次）" : "Review export (2)")
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[deleteTitle].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        for _ in 0..<3 where !count.isHittable { app.swipeDown() }
+        let remaining = pad ? "确认导出范围（1 次）" : "Review export (1)"
+        XCTAssertTrue(count.wait(for: \.label, toEqual: remaining, timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        tap("vocal-reports")
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.wait(for: \.label, toEqual: remaining, timeout: 5))
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {

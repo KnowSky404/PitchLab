@@ -50,6 +50,85 @@ struct VocalReportTests {
         #expect(filter.rows(all, calendar: calendar).isEmpty)
     }
 
+    @MainActor @Test func deleteOneFilteredSummaryAndReopen() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = VocalHistory(folder: root)
+        let first = try row(control: true)
+        let twin = try row(control: true)
+        let hidden = try row()
+        for item in [first, twin, hidden] { store.save(item) }
+        let filter = VocalSelection(module: .control)
+        let visible = filter.rows(store.summaries, calendar: .current)
+        #expect(visible.count == 2 && visible.contains(first))
+        let review = store.revision
+        do {
+            let lease = try store.beginExport(reviewedAt: review, rows: visible)
+            try withExtendedLifetime(lease) {
+                #expect(!store.delete(first, reviewedAt: review))
+                #expect(throws: (any Error).self) {
+                    try store.beginExport(reviewedAt: review, rows: [twin])
+                }
+                #expect(try store.verifiedRows() == [hidden, twin, first])
+            }
+        }
+        #expect(store.delete(first, reviewedAt: review))
+        #expect(!store.delete(first, reviewedAt: store.revision))
+        #expect(!store.delete(twin, reviewedAt: review))
+        #expect(throws: (any Error).self) {
+            try store.beginExport(reviewedAt: review, rows: [twin])
+        }
+        let reopened = VocalHistory(folder: root)
+        #expect(try reopened.verifiedRows() == [hidden, twin])
+        #expect(filter.rows(reopened.summaries, calendar: .current) == [twin])
+        #expect(try VocalReport(reopened.summaries).sessions.count == 2)
+        let stale = reopened.revision
+        reopened.save(try row(control: true, date: 10))
+        #expect(!reopened.delete(twin, reviewedAt: stale))
+        #expect(try reopened.verifiedRows().suffix(2) == [hidden, twin])
+        #expect(!reopened.summaries.contains(first))
+    }
+
+    @MainActor @Test func changedUnfilteredSourceBlocksDeletionWithoutReplacingIt() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = VocalHistory(folder: root)
+        let selected = try row(control: true)
+        store.save(selected)
+        let revision = store.revision
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        let original = try Data(contentsOf: file)
+        // An equivalent decoded file is still a different source.
+        try (original + Data([10])).write(to: file, options: .atomic)
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
+        let writer = VocalHistory(folder: root)
+        let hidden = try row()
+        writer.save(hidden)
+        let replacement = try Data(contentsOf: file)
+        #expect(!store.delete(selected, reviewedAt: revision))
+        #expect(store.failed && store.summaries == [selected])
+        #expect(try Data(contentsOf: file) == replacement)
+        #expect(try VocalHistory(folder: root).verifiedRows() == [hidden, selected])
+    }
+
+    @MainActor @Test func deletionCannotStripUnknownFieldsFromAnotherSummary() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let selected = try row(control: true)
+        let bytes = try JSONEncoder().encode([selected, row()])
+        var rows = try #require(JSONSerialization.jsonObject(with: bytes) as? [[String: Any]])
+        rows[1]["futureField"] = 7
+        let original = try JSONSerialization.data(withJSONObject: rows)
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        try original.write(to: file)
+        let store = VocalHistory(folder: root)
+        #expect(store.summaries.count == 2)
+        #expect(!store.delete(selected, reviewedAt: store.revision))
+        #expect(store.failed)
+        #expect(try Data(contentsOf: file) == original)
+    }
+
     @Test func reportsReflectOnlySelectedTrials() throws {
         let first = try row(control: true)
         let second = try row(date: 86_400)

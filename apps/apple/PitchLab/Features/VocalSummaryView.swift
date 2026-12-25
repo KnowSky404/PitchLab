@@ -72,7 +72,6 @@ struct VocalSummaryView: View {
 
 struct VocalHistorySection: View {
     @Environment(VocalHistory.self) private var store
-    @State private var pendingDelete: UUID?
 
     var body: some View {
         if store.failed {
@@ -84,8 +83,7 @@ struct VocalHistorySection: View {
                 ForEach(store.summaries) { item in
                     DisclosureGroup {
                         VocalSummaryView(summary: item)
-                        Button("Delete summary", role: .destructive) { pendingDelete = item.id }
-                            .disabled(store.failed)
+                        DeleteVocalSummaryButton(summary: item)
                     } label: {
                         VStack(alignment: .leading) {
                             Text(item.mode == .control ? "Pitch Control" : "Vocal Pitch Matching")
@@ -98,12 +96,44 @@ struct VocalHistorySection: View {
                 }
             }
             .pitchRow()
-            .confirmationDialog("Delete this vocal summary?", isPresented: Binding(
-                get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
-            ), titleVisibility: .visible, presenting: pendingDelete) { id in
-                Button("Delete summary", role: .destructive) { store.delete(id) }
-                Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
+struct DeleteVocalSummaryButton: View {
+    let summary: VocalSummary
+    @Environment(VocalHistory.self) private var store
+    @State private var pending: Review?
+    @State private var rejected = false
+
+    private struct Review {
+        let item: VocalSummary
+        let revision: UUID
+    }
+
+    var body: some View {
+        Button("Delete summary", role: .destructive) {
+            rejected = false
+            pending = Review(item: summary, revision: store.revision)
+        }
+        .buttonStyle(.borderless)
+        .disabled(store.failed)
+        .accessibilityIdentifier("vocal-delete")
+        .alert("Delete this vocal summary?", isPresented: Binding(
+            get: { pending != nil }, set: { if !$0 { pending = nil } }
+        ), presenting: pending) { review in
+            Button("Delete summary", role: .destructive) {
+                rejected = !store.delete(review.item, reviewedAt: review.revision)
             }
+            Button("Cancel", role: .cancel) {}
+        } message: { review in
+            let date = Text(review.item.date, format: .dateTime.year().month().day().hour().minute().second())
+            Text("\(Text(review.item.title)) · \(date)\n\nOnly this saved summary will be deleted from this device. Exported files are unchanged. This cannot be undone.")
+        }
+        if rejected && !store.failed {
+            Text("Nothing deleted. Finish any export and review the saved session again.")
+                .foregroundStyle(Color.pitchNegative)
+                .accessibilityIdentifier("vocal-delete-rejected")
         }
     }
 }
