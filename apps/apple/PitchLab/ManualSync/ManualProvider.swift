@@ -248,3 +248,91 @@ struct ManualProvider: Sendable {
         return response
     }
 }
+
+private extension ManualResponse {
+    var isJSON: Bool {
+        guard let mime = headers["content-type"]?.split(separator: ";").first else { return false }
+        return mime.trimmingCharacters(in: .whitespaces).lowercased() == "application/json"
+    }
+}
+
+/// One explicit proposal, never reused for a retry. Confined to the existing
+/// Apple summary backup. Direction exchange continues to require an existing ID.
+@MainActor
+final class GistCreationReview {
+    let owner: Int64
+    private let data: Data
+    private let transport: any ManualTransport
+    private var token: String?
+    let count: Int
+
+    private init(owner: Int64, data: Data, count: Int, transport: any ManualTransport, token: String) {
+        self.owner = owner
+        self.data = data
+        self.count = count
+        self.transport = transport
+        self.token = token
+    }
+
+    static func preview(history: HistoryStore, token: String, transport: any ManualTransport) async throws -> GistCreationReview {
+        let rows = try history.manualRows()
+        guard !rows.isEmpty else { throw ManualError.missing }
+        let snapshot = try ManualBackup.encode(rows)
+        let search = GistSearch(scope: .apple, transport: transport)
+        let owner = try await search.ownerForCreation(token: token)
+        try Task.checkCancellation()
+        guard try history.manualRows() == rows else { throw ManualError.conflict }
+        return GistCreationReview(owner: owner, data: snapshot, count: rows.count, transport: transport, token: token)
+    }
+
+    func confirm(history: HistoryStore) async throws -> String {
+        guard let token else { throw ManualError.conflict }
+        self.token = nil
+        try Task.checkCancellation()
+        let search = GistSearch(scope: .apple, transport: transport)
+        guard try await search.ownerForCreation(token: token) == owner,
+              try ManualBackup.encode(history.manualRows()) == data else { throw ManualError.conflict }
+        // No suspension between the final device snapshot check and issuing the request.
+        return try await ManualProvider.createAppleGist(token: token, owner: owner, data: data, transport: transport)
+    }
+}
+
+extension ManualProvider {
+    private struct NewBackup: Encodable {
+        let description = "PitchLab Apple history"
+        let `public` = false
+        let files: [String: [String: String]]
+    }
+
+    @MainActor
+    fileprivate static func createAppleGist(token: String, owner: Int64, data: Data, transport: any ManualTransport) async throws -> String {
+        guard let url = URL(string: "https://api.github.com/gists") else { throw ManualError.destination }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(try githubAuthorization(token), forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let content = String(decoding: data, as: UTF8.self)
+        request.httpBody = try JSONEncoder().encode(NewBackup(files: [ManualBackup.filename: ["content": content]]))
+        try Task.checkCancellation()
+        do {
+            let response = try await transport.send(request, limit: gistLimit)
+            try Task.checkCancellation()
+            guard response.status == 201, response.data.count <= gistLimit, response.isJSON,
+                  let gist = try? JSONDecoder().decode(Gist.self, from: response.data),
+                  gist.owner.id == owner, !gist.public, gist.truncated != true,
+                  gist.files.count == 1, let file = gist.files[ManualBackup.filename],
+                  file.filename == ManualBackup.filename, !file.truncated,
+                  Data(file.content.utf8) == data else { throw ManualError.uncertain }
+            let created = try ManualProvider(target: .gist(id: gist.id, token: token), transport: transport)
+            guard try await created.githubUser() == owner else { throw ManualError.uncertain }
+            let readback = try await created.send(created.request("GET"), limit: gistLimit)
+            guard readback.isJSON, try created.gistContent(readback, id: gist.id, owner: owner) == data
+            else { throw ManualError.uncertain }
+            return gist.id
+        } catch {
+            // No blind repeat after an ambiguous write, redirect, cancellation or readback failure.
+            throw ManualError.uncertain
+        }
+    }
+}

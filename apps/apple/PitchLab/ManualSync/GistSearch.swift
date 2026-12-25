@@ -30,6 +30,17 @@ struct GistSearch: Sendable {
     }
 
     func candidates(token: String) async throws -> [String] {
+        try await list(token: token, creating: false).ids
+    }
+
+    func ownerForCreation(token: String) async throws -> Int64 {
+        guard scope == .apple else { throw ManualError.destination }
+        let result = try await list(token: token, creating: true)
+        guard result.ids.isEmpty else { throw ManualError.conflict }
+        return result.owner
+    }
+
+    private func list(token: String, creating: Bool) async throws -> (owner: Int64, ids: [String]) {
         let authorization = try ManualProvider.githubAuthorization(token)
         func get(_ endpoint: String, limit: Int) async throws -> ManualResponse {
             try Task.checkCancellation()
@@ -63,6 +74,15 @@ struct GistSearch: Sendable {
             for row in rows {
                 guard row.id.wholeMatch(of: /[A-Fa-f0-9]{5,64}/) != nil, row.owner.id == owner else { throw ManualError.invalid }
                 guard visited.insert(row.id.lowercased()).inserted else { throw ManualError.conflict }
+                if creating {
+                    guard row.truncated != true, !row.files.isEmpty else { throw ManualError.invalid }
+                    for (name, item) in row.files {
+                        guard !name.isEmpty, name == item.filename, item.truncated != true else { throw ManualError.invalid }
+                        if name.caseInsensitiveCompare(scope.filename) == .orderedSame {
+                            throw ManualError.conflict
+                        }
+                    }
+                }
                 guard !row.public else { continue }
                 guard row.truncated != true else { throw ManualError.invalid }
                 guard row.files.count == 1, let file = row.files[scope.filename] else { continue }
@@ -73,7 +93,7 @@ struct GistSearch: Sendable {
             let more = try Self.hasNext(response.headers["link"], page: page, last: &expectedLast)
             if !more && (rows.count < 30 || expectedLast == page) {
                 guard try await user() == owner else { throw ManualError.conflict }
-                return ids
+                return (owner, ids)
             }
         }
         throw ManualError.tooLarge
