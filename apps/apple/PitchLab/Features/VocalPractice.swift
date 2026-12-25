@@ -19,10 +19,13 @@ final class VocalPractice {
     @ObservationIgnored private var responseID: UUID?
     @ObservationIgnored private var lastFrame = -1.0
 
-    init(exercise: VocalRound.Exercise, volume: Double) {
+    private(set) var traceOffer = false
+
+    init(exercise: VocalRound.Exercise, volume: Double, retainDerivedTraces: Bool = false) {
         self.exercise = exercise
         self.volume = volume
-        round = VocalRound(exercise)
+        round = VocalRound(exercise, retainDerivedTraces: retainDerivedTraces)
+        traceOffer = retainDerivedTraces
     }
 
     var isMatching: Bool {
@@ -76,8 +79,20 @@ final class VocalPractice {
         return true
     }
 
+    func takeConfirmedTraces() -> [[VocalResponseTrace.Observation]]? {
+        guard completed != nil, traceOffer else { return nil }
+        traceOffer = false
+        return round.takeCompletedTraces()
+    }
+
+    func discardTraces() {
+        traceOffer = false
+        round.discardTraces()
+    }
+
     func cancel() {
         guard completed == nil else { return }
+        discardTraces()
         _ = publish(round.cancel())
         phase = .cancelled
     }
@@ -107,6 +122,7 @@ final class VocalPractice {
             responseRates[trial] = nil
         }
         phase = round.phase
+        if phase == .cancelled { discardTraces() }
         canReplay = round.canReplay
         elapsedMs = 0
         lastFrame = -1

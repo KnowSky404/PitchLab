@@ -192,6 +192,38 @@ struct VocalIntegrationTests {
         }
     }
 
+    @Test func traceRetentionRequiresConsentAndForegroundCompletion() throws {
+        let sessions = [false, true, true, true].map {
+            VocalPractice(exercise: .control(.steady), volume: 0.35, retainDerivedTraces: $0)
+        }
+        for item in sessions { _ = item.start() }
+        var monitor = PitchMonitor()
+        _ = monitor.setForeground(true)
+        guard case let .requestPermission(id)? = monitor.requestStart() else { throw ManualError.invalid }
+        _ = monitor.receive(.permission(id, granted: true))
+        _ = monitor.receive(.started(id, sampleRate: 16_000))
+        for _ in 0..<51 {
+            _ = monitor.receive(.samples(id, Array(repeating: 0, count: 1_600)))
+            for item in sessions { _ = item.accept(monitor.trace) }
+        }
+        for item in sessions {
+            #expect(item.phase == .finished && item.takeConfirmedTraces() == nil)
+        }
+        sessions[1].cancel()
+        #expect(!sessions[1].confirmCompletion())
+        #expect(sessions[1].takeConfirmedTraces() == nil)
+        for index in [0, 2, 3] { #expect(sessions[index].confirmCompletion()) }
+        sessions[2].discardTraces()
+        for index in [0, 2] {
+            #expect(sessions[index].takeConfirmedTraces() == nil)
+            #expect(VocalSummary(sessions[index]) != nil)
+        }
+        let available = try #require(sessions[3].takeConfirmedTraces())
+        #expect(available.count == 1 && !available[0].isEmpty && available[0].count <= 126)
+        #expect(available[0].allSatisfy { $0.frequencyHz == nil })
+        #expect(sessions[3].takeConfirmedTraces() == nil)
+    }
+
     @Test func completedResponseDetailsStayOutOfSummariesAndReports() throws {
         let practice = VocalPractice(
             exercise: .matching(.fixed(440), .twentyFive, .oneSecond, .delayed), volume: 0.35

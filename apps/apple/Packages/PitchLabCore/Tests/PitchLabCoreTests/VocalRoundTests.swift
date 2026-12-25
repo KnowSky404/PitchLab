@@ -91,6 +91,55 @@ struct VocalRoundTests {
         #expect(other.completed == nil)
     }
 
+    @Test(arguments: [false, true])
+    func onlyScoredObservationsAreAvailableOnce(_ consent: Bool) throws {
+        var round = VocalRound(.matching(.fixed(440), .ten, .oneSecond, .guided),
+                               retainDerivedTraces: consent)
+        guard case let .play(old, _)? = try round.start(draw: { .nan }) else { throw Failure.transition }
+        try open(old, round: &round)
+        _ = try round.receive(old, elapsedMs: 60, hz: 330, draw: { .nan })
+        guard case let .play(id, _)? = round.replay() else { throw Failure.transition }
+        try open(id, round: &round)
+        _ = try round.receive(id, elapsedMs: 63.6, hz: nil, draw: { .nan })
+        _ = try round.receive(id, elapsedMs: 104, hz: 440, draw: { .nan })
+        _ = try round.receive(id, elapsedMs: 5_000, hz: 880, draw: { .nan })
+        let result = round.takeCompletedTraces()
+        if consent {
+            #expect(result?.count == 1)
+            let points = try #require(result?.first)
+            #expect(points.map(\.elapsedMs) == [64, 104])
+            #expect(points.map(\.frequencyHz) == [nil, 440])
+        } else {
+            #expect(result == nil)
+        }
+        let second = round.takeCompletedTraces()
+        #expect(second == nil)
+        #expect(round.completed?.count == 1)
+    }
+
+    @Test(arguments: [1, 2, 3, 4])
+    func concealedTracesRequireCompleteUninterruptedAssessment(_ stopAfter: Int) throws {
+        var round = VocalRound(.matching(.fixed(220), .fifty, .oneSecond, .unassisted),
+                               retainDerivedTraces: true)
+        var effect = try round.start(draw: { .nan })
+        for trial in 1...3 {
+            guard case let .play(id, _)? = effect else { throw Failure.transition }
+            try open(id, round: &round)
+            _ = try round.receive(id, elapsedMs: 80, hz: Double(220 + trial), draw: { .nan })
+            let premature = round.takeCompletedTraces()
+            #expect(premature == nil)
+            effect = try round.receive(id, elapsedMs: 5_000, hz: nil, draw: { .nan })
+            if trial == stopAfter {
+                round.cancel()
+                let revoked = round.takeCompletedTraces()
+                #expect(revoked == nil)
+                return
+            }
+        }
+        let traces = round.takeCompletedTraces()
+        #expect(traces?.map { $0.first?.frequencyHz } == [221, 222, 223])
+    }
+
     @Test func rejectMalformedSourcesAndDraws() {
         for source in [VocalRound.Targets.fixed(.infinity), .anchor(64), .region(low: 400, high: 100),
                        .list([], low: 65, high: 1000), .list([400], low: 100, high: 300),
