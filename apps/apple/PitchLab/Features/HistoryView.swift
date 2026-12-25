@@ -251,7 +251,7 @@ struct HistorySettings: View {
             }
             .accessibilityIdentifier("confirm-clear-practice-details")
         } message: {
-            Text("This removes saved individual answers from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.")
+            Text("This removes saved answers and playback conditions from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.")
         }
     }
 

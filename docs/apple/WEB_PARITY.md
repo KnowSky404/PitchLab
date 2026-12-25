@@ -50,7 +50,7 @@ Completed practice shows mean and median response time rounded to milliseconds a
 
 A naturally completed native practice round can show the generated frequency pairs, signed intervals, answers, response times and replay counts on its result screen only. Leaving the screen dismisses that review; reset clears the round. Assessments and partial rounds do not expose individual answers. When iCloud sync is off and not being configured, newly completed device practice can also produce a separate versioned local detail file. Only the 50 newest qualifying practice files stay reviewable, attached to their unchanged device summary. A missing or invalid detail falls back to the summary. Details are not backed up or used in CloudKit, Gist, WebDAV, exchange files, or reports.
 
-Settings → Training history → Clear local practice details removes only this device’s stored practice detail after confirmation. It preserves all scores, iCloud state, and existing exports. New eligible offline rounds can still save details.
+Settings → Training history → Clear local practice details removes this device’s saved answers and playback conditions after confirmation. It preserves all scores, iCloud state, and existing exports. New eligible offline rounds can still save details.
 
 ## Saved vocal reports
 
