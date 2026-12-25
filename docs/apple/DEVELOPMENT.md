@@ -4,7 +4,7 @@
 
 In Settings → Check Web file, choose a local Web JSON file up to 950,000 bytes. The app checks the standard Web v1 backup or history export envelope and reports practice and assessment counts. It accepts only canonical completed Direction v1 sessions supported by the shared exchange. A backup must contain valid settings. An export must report zero skipped records. Neither source is restored or copied to another destination. Leave the page or background the app to clear the result. Files may retrieve a selected document from a remote provider.
 
-This is a compatibility check for the original Web writers and field order. Edited, partial, escaped, reordered, mixed, vocal or newer documents may be valid in Web and still fail this check. Use Web for these cases. To transfer completed rows, use the separate Direction exchange. The Web backup and training reports remain ineligible for that importer.
+This is a compatibility check for the original Web writers and field order. Edited, partial, escaped, reordered, mixed, vocal or newer documents may be valid in Web and still fail this check. Use Web for these cases. To transfer completed rows, use the separate Direction exchange. When looking up an existing Gist, explicitly choose its ID even if only one match appears, then re-enter the token for the transfer preview. The Web backup and training reports remain ineligible for that importer.
 
 Use WebFileInspectionTests with synthetic shared records, WebInspectionTests for cancellation and the existing import rejection tests. Verify a copy from the actual Web writers separately. Revert the new reader and Settings entry to remove inspection without data migration.
 
