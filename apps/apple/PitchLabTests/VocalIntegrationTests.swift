@@ -41,6 +41,43 @@ struct VocalIntegrationTests {
         #expect(setup.exercise(anchor: 0) == nil)
     }
 
+    @Test func rejectInconsistentDerivedMetrics() throws {
+        let trial: [String: Any] = [
+            "outcome": "success", "coverage": 0.9, "sdCents": 2, "replayed": false,
+            "targetHz": 220, "finalCents": -3, "meanAbsoluteCents": 4, "longestMs": 1200
+        ]
+        func valid(_ values: [String: Any]) throws -> Bool {
+            let row: [String: Any] = [
+                "id": UUID().uuidString, "date": 0, "mode": "delayed", "tolerance": 25,
+                "holdMs": 1000, "trials": [values]
+            ]
+            let bytes = try JSONSerialization.data(withJSONObject: row)
+            return try JSONDecoder().decode(VocalSummary.self, from: bytes).valid
+        }
+        #expect(try valid(trial))
+        let invalid: [String: Any] = [
+            "coverage": 0.1, "sdCents": -1, "replayed": true, "consistency": 0.5, "turnCents": 0,
+            "meanAbsoluteCents": -2, "longestMs": 4501, "outcome": "failure", "targetHz": 64
+        ]
+        for (key, value) in invalid {
+            var copy = trial
+            copy[key] = value
+            #expect(try !valid(copy))
+        }
+        for key in ["sdCents", "meanAbsoluteCents", "longestMs", "finalCents"] {
+            #expect(try !valid(trial.filter { $0.key != key }))
+        }
+        var control = VocalSummary.Trial(outcome: .success, coverage: 0.9, changeCents: 100,
+                                         consistency: 0.9, sdCents: 30)
+        #expect(control.plausible && control.fits(.up))
+        #expect(!control.fits(.arch))
+        control.turnCents = 200
+        #expect(control.fits(.arch))
+        #expect(!control.fits(.up))
+        control.consistency = 1.01
+        #expect(!control.fits(.arch))
+    }
+
     @Test func rejectLinkedSummaryFile() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

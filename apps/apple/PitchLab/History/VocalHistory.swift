@@ -18,6 +18,38 @@ struct VocalSummary: Codable, Equatable, Identifiable {
         var finalCents: Double?
         var meanAbsoluteCents: Double?
         var longestMs: Double?
+
+        // Validate only invariants recoverable from a summary. Never
+        // reconstruct missing observations or re-score a control motion.
+        var plausible: Bool {
+            let span = 1200 * log2(PitchDetector.maxHz / PitchDetector.minHz) + 1e-8
+            guard (0...1).contains(coverage), (coverage > 0) == (sdCents != nil),
+                  sdCents.map({ (0...span).contains($0) }) ?? true,
+                  coverage >= VocalResponseTrace.minCoverage || outcome == .unmeasurable else { return false }
+            return [changeCents, turnCents, finalCents, meanAbsoluteCents].allSatisfy { value in
+                value.map { coverage > 0 && abs($0) <= span } ?? true
+            }
+        }
+
+        func fits(_ motion: VocalControl.Motion) -> Bool {
+            let turn = motion == .arch || motion == .dip
+            guard targetHz == nil, !replayed, longestMs == nil,
+                  finalCents == nil, meanAbsoluteCents == nil, turn || turnCents == nil,
+                  consistency.map({ coverage > 0 && (0...1).contains($0) }) ?? true else { return false }
+            return outcome == .unmeasurable ||
+                (changeCents != nil && consistency != nil && (!turn || turnCents != nil))
+        }
+
+        func fits(_ hold: VocalMatching.Hold, guided: Bool) -> Bool {
+            guard (65...1000).contains(targetHz ?? 0), !replayed || guided,
+                  changeCents == nil, turnCents == nil, consistency == nil,
+                  (coverage > 0) == (meanAbsoluteCents != nil), (meanAbsoluteCents ?? 0) >= 0,
+                  let longestMs, longestMs >= 0,
+                  longestMs <= coverage * VocalResponseTrace.responseMs + 1e-8 else { return false }
+            if coverage < VocalResponseTrace.minCoverage { return outcome == .unmeasurable }
+            if longestMs >= Double(hold.rawValue) { return outcome == .success && finalCents != nil }
+            return outcome == .failure
+        }
     }
     let id: UUID
     let date: Date
@@ -63,14 +95,14 @@ struct VocalSummary: Codable, Equatable, Identifiable {
 
     var valid: Bool {
         guard trials.count == (mode == .unassisted ? 3 : 1),
-              trials.allSatisfy({ (0...1).contains($0.coverage) }) else { return false }
+              trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
-            return motion.flatMap(VocalControl.Motion.init(rawValue:)) != nil && tolerance == nil &&
-                holdMs == nil && trials.allSatisfy { $0.targetHz == nil && !$0.replayed }
+            guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
+            return tolerance == nil && holdMs == nil && trials.allSatisfy { $0.fits(motion) }
         }
-        return motion == nil && tolerance.flatMap(VocalMatching.Tolerance.init(rawValue:)) != nil &&
-            holdMs.flatMap(VocalMatching.Hold.init(rawValue:)) != nil &&
-            trials.allSatisfy { (65...1000).contains($0.targetHz ?? 0) && (!$0.replayed || mode == .guided) }
+        guard motion == nil, tolerance.flatMap(VocalMatching.Tolerance.init(rawValue:)) != nil,
+              let hold = holdMs.flatMap(VocalMatching.Hold.init(rawValue:)) else { return false }
+        return trials.allSatisfy { $0.fits(hold, guided: mode == .guided) }
     }
 }
 
