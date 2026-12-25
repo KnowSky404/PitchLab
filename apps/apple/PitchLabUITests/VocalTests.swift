@@ -296,11 +296,15 @@ final class VocalTests: XCTestCase {
             format: "label IN %@", ["-0.0 cents", "−0.0 cents"] as NSArray
         ))
         XCTAssertEqual(negativeZero.count, 0)
-        for (id, title) in [("initial", "Initial error"), ("reduction", "Error reduction")] {
-            let row = app.descendants(matching: .any)["response-\(id)-1"].firstMatch
+        // DisclosureGroup can propagate its own identifier to expanded content.
+        // Resolve each unique spoken label, then require its own value.
+        for title in ["Initial error", "Error reduction"] {
+            let matches = app.otherElements.matching(NSPredicate(format: "label == %@", title))
+            let row = matches.firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             for _ in 0..<3 where !row.isHittable || row.frame.maxY > app.frame.maxY - 90 { app.swipeUp() }
             XCTAssertTrue(row.isHittable)
+            XCTAssertEqual(matches.count, 1)
             XCTAssertEqual(row.label, title)
             XCTAssertEqual(row.value as? String, "0.0 cents")
         }
