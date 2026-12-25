@@ -466,12 +466,16 @@ struct DirectionView: View {
         guard scene == .active, let round,
               let place = PracticePause(round: round, previous: previous, id: playback.id) else { return }
         do {
-            try history.practicePause.save(place)
+            try history.practicePause.save(place) {
+                self.round = nil
+                previous = 0
+                clearRecentDetail()
+            }
             paused = place
-            previous = 0
-            self.round = nil
-            clearRecentDetail()
             pauseFailed = false
+        } catch ManualError.uncertain {
+            loadPause()
+            pauseFailed = true
         } catch { pauseFailed = true }
     }
 

@@ -64,6 +64,26 @@ struct PracticePauseTests {
         #expect(try restored.practicePause.load() == nil)
     }
 
+    @Test func publicationRetiresTheScoredRoundEvenIfVerificationFails() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        var active: DirectionRound? = try round()
+        let session = try #require(active)
+        let place = try #require(PracticePause(round: session, previous: 0, id: UUID()))
+        do {
+            try store.practicePause.save(place) {
+                active = nil
+                throw ManualError.invalid
+            }
+            Issue.record("Expected uncertain verification")
+        } catch ManualError.uncertain {}
+        #expect(active == nil)
+        let reopened = HistoryStore(root: root)
+        #expect(reopened.entries.isEmpty)
+        #expect(try reopened.practicePause.load() == place)
+    }
+
     @Test func preservesUnrecognizedDataAndRejectsLinkedDirectory() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let manager = FileManager.default

@@ -54,7 +54,7 @@ struct PracticePauseFile {
         } catch ManualError.missing { return nil }
     }
 
-    func save(_ pause: PracticePause) throws {
+    func save(_ pause: PracticePause, afterPublication: () throws -> Void = {}) throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let parent = try DirectionFileInput.descriptor(for: root, flags: O_DIRECTORY | O_RDONLY)
         defer { close(parent) }
@@ -71,8 +71,13 @@ struct PracticePauseFile {
         try pause.bytes.write(to: stage, options: [.withoutOverwriting, .completeFileProtection])
         defer { unlinkat(dir, temp, 0) }
         guard try DirectionFileInput.verifiedBytes(stage) == pause.bytes,
-              renameatx_np(dir, temp, dir, name, UInt32(RENAME_EXCL)) == 0,
-              try load() == pause else { throw ManualError.uncertain }
+              renameatx_np(dir, temp, dir, name, UInt32(RENAME_EXCL)) == 0 else { throw ManualError.conflict }
+        // Once published, retire the live round before a fallible readback. It must
+        // never become both a completed score and a recoverable bookmark.
+        do {
+            try afterPublication()
+            guard try load() == pause else { throw ManualError.uncertain }
+        } catch { throw ManualError.uncertain }
     }
 
     func consume(_ pause: PracticePause) throws {
