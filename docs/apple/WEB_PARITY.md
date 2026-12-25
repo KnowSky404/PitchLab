@@ -14,6 +14,8 @@ Compared Web abc4b13 with internal Apple Build 12 (1eb365f) and the foreground M
 
 Private iCloud remains native-only and opt-in. No migration of private records or queued changes into shared archives. Rhythm, melody and note identification remain outside implemented scope.
 
+Settings previews A4 at 440 Hz for 820 ms at the current signal level. Explorer still uses the native two-second tone, longer than the Web 820 ms reference. No change to the training protocols.
+
 ## Offline report vs backup
 
 **History → Export training CSV/Markdown/JSON** asks the user to choose an output location with the system Files interface. The app itself does not contact a sync provider or modify history. It exports completed native records available to the device manual-history view, including native summaries previously imported into that view. It excludes the separately stored Web-exchange archive and private iCloud-scoped history. Storage validation conflicts stop the export; the UI never silently falls back to a partial snapshot.

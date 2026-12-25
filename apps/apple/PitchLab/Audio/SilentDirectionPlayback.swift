@@ -23,6 +23,14 @@ enum SilentDirectionPlayback {
     /// Match the pair's 400 + 200 + 400 ms envelope. A suspended task must
     /// not report success after the real player's four-second watchdog.
     static func waitForPair() async throws {
+        #if targetEnvironment(simulator)
+        // Cancellation tests must never pass just because the one-second
+        // simulation completed while XCTest was switching tabs or apps.
+        if let session, ProcessInfo.processInfo.arguments.contains("--pitchlab-wait-for-stop=" + session) {
+            try await Task.sleep(for: .seconds(20))
+            throw Failure.timedOut
+        }
+        #endif
         let start = ContinuousClock.now
         try await Task.sleep(for: .seconds(1))
         try Task.checkCancellation()
