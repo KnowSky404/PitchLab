@@ -6,6 +6,10 @@ struct ManualSyncView: View {
 
     init(scope: ManualProvider.Scope = .apple) { self.scope = scope }
 
+    @Environment(\.horizontalSizeClass) private var width
+    private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    private var title: LocalizedStringKey { shared ? "Exchange with Web" : "Manual sync" }
+
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @State private var gist = true
@@ -17,6 +21,8 @@ struct ManualSyncView: View {
     @State private var operation: Task<Void, Never>?
     @State private var generation = UUID()
     @State private var writing = false
+    @State private var matches: [String]?
+    @State private var lookupNotice: LocalizedStringKey?
 
     #if DEBUG && targetEnvironment(simulator)
     private static let fixture: ManualFixture? = {
@@ -29,6 +35,7 @@ struct ManualSyncView: View {
 
     var body: some View {
         Form {
+            if topTabs { Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
             #if DEBUG && targetEnvironment(simulator)
             if Self.fixture != nil {
                 Label("Simulation · No network", systemImage: "testtube.2")
@@ -36,6 +43,11 @@ struct ManualSyncView: View {
                     .pitchRow()
             }
             #endif
+            if let lookupNotice {
+                Text(lookupNotice, tableName: "GistSearch")
+                    .accessibilityIdentifier("gist-search-notice")
+                    .pitchRow()
+            }
             if let notice {
                 Text(notice)
                     .accessibilityIdentifier("manual-notice")
@@ -43,6 +55,24 @@ struct ManualSyncView: View {
             }
             if let preview {
                 review(preview)
+            } else if let matches {
+                Section {
+                    Text("Choose an ID to fill in the form. File contents have not been verified.", tableName: "GistSearch")
+                    Text(verbatim: scope.filename).font(.footnote.monospaced())
+                    ForEach(matches, id: \.self) { id in
+                        Button {
+                            clear()
+                            address = id
+                            lookupNotice = "Enter your token again to preview this Gist."
+                        } label: {
+                            Text(verbatim: id).font(.body.monospaced()).lineLimit(nil)
+                        }
+                        .accessibilityIdentifier("gist-result")
+                    }
+                    Button("Cancel", role: .cancel) { cancel() }
+                        .accessibilityIdentifier("gist-search-cancel")
+                }
+                .pitchRow()
             } else if operation == nil {
                 form
             }
@@ -52,7 +82,7 @@ struct ManualSyncView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle(shared ? "Exchange with Web" : "Manual sync")
+        .navigationTitle(topTabs ? Text(verbatim: "") : Text(title))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { cancel() }
         .onChange(of: phase) { if phase != .active { cancel() } }
@@ -112,6 +142,17 @@ struct ManualSyncView: View {
         }
 
         if gist {
+            if address.isEmpty {
+                Section {
+                    Button(action: search) {
+                        Text("Find existing secret Gists", tableName: "GistSearch")
+                    }
+                    .accessibilityIdentifier("gist-search")
+                    .pitchRow()
+                } footer: {
+                    Text("Use your token to read your GitHub profile ID and Gist list. Only secret Gists with just the named file are shown. This does not create or change any files.", tableName: "GistSearch")
+                }
+            }
             Section("First use") {
                 Text("Create a secret Gist with just the file named above. For an empty backup, copy this template.")
                 Text(verbatim: shared ? #"{"entries":[],"format":"pitchlab-direction","version":1}"# : #"{"entries":[],"format":"pitchlab-apple-history","version":1}"#)
@@ -159,10 +200,48 @@ struct ManualSyncView: View {
         }
     }
 
+    private func search() {
+        guard phase == .active, gist, address.isEmpty, operation == nil, preview == nil else { return }
+        let transport: any ManualTransport
+        let token: String
+        #if DEBUG && targetEnvironment(simulator)
+        if let mock = Self.fixture {
+            transport = mock
+            token = "fixture"
+        } else {
+            transport = ManualHTTPS()
+            token = secret
+        }
+        #else
+        transport = ManualHTTPS()
+        token = secret
+        #endif
+        clear()
+        notice = nil
+        let ticket = generation
+        let search = GistSearch(scope: scope, transport: transport)
+        operation = Task {
+            do {
+                let ids = try await search.candidates(token: token)
+                guard ticket == generation, !Task.isCancelled, phase == .active else { return }
+                operation = nil
+                if ids.isEmpty {
+                    lookupNotice = "No matching ID found in this search. You can enter an existing ID manually."
+                } else {
+                    matches = ids
+                }
+            } catch {
+                guard ticket == generation, !Task.isCancelled else { return }
+                clear()
+                lookupNotice = "Search incomplete. Check your token and connection or enter an existing Gist ID."
+            }
+        }
+    }
+
     private func provider() throws -> ManualProvider {
         #if DEBUG && targetEnvironment(simulator)
         if let mock = Self.fixture {
-            return try ManualProvider(target: gist ? .gist(id: shared ? "fedcb" : "abcde", token: "fixture")
+            return try ManualProvider(target: gist ? .gist(id: address.isEmpty ? (shared ? "fedcb" : "abcde") : address, token: "fixture")
                                       : .webDAV(url: "https://example.invalid/dav/", user: "demo", password: "fixture"),
                                       transport: mock, scope: scope)
         }
@@ -176,6 +255,7 @@ struct ManualSyncView: View {
         guard operation == nil, preview == nil else { return }
         let ticket = generation
         notice = nil
+        lookupNotice = nil
         do {
             let provider = try provider()
             secret = ""
@@ -212,6 +292,8 @@ struct ManualSyncView: View {
         generation = UUID()
         operation = nil
         preview = nil
+        matches = nil
+        lookupNotice = nil
         writing = false
         secret = ""
         username = ""

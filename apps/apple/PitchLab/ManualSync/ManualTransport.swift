@@ -53,7 +53,8 @@ final class ManualHTTPS: NSObject, ManualTransport, URLSessionTaskDelegate {
 
     func send(_ request: URLRequest, limit: Int) async throws -> ManualResponse {
         guard let url = request.url, url.scheme == "https", url.host != nil,
-              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              url.user == nil, url.password == nil, url.fragment == nil,
+              url.query == nil || GistSearch.permitsPage(request),
               limit > 0, limit <= 3 * ManualBackup.limit else { throw ManualError.destination }
         try Task.checkCancellation()
         let session = URLSession(configuration: Self.configuration(), delegate: self, delegateQueue: nil)
@@ -71,7 +72,7 @@ final class ManualHTTPS: NSObject, ManualTransport, URLSessionTaskDelegate {
             }
             try Task.checkCancellation()
             var headers: [String: String] = [:]
-            for name in ["etag", "content-type"] {
+            for name in ["etag", "content-type", "link"] {
                 headers[name] = http.value(forHTTPHeaderField: name)
             }
             return ManualResponse(status: http.statusCode, headers: headers, data: data)
