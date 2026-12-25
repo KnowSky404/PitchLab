@@ -59,6 +59,9 @@ struct VocalTraceTests {
         for format in VocalReport.Format.allCases {
             let withoutEvidence = try VocalReport([summary, control]).data(format)
             #expect(try VocalReport(reopened.visibleSummaries).data(format) == withoutEvidence)
+            if format == .markdown {
+                #expect(String(decoding: withoutEvidence, as: UTF8.self).contains("Capture conditions and volume are omitted."))
+            }
         }
         #expect(reopened.delete(saved, reviewedAt: reopened.revision))
         #expect(VocalHistory(folder: root).visibleSummaries == [steady])

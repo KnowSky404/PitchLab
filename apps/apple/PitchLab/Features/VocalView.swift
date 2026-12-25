@@ -36,6 +36,7 @@ struct VocalView: View {
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
+    @State private var choiceRevision = UUID()
     @State private var setupConsent: UUID?
     @State private var prepareTraces = false
     @State private var retrySaveID: UUID?
@@ -80,7 +81,11 @@ struct VocalView: View {
                                 if configured != nil {
                                     Toggle(isOn: Binding(
                                         get: { setupConsent == summary.id },
-                                        set: { setupConsent = $0 ? summary.id : nil }
+                                        set: { [revision = choiceRevision] enabled in
+                                            guard visible, scene == .active, !active, choiceRevision == revision,
+                                                  self.practice?.id == summary.id else { return }
+                                            setupConsent = enabled ? summary.id : nil
+                                        }
                                     )) {
                                         Text("Include this round’s setup", tableName: "VocalFeedback")
                                     }
@@ -166,6 +171,8 @@ struct VocalView: View {
     }
 
     private func clearChoices() {
+        // An old SwiftUI binding may still dispatch after a new round or a foreground transition.
+        choiceRevision = UUID()
         prepareTraces = false
         setupConsent = nil
         practice?.discardTraces()
@@ -174,6 +181,7 @@ struct VocalView: View {
     private func save(_ summary: VocalSummary, from session: VocalPractice, withTraces: Bool) {
         guard visible, scene == .active, practice === session, session.id == summary.id else { return }
         let item = setupConsent == summary.id ? summary.includingSetup(from: session) : summary
+        choiceRevision = UUID()
         setupConsent = nil
         let selected = withTraces ? item?.includingTraces(from: session) : item
         session.discardTraces()
@@ -201,7 +209,13 @@ struct VocalView: View {
         }
         Text("Start uses the microphone for on-device pitch analysis. Audio is never saved or sent.", tableName: "VocalFeedback")
             .font(.subheadline).foregroundStyle(Color.pitchMuted)
-        Toggle(isOn: $prepareTraces) {
+        Toggle(isOn: Binding(
+            get: { prepareTraces },
+            set: { [revision = choiceRevision] enabled in
+                guard visible, scene == .active, !active, revision == choiceRevision else { return }
+                prepareTraces = enabled
+            }
+        )) {
             Text("Keep pitch traces for this round", tableName: "VocalFeedback")
         }
         .accessibilityIdentifier("vocal-trace-consent")
