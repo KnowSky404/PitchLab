@@ -110,8 +110,8 @@ Use a fresh simulator per family. Run the core package tests, then select
 on the Debug PitchLab scheme. Require actual passes with no skips. The UI
 tests require a visible synthetic marker before tapping Start. Synthetic
 denial stays off. Generated A4 passes through the bounded input queue and
-analyzer. Check the independent note value, anchor save/use/forget, target
-feedback, accessible plot range, switching to C2 and the sharp cue, tab exit, explicit restart and stop. Do not use the full UI suite
+analyzer. Choose C2 before starting. Check the independent A4 note value and sharp cue,
+anchor save/use/forget, in-range feedback, accessible plot range, tab exit, explicit restart and stop. Do not use the full UI suite
 for silent testing. It includes real reference playback.
 
 Hardware is a separate release gate. With explicit authorization verify the

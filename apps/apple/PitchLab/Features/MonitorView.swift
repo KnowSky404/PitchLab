@@ -14,10 +14,66 @@ struct MonitorView: View {
     @FocusState private var editing: Bool
 
     var body: some View {
-        List {
-            Section {
-                Text("Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.")
-                    .foregroundStyle(Color.pitchMuted)
+        ScrollView {
+            content
+                .frame(maxWidth: 680)
+                .padding()
+                .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .toolbar {
+            if isStartingOrActive {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Stop microphone", systemImage: "stop.circle.fill", role: .destructive) { capture.stop() }
+                        .labelStyle(.iconOnly)
+                        .accessibilityIdentifier("monitor-stop")
+                }
+            }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { editing = false }
+            }
+        }
+        .pitchPage()
+        .onChange(of: target, initial: true) {
+            let text = target.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                invalidTarget = false
+                capture.setTarget(nil)
+            } else if let hz = Double(text.replacingOccurrences(of: ",", with: ".")) {
+                invalidTarget = !capture.setTarget(hz)
+                if invalidTarget { capture.setTarget(nil) }
+            } else {
+                // Invalid text must not leave a stale target active.
+                invalidTarget = true
+                capture.setTarget(nil)
+            }
+        }
+        .navigationTitle("Pitch Monitor")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            visible = true
+            capture.setForeground(scene == .active)
+        }
+        .onDisappear {
+            visible = false
+            capture.setForeground(false)
+        }
+        .onChange(of: scene) { capture.setForeground(visible && scene == .active) }
+    }
+
+    private var isStartingOrActive: Bool {
+        capture.monitor.phase == .monitoring || capture.monitor.phase == .awaitingPermission
+            || capture.monitor.phase == .ready
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 10) {
+                if !isStartingOrActive {
+                    Text("Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.")
+                        .foregroundStyle(Color.pitchMuted)
+                }
                 if MonitorSource.usesSyntheticFixture {
                     Text("Simulation • Microphone not used")
                         .accessibilityIdentifier("monitor-synthetic")
@@ -32,20 +88,16 @@ struct MonitorView: View {
                         .foregroundStyle(Color.pitchMuted)
                         .accessibilityIdentifier("monitor-audio-restoration")
                 }
-                if capture.monitor.phase == .monitoring || capture.monitor.phase == .awaitingPermission
-                    || capture.monitor.phase == .ready {
-                    Button("Stop microphone", role: .destructive) { capture.stop() }
-                        .accessibilityIdentifier("monitor-stop")
-                } else {
+                if !isStartingOrActive {
                     Button("Start microphone") { capture.start(player: player) }
+                        .buttonStyle(PitchActionStyle())
                         .disabled(!visible || scene != .active || invalidTarget)
                         .accessibilityIdentifier("monitor-start")
                 }
             }
-            .pitchRow()
 
             if capture.monitor.phase == .monitoring {
-                Section {
+                VStack(alignment: .leading, spacing: 12) {
                     if let reading = capture.monitor.current {
                         LabeledContent("Estimated pitch") {
                             Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz")
@@ -79,6 +131,7 @@ struct MonitorView: View {
                     } else {
                         Text("No reliable pitch yet").foregroundStyle(Color.pitchMuted)
                     }
+                    Divider()
                     MonitorTrace(points: capture.monitor.trace, target: capture.monitor.targetHz, tolerance: tolerance)
                     Text("The trace shows the last five seconds. Gaps mean there is no reliable reading.")
                         .font(.caption)
@@ -87,16 +140,19 @@ struct MonitorView: View {
                         Button("Save comfortable anchor on this device") {
                             if let current = capture.monitor.comfortableAnchorCandidateHz { anchor = current }
                         }
+                        .buttonStyle(PitchActionStyle(role: .secondary))
                         .accessibilityIdentifier("monitor-save")
                         Text("Steady pitch candidate: \(candidate, format: .number.precision(.fractionLength(2))) Hz")
                             .font(.footnote)
                             .foregroundStyle(Color.pitchMuted)
                     }
                 }
-                .pitchRow()
+                .padding()
+                .pitchPanel()
             }
 
-            Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Choose a note").font(.subheadline)
                 Picker("Choose a note", selection: noteSelection) {
                     Text("Custom").tag("")
                     ForEach(Self.notes, id: \.midi) { note in
@@ -104,19 +160,25 @@ struct MonitorView: View {
                             .tag(String(note.frequency))
                     }
                 }
+                .pickerStyle(.menu)
+                .controlSize(.large)
                 .accessibilityIdentifier("monitor-note-picker")
-                field
+                field.textFieldStyle(.roundedBorder)
                 if invalidTarget { Text("Enter a target between 65 and 1000 Hz.").foregroundStyle(Color.pitchMuted) }
+                Text("Tolerance (cents)").font(.subheadline)
                 Picker("Tolerance (cents)", selection: $tolerance) {
                     ForEach([10, 25, 50, 100], id: \.self) { value in
                         Text(verbatim: "±\(value)").tag(value)
                     }
                 }
+                .pickerStyle(.menu)
+                .controlSize(.large)
                 .disabled(capture.monitor.targetHz == nil)
                 if (65...1000).contains(anchor) {
                     Button("Use saved anchor: \(anchor, format: .number.precision(.fractionLength(2))) Hz") {
                         target = String(anchor)
                     }
+                    .buttonStyle(PitchActionStyle(role: .secondary))
                     .accessibilityIdentifier("monitor-use")
                     Button("Forget anchor", role: .destructive) {
                         anchor = 0
@@ -124,49 +186,16 @@ struct MonitorView: View {
                         invalidTarget = false
                         capture.setTarget(nil)
                     }
+                    .controlSize(.large)
                     .accessibilityIdentifier("monitor-forget")
                 }
             }
-            .pitchRow()
-            Section {
-                Text("Stop and rest if you feel discomfort, pain, fatigue or hoarseness.")
-                    .font(.footnote).foregroundStyle(Color.pitchMuted)
-            }
-            .pitchRow()
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pitchPanel()
+            Text("Stop and rest if you feel discomfort, pain, fatigue or hoarseness.")
+                .font(.footnote).foregroundStyle(Color.pitchMuted)
         }
-        .scrollDismissesKeyboard(.immediately)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { editing = false }
-            }
-        }
-        .pitchListPage()
-        .onChange(of: target, initial: true) {
-            let text = target.trimmingCharacters(in: .whitespacesAndNewlines)
-            if text.isEmpty {
-                invalidTarget = false
-                capture.setTarget(nil)
-            } else if let hz = Double(text.replacingOccurrences(of: ",", with: ".")) {
-                invalidTarget = !capture.setTarget(hz)
-                if invalidTarget { capture.setTarget(nil) }
-            } else {
-                // Invalid text must not leave a stale target active.
-                invalidTarget = true
-                capture.setTarget(nil)
-            }
-        }
-        .navigationTitle("Pitch Monitor")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            visible = true
-            capture.setForeground(scene == .active)
-        }
-        .onDisappear {
-            visible = false
-            capture.setForeground(false)
-        }
-        .onChange(of: scene) { capture.setForeground(visible && scene == .active) }
     }
 
     private var noteSelection: Binding<String> {
