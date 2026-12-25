@@ -64,12 +64,13 @@ struct VocalReportTests {
         let review = store.revision
         do {
             let lease = try store.beginExport(reviewedAt: review, rows: visible)
-            try withExtendedLifetime(lease) {
+            try withExtendedLifetime(lease) { () throws -> Void in
                 #expect(!store.delete(first, reviewedAt: review))
                 #expect(throws: (any Error).self) {
                     try store.beginExport(reviewedAt: review, rows: [twin])
                 }
-                #expect(try store.verifiedRows() == [hidden, twin, first])
+                let unchanged = try store.verifiedRows()
+                #expect(unchanged == [hidden, twin, first])
             }
         }
         #expect(store.delete(first, reviewedAt: review))
