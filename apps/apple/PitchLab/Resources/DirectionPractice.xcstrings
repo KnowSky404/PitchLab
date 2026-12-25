@@ -154,6 +154,39 @@
           }
         }
       }
+    },
+    "Recent accuracy · %lld cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近正确率 · %lld 音分"
+          }
+        }
+      }
+    },
+    "Up to five practices on this device at the same interval and app volume, oldest first. Listening conditions can vary.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示本机音程和应用音量相同的练习，最多五次，按时间从早到晚排列。实际聆听环境可能不同。"
+          }
+        }
+      }
+    },
+    "%@ · %lld of %lld correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 共 %3$lld 题，答对 %2$lld 题"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

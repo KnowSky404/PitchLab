@@ -16,10 +16,11 @@ struct PracticeComparison: Hashable, Sendable {
     ) {
         guard let latest = recent.first else { return nil }
         var rows: [HistoryEntry] = []
+        var seen = Set<UUID>()
         // The extra row in recent detects a tie at the search boundary.
         for (index, row) in recent.prefix(PracticeDetailFolder.limit).enumerated() {
             guard row.level == latest.level else { continue }
-            guard !scopedIDs.contains(row.id),
+            guard row.mode == .practice, seen.insert(row.id).inserted, !scopedIDs.contains(row.id),
                   index == 0 || recent[index - 1].completedAt > row.completedAt,
                   index + 1 == recent.count || row.completedAt > recent[index + 1].completedAt
             else { break }
@@ -42,7 +43,23 @@ struct PracticeComparison: Hashable, Sendable {
         for row in candidates { hasher.combine(row.id) }
     }
 
-    func previousCorrect() async -> Int? {
+    struct Point: Equatable, Sendable {
+        let completedAt: Date
+        let correct: Int
+    }
+
+    struct Series: Sendable {
+        let chronological: [Point]
+        let previousCorrect: Int
+
+        fileprivate init?(newestFirst points: [Point]) {
+            guard points.count >= 2 else { return nil }
+            chronological = points.reversed()
+            previousCorrect = points[1].correct
+        }
+    }
+
+    func series() async -> Series? {
         await Reader().read(self)
     }
 
@@ -55,22 +72,26 @@ struct PracticeComparison: Hashable, Sendable {
 
     /// A separate actor keeps bounded, per-ID file checks off the main actor.
     private actor Reader {
-        func read(_ request: PracticeComparison) -> Int? {
+        func read(_ request: PracticeComparison) -> Series? {
             let folder = PracticeDetailFolder(url: request.details)
             let device = HistoryFolder(url: request.device)
-            guard let latest = request.candidates.first else { return nil }
             var baseline: PracticeConditions?
+            var points: [Point] = []
             for row in request.candidates {
-                guard !Task.isCancelled, matchesSummary(row, in: device),
-                      let evidence = folder.load(row)?.conditions else { return nil }
+                guard !Task.isCancelled else { return nil }
+                // Stop at the first gap. Preserve a newer verified pair but
+                // never fill its history with a result from beyond the gap.
+                guard matchesSummary(row, in: device),
+                      let evidence = folder.load(row)?.conditions else { break }
                 if let baseline {
-                    guard row.id != latest.id, row.completedAt < latest.completedAt else { return nil }
-                    if evidence == baseline { return row.correct }
+                    guard evidence == baseline else { continue }
                 } else {
                     baseline = evidence
                 }
+                points.append(Point(completedAt: row.completedAt, correct: row.correct))
+                if points.count == 5 { break }
             }
-            return nil
+            return Task.isCancelled ? nil : Series(newestFirst: points)
         }
 
         // A manual import has no matching original device summary. Read a bounded

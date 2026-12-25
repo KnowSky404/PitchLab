@@ -32,6 +32,38 @@ struct PracticeComparisonTests {
         try #require(saved)
     }
 
+    @Test func fiveNewestMatchingScoresAreShownOldestFirst() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        for index in 1...6 { try add(store, at: index, correct: index) }
+        try add(store, at: 7, correct: 1, volume: Double(0.25).nextUp)
+        try add(store, at: 8, correct: 2, level: 100)
+        try add(store, at: 9, correct: 3, mode: .assessment)
+        try add(store, at: 10, correct: 10)
+        let lookup = try #require(goal.home(in: store).comparison)
+        let result = await lookup.series()
+        let series = try #require(result)
+        #expect(series.chronological.map(\.correct) == [3, 4, 5, 6, 10])
+        #expect(series.chronological.map(\.completedAt) == [3, 4, 5, 6, 10].map(date))
+        #expect(series.previousCorrect == 6)
+    }
+
+    @Test func retainNewerPairWithoutBridgingMissingConditions() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1, correct: 10)
+        try add(store, at: 2, correct: 8, legacy: true)
+        try add(store, at: 3, correct: 9)
+        try add(store, at: 4, correct: 10)
+        let lookup = try #require(goal.home(in: store).comparison)
+        let result = await lookup.series()
+        let series = try #require(result)
+        #expect(series.chronological.map(\.correct) == [9, 10])
+        #expect(series.previousCorrect == 9)
+        #expect(store.clearDevicePracticeDetails() == .cleared)
+        #expect(!lookup.mayPresent(in: store, sceneActive: true))
+    }
+
     @Test func onlyTheLatestAndNearestVerifiedPracticeCanSuggestTheNextLevel() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)
@@ -46,7 +78,7 @@ struct PracticeComparisonTests {
             let goal = DirectionPracticeGoal(percent)
             let home = goal.home(in: reopened)
             guard case let .practice(_, level, _, met) = home.latest, let request = home.comparison,
-                  let previous = await request.previousCorrect(),
+                  let previous = await request.series()?.previousCorrect,
                   request.mayPresent(in: reopened, sceneActive: true) else { return nil }
             return goal.suggestion(level: level, latestMet: met, verifiedPrevious: previous)
         }
@@ -80,7 +112,7 @@ struct PracticeComparisonTests {
         let home = goal.home(in: reopened)
         #expect(home.latest == .practice(completed: date(5), level: 200, correct: 10, met: true))
         let lookup = try #require(home.comparison)
-        let previous = await lookup.previousCorrect()
+        let previous = await lookup.series()?.previousCorrect
         #expect(previous == 7)
         #expect(lookup.mayPresent(in: reopened, sceneActive: true))
         #expect(!lookup.mayPresent(in: reopened, sceneActive: false))
@@ -89,7 +121,7 @@ struct PracticeComparisonTests {
         let cleared = goal.home(in: reopened)
         #expect(cleared.latest == home.latest)
         #expect(cleared.comparison != lookup)
-        let missing = await cleared.comparison?.previousCorrect()
+        let missing = await cleared.comparison?.series()?.previousCorrect
         #expect(missing == nil)
     }
 
@@ -100,7 +132,7 @@ struct PracticeComparisonTests {
         try add(store, at: 2, correct: 9)
         let request = try #require(goal.home(in: store).comparison)
         let cancelled = Task { @MainActor in
-            let score = await request.previousCorrect()
+            let score = await request.series()?.previousCorrect
             // Cancel only this task, deterministically between reading and publishing.
             withUnsafeCurrentTask { $0?.cancel() }
             return (score, Task.isCancelled, request.mayPresent(in: store, sceneActive: true))
@@ -114,7 +146,7 @@ struct PracticeComparisonTests {
         try add(store, at: 3, correct: 8)
         #expect(!request.mayPresent(in: store, sceneActive: true))
         let replacement = try #require(goal.home(in: store).comparison)
-        let previous = await replacement.previousCorrect()
+        let previous = await replacement.series()?.previousCorrect
         #expect(previous == 9)
         #expect(replacement.mayPresent(in: store, sceneActive: true))
     }
@@ -125,10 +157,10 @@ struct PracticeComparisonTests {
         try add(store, at: 1)
         try add(store, at: 2)
         try add(store, at: 3, legacy: true)
-        let latestUnknown = await goal.home(in: store).comparison?.previousCorrect()
+        let latestUnknown = await goal.home(in: store).comparison?.series()?.previousCorrect
         #expect(latestUnknown == nil)
         try add(store, at: 4)
-        let priorUnknown = await goal.home(in: store).comparison?.previousCorrect()
+        let priorUnknown = await goal.home(in: store).comparison?.series()?.previousCorrect
         #expect(priorUnknown == nil)
     }
 
@@ -155,7 +187,7 @@ struct PracticeComparisonTests {
             ))
         }
         try store.importManual(others, expected: store.manualRows())
-        let previous = await goal.home(in: store).comparison?.previousCorrect()
+        let previous = await goal.home(in: store).comparison?.series()?.previousCorrect
         #expect(previous == 5)
         try add(store, at: 1)
         #expect(goal.home(in: store).comparison == nil)
@@ -171,23 +203,23 @@ struct PracticeComparisonTests {
         try add(store, at: 2, correct: 7)
         try add(store, at: 3)
         let request = try #require(goal.home(in: store).comparison)
-        let original = await request.previousCorrect()
+        let original = await request.series()?.previousCorrect
         #expect(original == 7)
         let prior = store.entries[1]
         let folder = PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
         let file = folder.file(prior.id)
         let data = try Data(contentsOf: file)
         try data.dropLast().write(to: file)
-        let damaged = await request.previousCorrect()
+        let damaged = await request.series()?.previousCorrect
         #expect(damaged == nil)
         try (data + Data(repeating: 32, count: 16_385)).write(to: file)
-        let oversized = await request.previousCorrect()
+        let oversized = await request.series()?.previousCorrect
         #expect(oversized == nil)
         let copy = root.appending(path: "copy.json")
         try data.write(to: copy)
         try FileManager.default.removeItem(at: file)
         try FileManager.default.createSymbolicLink(at: file, withDestinationURL: copy)
-        let linked = await request.previousCorrect()
+        let linked = await request.series()?.previousCorrect
         #expect(linked == nil)
     }
 
@@ -200,18 +232,18 @@ struct PracticeComparisonTests {
             id: UUID(), completedAt: date(2), mode: .practice, level: 200, correct: 6
         ))
         try store.importManual([imported], expected: store.manualRows())
-        let previous = await goal.home(in: store).comparison?.previousCorrect()
+        let previous = await goal.home(in: store).comparison?.series()?.previousCorrect
         #expect(previous == nil)
         try add(store, at: 4)
         let lookup = try #require(goal.home(in: store).comparison)
-        let matching = await lookup.previousCorrect()
+        let matching = await lookup.series()?.previousCorrect
         #expect(matching == 5)
         let latest = try #require(store.entries.first)
         let device = HistoryFolder(url: root.appending(path: "device"))
         var padded = try JSONEncoder().encode(latest)
         padded.append(Data(repeating: 32, count: 1025))
         try padded.write(to: device.file(latest.id))
-        let oversize = await lookup.previousCorrect()
+        let oversize = await lookup.series()?.previousCorrect
         #expect(oversize == nil)
     }
 }
