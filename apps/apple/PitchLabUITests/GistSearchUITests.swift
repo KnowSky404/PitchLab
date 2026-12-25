@@ -34,11 +34,19 @@ final class GistSearchUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(first.waitForNonExistence(timeout: 5))
+        let token = app.secureTextFields["manual-secret"]
+        for _ in 0..<4 where !token.isHittable { app.swipeDown() }
+        let empty = token.value as? String
+        tap(token)
+        token.typeText("fixture\n")
+        XCTAssertNotEqual(token.value as? String, empty)
         tap(find)
         XCTAssertTrue(first.waitForExistence(timeout: 6))
         first.tap()
         let address = app.textFields["manual-address"]
         for _ in 0..<4 where !address.isHittable { app.swipeDown() }
+        XCTAssertTrue(token.exists)
+        XCTAssertEqual(token.value as? String, empty)
         XCTAssertEqual(address.value as? String, "abcde")
         XCTAssertFalse(app.buttons["manual-confirm"].exists)
         XCTAssertFalse(first.exists)

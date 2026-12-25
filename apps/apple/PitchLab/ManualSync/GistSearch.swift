@@ -55,6 +55,7 @@ struct GistSearch: Sendable {
         let owner = try await user()
         var visited = Set<String>()
         var ids = [String]()
+        var expectedLast: Int?
         for page in Self.pages {
             let response = try await get(Self.pageURL(page), limit: ManualBackup.limit)
             guard let rows = try? JSONDecoder().decode([Listing].self, from: response.data),
@@ -69,8 +70,8 @@ struct GistSearch: Sendable {
                 ids.append(row.id)
             }
             // Never use a Link destination. Even on a short page, reject ambiguous pagination.
-            let more = try Self.hasNext(response.headers["link"], page: page)
-            if rows.count < 30 && !more {
+            let more = try Self.hasNext(response.headers["link"], page: page, last: &expectedLast)
+            if !more && (rows.count < 30 || expectedLast == page) {
                 guard try await user() == owner else { throw ManualError.conflict }
                 return ids
             }
@@ -78,19 +79,26 @@ struct GistSearch: Sendable {
         throw ManualError.tooLarge
     }
 
-    private static func hasNext(_ header: String?, page: Int) throws -> Bool {
-        guard let header else { return false }
+    private static func hasNext(_ header: String?, page: Int, last: inout Int?) throws -> Bool {
+        guard let header else {
+            guard last == nil || last == page else { throw ManualError.invalid }
+            return false
+        }
         guard !header.isEmpty, header.utf8.count <= 2048 else { throw ManualError.invalid }
         var relations = Set<String>()
-        var last: Int?
         for item in header.components(separatedBy: ",") {
             let value = item.trimmingCharacters(in: .whitespaces)
             guard let match = value.wholeMatch(of: #/<https:\/\/api\.github\.com\/gists\?page=([0-9]+)>;\s*rel="(next|last|first|prev)"/#),
                   let number = Int(match.1), number > 0,
                   relations.insert(String(match.2)).inserted,
-                  match.2 != "next" || number == page + 1,
-                  match.2 != "last" || number <= pages.upperBound else { throw ManualError.invalid }
-            if match.2 == "last" { last = number }
+                  match.2 != "first" || (number == 1 && page > 1),
+                  match.2 != "prev" || number == page - 1,
+                  match.2 != "next" || number == page + 1 else { throw ManualError.invalid }
+            if match.2 == "last" {
+                guard pages.contains(number), number >= page, last == nil || last == number
+                else { throw ManualError.invalid }
+                last = number
+            }
         }
         if let last, (last > page) != relations.contains("next") { throw ManualError.invalid }
         return relations.contains("next")

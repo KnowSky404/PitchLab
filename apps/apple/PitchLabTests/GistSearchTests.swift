@@ -77,6 +77,21 @@ struct GistSearchTests {
         }
     }
 
+    @Test func rejectsPrematureEndAndContradictoryPagination() async throws {
+        let initial = reply("[\(item("abcde"))]", link: #"<https://api.github.com/gists?page=2>; rel="next", <https://api.github.com/gists?page=3>; rel="last""#)
+        for response in [
+            reply("[]"), reply("[]", link: #"<https://api.github.com/gists?page=9>; rel="prev""#),
+            reply("[]", link: #"<https://api.github.com/gists?page=2>; rel="first""#),
+            reply("[]", link: #"<https://api.github.com/gists?page=2>; rel="last""#)
+        ] {
+            let source = Script([user, initial, response, user])
+            await #expect(throws: ManualError.invalid) {
+                try await GistSearch(scope: .apple, transport: source).candidates(token: "synthetic")
+            }
+            #expect(await source.urls.count == 3)
+        }
+    }
+
     @Test func stopsAtPageBudgetAndRejectsBadCredentialsBeforeContact() async throws {
         let source = Script([user] + (1...10).map { page in
             reply("[" + (0..<30).map { item(String(page * 10000 + $0)) }.joined(separator: ",") + "]")
