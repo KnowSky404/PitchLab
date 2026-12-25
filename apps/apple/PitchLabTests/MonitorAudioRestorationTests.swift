@@ -94,8 +94,14 @@ struct MonitorAnalysisTests {
         let box = MonitorMailbox()
         let pcm = (0..<(rate / 10)).map { Float(sin(880 * Double.pi * Double($0) / Double(rate)) * 0.4) }
         pcm.withUnsafeBufferPointer { box.offer($0, sampleTime: 0) }
-        guard case .samples(let batch) = box.take() else { Issue.record("Lost a valid tap"); return }
-        let result: PitchMonitor.Snapshot = await analysis.analyze(batch, token: token)
+        guard case .reading(let result) = await analysis.drain(box, token: token) else {
+            Issue.record("Lost a valid tap")
+            return
+        }
+        guard case .empty = await analysis.drain(box, token: token) else {
+            Issue.record("Reused a tap")
+            return
+        }
         for offset in stride(from: 0, to: pcm.count, by: 800) {
             _ = monitor.receive(.samples(token, Array(pcm[offset..<(offset + 800)])))
         }
@@ -103,6 +109,6 @@ struct MonitorAnalysisTests {
         #expect(result.trace == monitor.trace)
         let excess = Array(repeating: Float.zero, count: MonitorMailbox.capacity + 1)
         excess.withUnsafeBufferPointer { box.offer($0, sampleTime: Int64(pcm.count)) }
-        guard case .lost = box.take() else { Issue.record("Overflow ignored"); return }
+        guard case .lost = await analysis.drain(box, token: token) else { Issue.record("Overflow ignored"); return }
     }
 }

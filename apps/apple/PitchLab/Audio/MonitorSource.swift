@@ -140,7 +140,21 @@ actor MonitorAnalysis {
 
     var snapshot: PitchMonitor.Snapshot { state.snapshot }
 
-    func analyze(_ pcm: [Float], token: PitchMonitor.Token) -> PitchMonitor.Snapshot {
+    enum Result: Sendable {
+        case empty, lost
+        case reading(PitchMonitor.Snapshot)
+    }
+
+    func drain(_ mailbox: MonitorMailbox, token: PitchMonitor.Token) -> Result {
+        guard !Task.isCancelled else { return .lost }
+        switch mailbox.take() {
+        case .empty: return .empty
+        case .lost: return .lost
+        case let .samples(pcm): return .reading(analyze(pcm, token: token))
+        }
+    }
+
+    private func analyze(_ pcm: [Float], token: PitchMonitor.Token) -> PitchMonitor.Snapshot {
         let limit = PitchCaptureSession.maxChunkSamples
         for offset in stride(from: 0, to: pcm.count, by: limit) {
             if Task.isCancelled { break }
@@ -299,15 +313,20 @@ final class MonitorSource {
     private func consume(_ mailbox: MonitorMailbox, analysis: MonitorAnalysis, token: PitchMonitor.Token) {
         poll = Task { [weak self] in
             let first = await analysis.snapshot
-            guard !Task.isCancelled, self?.token == token,
-                  let initial = self?.control.presentation(of: first) else { return }
+            guard !Task.isCancelled, self?.token == token else { return }
+            guard let initial = self?.control.presentation(of: first) else {
+                self?.interrupt(token)
+                return
+            }
             self?.monitor = initial
             let clock = ContinuousClock()
             var lastInput = clock.now
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
                 guard !Task.isCancelled, let self, self.token == token else { return }
-                switch mailbox.take() {
+                let result = await analysis.drain(mailbox, token: token)
+                guard !Task.isCancelled, self.token == token else { return }
+                switch result {
                 case .lost:
                     self.interrupt(token)
                     return
@@ -317,10 +336,8 @@ final class MonitorSource {
                         self.interrupt(token)
                         return
                     }
-                case let .samples(pcm):
+                case let .reading(update):
                     lastInput = clock.now
-                    let update = await analysis.analyze(pcm, token: token)
-                    guard !Task.isCancelled, self.token == token else { return }
                     guard let display = self.control.presentation(of: update) else {
                         self.interrupt(token)
                         return
