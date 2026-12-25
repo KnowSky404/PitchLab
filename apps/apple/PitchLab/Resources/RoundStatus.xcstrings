@@ -1,0 +1,39 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Invalid round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮无效"
+          }
+        }
+      }
+    },
+    "Abandoned round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮提前结束"
+          }
+        }
+      }
+    },
+    "Valid pairs: %lld · Invalid pairs: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效音对：%1$lld · 无效音对：%2$lld"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -84,6 +84,12 @@ All formats use the same newest-first selection. Review the count and filename b
 
 Keep these reports separate from Direction reports, `pitchlab.json`, `pitchlab-direction.json`, native backups and private CloudKit. They cannot reconstruct Web sessions. Any future external import needs a dedicated schema and semantic checks, bounded parsing and protection against path substitution including parent links and concurrent changes.
 
+### Direction lifecycle in memory
+
+The current native round distinguishes incomplete, completed, abandoned and invalid attempts. Only completed rounds produce a score and enter History. The terminal screen shows valid and invalid pairs alongside submitted and unanswered counts. An attempted but unanswered pair at termination counts once as invalid and remains part of the unanswered count. Replaying an interrupted practice pair replaces the attempt and keeps the pair number. Practice remains resumable after playback interruption. Stopping or losing assessment playback invalidates that assessment. Leaving the active scene during an assessment pair or between answers abandons the assessment. An explicit exit outside playback or a volume change ends an unfinished round as abandoned.
+
+Web can recover incomplete checkpoints and list unfinished sessions. Native does not persist these statuses or expose assessment answers, infer a status for old files, or extend shared archives. A durable, user-controlled progress log requires separate retention and recovery work.
+
 ### Completed response details
 
 As in [Web results](../../src/features/PitchPlot.tsx), the current completed response can show its reliable frame count, Control starting frequency, and Matching initial error, fraction of voiced time within tolerance, qualification time from first reliable pitch and change in absolute error. Missing windows or a missing hold are unavailable, not zero. Negative reduction means greater absolute error at the end. These observations are display-only after completion. They are absent from the saved summary, reports and sync. No live or intermediate cues are added to delayed or unassisted Matching.
