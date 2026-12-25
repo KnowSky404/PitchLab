@@ -194,6 +194,17 @@ final class PracticeTests: XCTestCase {
             if !open.isHittable { app.swipeUp() }
             open.tap()
             XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+            let heading = app.staticTexts["explorer-heading"]
+            if pad {
+                let home = app.buttons["home"]
+                XCTAssertTrue(home.waitForExistence(timeout: 5))
+                XCTAssertTrue(heading.waitForExistence(timeout: 5))
+                XCTAssertEqual(heading.label, language == "en" ? "Tone Explorer" : "音符探索")
+                XCTAssertGreaterThanOrEqual(heading.frame.minY, home.frame.maxY)
+                capture("ExplorerHeading-" + language)
+            } else {
+                XCTAssertFalse(heading.exists)
+            }
             let control = app.descendants(matching: .any)["explorer-note-shortcuts"].firstMatch
             let natural = app.buttons["note-60"]
             let sharp = app.buttons["note-61"]

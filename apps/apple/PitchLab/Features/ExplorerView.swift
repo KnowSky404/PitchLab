@@ -16,6 +16,8 @@ struct ExplorerView: View {
 
     private var supportsShortcuts: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    private var usesTopTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && size == .regular }
+
     // The octave picker and note controls constrain MIDI to 36...95 (C2–B6).
     private func note(_ index: Int) -> Note {
         try! Note(midi: (octave + 1) * 12 + index)
@@ -24,6 +26,12 @@ struct ExplorerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
+                if usesTopTabs {
+                    Text("Tone Explorer")
+                        .font(.title.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("explorer-heading")
+                }
                 readout(note(pitchClass))
                 if player.failed {
                     Label("Playback failed. Check your audio output and try again.", systemImage: "exclamationmark.triangle")
@@ -77,7 +85,7 @@ struct ExplorerView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle("Tone Explorer")
+        .navigationTitle(usesTopTabs ? Text(verbatim: "") : Text("Tone Explorer"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { visible = true }
         .onDisappear {
