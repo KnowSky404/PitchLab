@@ -231,6 +231,10 @@ final class DirectionTests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             for id in ["history-export-csv", "history-export-markdown", "history-export-json"] {
                 if id == "history-export-markdown" {
+                    // Large text can move the upstream picker out of the lazy
+                    // List while reaching the previous export button.
+                    for _ in 0..<3 where !filter.exists || !filter.isHittable { app.swipeDown() }
+                    XCTAssertTrue(filter.isHittable)
                     filter.tap()
                     app.buttons["Practice"].firstMatch.tap()
                     XCTAssertTrue(row.exists)
@@ -249,6 +253,7 @@ final class DirectionTests: XCTestCase {
                 let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
                     .first(where: { $0.isHittable && $0.frame.width >= 24 }))
                 cancel.tap()
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5))
                 XCTAssertTrue(row.waitForExistence(timeout: 5))
                 XCTAssertTrue(row.label.contains("5 / 10"))
             }
