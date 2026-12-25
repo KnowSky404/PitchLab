@@ -62,7 +62,7 @@ Training → Pitch Control offers one guided five-second response, with no refer
 
 Guided matching allows one replay of the same target and discards the partial response. Delayed feedback runs once. Unassisted assessment runs three independent draws and hides live feedback, replay and intermediate scores. All modes apply [vocal v1](../MEASUREMENT.md#vocal-protocols-v1) at rounded frame ends, excluding the first frame at or after 5000 ms. Low coverage is unmeasurable. Cancel without scoring on a two-second input stall, a response still waiting for samples or analysis at seven seconds, or foreground loss before final confirmation. Timing and acoustic performance still require physical-device checks.
 
-Only **Save summary on this device** persists a completed result. History shows the 50 most recently saved summaries when no Direction filters are active. Saving the same session twice is idempotent. Delete a single summary after confirmation. The separate versioned Application Support file is excluded from backup, Direction analytics, reports, shared archives and private CloudKit. The summary stores the motion or policy, completion information, scores and selected metrics including actual matching targets. It never contains audio, a trace, credentials or account metadata. [Vocal reports](WEB_PARITY.md#saved-vocal-reports) require a separate explicit export. No automatic Web history migration, incomplete marker, optional trace retention or metadata editor is included.
+Only a separate save action after completion persists a result. History shows the 50 most recently saved summaries when no Direction filters are active. Saving the same session twice is idempotent. Delete a single summary after confirmation. The separate versioned Application Support file is excluded from backup, Direction analytics, reports, shared archives and private CloudKit. The summary stores the motion or policy, completion information, scores and selected metrics including actual matching targets. It never contains audio, credentials or account metadata. Pitch traces are excluded by default. [Vocal reports](WEB_PARITY.md#saved-vocal-reports) require a separate explicit export. No automatic Web history migration, incomplete marker or metadata editor is included.
 
 ## Local setup evidence
 
@@ -71,6 +71,16 @@ After a completed response, **Include this round’s setup** is off by default. 
 The choice is limited to one completed session and expires after a save attempt, scene loss, departure or another round. It never changes the current settings or collects data from prior rounds. The optional versioned field lives with the local summary and is deleted or evicted with it. Reports use a separate allowlist. No provider, CloudKit, account or Web archive fields change. Trials without a saved setup stay unknown. These fields alone cannot establish comparable training conditions.
 
 Earlier readers can display the old portion of these summaries but refuse to rewrite unknown fields. Keep the local file and return to a compatible reader for edits. Malformed or mismatched evidence blocks writes. No automatic migration is required.
+
+## Optional local pitch traces
+
+Before starting Control or Matching, **Keep pitch traces for this round** is off. Enabling it allows the current round to keep only the final scored observations in memory. A guided replay replaces the first attempt. An interrupted or incomplete assessment cannot provide traces. No intermediate response is revealed. Scene loss, departure or another Start discards unsaved traces. After permission prompts, check the choice again.
+
+After completion, **Save without traces** discards the temporary data. **Save summary and traces on this device** is a separate explicit decision. Setup consent remains independent. If the write fails, a new authorization cannot recover discarded traces. Check the local summary and retry without traces. Never use a recording or cloud service to test these paths.
+
+In History, expand the saved vocal result to inspect up to three five-second plots. Each version 1 attachment holds at most 126 ordered observations per response, with millisecond offsets and optional frequencies. The control reference is the first reliable observation. Matching uses the trial target. Unvoiced observations and extended gaps interrupt the line. The file reader validates the saved score against the original observations and current native scoring implementation. A future scoring change must retain this reader. Traces may reveal a vocal range. They stay out of reports, provider payloads, Web archives and CloudKit.
+
+The existing protected, backup-excluded file still allows 50 summaries and 256 KiB of non-trace data. Extras are bounded by the encoded traces and an overall 1.25 MiB ceiling. Deleting a summary or evicting the oldest row removes its saved traces. Previous readers may refuse large files and do not understand the new field. Keep the file intact and return to a compatible build before editing. There is no forced migration.
 
 ## Synthetic PCM-to-score integration
 

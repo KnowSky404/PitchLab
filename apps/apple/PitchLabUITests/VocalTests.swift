@@ -53,6 +53,53 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    func testTraceChoiceIsSeparateAndExpiresAfterOneRound() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-trace-consent"].firstMatch
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        let confirm = app.buttons["vocal-save-traces"].firstMatch
+        for _ in 0..<4 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(confirm.isHittable)
+        XCTAssertTrue(app.buttons["vocal-save"].exists)
+        snapshot("TraceOptions")
+        confirm.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(consent.value as? String, "0")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let rows = app.buttons.matching(identifier: "vocal-history")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 6))
+        XCTAssertEqual(rows.count, 2)
+        let first = rows.element(boundBy: 0)
+        for _ in 0..<4 where !first.isHittable { app.swipeUp() }
+        first.tap()
+        let heading = app.staticTexts["vocal-local-traces"]
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 5))
+        XCTAssertFalse(heading.exists)
+        first.tap()
+        let second = rows.element(boundBy: 1)
+        for _ in 0..<4 where !second.isHittable { app.swipeUp() }
+        second.tap()
+        let plot = app.descendants(matching: .any)["monitor-trace"].firstMatch
+        for _ in 0..<5 where !plot.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(heading.exists && plot.isHittable)
+        XCTAssertTrue(plot.label.contains("440"))
+        XCTAssertFalse(app.staticTexts["vocal-setup-saved"].exists)
+        snapshot("LocalTrace")
+    }
+
     func testSetupConsentIsPerRoundAndSurvivesOnlyWithSavedSummary() {
         open("control", chinese: pad)
         let consent = app.switches["vocal-setup-consent"].firstMatch
