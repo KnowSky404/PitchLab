@@ -200,6 +200,121 @@ struct WebRestoreTests {
         #expect(try relaunched.manualRows().isEmpty)
     }
 
+    @Test func reselectingIdenticalRowsCannotReviveOldBindingsOrConfirmations() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        _ = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let direction = try #require(store.restoredSessions.first { !$0.isVocal })
+        let voice = try #require(store.restoredSessions.first { $0.isVocal })
+        let intent = WebExportIntent()
+        func selectDirection() throws -> WebExportReview {
+            intent.begin(from: intent.scope, history: store)
+            intent.set(direction.id, enabled: true, in: intent.scope, history: store)
+            try intent.prepare(in: intent.scope, history: store, vocals: local)
+            return try #require(intent.review)
+        }
+
+        let old = try selectDirection()
+        let prior = try #require(old.selection)
+        intent.reset() // Cancel or leave the active scene.
+        #expect(try intent.confirm(old, history: store, vocals: local) == nil)
+        let current = try selectDirection()
+        #expect(prior.ids == current.selection?.ids && prior.id != current.selection?.id)
+        intent.set(voice.id, enabled: true, in: prior.id, history: store)
+        intent.set(direction.id, enabled: false, in: prior.id, history: store)
+        intent.dismiss(old.id)
+        #expect(try intent.confirm(old, history: store, vocals: local) == nil)
+        #expect(intent.selection == current.selection && intent.review?.id == current.id)
+        let exported = try intent.confirm(current, history: store, vocals: local)
+        let bytes = try #require(exported)
+        #expect(try WebRestoreSource(bytes: bytes).rows == [direction])
+        #expect(try intent.confirm(current, history: store, vocals: local) == nil)
+    }
+
+    @Test func changingScopeOrDismissingInvalidatesOnlyThatExport() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        _ = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let row = try #require(store.restoredSessions.first)
+        let intent = WebExportIntent()
+        func prepare() throws -> WebExportReview {
+            try intent.prepare(in: intent.scope, history: store, vocals: local)
+            return try #require(intent.review)
+        }
+        let start = intent.scope
+        let all = try prepare()
+        intent.begin(from: start, history: store)
+        #expect(try intent.confirm(all, history: store, vocals: local) == nil)
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        let selected = try prepare()
+        intent.set(row.id, enabled: false, in: intent.scope, history: store)
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        #expect(try intent.confirm(selected, history: store, vocals: local) == nil)
+        let cancelled = try prepare()
+        intent.dismiss(cancelled.id)
+        let retry = try prepare()
+        #expect(try intent.confirm(cancelled, history: store, vocals: local) == nil)
+        intent.reset()
+        intent.begin(from: start, history: store)
+        try intent.prepare(in: start, history: store, vocals: local)
+        #expect(intent.selection == nil && intent.review == nil)
+        let again = try prepare()
+        #expect(try intent.confirm(retry, history: store, vocals: local) == nil)
+        #expect(try intent.confirm(all, history: store, vocals: local) == nil)
+        #expect(try intent.confirm(again, history: store, vocals: local) != nil)
+    }
+
+    @Test func selectionNeverExpandsAndRechecksEvenExcludedRows() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let direction = try fixture()
+        let vocals = try vocalRows()
+        let readings = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let traced = vocals[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(readings)]"#)
+        let source = try preview([direction, traced, vocals[1]], store)
+        _ = try source.confirm(in: store, allowingTracesFor: source.id)
+        let archive = store.restoredSessions
+        let first = try #require(archive.first { !$0.isVocal })
+        let second = try #require(archive.first { $0.traceCount == 1 })
+        let excluded = try #require(archive.first { $0.source == vocals[1] })
+        let token = try #require(store.webRestoreToken)
+        var selection = WebExportSelection(token: token, revision: store.restoreRevision)
+        let local = vocalStore
+        func plan() throws -> WebExportReview {
+            try WebExportReview(history: store, vocals: local, selection: selection)
+        }
+        #expect(throws: ManualError.conflict) { try plan() }
+        selection.ids = [first.id, "absent"]
+        #expect(throws: ManualError.conflict) { try plan() }
+        selection.ids = [first.id]
+        let one = try plan()
+        #expect(one.count == 1 && one.vocalCount == 0 && one.traceCount == 0)
+        let bytes = try one.data(history: store, vocals: local)
+        let single = try WebRestoreSource(bytes: bytes)
+        #expect(single.rows == [first] && single.inspection.format == .historyV1)
+        #expect(single.inspection.preferences == nil)
+        selection.ids.insert(second.id)
+        let mixed = try plan()
+        #expect(mixed.count == 2 && mixed.vocalCount == 1 && mixed.traceCount == 1)
+        #expect(throws: ManualError.conflict) { try mixed.data(history: store, vocals: local) }
+        let data = try mixed.data(history: store, vocals: local, includingTraces: true)
+        let parsed = try WebRestoreSource(bytes: data)
+        #expect(parsed.rows == archive.filter { selection.ids.contains($0.id) })
+        #expect(parsed.inspection.format == .historyV2 && parsed.inspection.preferences == nil)
+        #expect(store.restoredSessions == archive && local.visibleSummaries.isEmpty)
+        #expect(try store.manualRows().isEmpty)
+        try WebRestoreRemoval(session: excluded, history: store).confirm(in: store)
+        #expect(throws: ManualError.conflict) { try plan() }
+        #expect(throws: ManualError.conflict) { try one.data(history: store, vocals: local) }
+        #expect(throws: ManualError.conflict) {
+            try mixed.data(history: store, vocals: local, includingTraces: true)
+        }
+        selection = WebExportSelection(token: UUID(), revision: store.restoreRevision, ids: [first.id])
+        #expect(throws: ManualError.conflict) { try plan() }
+    }
+
     @Test func mixedRestoreRetainsOriginalTrialsAcrossRelaunchAndReexport() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)

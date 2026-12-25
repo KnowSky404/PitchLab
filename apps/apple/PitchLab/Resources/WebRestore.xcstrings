@@ -232,24 +232,13 @@
         }
       }
     },
-    "Save restored Web history as JSON?": {
+    "Rounds to export · %lld. Vocal rounds · %lld. Pitch traces · %lld. Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将已恢复的 Web 历史存为 JSON？"
-          }
-        }
-      }
-    },
-    "All restored rounds · %lld. Vocal rounds · %lld. Pitch traces · %lld. Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。音高轨迹 %3$lld 条。包含结果、采集参数和已有备注，不含设置或音频。“文件”服务商可能同步这份明文副本，有访问权限的人均可阅读。"
+            "value": "将导出 %1$lld 轮，其中人声训练 %2$lld 轮。音高轨迹 %3$lld 条。包含结果、采集参数和已有备注，不含设置或音频。“文件”服务商可能同步这份明文副本，有访问权限的人均可阅读。"
           }
         }
       }
@@ -360,6 +349,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "该轨迹没有可靠的音高读数。"
+          }
+        }
+      }
+    },
+    "Select rounds to export": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要导出的训练"
+          }
+        }
+      }
+    },
+    "Export selected rounds · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出选中的 %lld 次训练"
+          }
+        }
+      }
+    },
+    "Save all restored Web rounds as JSON?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要将全部已恢复的 Web 训练保存为 JSON 吗？"
+          }
+        }
+      }
+    },
+    "Save only selected Web rounds as JSON?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要仅将所选的 Web 训练保存为 JSON 吗？"
           }
         }
       }
