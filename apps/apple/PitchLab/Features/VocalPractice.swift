@@ -19,10 +19,13 @@ final class VocalPractice {
     @ObservationIgnored private var responseID: UUID?
     @ObservationIgnored private var lastFrame = -1.0
 
-    init(exercise: VocalRound.Exercise, volume: Double) {
+    private(set) var traceOffer = false
+
+    init(exercise: VocalRound.Exercise, volume: Double, retainDerivedTraces: Bool = false) {
         self.exercise = exercise
         self.volume = volume
-        round = VocalRound(exercise)
+        round = VocalRound(exercise, retainDerivedTraces: retainDerivedTraces)
+        traceOffer = retainDerivedTraces
     }
 
     var isMatching: Bool {
@@ -33,6 +36,22 @@ final class VocalPractice {
     var displayLive: Bool { phase == .responding && round.displayLive }
     var displayedTarget: Double? { displayLive ? round.displayedTarget : nil }
     var count: Int { round.trialCount }
+
+    // A guided replay replaces the discarded attempt's rate for the same trial.
+    @ObservationIgnored private var responseRates: [Int: Double] = [:]
+
+    func noteInputRate(_ rate: Double) {
+        guard phase == .responding, responseID != nil, completed == nil else { return }
+        responseRates[trial] = rate
+    }
+
+    var completedInputRates: [Double]? {
+        guard let completed, !completed.isEmpty else { return nil }
+        let rates = (1...completed.count).compactMap { responseRates[$0] }
+        guard rates.count == completed.count,
+              rates.allSatisfy({ (16_000...96_000).contains($0) }) else { return nil }
+        return rates
+    }
 
     private static func draw() -> Double { Double.random(in: 0..<1) }
 
@@ -60,8 +79,20 @@ final class VocalPractice {
         return true
     }
 
+    func takeConfirmedTraces() -> [[VocalResponseTrace.Observation]]? {
+        guard completed != nil, traceOffer else { return nil }
+        traceOffer = false
+        return round.takeCompletedTraces()
+    }
+
+    func discardTraces() {
+        traceOffer = false
+        round.discardTraces()
+    }
+
     func cancel() {
         guard completed == nil else { return }
+        discardTraces()
         _ = publish(round.cancel())
         phase = .cancelled
     }
@@ -86,8 +117,12 @@ final class VocalPractice {
     private func publish(_ effect: VocalRound.Effect?) -> VocalRound.Effect? {
         guard let effect else { return nil }
         responseID = nil
-        if case let .listen(id) = effect { responseID = id }
+        if case let .listen(id) = effect {
+            responseID = id
+            responseRates[trial] = nil
+        }
         phase = round.phase
+        if phase == .cancelled { discardTraces() }
         canReplay = round.canReplay
         elapsedMs = 0
         lastFrame = -1

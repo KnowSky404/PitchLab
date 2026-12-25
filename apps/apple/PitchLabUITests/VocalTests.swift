@@ -53,6 +53,193 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    private func leaveAndReturn() {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+    }
+
+    func testOptInCannotSurviveSceneLoss() {
+        open("control", chinese: pad)
+        start()
+        let result = app.staticTexts["vocal-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        let consent = app.switches["vocal-setup-consent"].firstMatch
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        snapshot("OptedIn")
+        leaveAndReturn()
+        XCTAssertTrue(app.staticTexts["vocal-synthetic"].waitForExistence(timeout: 8))
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(consent.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        XCTAssertEqual(consent.value as? String, "0")
+        snapshot("SceneReset")
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.buttons["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 7))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let setup = app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch
+        let rate = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " Hz")).firstMatch
+        let delete = app.buttons.matching(NSPredicate(format: "label == %@", pad ? "删除摘要" : "Delete summary")).firstMatch
+        for _ in 0..<5 where !delete.isHittable {
+            XCTAssertFalse(setup.exists || rate.exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(delete.isHittable)
+        XCTAssertFalse(setup.exists || rate.exists)
+        snapshot("NoSetupAfterSceneLoss")
+    }
+
+    func testSceneLossDiscardsOfferedTracesButKeepsTheSummary() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-trace-consent"].firstMatch
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        let withTraces = app.buttons["vocal-save-traces"].firstMatch
+        for _ in 0..<4 where !withTraces.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(withTraces.isHittable)
+        leaveAndReturn()
+        XCTAssertTrue(app.buttons["vocal-save"].waitForExistence(timeout: 8))
+        XCTAssertFalse(withTraces.exists)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let remove = app.buttons.matching(NSPredicate(format: "label == %@", pad ? "删除摘要" : "Delete summary")).firstMatch
+        for _ in 0..<4 where !remove.isHittable {
+            XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch.exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(remove.isHittable)
+        XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch.exists)
+    }
+
+    func testTraceChoiceIsSeparateAndExpiresAfterOneRound() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-trace-consent"].firstMatch
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        let confirm = app.buttons["vocal-save-traces"].firstMatch
+        for _ in 0..<4 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(confirm.isHittable)
+        XCTAssertTrue(app.buttons["vocal-save"].exists)
+        snapshot("TraceOptions")
+        confirm.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(consent.value as? String, "0")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let rows = app.buttons.matching(identifier: "vocal-history")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 6))
+        XCTAssertEqual(rows.count, 2)
+        let first = rows.element(boundBy: 0)
+        for _ in 0..<4 where !first.isHittable { app.swipeUp() }
+        first.tap()
+        let heading = app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch
+        let result = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", pad ? "有效发声时间占比" : "Voiced time"
+        )).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertFalse(heading.exists)
+        first.tap()
+        let second = rows.element(boundBy: 1)
+        for _ in 0..<4 where !second.isHittable { app.swipeUp() }
+        second.tap()
+        let plot = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", pad ? "音高范围：" : "Range:"
+        )).firstMatch
+        for _ in 0..<5 where !plot.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(heading.exists && plot.isHittable)
+        XCTAssertTrue(plot.label.contains("440"))
+        XCTAssertFalse(app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch.exists)
+        snapshot("LocalTrace")
+    }
+
+    func testSetupConsentIsPerRoundAndSurvivesOnlyWithSavedSummary() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-setup-consent"].firstMatch
+        func finish() {
+            start()
+            XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+            for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(consent.isHittable)
+            XCTAssertEqual(consent.value as? String, "0")
+        }
+        finish()
+        let control = consent.switches.firstMatch
+        XCTAssertTrue(control.isHittable)
+        control.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        finish()
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        snapshot("ExpandedHistory")
+        let setup = app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch
+        for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
+        if !setup.isHittable { print(app.debugDescription) }
+        XCTAssertTrue(setup.isHittable)
+        let rates = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " Hz")).firstMatch
+        for _ in 0..<3 where !rates.isHittable { app.swipeUp(velocity: .slow) }
+        if !rates.isHittable { print(app.debugDescription) }
+        XCTAssertTrue(rates.isHittable)
+        XCTAssertEqual(rates.label.filter { $0.isNumber }, "16000")
+        snapshot("LocalSetup")
+        for _ in 0..<5 where !app.buttons["vocal-reports"].isHittable { app.swipeDown() }
+        tap("vocal-reports")
+        let report = app.descendants(matching: .any)["vocal-session"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !report.isHittable { app.swipeUp() }
+        report.tap()
+        let single = app.buttons.matching(NSPredicate(
+            format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
+        )).firstMatch
+        for _ in 0..<4 where !single.isHittable {
+            XCTAssertFalse(setup.exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(single.isHittable)
+        XCTAssertFalse(setup.exists)
+        snapshot("NoSetupInReports")
+    }
+
     func testControlSaveAndRelaunch() throws {
         open("control")
         tap("vocal-motion")

@@ -3719,13 +3719,13 @@
         }
       }
     },
-    "Completed vocal summaries only. Rates exclude unmeasurable trials. Volume and capture conditions are unavailable, so results are shown per session.": {
+    "Completed vocal summaries only. Rates exclude unmeasurable trials. Reports omit volume and capture settings. Results are shown per session.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅包含已完成并保存的人声训练。无法判定的试次不计入达标率。未记录音量和采集条件，因此每次训练单独展示。"
+            "value": "仅包含已完成的人声训练摘要。达标率不计入无法测量的题目。报告不包含音量和采集设置，结果按轮显示。"
           }
         }
       }

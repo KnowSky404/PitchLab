@@ -121,6 +121,160 @@
           }
         }
       }
+    },
+    "Include this round’s setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时保存本轮设置"
+          }
+        }
+      }
+    },
+    "Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在本机保留应用音量、输入采样率和目标设置（含音高列表），不写入报告或同步。"
+          }
+        }
+      }
+    },
+    "Saved setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的设置"
+          }
+        }
+      }
+    },
+    "Input sample rate by trial": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题输入采样率"
+          }
+        }
+      }
+    },
+    "Target bounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标范围上下限"
+          }
+        }
+      }
+    },
+    "Start uses the microphone for on-device pitch analysis. Audio is never saved or sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按开始后将使用麦克风在本机分析音高。不会保存或发送音频。"
+          }
+        }
+      }
+    },
+    "Keep pitch traces for this round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮暂存音高轨迹"
+          }
+        }
+      }
+    },
+    "Keeps pitch and timing in memory until you leave or start again. Choose separately after finishing to save on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高和时间只暂存在内存中，离开或重新开始时清除。完成本轮后，可另行选择保存到本机。"
+          }
+        }
+      }
+    },
+    "Pitch traces can reveal your vocal range. Saved traces stay in local history and are excluded from reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高轨迹可能透露你的音域。保存后仅保留在本机历史中，不包含在报告或同步数据里。"
+          }
+        }
+      }
+    },
+    "Save summary and traces on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将摘要和轨迹保存到本机"
+          }
+        }
+      }
+    },
+    "Save without traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存但不含轨迹"
+          }
+        }
+      }
+    },
+    "Saved pitch traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的音高轨迹"
+          }
+        }
+      }
+    },
+    "This also removes the saved pitch traces.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的音高轨迹也会一并删除。"
+          }
+        }
+      }
+    },
+    "Not saved. Temporary traces were discarded. Finish any export and try saving the summary again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存。暂存的轨迹已清除。请先结束导出，再尝试保存摘要。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

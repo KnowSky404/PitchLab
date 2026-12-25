@@ -65,7 +65,25 @@ public struct VocalRound: Sendable {
     private var observations: [VocalResponseTrace.Observation] = []
     private var trials: [Result] = []
 
-    public init(_ exercise: Exercise) { self.exercise = exercise }
+    private var retained: [[VocalResponseTrace.Observation]]?
+
+    public init(_ exercise: Exercise, retainDerivedTraces: Bool = false) {
+        self.exercise = exercise
+        retained = retainDerivedTraces ? [] : nil
+    }
+
+    /// Only expose scored responses together, once per round instance. A caller
+    /// must separately authorize persistence after confirming foreground completion.
+    public mutating func takeCompletedTraces() -> [[VocalResponseTrace.Observation]]? {
+        guard phase == .finished else { return nil }
+        defer { discardTraces() }
+        return retained
+    }
+
+    /// Also handles foreground loss between scoring and completion confirmation.
+    public mutating func discardTraces() {
+        retained = nil
+    }
 
     private var feedback: Feedback {
         if case let .matching(_, _, _, policy) = exercise { return policy }
@@ -157,6 +175,7 @@ public struct VocalRound: Sendable {
                 let metrics = try VocalMatching.evaluate(trace, targetHz: target, tolerance: tolerance, hold: hold)
                 trials.append(.matching(targetHz: target, replayed: replayed, metrics: metrics))
             }
+            retained?.append(observations)
             if trials.count < trialCount { return try next(draw: draw) }
             generation = nil
             observations.removeAll()
@@ -170,6 +189,7 @@ public struct VocalRound: Sendable {
 
     @discardableResult
     public mutating func cancel() -> Effect? {
+        discardTraces()
         guard phase != .finished, phase != .cancelled else { return nil }
         phase = .cancelled
         observations.removeAll()

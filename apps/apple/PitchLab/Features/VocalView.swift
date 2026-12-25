@@ -36,6 +36,9 @@ struct VocalView: View {
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
+    @State private var choiceRevision = UUID()
+    @State private var setupConsent: UUID?
+    @State private var prepareTraces = false
     @State private var retrySaveID: UUID?
     @FocusState private var editing: MatchingFields.Field?
 
@@ -65,20 +68,55 @@ struct VocalView: View {
                         response(practice)
                     } else {
                         if let practice, let summary = VocalSummary(practice) {
+                            let configured = summary.includingSetup(from: practice)
                             VocalSummaryView(summary: summary, current: practice)
                             if history.failed {
                                 Text("Local history could not be read or saved.")
-                            } else if history.summaries.contains(summary) {
+                            } else if history.visibleSummaries.contains(where: {
+                                $0.id == summary.id && ($0.withoutTraces == summary || $0.withoutTraces == configured)
+                            }) {
                                 Label("Saved on this device", systemImage: "checkmark")
                                     .accessibilityIdentifier("vocal-saved")
                             } else {
-                                Button("Save summary on this device") {
-                                    retrySaveID = history.save(summary) ? nil : summary.id
+                                if configured != nil {
+                                    Toggle(isOn: Binding(
+                                        get: { setupConsent == summary.id },
+                                        set: { [revision = choiceRevision] enabled in
+                                            guard visible, scene == .active, !active, choiceRevision == revision,
+                                                  self.practice?.id == summary.id else { return }
+                                            setupConsent = enabled ? summary.id : nil
+                                        }
+                                    )) {
+                                        Text("Include this round’s setup", tableName: "VocalFeedback")
+                                    }
+                                    .accessibilityIdentifier("vocal-setup-consent")
+                                    Text("Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.", tableName: "VocalFeedback")
+                                        .font(.footnote).foregroundStyle(Color.pitchMuted)
+                                }
+                                if practice.traceOffer {
+                                    Text("Pitch traces can reveal your vocal range. Saved traces stay in local history and are excluded from reports and sync.", tableName: "VocalFeedback")
+                                        .font(.footnote).foregroundStyle(Color.pitchMuted)
+                                    Button {
+                                        save(summary, from: practice, withTraces: true)
+                                    } label: {
+                                        Text("Save summary and traces on this device", tableName: "VocalFeedback")
+                                    }
+                                    .buttonStyle(PitchActionStyle(role: .secondary))
+                                    .accessibilityIdentifier("vocal-save-traces")
+                                }
+                                Button {
+                                    save(summary, from: practice, withTraces: false)
+                                } label: {
+                                    if practice.traceOffer {
+                                        Text("Save without traces", tableName: "VocalFeedback")
+                                    } else {
+                                        Text("Save summary on this device")
+                                    }
                                 }
                                 .buttonStyle(PitchActionStyle(role: .secondary))
                                 .accessibilityIdentifier("vocal-save")
                                 if retrySaveID == summary.id {
-                                    Text("Not saved. Check the summary and try again. If an export is open, finish or cancel it first.")
+                                    Text("Not saved. Temporary traces were discarded. Finish any export and try saving the summary again.", tableName: "VocalFeedback")
                                         .foregroundStyle(Color.pitchNegative)
                                         .accessibilityIdentifier("vocal-save-retry")
                                 }
@@ -120,9 +158,34 @@ struct VocalView: View {
             visible = true
             source.setForeground(scene == .active)
         }
-        .onDisappear { visible = false; source.setForeground(false) }
-        .onChange(of: scene) { source.setForeground(visible && scene == .active) }
+        .onDisappear {
+            clearChoices()
+            visible = false
+            source.setForeground(false)
+        }
+        .onChange(of: scene) {
+            if scene != .active { clearChoices() }
+            source.setForeground(visible && scene == .active)
+        }
         .onChange(of: volume) { if active { source.stop() } }
+    }
+
+    private func clearChoices() {
+        // An old SwiftUI binding may still dispatch after a new round or a foreground transition.
+        choiceRevision = UUID()
+        prepareTraces = false
+        setupConsent = nil
+        practice?.discardTraces()
+    }
+
+    private func save(_ summary: VocalSummary, from session: VocalPractice, withTraces: Bool) {
+        guard visible, scene == .active, practice === session, session.id == summary.id else { return }
+        let item = setupConsent == summary.id ? summary.includingSetup(from: session) : summary
+        choiceRevision = UUID()
+        setupConsent = nil
+        let selected = withTraces ? item?.includingTraces(from: session) : item
+        session.discardTraces()
+        retrySaveID = selected.map { history.save($0) } == true ? nil : summary.id
     }
 
     @ViewBuilder private var setupControls: some View {
@@ -144,8 +207,20 @@ struct VocalView: View {
             .controlSize(.large)
             .accessibilityIdentifier("vocal-motion")
         }
-        Text("Start uses the microphone for on-device pitch analysis. No audio or trace is saved or sent.")
+        Text("Start uses the microphone for on-device pitch analysis. Audio is never saved or sent.", tableName: "VocalFeedback")
             .font(.subheadline).foregroundStyle(Color.pitchMuted)
+        Toggle(isOn: Binding(
+            get: { prepareTraces },
+            set: { [revision = choiceRevision] enabled in
+                guard visible, scene == .active, !active, revision == choiceRevision else { return }
+                prepareTraces = enabled
+            }
+        )) {
+            Text("Keep pitch traces for this round", tableName: "VocalFeedback")
+        }
+        .accessibilityIdentifier("vocal-trace-consent")
+        Text("Keeps pitch and timing in memory until you leave or start again. Choose separately after finishing to save on this device.", tableName: "VocalFeedback")
+            .font(.footnote).foregroundStyle(Color.pitchMuted)
         if source.permissionPaused {
             Text("Permission paused setup. Tap Start again to continue.")
         } else if source.monitor.phase == .denied {
@@ -157,9 +232,10 @@ struct VocalView: View {
             Text("Microphone stopped, but the audio session could not be fully restored.")
         }
         Button("Start exercise") {
-            guard let exercise else { return }
+            guard visible, scene == .active, !active, let exercise else { return }
             editing = nil
-            let session = VocalPractice(exercise: exercise, volume: volume)
+            let session = VocalPractice(exercise: exercise, volume: volume, retainDerivedTraces: prepareTraces)
+            clearChoices()
             practice = session
             source.start(player: player, exercise: session)
         }

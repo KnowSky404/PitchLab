@@ -89,6 +89,68 @@ struct VocalSummaryView: View {
     }
 }
 
+private struct SavedVocalSetup: View {
+    let settings: VocalSetupEvidence
+
+    private var source: LocalizedStringKey {
+        switch settings.source {
+        case .anchor: "Saved anchor"
+        case .list: "Pitch list"
+        case .fixed: "Single pitch"
+        case .region: "Random range"
+        case .control: "Pitch Control"
+        }
+    }
+
+    private func frequencies(_ values: [Double]) -> Text {
+        Text(verbatim: values.map { $0.formatted(.number.precision(.fractionLength(0...2))) + " Hz" }
+            .joined(separator: " · "))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Saved setup", tableName: "VocalFeedback").font(.headline)
+                .accessibilityIdentifier("vocal-setup-saved")
+            LabeledContent("Training volume", value: settings.appVolume, format: .percent)
+            Text("Input sample rate by trial", tableName: "VocalFeedback")
+            frequencies(settings.inputRates)
+                .accessibilityIdentifier("vocal-setup-rates")
+            if settings.source != .control {
+                LabeledContent("Target source") { Text(source) }
+                if let low = settings.lowHz, let high = settings.highHz {
+                    Text("Target bounds", tableName: "VocalFeedback")
+                    frequencies([low, high])
+                }
+                if settings.source == .list { frequencies(settings.targets) }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+private struct SavedVocalTraces: View {
+    let summary: VocalSummary
+    let traces: VocalTraceEvidence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Saved pitch traces", tableName: "VocalFeedback")
+                .font(.headline).accessibilityIdentifier("vocal-local-traces")
+            ForEach(traces.windows.indices, id: \.self) { index in
+                let points = traces.windows[index].map(\.observation)
+                Text("Trial \(index + 1) of \(summary.trials.count)")
+                if points.contains(where: { $0.frequencyHz != nil }) {
+                    MonitorTrace(points: points, target: summary.trials[index].targetHz,
+                                 tolerance: summary.tolerance ?? 0)
+                } else {
+                    Text("No reliable pitch in this trace.", tableName: "WebRestore")
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
 struct VocalHistorySection: View {
     @Environment(VocalHistory.self) private var store
 
@@ -103,6 +165,12 @@ struct VocalHistorySection: View {
                 ForEach(visible) { item in
                     DisclosureGroup {
                         VocalSummaryView(summary: item)
+                        if let evidence = item.setupEvidence {
+                            SavedVocalSetup(settings: evidence)
+                        }
+                        if let traces = item.traceEvidence {
+                            SavedVocalTraces(summary: item, traces: traces)
+                        }
                         DeleteVocalSummaryButton(summary: item)
                     } label: {
                         VStack(alignment: .leading) {
@@ -147,6 +215,9 @@ struct DeleteVocalSummaryButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { review in
+            if review.item.traceEvidence != nil {
+                Text("This also removes the saved pitch traces.", tableName: "VocalFeedback")
+            }
             let date = Text(review.item.date, format: .dateTime.year().month().day().hour().minute().second())
             Text("\(Text(review.item.title)) · \(date)\n\nOnly this saved summary will be deleted from this device. Exported files are unchanged. This cannot be undone.")
         }

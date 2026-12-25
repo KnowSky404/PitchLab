@@ -177,7 +177,7 @@ struct VocalReport: Encodable {
 
     private var markdown: String {
         var lines = ["# PitchLab vocal summaries", "",
-                     "Saved sessions only. Capture conditions and volume are unavailable. No cross-session comparisons.",
+                     "Saved sessions only. Capture conditions and volume are omitted. No cross-session comparisons.",
                      "Distributions show minimum / upper median / maximum. Missing errors are excluded."]
         func distribution(_ values: [Double]) -> String {
             let sorted = values.sorted()
