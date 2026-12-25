@@ -67,9 +67,7 @@ struct PracticeComparison: Hashable, Sendable {
                   dir.isDirectory == true, dir.isSymbolicLink == false,
                   let file = try? path.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
                   file.isRegularFile == true, file.isSymbolicLink == false,
-                  let handle = try? FileHandle(forReadingFrom: path) else { return false }
-            defer { try? handle.close() }
-            guard let data = try? handle.read(upToCount: 1025), data.count <= 1024 else { return false }
+                  let data = PracticeDetailFolder.readComplete(path, maximum: 1024) else { return false }
             return (try? JSONDecoder().decode(HistoryEntry.self, from: data)) == row
         }
     }

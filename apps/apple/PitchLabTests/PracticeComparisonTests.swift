@@ -100,6 +100,33 @@ struct PracticeComparisonTests {
         #expect(visible.recent == Array(store.entries.prefix(51)))
     }
 
+    @Test func damagedOrLinkedEvidenceCannotRevealAnOlderMatch() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1, correct: 8)
+        try add(store, at: 2, correct: 7)
+        try add(store, at: 3)
+        let request = try #require(goal.home(in: store).comparison)
+        let original = await request.previousCorrect()
+        #expect(original == 7)
+        let prior = store.entries[1]
+        let folder = PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
+        let file = folder.file(prior.id)
+        let data = try Data(contentsOf: file)
+        try data.dropLast().write(to: file)
+        let damaged = await request.previousCorrect()
+        #expect(damaged == nil)
+        try (data + Data(repeating: 32, count: 16_385)).write(to: file)
+        let oversized = await request.previousCorrect()
+        #expect(oversized == nil)
+        let copy = root.appending(path: "copy.json")
+        try data.write(to: copy)
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: copy)
+        let linked = await request.previousCorrect()
+        #expect(linked == nil)
+    }
+
     @Test func missingOrOversizedDeviceSummaryBlocksComparison() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)
