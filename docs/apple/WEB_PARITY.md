@@ -14,7 +14,7 @@ Compared Web abc4b13 with internal Apple Build 12 (1eb365f) and the foreground M
 
 Private iCloud remains native-only and opt-in. No migration of private records or queued changes into shared archives. Rhythm, melody and note identification remain outside implemented scope.
 
-Explorer and Settings now use the same 820 ms reference duration as Web. Settings previews A4 at 440 Hz. Explorer covers C2–B6 with seven white keys and five raised black keys per octave. Narrow layouts and accessibility text sizes use the labeled grid to preserve tap targets. On iPad, focus the shortcut control before using letter keys. Training protocols are unchanged.
+Explorer and Settings now use the same 820 ms reference duration as Web. Settings previews A4 at 440 Hz. Training opens free exploration at C4 (middle C) as on Web. The guided Home shortcut selects A4 for the A4–A5 exercise. Neither entry plays automatically. Explorer covers C2–B6 with seven white keys and five raised black keys per octave. Narrow layouts and accessibility text sizes use the labeled grid to preserve tap targets. On iPad, focus the shortcut control before using letter keys. Training protocols are unchanged.
 
 ## Pitch Direction defaults
 

@@ -12,7 +12,14 @@ struct ExplorerView: View {
     @Environment(TonePlayer.self) private var player
     @State private var visible = false
     @State private var octave = 4
-    @State private var pitchClass = 9
+    @State private var pitchClass: Int
+
+    enum Start { case free, dailyOctave }
+
+    init(start: Start = .free) {
+        // Middle C for free exploration. The Home lesson explicitly starts on A4.
+        _pitchClass = State(initialValue: start == .dailyOctave ? 9 : 0)
+    }
 
     private var supportsShortcuts: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
