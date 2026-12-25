@@ -226,7 +226,8 @@ struct WebRestoreTests {
         intent.dismiss(old.id)
         #expect(try intent.confirm(old, history: store, vocals: local) == nil)
         #expect(intent.selection == current.selection && intent.review?.id == current.id)
-        let bytes = try #require(intent.confirm(current, history: store, vocals: local))
+        let exported = try intent.confirm(current, history: store, vocals: local)
+        let bytes = try #require(exported)
         #expect(try WebRestoreSource(bytes: bytes).rows == [direction])
         #expect(try intent.confirm(current, history: store, vocals: local) == nil)
     }
