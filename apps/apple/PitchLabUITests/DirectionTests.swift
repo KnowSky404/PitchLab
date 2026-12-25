@@ -66,6 +66,7 @@ final class DirectionTests: XCTestCase {
         for _ in 0..<5 where !score.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(score.isHittable)
         XCTAssertFalse(app.staticTexts["practice-goal-previous"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["practice-goal-suggestion"].exists)
         history(app)
         XCTAssertTrue(app.buttons["history-export-csv"].waitForExistence(timeout: 5))
         let rows = app.descendants(matching: .any).matching(identifier: "history-practice")
@@ -242,6 +243,7 @@ final class DirectionTests: XCTestCase {
             XCTAssertEqual(verdict.label, english ? "This round is below your current goal." : "这一轮未达到当前目标。")
             XCTAssertFalse(app.staticTexts["practice-goal-aim"].exists)
             XCTAssertFalse(app.staticTexts["practice-goal-previous"].exists)
+            XCTAssertFalse(app.staticTexts["practice-goal-suggestion"].exists)
             capture("HomeGoal")
             let recent = app.descendants(matching: .any)["recent-session"].firstMatch
             for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }

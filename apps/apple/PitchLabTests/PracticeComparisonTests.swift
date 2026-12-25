@@ -32,6 +32,41 @@ struct PracticeComparisonTests {
         try #require(saved)
     }
 
+    @Test func onlyTheLatestAndNearestVerifiedPracticeCanSuggestTheNextLevel() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1, correct: 10, level: 25)
+        try add(store, at: 2, correct: 5, level: 25, volume: Double(0.25).nextUp)
+        try add(store, at: 3, correct: 6, level: 200)
+        try add(store, at: 4, correct: 9, level: 25)
+        try add(store, at: 5, correct: 20, level: 25, mode: .assessment)
+        let reopened = HistoryStore(root: root)
+
+        @MainActor func suggestion(_ percent: Int) async -> DirectionPracticeGoal.Suggestion? {
+            let goal = DirectionPracticeGoal(percent)
+            let home = goal.home(in: reopened)
+            guard case let .practice(_, level, _, met) = home.latest, let request = home.comparison,
+                  let previous = await request.previousCorrect(),
+                  request.mayPresent(in: reopened, sceneActive: true) else { return nil }
+            return goal.suggestion(level: level, latestMet: met, verifiedPrevious: previous)
+        }
+
+        // As on Web, use the current target. Do not silently round 89 or 95 to a preset.
+        let initial = await suggestion(89)
+        #expect(initial == .smaller(10))
+        let stricter = await suggestion(95)
+        #expect(stricter == nil)
+        try add(reopened, at: 6, correct: 10, level: 25)
+        let previousBelow = await suggestion(95)
+        #expect(previousBelow == nil)
+        let bothMet = await suggestion(90)
+        #expect(bothMet == .smaller(10))
+        #expect(reopened.clearDevicePracticeDetails() == .cleared)
+        let afterClear = await suggestion(90)
+        #expect(afterClear == nil)
+        #expect(reopened.entries.count == 6)
+    }
+
     @Test func findsTheClosestVerifiedMatchWithoutChangingTheVerdict() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)
