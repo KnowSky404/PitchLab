@@ -74,7 +74,11 @@ final class HistoryStore {
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
     private(set) var exchangeError = false
+    #if DEBUG && targetEnvironment(simulator)
+    @ObservationIgnored var afterFilePublication: (() throws -> Void)?
+    #endif
     var sharedHistory: [ExchangeRow] {
+        guard !exchangeError else { return [] }
         let deviceIDs = Set(local.map { $0.id.uuidString })
         return exchange.filter { !deviceIDs.contains($0.id) }.sorted { $0.completedAt > $1.completedAt }
     }
@@ -264,14 +268,27 @@ final class HistoryStore {
         }
     }
 
-    func importExchange(_ rows: [ExchangeRow], expected: [ExchangeRow]) throws {
+    func importExchange(_ rows: [ExchangeRow], expected: [ExchangeRow], fromFile: Bool = false) throws {
         guard try transferRows(.exchange) == expected else { throw ManualError.conflict }
         try validateTransfer(rows)
         let union = try DirectionExchange.merge(expected, rows)
         let additions = union.dropFirst(expected.count)
         guard !additions.isEmpty else { return }
         let next = (exchange + additions).sorted { $0.id < $1.id }
-        try manual.replaceExchange(next)
+        if fromFile {
+            do {
+                try manual.commitFileImport(next, replacing: exchange) {
+                    #if DEBUG && targetEnvironment(simulator)
+                    try afterFilePublication?()
+                    #endif
+                }
+            } catch ManualError.uncertain {
+                exchangeError = true
+                throw ManualError.uncertain
+            }
+        } else {
+            try manual.replaceExchange(next)
+        }
         exchange = next
     }
 
