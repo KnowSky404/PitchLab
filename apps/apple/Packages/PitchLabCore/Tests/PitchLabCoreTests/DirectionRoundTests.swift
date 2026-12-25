@@ -39,6 +39,8 @@ struct DirectionRoundTests {
                 round.next()
             }
             #expect(increases == count / 2)
+            #expect(round.status == .completed)
+            #expect(round.validPairs == count && round.invalidPairs == 0)
             #expect(round.result?.correct == count)
             #expect(round.index == count)
         }
@@ -280,6 +282,50 @@ struct DirectionRoundTests {
         #expect(round.phase == .ended)
         #expect(round.result == nil)
         #expect(!round.canPlay)
+    }
+
+    @Test func retryReplacesAnInvalidAttemptWithoutAddingAMiss() throws {
+        var practice = try DirectionRound(mode: .practice, level: 200) { 0.25 }
+        #expect(practice.status == .incomplete)
+        #expect(practice.attempted == 0 && practice.invalidPairs == 0)
+        let first = try startPlayback(&practice)
+        #expect(practice.attempted == 1 && practice.invalidPairs == 1)
+        practice.finish(token: first, success: false, now: 1)
+        #expect(practice.status == .incomplete)
+        try completePlayback(&practice, at: 2)
+        #expect(practice.validPairs == 1 && practice.invalidPairs == 0)
+        #expect(practice.answered == 0 && practice.omissions == 10)
+        practice.answer(.lower, now: 3)
+        practice.end()
+        #expect(practice.status == .abandoned)
+        #expect(practice.answered == 1 && practice.invalidPairs == 0 && practice.omissions == 9)
+        #expect(practice.result == nil && practice.completedPracticeTrials == nil)
+    }
+
+    @Test func invalidAndAbandonedAssessmentsConcealAnswersAndKeepTheirFirstReason() throws {
+        for reason in ["audio", "stop", "foreground", "exit", "cancel"] {
+            var round = try DirectionRound(mode: .assessment, level: 200) { 0.25 }
+            try completePlayback(&round, at: 10)
+            round.answer(.higher, now: 20)
+            round.next()
+            let request = try startPlayback(&round)
+            switch reason {
+            case "audio": round.finish(token: request, success: false, now: 40)
+            case "stop": round.interrupt()
+            case "foreground": round.interrupt(leavingForeground: true)
+            case "exit":
+                round.finish(token: request, success: true, now: 40)
+                round.end()
+            default: round.end(cancellingPlayback: true)
+            }
+            round.finish(token: request, success: true, now: 50)
+            round.end()
+            let abandoned = reason == "foreground" || reason == "exit"
+            #expect(round.status == (abandoned ? .abandoned : .invalid))
+            #expect(round.attempted == 2 && round.answered == 1)
+            #expect(round.validPairs == 1 && round.invalidPairs == 1)
+            #expect(round.omissions == 19 && round.result == nil && round.feedback == nil)
+        }
     }
 
     @Test func incompleteRoundCountsOnlyValidAnswers() throws {

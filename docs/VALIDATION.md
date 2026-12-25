@@ -206,3 +206,7 @@ The simulator flow uses two saved control practices. Use `VocalReportTests.train
 ### Vocal measurability filter
 
 Run the synthetic Control save and relaunch flow on iPhone in English and iPad in Simplified Chinese, in light appearance and dark appearance with Accessibility Medium text. With Practice and Pitch Control selected, choose None measurable. Verify the empty result and absent export action. Switch to All measurable and confirm the two-session trial CSV preview. Cancel without saving. In the unit suite, verify that a mixed assessment remains a single session with three trials, two measurable and one success in the selected reports. Clearing the measurement filter must restore the fully unmeasurable assessment with an absent rate.
+
+### Early Direction termination
+
+Run the full host package suite plus the Debug simulator case `PitchLabUITests/DirectionTests/testSilentAssessmentEarlyExitAndInterruption`. End after one answer and verify one valid pair with zero invalid. Repeat while waiting for Next and background the app. Confirm the same unscored counts with no option to resume. Send the app to the background while an answer is pending and verify one invalid pair without an answer or score. Neither assessment should enter History. Check failed playback, cancellation, repeated callbacks, a practice retry and normal completion with `DirectionRoundTests`. Hardware interruptions remain separate.
