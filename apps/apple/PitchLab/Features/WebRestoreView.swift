@@ -10,6 +10,7 @@ struct WebRestoreView: View {
     @State private var picking = false
     @State private var request: UUID?
     @State private var reading: Task<Void, Never>?
+    @State private var traceConsent: UUID?
     @State private var review: WebRestoreReview?
     @State private var undo: WebRestoreRemoval?
     @State private var removal: WebRestoreRemoval?
@@ -38,7 +39,7 @@ struct WebRestoreView: View {
                         .pitchRow()
                     }
                     Section {
-                        Text("Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces or partial sessions on Web.", tableName: "WebRestore")
+                        Text("Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with partial sessions on Web.", tableName: "WebRestore")
                         Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                         Button {
                             clear()
@@ -109,7 +110,7 @@ struct WebRestoreView: View {
             if plan.source.inspection.controls + plan.source.inspection.matches > 0 {
                 Text("Pitch Control · \(plan.source.inspection.controls)", tableName: "WebInspection")
                 Text("Vocal Pitch Matching · \(plan.source.inspection.matches)", tableName: "WebInspection")
-                Text("Includes original Web trial results and capture metadata. No recordings or pitch traces.", tableName: "WebRestore")
+                Text("Includes original Web trial results and capture metadata. No recordings.", tableName: "WebRestore")
                     .accessibilityIdentifier("restore-vocal-disclosure")
                 let count = plan.source.rows.count(where: \.hasConditions)
                 if count > 0 {
@@ -117,10 +118,23 @@ struct WebRestoreView: View {
                         .accessibilityIdentifier("restore-conditions")
                 }
             }
+            if plan.newTraces > 0 {
+                Toggle(isOn: Binding(
+                    get: { traceConsent == plan.id },
+                    set: { enabled in
+                        guard review?.id == plan.id else { return }
+                        traceConsent = enabled ? plan.id : nil
+                    }
+                )) {
+                    Text("Save pitch traces on this device · \(plan.newTraces). Includes timing and estimated voice frequencies. No audio.", tableName: "WebRestore")
+                }
+                .accessibilityIdentifier("restore-traces")
+            }
             if plan.additions > 0 {
                 Button { confirm(plan) } label: {
                     Text("Restore new rounds locally", tableName: "WebRestore")
                 }
+                .disabled(plan.newTraces > 0 && traceConsent != plan.id)
                 .accessibilityIdentifier("restore-confirm")
             }
             Button("Cancel", role: .cancel) { clear() }
@@ -177,6 +191,9 @@ struct WebRestoreView: View {
                 Text("Successful · \(vocal.successes) of \(vocal.measurable) measurable", tableName: "WebRestore")
             }
             Text("Unmeasurable · \(vocal.trials - vocal.measurable)", tableName: "WebRestore")
+            if vocal.tracedTrials > 0 {
+                Text("Pitch traces · \(vocal.tracedTrials)", tableName: "WebRestore")
+            }
             if vocal.hasConditions {
                 Text("Includes training conditions", tableName: "WebRestore")
             }
@@ -200,10 +217,12 @@ struct WebRestoreView: View {
     }
 
     private func confirm(_ plan: WebRestoreReview) {
-        guard phase == .active, review != nil else { return }
+        guard phase == .active, review?.id == plan.id else { return }
+        let consent = traceConsent
+        traceConsent = nil
         review = nil
         do {
-            undo = try plan.confirm(in: history)
+            undo = try plan.confirm(in: history, allowingTracesFor: consent)
             message = "Saved to restored Web rounds in History. Swipe a round to remove its local copy."
         } catch {
             message = "Could not verify this change. Check History before trying again."
@@ -226,6 +245,7 @@ struct WebRestoreView: View {
         reading?.cancel()
         reading = nil
         picking = false
+        traceConsent = nil
         review = nil
         removal = nil
         undo = nil

@@ -36,6 +36,11 @@ enum WebSession: Identifiable, Equatable, Sendable {
         }
     }
 
+    var traceCount: Int {
+        if case .vocal(let row, _) = self { return row.tracedTrials }
+        return 0
+    }
+
     var hasConditions: Bool {
         if case .vocal(let row, _) = self { return row.hasConditions }
         return false

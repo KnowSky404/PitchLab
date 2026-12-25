@@ -166,13 +166,13 @@
         }
       }
     },
-    "Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces or partial sessions on Web.": {
+    "Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with partial sessions on Web.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请选择包含已完成的音高辨别、音高控制或单音匹配训练的 Web 备份或历史导出文件。含轨迹或未完成训练的文件请继续在 Web 使用。"
+            "value": "请选择包含已完成的音高辨别、音高控制或单音匹配训练的 Web 备份或历史导出文件。含未完成训练的文件请继续在 Web 使用。"
           }
         }
       }
@@ -188,13 +188,13 @@
         }
       }
     },
-    "Includes original Web trial results and capture metadata. No recordings or pitch traces.": {
+    "Includes original Web trial results and capture metadata. No recordings.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含 Web 原始试次结果和采集参数，不含录音或音高轨迹。"
+            "value": "包含 Web 原始试次结果和采集参数，不含录音。"
           }
         }
       }
@@ -243,13 +243,13 @@
         }
       }
     },
-    "All restored rounds · %lld. Vocal rounds · %lld. Includes trial results, capture details and any condition notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
+    "All restored rounds · %lld. Vocal rounds · %lld. Pitch traces · %lld. Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。包含试次结果、采集参数和已有的训练条件备注，不含设置或音频。“文件”服务商可能同步这份明文副本，有访问权限的人均可阅读。"
+            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。音高轨迹 %3$lld 条。包含结果、采集参数和已有备注，不含设置或音频。“文件”服务商可能同步这份明文副本，有访问权限的人均可阅读。"
           }
         }
       }
@@ -272,6 +272,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "含训练条件的记录共 %lld 轮。恢复后会保存所有字段，包括可能识别你身份的设备信息和自由填写的备注。"
+          }
+        }
+      }
+    },
+    "Export with traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连同轨迹一起导出"
+          }
+        }
+      }
+    },
+    "Pitch traces · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高轨迹 %lld 条"
+          }
+        }
+      }
+    },
+    "Save pitch traces on this device · %lld. Includes timing and estimated voice frequencies. No audio.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机保存 %lld 条音高轨迹。含时间点和估计的人声频率，不含音频。"
           }
         }
       }

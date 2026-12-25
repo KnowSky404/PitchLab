@@ -37,6 +37,32 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func traceConsentIsSpecificToOnePreviewAndToExport() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let row = try vocalRows()[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let first = try preview([row], store)
+        let second = try preview([row], store)
+        #expect(second.newTraces == 1)
+        #expect(throws: ManualError.conflict) { try first.confirm(in: store) }
+        #expect(throws: ManualError.conflict) { try second.confirm(in: store, allowingTracesFor: first.id) }
+        #expect(!FileManager.default.fileExists(atPath: mixedFile.path))
+        let undo = try second.confirm(in: store, allowingTracesFor: second.id)
+        let duplicate = try preview([row], store)
+        #expect(duplicate.additions == 0 && duplicate.newTraces == 0)
+        let restarted = HistoryStore(root: root)
+        let plan = try WebExportReview(history: restarted, vocals: vocalStore)
+        #expect(plan.traceCount == 1)
+        #expect(throws: ManualError.conflict) { try plan.data(history: restarted, vocals: vocalStore) }
+        let data = try plan.data(history: restarted, vocals: vocalStore, includingTraces: true)
+        #expect(try WebRestoreSource(bytes: data).rows[0].source == row)
+        #expect(try restarted.manualRows().isEmpty)
+        try undo.confirm(in: store)
+        #expect(HistoryStore(root: root).restoredSessions.isEmpty)
+        #expect(throws: ManualError.self) { try plan.data(history: restarted, vocals: vocalStore, includingTraces: true) }
+    }
+
     @Test func canonicallyEquivalentNotesCannotOverwriteDifferentSourceBytes() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)

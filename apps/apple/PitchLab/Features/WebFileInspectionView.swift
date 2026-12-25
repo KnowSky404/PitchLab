@@ -143,7 +143,7 @@ struct WebFileInspectionView: View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces. Checking alone changes nothing.", tableName: "WebInspection")
+            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions. Checking alone changes nothing.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
@@ -167,7 +167,7 @@ struct WebFileInspectionView: View {
                 }
                 .pitchRow()
             } else if failed {
-                Text("Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions or traces.", tableName: "WebInspection")
+                Text("Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions.", tableName: "WebInspection")
                     .accessibilityIdentifier("web-check-failed")
                     .pitchRow()
             }
