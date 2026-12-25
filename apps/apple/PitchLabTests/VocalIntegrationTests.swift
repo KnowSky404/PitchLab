@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct VocalIntegrationTests {
-    @Test func referenceIsBoundedAndUsesWebTimingWithoutChangingExplorer() throws {
+    @Test func referenceUsesWebTimingWithSeparateExplorerBounds() throws {
         let ref = try #require(ReferenceTone(matchingHz: 440, volume: 0.35))
         let wave = ref.waveData()
         #expect(wave.count == 44 + 39_360 * 2)
@@ -15,7 +15,12 @@ struct VocalIntegrationTests {
         #expect((1_830...1_836).contains(peak))
         #expect(ReferenceTone(matchingHz: 1_001, volume: 0.35) == nil)
         #expect(ReferenceTone(matchingHz: 440, volume: 0) == nil)
-        #expect(ReferenceTone(frequency: 440, volume: 0.35)?.waveData().count == 44 + 96_000 * 2)
+        #expect(ReferenceTone(frequency: 440, volume: 0.35)?.waveData() == wave)
+        for midi in [36, 95] {
+            let note = try Note(midi: midi)
+            let explorer = try #require(ReferenceTone(frequency: note.frequency, volume: 0.35))
+            #expect(explorer.waveData().count == 44 + 39_360 * 2)
+        }
     }
 
     @Test func validateTargetKinds() {

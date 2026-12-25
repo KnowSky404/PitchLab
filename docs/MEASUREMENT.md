@@ -6,7 +6,7 @@ Version 1 describes educational measurements only.
 
 The [v1 music fixtures](../shared/test-vectors/README.md) define conversion, spelling, rounding, target-relative cents and numerical tolerances. Fixture versions are independent of exercise versions. Web session schemas, protocol IDs, scoring and exports remain unchanged. Implementations must preserve conditions and missing values before comparing future records.
 
-Apple Tone Explorer is free listening. It plays a two-second sine at the selected pitch with a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35%). Web Explorer uses 820 ms. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. Both clients implement Pitch Direction v1. The IndexedDB and vocal sections describe Web only.
+Apple Tone Explorer now matches Web free listening with an 820 ms sine at the selected pitch, a 12 ms attack, 35 ms release and peak amplitude 0.16 times the level (initially 35% on Apple). This replaces the earlier two-second Apple audition without changing any training protocol. Neither produces a trial or session. Mathematical agreement cannot establish equal loudness, playback timing or device capture accuracy. Both clients implement Pitch Direction v1. The IndexedDB and vocal sections describe Web only.
 
 ## Principles
 
