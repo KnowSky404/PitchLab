@@ -27,7 +27,14 @@
       "octave": 0,
       "hz": 16.351597831287414
     },
-    { "midi": 36, "name": "C2", "solfege": "Do", "pitchClass": 0, "octave": 2, "hz": 65.40639132514966 },
+    {
+      "midi": 36,
+      "name": "C2",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": 2,
+      "hz": 65.40639132514966
+    },
     { "midi": 57, "name": "A3", "solfege": "La", "pitchClass": 9, "octave": 3, "hz": 220 },
     {
       "midi": 59,
