@@ -86,9 +86,14 @@ final class VocalTests: XCTestCase {
         tap("vocal-filters")
         tap("vocal-module")
         app.buttons[pad ? "单音匹配" : "Vocal Pitch Matching"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["vocal-empty"].waitForExistence(timeout: 5))
+        // Matching adds tolerance and hold rows. At accessibility sizes
+        // the empty state can be below the lazy list's loaded range.
+        let emptyResults = app.staticTexts["vocal-empty"]
+        for _ in 0..<3 where !emptyResults.isHittable { app.swipeUp() }
+        XCTAssertTrue(emptyResults.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["vocal-preview"].exists)
         tap("vocal-reset")
+        for _ in 0..<3 where !app.buttons["vocal-module"].isHittable { app.swipeDown() }
         tap("vocal-module")
         app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
         tap("vocal-filters")
@@ -109,6 +114,8 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.buttons["vocal-preview"].isEnabled)
 
         let session = app.descendants(matching: .any)["vocal-session"].firstMatch
+        for _ in 0..<3 where !session.isHittable { app.swipeUp() }
+        XCTAssertTrue(session.isHittable)
         session.tap()
         let single = app.buttons.matching(NSPredicate(
             format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
