@@ -75,6 +75,13 @@ final class VocalTests: XCTestCase {
         app.terminate()
         if pad { app.launchArguments = ["-language", "zh-Hans"] }
         app.launch()
+        let recent = app.descendants(matching: .any)["recent-session"].firstMatch
+        for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(recent.isHittable)
+        XCTAssertTrue(recent.label.contains(pad ? "音高控制 · 练习" : "Pitch Control · Practice"))
+        XCTAssertFalse(app.descendants(matching: .any)["recent-assessment"].firstMatch.exists)
+        XCTAssertEqual(app.staticTexts["recent-count"].label, pad ? "已保存 2 次训练" : "Saved sessions · 2")
+        snapshot("RecentTraining")
         tab("history", "History")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"].exists)

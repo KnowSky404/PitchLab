@@ -49,6 +49,7 @@ struct HomeView: View {
                 .buttonStyle(PitchActionStyle(role: .secondary))
                 .accessibilityIdentifier("home-direction")
                 PracticeGoalView()
+                RecentActivityView()
                 let layout = size == .regular && !type.isAccessibilitySize
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))

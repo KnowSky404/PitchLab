@@ -125,7 +125,7 @@ struct HistorySyncTests {
             #expect(phone.record(practice, id: signal.id, at: date, playback: signal))
         }
         let original = try #require(goal.home(in: phone).comparison)
-        let previous = await original.previousCorrect()
+        let previous = await original.series()?.previousCorrect
         #expect(previous == 5)
         #expect(original.mayPresent(in: phone, sceneActive: true))
         let row = try #require(HistoryEntry(
@@ -146,7 +146,7 @@ struct HistorySyncTests {
         // The same device pair is visible again, but an old completion cannot be reused.
         #expect(!original.mayPresent(in: phone, sceneActive: true))
         let fresh = try #require(goal.home(in: phone).comparison)
-        let local = await fresh.previousCorrect()
+        let local = await fresh.series()?.previousCorrect
         #expect(local == 5)
         #expect(fresh.mayPresent(in: phone, sceneActive: true))
         cloud.current = "B"

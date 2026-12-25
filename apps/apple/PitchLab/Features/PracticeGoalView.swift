@@ -40,7 +40,7 @@ struct PracticeGoalView: View {
 }
 
 /// Identity changes on new evidence, visibility changes or local detail deletion.
-/// Only the verified count lives in view state, never an account row or trial.
+/// Only verified dates and counts live in view state, never an account row or trial.
 private struct PracticeGoalFeedback: View {
     let goal: DirectionPracticeGoal
     let level: Int
@@ -49,7 +49,7 @@ private struct PracticeGoalFeedback: View {
     @Environment(\.scenePhase) private var phase
     @Environment(HistoryStore.self) private var history
     @State private var activeRead: UUID?
-    @State private var previous: Int?
+    @State private var series: PracticeComparison.Series?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -57,7 +57,8 @@ private struct PracticeGoalFeedback: View {
                  tableName: "DirectionPractice")
                 .privacySensitive()
                 .accessibilityIdentifier("practice-goal-verdict")
-            if let previous, comparison != nil {
+            if let series, comparison != nil {
+                let previous = series.previousCorrect
                 Text("Previous on this device at the same interval and app volume · \(previous) of \(goal.total) correct",
                      tableName: "DirectionPractice")
                     .foregroundStyle(Color.pitchMuted)
@@ -70,15 +71,16 @@ private struct PracticeGoalFeedback: View {
                         .privacySensitive()
                         .accessibilityIdentifier("practice-goal-suggestion")
                 }
+                PracticeSeriesView(series: series, level: level, total: goal.total)
             }
         }
         .task(id: phase) {
             guard let comparison, phase == .active, !Task.isCancelled else { return }
             let ticket = UUID()
             activeRead = ticket
-            guard let score = await comparison.previousCorrect(), activeRead == ticket,
+            guard let verified = await comparison.series(), activeRead == ticket,
                   comparison.mayPresent(in: history, sceneActive: phase == .active) else { return }
-            previous = score
+            series = verified
         }
         .onChange(of: phase) { if phase != .active { reset() } }
         .onDisappear { reset() }
@@ -97,6 +99,44 @@ private struct PracticeGoalFeedback: View {
 
     private func reset() {
         activeRead = nil
-        previous = nil
+        series = nil
+    }
+}
+
+private struct PracticeSeriesView: View {
+    let series: PracticeComparison.Series
+    let level: Int
+    let total: Int
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Up to five practices on this device at the same interval and app volume, oldest first. Listening conditions can vary.",
+                     tableName: "DirectionPractice")
+                    .font(.footnote)
+                    .foregroundStyle(Color.pitchMuted)
+                ForEach(series.chronological, id: \.completedAt) { point in
+                    let accuracy = Double(point.correct) / Double(total)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(point.completedAt, format: .dateTime.year().month().day().hour().minute().second())
+                            .font(.footnote)
+                            .foregroundStyle(Color.pitchMuted)
+                        Text("\(accuracy, format: .percent) · \(point.correct) of \(total) correct",
+                             tableName: "DirectionPractice")
+                            .monospacedDigit()
+                        ProgressView(value: accuracy)
+                            .accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("practice-series-point")
+                }
+            }
+            .padding(.vertical, 6)
+        } label: {
+            Text("Recent accuracy · \(level) cents", tableName: "DirectionPractice")
+                .frame(minHeight: 44)
+        }
+        .tint(Color.pitch)
+        .privacySensitive()
     }
 }
