@@ -96,7 +96,7 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
     }
 
-    @Test func confirmedMatchingDetailsStayOutOfSummariesAndReports() throws {
+    @Test func completedResponseDetailsStayOutOfSummariesAndReports() throws {
         let practice = VocalPractice(
             exercise: .matching(.fixed(440), .twentyFive, .oneSecond, .delayed), volume: 0.35
         )
@@ -106,6 +106,8 @@ struct VocalIntegrationTests {
             Issue.record("Expected synthetic playback and guard before responding")
             return
         }
+        let control = VocalPractice(exercise: .control(.steady), volume: 0.35)
+        _ = control.start()
         var monitor = PitchMonitor()
         _ = monitor.setForeground(true)
         guard case let .requestPermission(token)? = monitor.requestStart() else {
@@ -119,6 +121,7 @@ struct VocalIntegrationTests {
         for _ in 0..<51 {
             _ = monitor.receive(.samples(token, block))
             _ = practice.accept(monitor.trace)
+            _ = control.accept(monitor.trace)
         }
         #expect(practice.completed == nil)
         #expect(practice.confirmCompletion())
@@ -128,9 +131,16 @@ struct VocalIntegrationTests {
         }
         #expect(score.initialCents != nil && score.reductionCents != nil)
         #expect(score.inTuneFraction != nil && score.qualifiedMs != nil)
+        #expect(control.confirmCompletion())
+        guard case let .control(metrics)? = control.completed?.first else {
+            Issue.record("Expected a completed control response")
+            return
+        }
+        #expect(metrics.startHz != nil)
+        let steady = try #require(VocalSummary(control))
         let summary = try #require(VocalSummary(practice))
-        let stored = try JSONEncoder().encode(summary)
-        let report = try VocalReport([summary]).data(.json)
+        let stored = try JSONEncoder().encode([summary, steady])
+        let report = try VocalReport([summary, steady]).data(.json)
         for bytes in [stored, report] {
             let json = String(decoding: bytes, as: UTF8.self)
             #expect(json.contains("finalCents"))
