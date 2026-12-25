@@ -127,6 +127,17 @@ final class VocalTests: XCTestCase {
         app.buttons[pad ? "练习" : "Practice"].firstMatch.tap()
         checkMode(pad ? "练习" : "Practice")
         snapshot("PracticeFilter")
+        tap("vocal-measurability")
+        app.buttons[pad ? "均不可测" : "None measurable"].firstMatch.tap()
+        checkEmptySelection()
+        revealModule()
+        tap("vocal-measurability")
+        let measured = pad ? "全部可测" : "All measurable"
+        app.buttons[measured].firstMatch.tap()
+        let measurement = app.buttons["vocal-measurability"]
+        XCTAssertTrue(measurement.label.contains(pad ? "可测题目" : "Measurable trials"))
+        XCTAssertTrue(measurement.label.contains(measured) || measurement.value as? String == measured)
+        snapshot("MeasuredFilter")
         XCTAssertTrue(app.staticTexts["vocal-empty"].waitForNonExistence(timeout: 5))
         // At accessibility sizes the expanded filters can leave the header above the viewport.
         let header = app.buttons["vocal-filters"]
