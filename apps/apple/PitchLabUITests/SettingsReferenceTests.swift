@@ -31,7 +31,13 @@ final class SettingsReferenceTests: XCTestCase {
         let play = app.buttons["settings-play-a4"]
         let stop = app.buttons["settings-stop-a4"]
         XCTAssertTrue(play.waitForExistence(timeout: 5))
+        for _ in 0..<2 where !play.isHittable { app.swipeUp() }
+        XCTAssertTrue(play.isHittable)
         XCTAssertEqual(play.label, playLabel)
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = "SettingsA4-" + language
+        image.lifetime = .keepAlways
+        add(image)
         XCTAssertFalse(stop.exists)
 
         // Use distinct controls so a late Stop tap cannot start a second tone.
