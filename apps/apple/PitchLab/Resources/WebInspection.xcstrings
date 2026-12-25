@@ -12,17 +12,6 @@
         }
       }
     },
-    "Check a Web v1 or v2 sync backup or a v1 history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查仅含已完成音高辨别训练的 Web v1、v2 同步备份或 v1 历史导出文件。不会导入记录或更改设置。"
-          }
-        }
-      }
-    },
     "Choose a local copy. A Files provider may download the selected document.": {
       "extractionState": "manual",
       "localizations": {
@@ -78,28 +67,6 @@
         }
       }
     },
-    "To transfer completed sessions, use the separate Pitch Direction exchange file.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如需转移已完成的记录，请使用单独的音高辨别交换文件。"
-          }
-        }
-      }
-    },
-    "Cannot verify this file. Choose a Web v1 or v2 sync backup or a v1 history export up to 950,000 bytes with only completed Direction sessions and no skipped records. Use Web for vocal and partial records.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法核验此文件。请选择不超过 950,000 字节、仅含已完成音高辨别训练且无跳过记录的 Web v1、v2 同步备份或 v1 历史导出文件。声乐和未完成的记录请用 Web 版查看。"
-          }
-        }
-      }
-    },
     "Choose Web JSON": {
       "extractionState": "manual",
       "localizations": {
@@ -118,6 +85,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Web v2 备份（含设置）"
+          }
+        }
+      }
+    },
+    "Web v2 history export": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web v2 历史导出文件"
+          }
+        }
+      }
+    },
+    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Nothing is imported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练，以及不含轨迹且训练条件各栏留空的已完成声乐训练。不会导入任何数据。"
+          }
+        }
+      }
+    },
+    "Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions, traces or condition notes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核验整份文件。请选择不超过 950,000 字节且无跳过记录的 Web v1 或 v2 原始文件。未完成的训练、轨迹或训练条件备注请用 Web 版查看。"
+          }
+        }
+      }
+    },
+    "The separate exchange only transfers completed Pitch Direction rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单独的交换文件仅支持转移已完成的音高辨别训练。"
+          }
+        }
+      }
+    },
+    "Pitch Control · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高控制 · %lld"
+          }
+        }
+      }
+    },
+    "Vocal Pitch Matching · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · %lld"
+          }
+        }
+      }
+    },
+    "Pitch Direction · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · %lld"
+          }
+        }
+      }
+    },
+    "Vocal records are counted only. Use Web to view results.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声乐记录仅计数。请在 Web 版查看训练结果。"
           }
         }
       }

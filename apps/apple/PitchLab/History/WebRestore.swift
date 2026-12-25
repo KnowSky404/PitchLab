@@ -21,8 +21,7 @@ struct WebRestoreSource: Sendable {
     }
 
     init(bytes: Data) throws {
-        let checked = try WebFileInspection.parse(bytes)
-        guard checked.inspection.format != .historyV1, !checked.rows.isEmpty else { throw ManualError.invalid }
+        let checked = try WebFileInspection.directionBackup(bytes)
         inspection = checked.inspection
         rows = checked.rows
     }

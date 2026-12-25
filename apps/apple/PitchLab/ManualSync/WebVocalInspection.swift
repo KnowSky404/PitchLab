@@ -1,0 +1,220 @@
+import Foundation
+
+/// Reconstruct the Web writer's completed, untraced vocal record. Retain no
+/// source rows, capture metadata, settings or condition text in the result.
+struct WebVocalInspection {
+    let id: String
+    let control: Bool
+    let assessment: Bool
+
+    private struct Session: Decodable {
+        let appVersion, sessionId, module, startedAt, endedAt: String
+        let durationMs: Double
+        let volume: Int
+        let capture: Capture
+        let `protocol`: ProtocolData
+        let trials: [Trial]
+    }
+
+    private struct Capture: Decodable {
+        let rateHz: Int
+        let sampleRate, channelCount: Int?
+        let echoCancellation, noiseSuppression, autoGainControl: Bool?
+    }
+
+    private struct ProtocolData: Decodable { let config: Config }
+    private struct Config: Decodable {
+        let feedback: String
+        let motion, source: String?
+        let minHz, maxHz: Double?
+        let targets: [Double]?
+        let holdMs, tolerance: Int?
+    }
+
+    private struct Trial: Decodable {
+        let targetHz: Double?
+        let replays: Int
+        let metrics: Metrics
+    }
+
+    private struct Metrics: Decodable {
+        let frames: Int
+        let validMs: Double
+        let sdCents: Double?
+        let outcome: String
+        let startHz, changeCents, turnCents, consistency: Double?
+        let directionCorrect: Bool?
+        let initialCents, finalCents, maeCents, medianAbsCents, rmseCents, inTuneFraction: Double?
+        let longestMs, entryMs, qualifiedMs: Double?
+        let corrected: Bool?
+    }
+
+    init(_ text: String) throws {
+        guard let s = try? JSONDecoder().decode(Session.self, from: Data(text.utf8)),
+              s.sessionId.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
+              s.appVersion.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
+              (1...100).contains(s.volume),
+              [s.capture.sampleRate, s.capture.channelCount, s.capture.rateHz].compactMap({ $0 })
+                .allSatisfy({ (1...9_007_199_254_740_991).contains($0) })
+        else { throw ManualError.invalid }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let start = formatter.date(from: s.startedAt), formatter.string(from: start) == s.startedAt,
+              let end = formatter.date(from: s.endedAt), formatter.string(from: end) == s.endedAt, end >= start
+        else { throw ManualError.invalid }
+        let c = s.protocol.config
+        id = ExchangeRow.key(s.sessionId)
+        control = s.module == "control"
+        assessment = c.feedback == "unassisted"
+        let count = assessment ? 3 : 1
+        guard s.trials.count == count, s.durationMs >= Double(5000 * count) else { throw ManualError.invalid }
+        let conditions = #"{"device":"","system":"","output":"","microphone":"","volume":"","noise":"","notes":""}"#
+        let a = s.capture
+        let capture = #"{"rateHz":\#(a.rateHz),"sampleRate":\#(literal(a.sampleRate)),"channelCount":\#(literal(a.channelCount)),"# +
+            #""echoCancellation":\#(literal(a.echoCancellation)),"noiseSuppression":\#(literal(a.noiseSuppression)),"# +
+            #""autoGainControl":\#(literal(a.autoGainControl))}"#
+        let spec = try Self.specification(s.module, c, count)
+        var trials = [String]()
+        for (i, trial) in s.trials.enumerated() {
+            let m = trial.metrics
+            guard (0...126).contains(m.frames), (0...5000).contains(m.validMs),
+                  m.validMs <= Double(m.frames * 60), (m.frames == 0) == (m.validMs == 0),
+                  (m.sdCents == nil) == (m.frames == 0), (0...5000).contains(m.sdCents ?? 0),
+                  m.validMs >= 2000 || m.outcome == "unmeasurable",
+                  trial.replays == 0 || (trial.replays == 1 && !control && c.feedback == "guided")
+            else { throw ManualError.invalid }
+            let fields = control ? try Self.glide(trial, c) : try Self.match(trial, c)
+            let metrics = #"{"frames":\#(m.frames),"validMs":\#(number(m.validMs)),"coverage":\#(number(m.validMs / 5000)),"# +
+                #""sdCents":\#(number(m.sdCents)),"outcome":"\#(m.outcome)",\#(fields)}"#
+            trials.append(#"{"trialId":"\#(s.sessionId)-\#(i + 1)","targetHz":\#(number(trial.targetHz)),"# +
+                #""replays":\#(trial.replays),"trace":null,"metrics":\#(metrics)}"#)
+        }
+        let yes = s.trials.filter { $0.metrics.outcome == "success" }.count
+        let no = s.trials.filter { $0.metrics.outcome == "failure" }.count
+        let measured = yes + no
+        let rate = measured == 0 ? "null" : number(Double(yes) / Double(measured))
+        let corrections = s.trials.filter { $0.metrics.corrected == true }.count
+        let summary = #"{"completed":\#(count),"successful":\#(yes),"unsuccessful":\#(no),"measurable":\#(measured),"# +
+            #""unmeasurable":\#(count - measured),"invalid":0,"abandoned":0,"missing":0,"successRate":\#(rate),"corrections":\#(corrections)}"#
+        let expected = #"{"schemaVersion":2,"appVersion":"\#(s.appVersion)","sessionId":"\#(s.sessionId)","module":"\#(s.module)","# +
+            #""startedAt":"\#(s.startedAt)","endedAt":"\#(s.endedAt)","durationMs":\#(number(s.durationMs)),"volume":\#(s.volume),"# +
+            #""conditions":\#(conditions),"capture":\#(capture),"status":"completed","protocol":\#(spec),"# +
+            #""trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
+        guard expected.utf8.elementsEqual(text.utf8) else { throw ManualError.invalid }
+    }
+
+    private static func specification(_ module: String, _ c: Config, _ count: Int) throws -> String {
+        let config: String
+        let reference: String
+        let replay: String
+        if module == "control" {
+            guard c.feedback == "guided", let motion = c.motion, ["up", "down", "steady", "arch", "dip"].contains(motion)
+            else { throw ManualError.invalid }
+            config = #"{"kind":"control","motion":"\#(motion)","feedback":"guided"}"#
+            reference = "null"
+            replay = "none"
+        } else {
+            guard module == "matching", ["guided", "delayed", "unassisted"].contains(c.feedback),
+                  let source = c.source, ["fixed", "anchor", "set", "random"].contains(source),
+                  let low = c.minHz, let high = c.maxHz, low >= 65, low <= high, high <= 1000,
+                  let targets = c.targets, targets.count <= 32, targets.allSatisfy({ (low...high).contains($0) }),
+                  source == "set" ? !targets.isEmpty : targets.count == (source == "random" ? 0 : 1),
+                  let hold = c.holdMs, [500, 1000, 2000].contains(hold),
+                  let tolerance = c.tolerance, [10, 25, 50, 100].contains(tolerance)
+            else { throw ManualError.invalid }
+            config = #"{"kind":"matching","feedback":"\#(c.feedback)","source":"\#(source)","minHz":\#(number(low)),"maxHz":\#(number(high)),"# +
+                #""targets":[\#(targets.map { number($0) }.joined(separator: ","))],"holdMs":\#(hold),"tolerance":\#(tolerance)}"#
+            reference = #"{"waveform":"sine","durationMs":820,"gapMs":0,"peakGain":0.16,"attackMs":12,"releaseMs":35,"guardMs":350,"tuningHz":440}"#
+            replay = c.feedback == "guided" ? "restart-once" : "none"
+        }
+        let mode = count == 3 ? "assessment" : "practice"
+        return #"{"protocolId":"vocal-\#(module)","protocolVersion":1,"mode":"\#(mode)","feedback":"\#(c.feedback)","# +
+            #""trialCount":\#(count),"config":\#(config),"# +
+            #""detector":{"algorithm":"YIN","version":1,"minHz":60,"maxHz":1050,"frameMs":64,"hopMs":40,"minRms":0.003,"minConfidence":0.87,"smoothing":"none"},"# +
+            #""rules":{"responseMs":5000,"gapMs":60,"minCoverage":0.4,"stableMs":240,"maxSpreadCents":45,"changeCents":80,"consistency":0.65,"steadySdCents":35,"bins":10},"# +
+            #""reference":\#(reference),"replay":"\#(replay)"}"#
+    }
+
+    private static func glide(_ trial: Trial, _ c: Config) throws -> String {
+        let m = trial.metrics
+        let turn = c.motion == "arch" || c.motion == "dip"
+        guard trial.targetHz == nil, (0...1).contains(m.consistency ?? 0),
+              (59.9999999...1050.0000001).contains(m.startHz ?? 440),
+              abs(m.changeCents ?? 0) <= 5000, abs(m.turnCents ?? 0) <= 5000,
+              turn || m.turnCents == nil,
+              (m.changeCents == nil && m.turnCents == nil) || m.startHz != nil,
+              m.frames != 0 || (m.startHz == nil && m.consistency == nil)
+        else { throw ManualError.invalid }
+        if let correct = m.directionCorrect {
+            guard m.startHz != nil, let change = m.changeCents, let consistency = m.consistency,
+                  let motion = c.motion, let sd = m.sdCents,
+                  m.outcome == (correct && consistency >= 0.65 ? "success" : "failure")
+            else { throw ManualError.invalid }
+            let sign = motion == "up" || motion == "arch" ? 1.0 : -1.0
+            if turn {
+                guard let pivot = m.turnCents else { throw ManualError.invalid }
+                // Web compares pivot and end directly. Only their differences from
+                // start survive. At the rounding boundary keep the stored decision.
+                let second = (pivot - change) * sign
+                let rounding = 4 * max(80.0, abs(pivot), abs(change)).ulp
+                if pivot * sign < 80 || abs(second - 80) > rounding {
+                    guard correct == (min(pivot * sign, second) >= 80) else { throw ManualError.invalid }
+                }
+            } else {
+                guard correct == (motion == "steady" ? sd <= 35 : change * sign >= 80) else { throw ManualError.invalid }
+            }
+        } else if m.outcome != "unmeasurable" { throw ManualError.invalid }
+        return #""startHz":\#(number(m.startHz)),"changeCents":\#(number(m.changeCents)),"turnCents":\#(number(m.turnCents)),"# +
+            #""consistency":\#(number(m.consistency)),"directionCorrect":\#(literal(m.directionCorrect))"#
+    }
+
+    private static func match(_ trial: Trial, _ c: Config) throws -> String {
+        let m = trial.metrics
+        guard let target = trial.targetHz, let low = c.minHz, let high = c.maxHz, let targets = c.targets,
+              (low...high).contains(target), targets.isEmpty || targets.contains(target),
+              let holdMs = c.holdMs, let tolerance = c.tolerance, let longest = m.longestMs,
+              (0...m.validMs).contains(longest), (0...1).contains(m.inTuneFraction ?? 0),
+              (0...5000).contains(m.entryMs ?? 0), (0...5000).contains(m.qualifiedMs ?? 0),
+              (m.entryMs == nil) == ((m.inTuneFraction ?? 0) == 0),
+              (m.qualifiedMs != nil) == (longest >= Double(holdMs)),
+              longest <= (m.inTuneFraction ?? 0) * m.validMs + 1e-7,
+              (m.rmseCents ?? 0) + 1e-7 >= (m.maeCents ?? 0)
+        else { throw ManualError.invalid }
+        for value in [m.maeCents, m.medianAbsCents, m.rmseCents, m.inTuneFraction] {
+            guard (value == nil) == (m.frames == 0), (0...5000).contains(value ?? 0) else { throw ManualError.invalid }
+        }
+        if let qualified = m.qualifiedMs {
+            guard let entry = m.entryMs, qualified >= entry + Double(holdMs) else { throw ManualError.invalid }
+        }
+        let outcome = m.validMs < 2000 ? "unmeasurable" : (m.qualifiedMs == nil ? "failure" : "success")
+        guard m.outcome == outcome else { throw ManualError.invalid }
+        var reduction: Double?
+        var direction = "null"
+        var corrected = false
+        if let first = m.initialCents, let last = m.finalCents {
+            guard m.validMs >= 240, abs(first) <= 5000, abs(last) <= 5000 else { throw ManualError.invalid }
+            reduction = abs(first) - abs(last)
+            let movement = last > first ? "up" : (last < first ? "down" : "steady")
+            direction = #""\#(movement)""#
+            let limit = Double(tolerance) + 1e-8
+            corrected = outcome == "success" && abs(first) > limit && abs(last) <= limit
+        } else {
+            guard m.initialCents == nil, m.finalCents == nil, longest < 240 else { throw ManualError.invalid }
+        }
+        guard m.corrected == corrected else { throw ManualError.invalid }
+        return #""initialCents":\#(number(m.initialCents)),"finalCents":\#(number(m.finalCents)),"# +
+            #""initialAbsCents":\#(number(m.initialCents.map(abs))),"finalAbsCents":\#(number(m.finalCents.map(abs))),"# +
+            #""maeCents":\#(number(m.maeCents)),"medianAbsCents":\#(number(m.medianAbsCents)),"rmseCents":\#(number(m.rmseCents)),"# +
+            #""inTuneFraction":\#(number(m.inTuneFraction)),"longestMs":\#(number(longest)),"entryMs":\#(number(m.entryMs)),"# +
+            #""qualifiedMs":\#(number(m.qualifiedMs)),"reductionCents":\#(number(reduction)),"correction":\#(direction),"corrected":\#(corrected)"#
+    }
+}
+
+private func number(_ value: Double?) -> String {
+    guard let value else { return "null" }
+    return (value < 0 ? "-" : "") + WebDirection.number(abs(value))
+}
+
+private func literal<T: CustomStringConvertible>(_ value: T?) -> String {
+    value?.description ?? "null"
+}
