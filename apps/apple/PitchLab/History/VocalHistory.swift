@@ -95,8 +95,11 @@ final class VocalHistory {
     init(folder: URL) {
         self.folder = folder
         do {
-            let data = try Data(contentsOf: file)
-            guard data.count <= 262_144 else { throw Failure.invalid }
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            guard let data = try handle.read(upToCount: 262_145), data.count <= 262_144 else {
+                throw Failure.invalid
+            }
             let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
             guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
                   saved.allSatisfy(\.valid) else { throw Failure.invalid }
