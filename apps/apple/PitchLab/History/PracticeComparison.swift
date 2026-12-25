@@ -5,11 +5,14 @@ struct PracticeComparison: Hashable, Sendable {
     private let device: URL
     private let details: URL
     private let revision: UUID
+    // Account invalidation can leave the same two local rows visible again.
+    private let accessGeneration: UUID
+    private let usingCloudArchive: Bool
     private let candidates: [HistoryEntry]
 
     init?(
         recent: [HistoryEntry], scopedIDs: Set<UUID>,
-        device: URL, details: URL, revision: UUID
+        device: URL, details: URL, revision: UUID, accessGeneration: UUID, usingCloudArchive: Bool
     ) {
         guard let latest = recent.first else { return nil }
         var rows: [HistoryEntry] = []
@@ -26,17 +29,28 @@ struct PracticeComparison: Hashable, Sendable {
         self.device = device
         self.details = details
         self.revision = revision
+        self.accessGeneration = accessGeneration
+        self.usingCloudArchive = usingCloudArchive
         candidates = rows
     }
 
     // Equality also includes the complete rows and storage locations.
     func hash(into hasher: inout Hasher) {
         hasher.combine(revision)
+        hasher.combine(accessGeneration)
+        hasher.combine(usingCloudArchive)
         for row in candidates { hasher.combine(row.id) }
     }
 
     func previousCorrect() async -> Int? {
         await Reader().read(self)
+    }
+
+    /// Check after the reader returns, in the same main-actor turn as the view update.
+    /// The current snapshot uses only resident summaries and visibility state.
+    @MainActor
+    func mayPresent(in history: HistoryStore, sceneActive: Bool) -> Bool {
+        !Task.isCancelled && sceneActive && history.homePractices()?.comparison == self
     }
 
     /// A separate actor keeps bounded, per-ID file checks off the main actor.

@@ -124,13 +124,16 @@ struct HistorySyncTests {
             let date = completed.addingTimeInterval(seconds)
             #expect(phone.record(practice, id: signal.id, at: date, playback: signal))
         }
-        let previous = await goal.home(in: phone).comparison?.previousCorrect()
+        let original = try #require(goal.home(in: phone).comparison)
+        let previous = await original.previousCorrect()
         #expect(previous == 5)
+        #expect(original.mayPresent(in: phone, sceneActive: true))
         let row = try #require(HistoryEntry(
             id: UUID(), completedAt: completed.addingTimeInterval(1), mode: .practice, level: 200, correct: 9
         ))
         cloud.rows["A"] = [row]
         phone.enable()
+        #expect(!original.mayPresent(in: phone, sceneActive: true))
         #expect(goal.home(in: phone).comparison == nil)
         await phone.waitForIdle()
         #expect(phone.entries.count == 3)
@@ -140,8 +143,20 @@ struct HistorySyncTests {
         phone.accountChanged()
         #expect(goal.home(in: phone).comparison == nil)
         phone.disable()
-        let local = await goal.home(in: phone).comparison?.previousCorrect()
+        // The same device pair is visible again, but an old completion cannot be reused.
+        #expect(!original.mayPresent(in: phone, sceneActive: true))
+        let fresh = try #require(goal.home(in: phone).comparison)
+        let local = await fresh.previousCorrect()
         #expect(local == 5)
+        #expect(fresh.mayPresent(in: phone, sceneActive: true))
+        cloud.current = "B"
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(!fresh.mayPresent(in: phone, sceneActive: true))
+        let verified = try #require(goal.home(in: phone).comparison)
+        #expect(verified.mayPresent(in: phone, sceneActive: true))
+        phone.suspend()
+        #expect(!verified.mayPresent(in: phone, sceneActive: true))
     }
 
     @Test func homeGoalDoesNotRetainAnotherAccountsPractice() async throws {
