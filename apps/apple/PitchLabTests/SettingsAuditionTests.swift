@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import PitchLab
 
-struct SettingsAuditionTests {
+struct SettingsWaveformTests {
     @Test func a4MatchesWebReferenceAndSelectedGain() throws {
-        for level in [0.05, 0.35, 1.0] {
+        for level in [0.01, 0.04, 0.05, 0.35, 0.61, 1.0] {
             let tone = try #require(ReferenceTone.settingsA4(volume: level))
             let data = tone.waveData()
             try #require(data.count == 44 + 39_360 * 2) // 820 ms at 48 kHz
@@ -17,11 +17,14 @@ struct SettingsAuditionTests {
             let crossings = zip(middle, middle.dropFirst()).filter { $0 <= 0 && $1 > 0 }
             #expect(crossings.count == 220)
         }
-        for invalid in [0, 0.049, 1.01, Double.nan, .infinity, -.infinity] {
+        for invalid in [0, 0.009, 1.01, Double.nan, .infinity, -.infinity] {
             #expect(ReferenceTone.settingsA4(volume: invalid) == nil)
         }
     }
 
+}
+
+struct SettingsAuditionTests {
     @MainActor
     @Test func rejectedPreviewCannotTakeTheMonitorLeaseOrPolluteExplorer() async throws {
         let player = TonePlayer()

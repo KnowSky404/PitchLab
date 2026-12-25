@@ -26,7 +26,7 @@ struct ReferenceTone {
     }
 
     init?(matchingHz: Double, volume: Double) {
-        guard (65...1000).contains(matchingHz), (0.05...1).contains(volume) else { return nil }
+        guard (65...1000).contains(matchingHz), (0.01...1).contains(volume) else { return nil }
         self.init(frequency: matchingHz, volume: volume)
         singleMs = VocalRound.referenceMs
     }

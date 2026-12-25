@@ -23,7 +23,7 @@ struct SettingsView: View {
                 }
                 .listRowSeparator(.hidden)
                 .pitchRow()
-                Slider(value: $volume, in: 0.05...1, step: 0.05) {
+                Slider(value: $volume, in: 0.01...1, step: 0.01) {
                     Text("Reference tone level")
                 } minimumValueLabel: {
                     Image(systemName: "speaker.wave.1")
