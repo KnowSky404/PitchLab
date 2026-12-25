@@ -6,6 +6,10 @@ struct ManualSyncView: View {
 
     init(scope: ManualProvider.Scope = .apple) { self.scope = scope }
 
+    @Environment(\.horizontalSizeClass) private var width
+    private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    private var title: LocalizedStringKey { shared ? "Exchange with Web" : "Manual sync" }
+
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @State private var gist = true
@@ -31,6 +35,7 @@ struct ManualSyncView: View {
 
     var body: some View {
         Form {
+            if topTabs { Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
             #if DEBUG && targetEnvironment(simulator)
             if Self.fixture != nil {
                 Label("Simulation · No network", systemImage: "testtube.2")
@@ -77,7 +82,7 @@ struct ManualSyncView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle(shared ? "Exchange with Web" : "Manual sync")
+        .navigationTitle(topTabs ? Text(verbatim: "") : Text(title))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { cancel() }
         .onChange(of: phase) { if phase != .active { cancel() } }
