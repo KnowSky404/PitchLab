@@ -189,6 +189,7 @@ extension WebVocalInspectionTests {
         ].map(vocal)
         let series = try await reader.read(rows + other, selected: rows[1].id)
         #expect(!series.control && series.count == 6)
+        #expect(series.report.trials == 6 && series.report.holdMs?.count == 6)
         let expected = [4, 0, 5, 2, 3].map { rows[$0].date.addingTimeInterval(-20) }
         #expect(series.recent.map(\.startedAt) == expected)
         #expect(series.recent.allSatisfy { $0.holdMs == 500 && $0.success == 1 && $0.meanError == 0 })
@@ -222,6 +223,38 @@ extension WebVocalInspectionTests {
 }
 
 extension WebVocalInspectionTests {
+    @Test func groupReportUsesTrialDistributionsAndIndependentSampleCounts() async throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/web-vocal-paired-v2.txt")
+        let assessment = try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .newlines)
+        let rows = try (fixtures() + [assessment]).map(vocal)
+        let reader = WebVocalInspection.SeriesReader()
+        // Two unassisted sessions, one silent and one mixed. The guided
+        // trial at the same pitch belongs to a different group.
+        let series = try await reader.read(rows, selected: rows[5].id)
+        let report = series.report
+        #expect(report.successes == 1 && report.measurable == 2 && report.trials == 6)
+        #expect(report.corrections == 0)
+        let coverage = try #require(report.coverage)
+        #expect(coverage.count == 6 && coverage.minimum == 0 && coverage.upperMedian == 0 && coverage.maximum == 100)
+        let initial = try #require(report.initialError)
+        #expect(initial.count == 2 && initial.minimum == 0 && initial.maximum == 80.5370350302443)
+        #expect(initial.upperMedian == initial.maximum)
+        #expect(report.stability?.count == 2 && report.meanError?.count == 2)
+        #expect(report.holdMs?.count == 1 && report.holdMs?.upperMedian == 500)
+
+        let silent = try await reader.read([rows[3]], selected: rows[3].id)
+        #expect(silent.report.coverage?.count == 3 && silent.report.coverage?.maximum == 0)
+        #expect(silent.report.stability == nil && silent.report.initialError == nil)
+        #expect(silent.report.meanError == nil && silent.report.holdMs == nil)
+        let control = try await reader.read(rows, selected: rows[0].id)
+        #expect(control.report.measurable == 1 && control.report.direction == 1)
+        #expect(control.report.holdMs == nil && control.report.initialError == nil)
+        let sample = WebVocalInspection.Series.Distribution([9, 3, 4])
+        let odd = try #require(sample)
+        #expect(odd.minimum == 3 && odd.upperMedian == 4 && odd.maximum == 9)
+    }
+
     @Test func feedbackComparisonRequiresEligibleTrialsOnBothSides() async throws {
         // Web parseVocal applied to the unassisted fixture with the existing guided,
         // delayed and silent trial metrics (one success, one failure, one missing).

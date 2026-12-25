@@ -378,6 +378,28 @@ extension WebVocalInspection {
         let recent: [Point]
         let comparisons: [Comparison]
 
+        let report: Report
+
+        struct Report: Sendable {
+            let successes, measurable, trials, direction, corrections: Int
+            let coverage, stability, initialError, meanError, holdMs: Distribution?
+        }
+
+        struct Distribution: Sendable, Equatable {
+            let count: Int
+            let minimum, upperMedian, maximum: Double
+
+            init?(_ values: [Double]) {
+                guard !values.isEmpty else { return nil }
+                let ordered = values.sorted()
+                count = ordered.count
+                minimum = ordered[0]
+                // Web rounds the zero-based halfway index up for even samples.
+                upperMedian = ordered[ordered.count / 2]
+                maximum = ordered[ordered.count - 1]
+            }
+        }
+
         struct Comparison: Sendable {
             let hz: Double
             var guided = Count()
@@ -447,6 +469,7 @@ extension WebVocalInspection {
             }
             let date = ISO8601DateFormatter()
             date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            var group: [Metrics] = []
             var points: [Series.Point] = []
             for item in archive {
                 try Task.checkCancellation()
@@ -469,6 +492,7 @@ extension WebVocalInspection {
                 guard candidate == key else { continue }
                 guard let start = date.date(from: session.startedAt) else { throw ManualError.invalid }
                 let all = session.trials.map(\.metrics)
+                group.append(contentsOf: all)
                 let measured = all.filter { $0.outcome != "unmeasurable" }
                 func mean(_ values: [Double]) -> Double? {
                     values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
@@ -485,10 +509,25 @@ extension WebVocalInspection {
                     direction: info.control ? rate(measured.count { $0.directionCorrect == true }) : nil
                 ))
             }
+            // Report every eligible trial in the selected settings group. Keep the
+            // five-session display limit and cross-policy comparison separate.
+            try Task.checkCancellation()
+            let valid = group.filter { $0.outcome != "unmeasurable" }
+            let report = Series.Report(
+                successes: valid.count { $0.outcome == "success" },
+                measurable: valid.count, trials: group.count,
+                direction: valid.count { $0.directionCorrect == true },
+                corrections: group.count { $0.corrected == true },
+                coverage: Series.Distribution(group.map { $0.validMs / VocalResponseTrace.responseMs * 100 }),
+                stability: Series.Distribution(valid.compactMap(\.sdCents)),
+                initialError: Series.Distribution(valid.compactMap(\.initialCents).map { abs($0) }),
+                meanError: Series.Distribution(valid.compactMap(\.maeCents)),
+                holdMs: Series.Distribution(valid.compactMap(\.qualifiedMs))
+            )
             let latest = points.sorted { $0.startedAt > $1.startedAt }.prefix(5)
             let paired = comparisons.values.filter { $0.guided.measurable > 0 && $0.unassisted.measurable > 0 }
             return Series(control: reference.control, count: points.count, recent: Array(latest.reversed()),
-                          comparisons: paired.sorted { $0.hz < $1.hz })
+                          comparisons: paired.sorted { $0.hz < $1.hz }, report: report)
         }
     }
 }

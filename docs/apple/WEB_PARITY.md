@@ -109,3 +109,9 @@ Recheck the local archive and account exclusions before and after computing the 
 For a selected guided or unassisted Matching session, **Same settings** also lists side-by-side success counts for eligible target frequencies in that session. As in Web’s `comparisons`, count every measurable trial without replay across the restored Web archive. Require both feedback policies, protocol version 1, identical configuration apart from feedback, identical capture, volume and conditions, and the same actual frequency. Exclude delayed feedback and unmeasurable trials. This side-by-side count is separate from the five-session series. It does not measure a causal effect of feedback or combine the two scores.
 
 The synthetic `web-vocal-paired-v2.txt` result uses Web’s `parseVocal` on an unassisted session with the three existing matching fixture outcomes. Web produces 1/1 guided and 1/2 unassisted at 440 Hz. No traces or personal data are in the fixture.
+
+### Trial distributions
+
+In **Same settings**, expand **All trials with these settings**. This on-screen report uses every completed restored Web session in the selected group, including sessions outside the recent five. It keeps feedback policies separate. Native summaries lack a complete Web comparison key and stay outside this report.
+
+Follow the [Web report](../../src/storage/analysis.ts). Each metric shows its minimum, upper median (the higher middle observation for even sample sizes), maximum and contributing trial count. Include all timed responses in coverage. Use measurable responses with a recorded value for each other distribution. An absent value shows a dash and zero contributions. Qualification time is distinct from longest hold. Timing is uncalibrated. Count correct direction or steady trials for Control and successful corrections for Matching. No new file or transfer is created.

@@ -93,6 +93,14 @@ private struct RestoredSeriesView: View {
                         Text("Up to five recent sessions, oldest first. Older selections may fall outside this list. Protocol, volume, input settings, notes and replay counts match. The room and hardware may differ.", tableName: "WebRestore")
                         Text("Coverage includes every trial. Other values use measurable trials with that result. A dash means no value.", tableName: "WebRestore")
                     }.pitchRow()
+                    Section {
+                        DisclosureGroup {
+                            report(series.report, control: series.control)
+                        } label: {
+                            Text("All trials with these settings", tableName: "WebRestore")
+                        }
+                        .accessibilityIdentifier("restored-trial-report")
+                    }.pitchRow()
                     ForEach(series.recent.indices, id: \.self) { index in
                         point(series.recent[index], control: series.control)
                     }
@@ -148,6 +156,42 @@ private struct RestoredSeriesView: View {
         } catch {
             if !Task.isCancelled { failed = true }
         }
+    }
+
+    @ViewBuilder
+    private func report(_ value: WebVocalInspection.Series.Report, control: Bool) -> some View {
+        Text("Successful / measurable / total · \(value.successes) / \(value.measurable) / \(value.trials)", tableName: "WebRestore")
+            .accessibilityIdentifier("restored-trial-counts")
+        Text("Minimum / upper median / maximum. Each count includes only trials with that value. Timing is uncalibrated.", tableName: "WebRestore")
+            .foregroundStyle(Color.pitchMuted)
+        distribution("Voiced time (%)", value.coverage)
+        distribution("Pitch SD (cents)", value.stability)
+        if control {
+            Text("Direction or steady · \(value.direction) of \(value.measurable)", tableName: "WebRestore")
+        } else {
+            distribution("Initial absolute error (cents)", value.initialError)
+            distribution("Mean absolute error (cents)", value.meanError)
+            distribution("Time to hold (ms)", value.holdMs)
+            Text("Successful corrections · \(value.corrections)", tableName: "WebRestore")
+        }
+    }
+
+    private func distribution(_ title: LocalizedStringKey, _ value: WebVocalInspection.Series.Distribution?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title, tableName: "WebRestore").font(.subheadline)
+            if let value {
+                let numbers = [value.minimum, value.upperMedian, value.maximum].map {
+                    $0.formatted(.number.precision(.fractionLength(1)))
+                }
+                Text(verbatim: numbers.joined(separator: " / "))
+                    .monospacedDigit()
+            } else {
+                Text(verbatim: "—")
+            }
+            Text("Contributing trials · \(value?.count ?? 0)", tableName: "WebRestore")
+                .foregroundStyle(Color.pitchMuted).font(.footnote)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func point(_ value: WebVocalInspection.Series.Point, control: Bool) -> some View {
