@@ -1,0 +1,242 @@
+import SwiftUI
+import PitchLabCore
+
+extension VocalControl.Motion {
+    var title: LocalizedStringKey {
+        switch self {
+        case .up: "Glide up"
+        case .down: "Glide down"
+        case .arch: "Up then down"
+        case .dip: "Down then up"
+        case .steady: "Hold steady"
+        }
+    }
+}
+
+extension VocalRound.Feedback {
+    var title: LocalizedStringKey {
+        switch self {
+        case .guided: "Guided"
+        case .delayed: "Delayed feedback"
+        case .unassisted: "Unassisted assessment"
+        }
+    }
+}
+
+struct VocalView: View {
+    let matching: Bool
+    @Environment(TonePlayer.self) private var player
+    @Environment(VocalHistory.self) private var history
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var scene
+    @AppStorage("volume") private var volume = 0.35
+    @AppStorage("monitorAnchorHz") private var anchor = 0.0
+    @State private var source = MonitorSource()
+    @State private var visible = false
+    @State private var motion = VocalControl.Motion.up
+    @State private var setup = MatchingSetup()
+    @State private var practice: VocalPractice?
+    @FocusState private var editing: MatchingFields.Field?
+
+    private var active: Bool {
+        [.monitoring, .awaitingPermission, .ready].contains(source.monitor.phase)
+    }
+
+    private var exercise: VocalRound.Exercise? {
+        matching ? setup.exercise(anchor: anchor) : .control(motion)
+    }
+
+    private var title: LocalizedStringKey { matching ? "Vocal Pitch Matching" : "Pitch Control" }
+    private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if topTabs {
+                        Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                    }
+                    if MonitorSource.usesSyntheticFixture {
+                        Text("Simulation • Microphone not used")
+                            .accessibilityIdentifier("vocal-synthetic")
+                    }
+                    if active, let practice {
+                        response(practice)
+                    } else {
+                        if let practice, let summary = VocalSummary(practice) {
+                            VocalSummaryView(summary: summary)
+                            if history.failed {
+                                Text("Local history could not be read or saved.")
+                            } else if history.summaries.contains(where: { $0.id == summary.id }) {
+                                Label("Saved on this device", systemImage: "checkmark")
+                                    .accessibilityIdentifier("vocal-saved")
+                            } else {
+                                Button("Save summary on this device") { history.save(summary) }
+                                    .buttonStyle(PitchActionStyle(role: .secondary))
+                                    .accessibilityIdentifier("vocal-save")
+                                Text("Keeps the latest 50 saved vocal summaries on this device only.")
+                                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+                            }
+                        }
+                        setupControls
+                    }
+                    Text("Stop and rest if you feel discomfort, pain, fatigue or hoarseness.")
+                        .font(.footnote).foregroundStyle(Color.pitchMuted)
+                }
+                .frame(maxWidth: 680, alignment: .leading)
+                .padding()
+                .frame(maxWidth: .infinity)
+                .id("vocal-top")
+            }
+            .onChange(of: active) { proxy.scrollTo("vocal-top", anchor: .top) }
+        }
+        .pitchPage()
+        .navigationTitle(topTabs ? Text(verbatim: "") : Text(title))
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.immediately)
+        .toolbar {
+            if active {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Stop microphone", systemImage: "stop.circle.fill", role: .destructive) { source.stop() }
+                        .labelStyle(.iconOnly)
+                        .accessibilityIdentifier("vocal-stop")
+                }
+            } else if editing != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { editing = nil }
+                        .accessibilityIdentifier("vocal-done")
+                }
+            }
+        }
+        .onAppear {
+            visible = true
+            source.setForeground(scene == .active)
+        }
+        .onDisappear { visible = false; source.setForeground(false) }
+        .onChange(of: scene) { source.setForeground(visible && scene == .active) }
+        .onChange(of: volume) { if active { source.stop() } }
+    }
+
+    @ViewBuilder private var setupControls: some View {
+        if matching {
+            Text("Choose a comfortable pitch. Wear headphones, listen, then hum for five seconds.")
+            MatchingFields(setup: $setup, anchor: anchor, editing: $editing)
+            if exercise == nil {
+                Text("Use 65–1000 Hz, ordered bounds and up to 32 pitches inside the range.")
+                    .foregroundStyle(Color.pitchNegative)
+            }
+        } else {
+            Text("Glide gently or hold steady for five seconds. Reverse halfway for a two-way glide. Keep the same volume.")
+            Picker("Exercise", selection: $motion) {
+                ForEach(VocalControl.Motion.allCases, id: \.self) { value in
+                    Text(value.title).tag(value)
+                }
+            }
+            .pickerStyle(.menu)
+            .controlSize(.large)
+            .accessibilityIdentifier("vocal-motion")
+        }
+        Text("Start uses the microphone for on-device pitch analysis. No audio or trace is saved or sent.")
+            .font(.subheadline).foregroundStyle(Color.pitchMuted)
+        if source.permissionPaused {
+            Text("Permission paused setup. Tap Start again to continue.")
+        } else if source.monitor.phase == .denied {
+            Text("Microphone access was denied. You can change it in Settings.")
+        } else if source.monitor.phase == .interrupted {
+            Text("Microphone stopped. Tap Start to try again.")
+        }
+        if source.audioRestorationFailed {
+            Text("Microphone stopped, but the audio session could not be fully restored.")
+        }
+        Button("Start exercise") {
+            guard let exercise else { return }
+            editing = nil
+            let session = VocalPractice(exercise: exercise, volume: volume)
+            practice = session
+            source.start(player: player, exercise: session)
+        }
+        .buttonStyle(PitchActionStyle())
+        .disabled(!visible || scene != .active || exercise == nil)
+        .accessibilityIdentifier("vocal-start")
+    }
+
+    @ViewBuilder private func response(_ session: VocalPractice) -> some View {
+        Text("Trial \(session.trial) of \(session.count)")
+            .font(.headline)
+            .accessibilityIdentifier("vocal-trial")
+        switch session.phase {
+        case .ready:
+            Text("Waiting for microphone permission…")
+        case .reference, .guarding:
+            Label("Listen to the reference", systemImage: "headphones")
+        case .responding:
+            Text(cue(session)).font(.title2.bold()).accessibilityIdentifier("vocal-respond")
+            ProgressView(value: session.elapsedMs, total: 5_000) {
+                Text("\(session.elapsedMs / 1000, format: .number.precision(.fractionLength(1))) s")
+                    .monospacedDigit()
+            }
+            if session.canReplay {
+                Button("Replay once and restart") { source.replay() }
+                    .buttonStyle(PitchActionStyle(role: .secondary))
+                    .accessibilityIdentifier("vocal-replay")
+            }
+            if session.displayLive {
+                guidance(session)
+            }
+        case .cancelled, .finished:
+            EmptyView()
+        }
+    }
+
+    private func cue(_ session: VocalPractice) -> LocalizedStringKey {
+        guard case let .control(value) = session.exercise else { return "Hum gently" }
+        switch value {
+        case .arch: return session.elapsedMs < 2500 ? "Glide up" : "Glide down"
+        case .dip: return session.elapsedMs < 2500 ? "Glide down" : "Glide up"
+        default: return value.title
+        }
+    }
+
+    private func guidance(_ session: VocalPractice) -> some View {
+        let reading = source.monitor.current
+        let trace = source.monitor.trace
+        let target = session.displayedTarget
+        let reference = target ?? trace.lazy.compactMap(\.frequencyHz).first
+        return VStack(alignment: .leading, spacing: 12) {
+            if let target {
+                LabeledContent("Target frequency") {
+                    Text("\(target, format: .number.precision(.fractionLength(2))) Hz")
+                }
+            }
+            if let reading {
+                LabeledContent("Estimated pitch") {
+                    Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz")
+                }
+                if let reference, let delta = try? Pitch.cents(actual: reading.frequencyHz, target: reference) {
+                    LabeledContent(target == nil ? "From first pitch" : "Target error") {
+                        Text("\(delta, format: .number.precision(.fractionLength(1))) cents")
+                    }
+                    if target != nil {
+                        let limit = Double(setup.tolerance.rawValue) + 1e-8
+                        if delta > limit { Label("Sharp, ease down", systemImage: "arrow.down") }
+                        else if delta < -limit { Label("Flat, ease up", systemImage: "arrow.up") }
+                        else { Label("In range, hold steady", systemImage: "checkmark") }
+                    }
+                }
+            } else {
+                Text("No reliable pitch yet")
+            }
+            if !matching, !trace.isEmpty {
+                LabeledContent("Voiced frames") {
+                    Text(Double(trace.compactMap(\.frequencyHz).count) / Double(trace.count), format: .percent)
+                }
+            }
+            MonitorTrace(points: trace, target: target, tolerance: setup.tolerance.rawValue)
+        }
+        .monospacedDigit()
+        .padding()
+        .pitchPanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("vocal-live")
+    }
+}

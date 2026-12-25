@@ -5,6 +5,7 @@ import SwiftUI
 
 @main
 struct PitchLabApp: App {
+    @State private var vocals = VocalHistory.live()
     @State private var player = TonePlayer()
 
     @State private var history = HistoryStore.live()
@@ -15,6 +16,7 @@ struct PitchLabApp: App {
             PracticeNavigation()
                 .environment(player)
                 .environment(history)
+                .environment(vocals)
                 .onChange(of: phase, initial: true) {
                     if phase == .active { history.refresh() }
                     if phase == .background { history.suspend() }

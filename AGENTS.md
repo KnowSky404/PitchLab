@@ -13,7 +13,7 @@
 - Web stack: Bun, TypeScript (strict), React, Vite, Web Audio API, IndexedDB. Use Tailwind and the local button component where appropriate. No backend, telemetry, account, AI API or cloud storage by default.
 - Separate audio lifecycle, music math, exercise generation, scoring, persistence and UI. Keep domain logic pure and deterministic with injectable randomness/clock.
 - On the Web, use a single managed AudioContext, explicit user gesture to enable sound, scheduled audio-clock playback, gain envelopes, non-overlapping trials and cleanup on navigation.
-- Web vocal modules require explicit microphone opt-in, track cleanup and no audio upload. Apple microphone access is approved only for explicitly started foreground Pitch Monitor. Never persist or transmit PCM.
+- Web vocal modules require explicit microphone opt-in, track cleanup and no audio upload. Apple microphone access is approved only for explicitly started foreground Pitch Monitor, Pitch Control and Vocal Pitch Matching. Never persist or transmit PCM.
 - Distinguish pitch (Hz or cents), gain/amplitude and perceived loudness. Use equal-tempered A4=440 Hz as the default, with explicit tuning metadata.
 - Guard invalid frequencies, silence, clipping, low-confidence frames and octave errors. Never present simulated data as actual measurements.
 - Provide keyboard-accessible, responsive controls, visible focus, text feedback beyond color, and conservative default playback level.

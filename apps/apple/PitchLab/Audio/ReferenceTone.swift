@@ -1,11 +1,13 @@
 import Foundation
+import PitchLabCore
 
-/// One Explorer tone or one Pitch Direction v1 pair. The peak is digital gain, not loudness.
+/// An Explorer tone, vocal reference or Pitch Direction v1 pair. The peak is digital gain, not loudness.
 struct ReferenceTone {
     private static let rate = 48_000
     private let frequency: Double
     private let secondHz: Double?
     private let volume: Double
+    private var singleMs = 2_000
 
     private static func valid(_ hz: Double) -> Bool {
         hz > 0 && hz < Double(rate) / 2
@@ -18,6 +20,12 @@ struct ReferenceTone {
         self.volume = volume
     }
 
+    init?(matchingHz: Double, volume: Double) {
+        guard (65...1000).contains(matchingHz), (0.05...1).contains(volume) else { return nil }
+        self.init(frequency: matchingHz, volume: volume)
+        singleMs = VocalRound.referenceMs
+    }
+
     init?(firstHz: Double, secondHz: Double, volume: Double) {
         guard Self.valid(firstHz), Self.valid(secondHz), (0.01...1).contains(volume) else { return nil }
         self.frequency = firstHz
@@ -28,7 +36,7 @@ struct ReferenceTone {
     /// Place both tones in one buffer so scheduling latency cannot alter the gap.
     func waveData() -> Data {
         let rate = Self.rate
-        let toneFrames = secondHz == nil ? 2 * rate : rate * 400 / 1000
+        let toneFrames = rate * (secondHz == nil ? singleMs : 400) / 1000
         let gap = rate * 200 / 1000
         let count = secondHz == nil ? toneFrames : 2 * toneFrames + gap
         let attack = rate * 12 / 1000

@@ -2652,17 +2652,6 @@
         }
       }
     },
-    "Pitch Monitor uses the microphone only when started. Audio is never saved or sent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅在启动音高监测后使用麦克风，不保存或发送音频。"
-          }
-        }
-      }
-    },
     "Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.": {
       "extractionState": "manual",
       "localizations": {
@@ -2857,6 +2846,611 @@
           "stringUnit": {
             "state": "translated",
             "value": "音高范围：%@–%@ Hz"
+          }
+        }
+      }
+    },
+    "Pitch Monitor and vocal exercises use the microphone only after Start. Audio is never saved or sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高监测和人声练习仅在点按开始后使用麦克风。音频不会保存或发送。"
+          }
+        }
+      }
+    },
+    "Glide up": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向上滑音"
+          }
+        }
+      }
+    },
+    "Glide down": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向下滑音"
+          }
+        }
+      }
+    },
+    "Up then down": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先上后下"
+          }
+        }
+      }
+    },
+    "Down then up": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先下后上"
+          }
+        }
+      }
+    },
+    "Hold steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持平稳"
+          }
+        }
+      }
+    },
+    "Guided": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时指导"
+          }
+        }
+      }
+    },
+    "Delayed feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束后反馈"
+          }
+        }
+      }
+    },
+    "Unassisted assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无辅助测评"
+          }
+        }
+      }
+    },
+    "Saved on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存在本机"
+          }
+        }
+      }
+    },
+    "Save summary on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存摘要到本机"
+          }
+        }
+      }
+    },
+    "Keeps the latest 50 saved vocal summaries on this device only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在本机保留最近保存的 50 条人声练习摘要。"
+          }
+        }
+      }
+    },
+    "Choose a comfortable pitch. Wear headphones, listen, then hum for five seconds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择舒适的音高。戴上耳机听完参考音，再轻哼五秒。"
+          }
+        }
+      }
+    },
+    "Use 65–1000 Hz, ordered bounds and up to 32 pitches inside the range.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 65 至 1000 Hz 的频率。下限不能大于上限，列表最多包含 32 个范围内的音高。"
+          }
+        }
+      }
+    },
+    "Glide gently or hold steady for five seconds. Reverse halfway for a two-way glide. Keep the same volume.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在五秒内轻轻滑动音高或保持平稳。双向练习在中途转向，保持音量不变。"
+          }
+        }
+      }
+    },
+    "Exercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习动作"
+          }
+        }
+      }
+    },
+    "Start uses the microphone for on-device pitch analysis. No audio or trace is saved or sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按开始后将使用麦克风在本机分析音高。不会保存或发送音频和音高轨迹。"
+          }
+        }
+      }
+    },
+    "Start exercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始练习"
+          }
+        }
+      }
+    },
+    "Trial %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 题，共 %lld 题"
+          }
+        }
+      }
+    },
+    "Listen to the reference": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请听参考音"
+          }
+        }
+      }
+    },
+    "Replay once and restart": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播一次并重新计时"
+          }
+        }
+      }
+    },
+    "Target frequency": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标频率"
+          }
+        }
+      }
+    },
+    "Voiced frames": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效帧比例"
+          }
+        }
+      }
+    },
+    "Feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈方式"
+          }
+        }
+      }
+    },
+    "One trial with live guidance and one optional replay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习一题，实时指导，可重播一次。"
+          }
+        }
+      }
+    },
+    "One trial. Feedback appears at the end.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习一题，结束后显示反馈。"
+          }
+        }
+      }
+    },
+    "Three trials. No cues or scores until the end.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连续测评三题，结束前不显示提示或得分。"
+          }
+        }
+      }
+    },
+    "Target source": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标来源"
+          }
+        }
+      }
+    },
+    "Single pitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单个音高"
+          }
+        }
+      }
+    },
+    "Saved anchor": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的起点"
+          }
+        }
+      }
+    },
+    "Pitch list": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高列表"
+          }
+        }
+      }
+    },
+    "Random range": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机范围"
+          }
+        }
+      }
+    },
+    "Target frequency (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标频率（Hz）"
+          }
+        }
+      }
+    },
+    "Minimum (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下限（Hz）"
+          }
+        }
+      }
+    },
+    "Maximum (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限（Hz）"
+          }
+        }
+      }
+    },
+    "Pitches in Hz, comma-separated": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "频率（Hz），用逗号分隔"
+          }
+        }
+      }
+    },
+    "Stable hold": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稳定保持时长"
+          }
+        }
+      }
+    },
+    "Hold within tolerance with a pitch spread of at most 45 cents.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在允许偏差内保持，最高音与最低音之差不超过 45 音分。"
+          }
+        }
+      }
+    },
+    "±%lld cents · %@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "±%lld 音分 · %@ 秒"
+          }
+        }
+      }
+    },
+    "Goal reached": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达标"
+          }
+        }
+      }
+    },
+    "Goal not reached": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未达标"
+          }
+        }
+      }
+    },
+    "Not enough reliable pitch to score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效音高不足，无法判定"
+          }
+        }
+      }
+    },
+    "Voiced time": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效发声时间占比"
+          }
+        }
+      }
+    },
+    "Reference replayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重播参考音"
+          }
+        }
+      }
+    },
+    "Longest hold": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最长稳定时长"
+          }
+        }
+      }
+    },
+    "Consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一致性"
+          }
+        }
+      }
+    },
+    "Pitch change": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高变化"
+          }
+        }
+      }
+    },
+    "Change at turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转向时的变化"
+          }
+        }
+      }
+    },
+    "Pitch deviation (SD)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高标准差"
+          }
+        }
+      }
+    },
+    "Mean absolute error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均绝对误差"
+          }
+        }
+      }
+    },
+    "Final error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束偏差"
+          }
+        }
+      }
+    },
+    "Vocal summaries are unavailable. No records were replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人声练习摘要暂不可用，未覆盖原记录。"
+          }
+        }
+      }
+    },
+    "Vocal summaries on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机人声练习摘要"
+          }
+        }
+      }
+    },
+    "Delete summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除摘要"
+          }
+        }
+      }
+    },
+    "Delete this vocal summary?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条人声练习摘要？"
           }
         }
       }

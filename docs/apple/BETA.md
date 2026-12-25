@@ -2,7 +2,7 @@
 
 Version 0.1.0, build 6, for iPhone and iPad running iOS or iPadOS 18 or newer. This document describes a private beta candidate, not an App Store or TestFlight release.
 
-The offline beta covers Tone Explorer, Pitch Direction practice and assessment, completed-round history and local settings. It uses the existing Pitch Direction v1 scoring and does not request the microphone. The optional Gist and WebDAV features are not required for the offline flow. This beta does not certify live provider behavior or private CloudKit sync. A locally configured CloudKit Debug build is not the distribution candidate.
+The original playback-only beta (before the Monitor change) covers Tone Explorer, Pitch Direction practice and assessment, completed-round history and local settings. It uses the existing Pitch Direction v1 scoring and does not request the microphone. The optional Gist and WebDAV features are not required for the offline flow. This beta does not certify live provider behavior or private CloudKit sync. A locally configured CloudKit Debug build is not the distribution candidate.
 
 ## Prepare the candidate
 

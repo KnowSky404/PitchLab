@@ -1,0 +1,149 @@
+import Foundation
+import PitchLabCore
+import Testing
+@testable import PitchLab
+
+@MainActor
+struct VocalIntegrationTests {
+    @Test func referenceIsBoundedAndUsesWebTimingWithoutChangingExplorer() throws {
+        let ref = try #require(ReferenceTone(matchingHz: 440, volume: 0.35))
+        let wave = ref.waveData()
+        #expect(wave.count == 44 + 39_360 * 2)
+        let samples = wave.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        #expect(samples.first == 0 && samples.last == 0)
+        let peak = samples.map { abs(Int($0)) }.max() ?? 0
+        #expect((1_830...1_836).contains(peak))
+        #expect(ReferenceTone(matchingHz: 1_001, volume: 0.35) == nil)
+        #expect(ReferenceTone(matchingHz: 440, volume: 0) == nil)
+        #expect(ReferenceTone(frequency: 440, volume: 0.35)?.waveData().count == 44 + 96_000 * 2)
+    }
+
+    @Test func validateTargetKinds() {
+        var setup = MatchingSetup()
+        setup.frequency = "440,5"
+        #expect(setup.exercise(anchor: 0) != nil)
+        setup.frequency = "nan"
+        #expect(setup.exercise(anchor: 0) == nil)
+        setup.source = .anchor
+        #expect(setup.exercise(anchor: 0) == nil)
+        #expect(setup.exercise(anchor: 220) != nil)
+        setup.source = .list
+        setup.low = "200"
+        setup.high = "240"
+        setup.list = "200，220, 240"
+        #expect(setup.exercise(anchor: 0) != nil)
+        setup.list = "200, x, 240"
+        #expect(setup.exercise(anchor: 0) == nil)
+        setup.list = Array(repeating: "220", count: 33).joined(separator: ",")
+        #expect(setup.exercise(anchor: 0) == nil)
+        setup.source = .region
+        setup.low = "250"
+        #expect(setup.exercise(anchor: 0) == nil)
+    }
+
+    @Test func rejectInconsistentDerivedMetrics() throws {
+        let trial: [String: Any] = [
+            "outcome": "success", "coverage": 0.9, "sdCents": 2, "replayed": false,
+            "targetHz": 220, "finalCents": -3, "meanAbsoluteCents": 4, "longestMs": 1200
+        ]
+        func valid(_ values: [String: Any]) throws -> Bool {
+            let row: [String: Any] = [
+                "id": UUID().uuidString, "date": 0, "mode": "delayed", "tolerance": 25,
+                "holdMs": 1000, "trials": [values]
+            ]
+            let bytes = try JSONSerialization.data(withJSONObject: row)
+            return try JSONDecoder().decode(VocalSummary.self, from: bytes).valid
+        }
+        #expect(try valid(trial))
+        let invalid: [String: Any] = [
+            "coverage": 0.1, "sdCents": -1, "replayed": true, "consistency": 0.5, "turnCents": 0,
+            "meanAbsoluteCents": -2, "longestMs": 4501, "outcome": "failure", "targetHz": 64
+        ]
+        for (key, value) in invalid {
+            var copy = trial
+            copy[key] = value
+            #expect(try !valid(copy))
+        }
+        for key in ["sdCents", "meanAbsoluteCents", "longestMs", "finalCents"] {
+            #expect(try !valid(trial.filter { $0.key != key }))
+        }
+        var control = VocalSummary.Trial(outcome: .success, coverage: 0.9, changeCents: 100,
+                                         consistency: 0.9, sdCents: 30)
+        #expect(control.plausible && control.fits(.up))
+        #expect(!control.fits(.arch))
+        control.turnCents = 200
+        #expect(control.fits(.arch))
+        #expect(!control.fits(.up))
+        control.consistency = 1.01
+        #expect(!control.fits(.arch))
+    }
+
+    @Test func rejectLinkedSummaryFile() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        #expect(!VocalHistory(folder: root).failed)
+        let other = root.appending(path: "unrelated.json")
+        try Data("[]".utf8).write(to: other)
+        try FileManager.default.createSymbolicLink(
+            at: root.appending(path: "vocal-summaries-v1.json"), withDestinationURL: other
+        )
+        #expect(VocalHistory(folder: root).failed)
+    }
+
+    @Test func completedSummariesStayLocalAndMalformedStorageFailsClosed() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let practice = VocalPractice(exercise: .control(.steady), volume: 0.35)
+        #expect(VocalSummary(practice) == nil)
+        let interrupted = VocalPractice(exercise: .control(.steady), volume: 0.35)
+        _ = interrupted.start()
+        _ = practice.start()
+        var monitor = PitchMonitor()
+        _ = monitor.setForeground(true)
+        guard case let .requestPermission(token)? = monitor.requestStart() else {
+            Issue.record("Expected a fresh permission token")
+            return
+        }
+        _ = monitor.receive(.permission(token, granted: true))
+        _ = monitor.receive(.started(token, sampleRate: 16_000))
+        let silent = Array(repeating: Float.zero, count: 1600)
+        for _ in 0..<51 {
+            _ = monitor.receive(.samples(token, silent))
+            _ = practice.accept(monitor.trace)
+            _ = interrupted.accept(monitor.trace)
+        }
+        #expect(interrupted.phase == .finished)
+        interrupted.cancel()
+        #expect(!interrupted.confirmCompletion())
+        #expect(VocalSummary(interrupted) == nil)
+        #expect(VocalSummary(practice) == nil)
+        #expect(practice.confirmCompletion())
+        #expect(!practice.confirmCompletion())
+        practice.cancel()
+        let summary = try #require(VocalSummary(practice))
+        #expect(summary.trials.first?.outcome == .unmeasurable)
+        let store = VocalHistory(folder: root)
+        #expect(!store.failed && store.summaries.isEmpty)
+        store.save(summary)
+        store.save(summary)
+        #expect(!store.failed)
+        let reopened = VocalHistory(folder: root)
+        #expect(reopened.summaries == [summary])
+        reopened.delete(summary.id)
+        #expect(VocalHistory(folder: root).summaries.isEmpty)
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        var oversized = Data("[]".utf8)
+        oversized.append(Data(repeating: 32, count: 262_144))
+        try oversized.write(to: file)
+        #expect(VocalHistory(folder: root).failed)
+        let malformed = Data("unreadable".utf8)
+        try malformed.write(to: file)
+        store.delete(summary.id)
+        #expect(store.failed)
+        let damaged = VocalHistory(folder: root)
+        #expect(damaged.failed)
+        damaged.save(summary)
+        #expect(try Data(contentsOf: file) == malformed)
+    }
+}

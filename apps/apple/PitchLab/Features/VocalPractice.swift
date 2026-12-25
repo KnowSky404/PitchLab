@@ -1,0 +1,96 @@
+import Foundation
+import Observation
+import PitchLabCore
+
+/// Applies each derived frame once. The renderer and recorder cannot observe
+/// the hidden trial scores of an unfinished assessment.
+@MainActor @Observable
+final class VocalPractice {
+    let id = UUID()
+    let volume: Double
+    let exercise: VocalRound.Exercise
+    private(set) var phase = VocalRound.Phase.ready
+    private(set) var elapsedMs = 0.0
+    private(set) var trial = 1
+    private(set) var completed: [VocalRound.Result]?
+    private(set) var completedAt: Date?
+    private(set) var canReplay = false
+    @ObservationIgnored private var round: VocalRound
+    @ObservationIgnored private var responseID: UUID?
+    @ObservationIgnored private var lastFrame = -1.0
+
+    init(exercise: VocalRound.Exercise, volume: Double) {
+        self.exercise = exercise
+        self.volume = volume
+        round = VocalRound(exercise)
+    }
+
+    var isMatching: Bool {
+        if case .matching = exercise { return true }
+        return false
+    }
+
+    var displayLive: Bool { phase == .responding && round.displayLive }
+    var displayedTarget: Double? { displayLive ? round.displayedTarget : nil }
+    var count: Int { round.trialCount }
+
+    private static func draw() -> Double { Double.random(in: 0..<1) }
+
+    func start() -> VocalRound.Effect? {
+        do { return publish(try round.start(draw: Self.draw)) }
+        catch { return publish(.close) }
+    }
+
+    func playbackEnded(_ id: UUID) -> VocalRound.Effect? {
+        publish(round.playbackEnded(id, naturally: true))
+    }
+
+    func guardElapsed(_ id: UUID) -> VocalRound.Effect? {
+        publish(round.guardElapsed(id))
+    }
+
+    func replay() -> VocalRound.Effect? { publish(round.replay()) }
+
+    // A final batch may race scene deactivation. Only the live source
+    // holding the foreground token can commit a finished round.
+    func confirmCompletion() -> Bool {
+        guard phase == .finished, completed == nil, let result = round.completed else { return false }
+        completed = result
+        completedAt = Date()
+        return true
+    }
+
+    func cancel() {
+        guard completed == nil else { return }
+        _ = publish(round.cancel())
+        phase = .cancelled
+    }
+
+    func accept(_ points: [PitchMonitor.Point]) -> VocalRound.Effect? {
+        guard let responseID else { return nil }
+        for point in points where point.elapsedMilliseconds > lastFrame {
+            lastFrame = point.elapsedMilliseconds
+            let ms = lastFrame.rounded(.toNearestOrAwayFromZero)
+            elapsedMs = min(5_000, ms)
+            do {
+                if let effect = try round.receive(responseID, elapsedMs: ms,
+                                                  hz: point.frequencyHz, draw: Self.draw) {
+                    if case .play = effect { trial += 1 }
+                    return publish(effect)
+                }
+            } catch { return publish(.close) }
+        }
+        return nil
+    }
+
+    private func publish(_ effect: VocalRound.Effect?) -> VocalRound.Effect? {
+        guard let effect else { return nil }
+        responseID = nil
+        if case let .listen(id) = effect { responseID = id }
+        phase = round.phase
+        canReplay = round.canReplay
+        elapsedMs = 0
+        lastFrame = -1
+        return effect
+    }
+}

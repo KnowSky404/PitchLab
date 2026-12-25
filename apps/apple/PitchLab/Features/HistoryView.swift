@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct HistoryView: View {
+    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
@@ -85,7 +86,8 @@ struct HistoryView: View {
                     }
                 }
             }
-            if !hasRecords && !selection.isActive && !history.storageError && !history.exchangeError {
+            if !selection.isActive { VocalHistorySection() }
+            if !hasRecords && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -190,6 +192,7 @@ private struct HistoryRow: View {
 }
 
 struct HistorySettings: View {
+    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
     @State private var confirmingClear = false
     @State private var clearResult: PracticeDetailFolder.ClearResult?
@@ -254,6 +257,7 @@ struct HistorySettings: View {
 }
 
 private struct HistoryStatus: View {
+    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
 
     var body: some View {

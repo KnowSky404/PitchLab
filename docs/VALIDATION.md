@@ -119,3 +119,19 @@ Hardware is a separate release gate. With explicit authorization verify the
 grant, denial, revocation, route changes, interruption, no automatic resume,
 input latency, memory, energy and recovery of reference playback. No real
 audio, recording or user records belong in test fixtures.
+
+### Native vocal practice
+
+Use the foreground Monitor procedure plus `PitchLabTests/VocalIntegrationTests`
+and `PitchLabUITests/VocalTests`. Run on fresh iPhone and iPad simulators.
+Require the explicit Debug simulator marker before any Start tap. Generated
+PCM and a silent reference clock cover control, cancellation, unmeasurable
+silence, matching replay, slow-input interruption with delayed feedback,
+concealed assessment and explicit local summary
+save across relaunch. Verify the scrolled Monitor stop control is reachable.
+Use only synthetic test directories. Never use a real account or microphone
+for automated acceptance.
+
+Before distribution, separately authorize physical checks of permission,
+headphones, volume, actual reference duration, natural completion, route loss,
+the post-playback guard, device latency and interruption during each phase.

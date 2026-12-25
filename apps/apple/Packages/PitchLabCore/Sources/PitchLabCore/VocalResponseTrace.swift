@@ -18,10 +18,10 @@ public struct VocalResponseTrace: Sendable {
         }
     }
 
-    static let responseMs = 5_000.0
+    public static let responseMs = 5_000.0
     static let gapMs = 60.0
     static let hopMs = 40.0
-    static let minCoverage = 0.4
+    public static let minCoverage = 0.4
     private let observations: [Observation]
 
     public init(_ observations: [Observation]) throws {
