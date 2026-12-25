@@ -115,6 +115,50 @@ struct WebPreferenceReviewTests {
         }
     }
 
+    @Test func managedSelectionBlocksTheWholeApplyAndUndo() throws {
+        try isolated { defaults in
+            var plan = Plan(backup, in: defaults)
+            plan.selected = [.theme, .volume]
+            var forced = true
+            var writes = 0
+            let store = Plan.Store(defaults: defaults, isForced: { forced && $0 == "volume" }) { changes in
+                writes += 1
+                for (key, value) in changes { defaults.set(value, forKey: key) }
+            }
+            #expect(plan.apply(in: store) == nil)
+            #expect(writes == 0 && Plan.Values(defaults) == plan.current)
+            forced = false
+            let receipt = try #require(plan.apply(in: store))
+            let applied = Plan.Values(defaults)
+            forced = true
+            #expect(!receipt.undo(in: store))
+            #expect(writes == 1 && Plan.Values(defaults) == applied)
+        }
+    }
+
+    @Test func partialWriteSkipsNewlyManagedAndNewlyEditedKeysDuringRollback() throws {
+        try isolated { defaults in
+            var plan = Plan(backup, in: defaults)
+            plan.selected = [.theme, .volume, .goal, .solfege]
+            var batches = [Set<String>]()
+            let store = Plan.Store(defaults: defaults, isForced: { key in
+                guard !batches.isEmpty else { return false }
+                // Simulate a later local edit between failed readback and compensation.
+                if key == DirectionPracticeGoal.preferenceKey { defaults.set(81, forKey: key) }
+                return key == "volume"
+            }) { changes in
+                batches.append(Set(changes.keys))
+                for (key, value) in changes where key != "appearance" {
+                    defaults.set(value, forKey: key)
+                }
+            }
+            #expect(plan.apply(in: store) == nil)
+            #expect(batches.count == 2 && batches.last == ["solfege"])
+            let current = Plan.Values(defaults)
+            #expect(current.theme == .system && current.volume == 0.01 && current.goal == 81 && current.solfege)
+        }
+    }
+
     @Test func zeroSessionBackupCanRestoreExactPercentages() throws {
         try isolated { defaults in
             let store = Plan.Store(defaults: defaults) { entries in

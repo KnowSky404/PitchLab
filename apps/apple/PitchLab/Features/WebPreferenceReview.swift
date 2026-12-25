@@ -36,14 +36,19 @@ struct WebPreferenceReview: Equatable {
         @MainActor fileprivate func replace(with next: Self, in store: Store) -> Bool {
             guard self != next, Self(store.defaults) == self else { return false }
             let changes = differences(to: next)
-            guard !changes.keys.contains(where: { store.defaults.objectIsForced(forKey: $0) }) else { return false }
+            guard !changes.keys.contains(where: store.isForced) else { return false }
             store.publish(changes)
             let observed = Self(store.defaults)
             guard observed != next else { return true }
 
             // Refuse success on a partial readback. Never roll back an intervening edit.
             let mismatches = observed.differences(to: next)
-            let rollback = next.differences(to: self).filter { mismatches[$0.key] == nil }
+            // A key may have become managed since preflight. Re-read its effective
+            // value too, without reclaiming an edit already observed as different.
+            let rollback = next.differences(to: self).filter { key, _ in
+                mismatches[key] == nil && !store.isForced(key)
+                    && Self(store.defaults).differences(to: next)[key] == nil
+            }
             if !rollback.isEmpty { store.publish(rollback) }
             return false
         }
@@ -51,7 +56,15 @@ struct WebPreferenceReview: Equatable {
 
     @MainActor struct Store {
         let defaults: UserDefaults
+        let isForced: (String) -> Bool
         let publish: ([String: Any]) -> Void
+
+        init(defaults: UserDefaults, isForced: ((String) -> Bool)? = nil,
+             publish: @escaping ([String: Any]) -> Void) {
+            self.defaults = defaults
+            self.isForced = isForced ?? { defaults.objectIsForced(forKey: $0) }
+            self.publish = publish
+        }
 
         static let device = Store(defaults: .standard) { changes in
             // CFPreferences batches the write. Notify AppStorage observers after all keys are visible.
