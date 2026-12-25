@@ -103,3 +103,9 @@ The group follows Web’s `groups` key in `src/storage/analysis.ts`. Match the c
 Use the original scores. Coverage averages all trials. The success and direction rates use measurable trials as their denominator. Pitch SD, absolute initial error, mean absolute error and time to hold each average the measurable trials carrying that value. A missing value remains unavailable even if the session has a score. These per-session statistics follow `VocalTrends` in `src/features/Analysis.tsx`. No results are pooled across sessions or with Apple summaries.
 
 Recheck the local archive and account exclusions before and after computing the series. Close the detail on scene loss or archive revision. Comparisons do not create files, change history, transfer data or authorize access to other archives.
+
+### Comparing feedback policies
+
+For a selected guided or unassisted Matching session, **Same settings** also lists side-by-side success counts for eligible target frequencies in that session. As in Web’s `comparisons`, count every measurable trial without replay across the restored Web archive. Require both feedback policies, protocol version 1, identical configuration apart from feedback, identical capture, volume and conditions, and the same actual frequency. Exclude delayed feedback and unmeasurable trials. This side-by-side count is separate from the five-session series. It does not measure a causal effect of feedback or combine the two scores.
+
+The synthetic `web-vocal-paired-v2.txt` result uses Web’s `parseVocal` on an unassisted session with the three existing matching fixture outcomes. Web produces 1/1 guided and 1/2 unassisted at 440 Hz. No traces or personal data are in the fixture.

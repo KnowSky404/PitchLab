@@ -96,6 +96,25 @@ private struct RestoredSeriesView: View {
                     ForEach(series.recent.indices, id: \.self) { index in
                         point(series.recent[index], control: series.control)
                     }
+                    if !series.comparisons.isEmpty, let tolerance = details.tolerance, let hold = details.holdMs {
+                        Section {
+                            Text("±\(tolerance) cents · \(Double(hold) / 1000, format: .number) s")
+                            Text("Counts across all restored Web sessions for the selected targets under matching conditions. Only measurable trials without replay count. Feedback groups are shown separately.", tableName: "WebRestore")
+                            ForEach(series.comparisons, id: \.hz) { pair in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("\(pair.hz, format: .number.precision(.fractionLength(2))) Hz")
+                                        .font(.headline)
+                                    Text("Guided · \(pair.guided.successes) of \(pair.guided.measurable)", tableName: "WebRestore")
+                                        .accessibilityIdentifier("web-guided-count")
+                                    Text("Unassisted · \(pair.unassisted.successes) of \(pair.unassisted.measurable)", tableName: "WebRestore")
+                                        .accessibilityIdentifier("web-unassisted-count")
+                                }
+                            }
+                        } header: {
+                            Text("Successes by feedback", tableName: "WebRestore")
+                        }
+                        .pitchRow()
+                    }
                 } else if failed {
                     Text("Couldn’t verify the local sessions. Reopen History.", tableName: "WebRestore").pitchRow()
                 } else {

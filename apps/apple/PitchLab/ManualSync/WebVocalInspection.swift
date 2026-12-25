@@ -376,6 +376,22 @@ extension WebVocalInspection {
         let control: Bool
         let count: Int
         let recent: [Point]
+        let comparisons: [Comparison]
+
+        struct Comparison: Sendable {
+            let hz: Double
+            var guided = Count()
+            var unassisted = Count()
+
+            struct Count: Sendable {
+                var successes = 0
+                var measurable = 0
+                mutating func include(success: Bool) {
+                    measurable += 1
+                    if success { successes += 1 }
+                }
+            }
+        }
 
         struct Point: Sendable {
             let startedAt: Date
@@ -394,6 +410,15 @@ extension WebVocalInspection {
             let conditions: [String: Data]
             let replays: [Int]
 
+            // The strict Web reader only accepts vocal-matching version 1.
+            // Compare its complete target configuration except feedback.
+            func canPair(_ other: Key, _ first: Config, _ second: Config) -> Bool {
+                volume == other.volume && capture == other.capture && conditions == other.conditions
+                    && first.source == second.source && first.targets == second.targets
+                    && first.minHz == second.minHz && first.maxHz == second.maxHz
+                    && first.holdMs == second.holdMs && first.tolerance == second.tolerance
+            }
+
             init(_ row: Session) throws {
                 spec = try WebVocalInspection.specification(row.module, row.protocol.config, row.trials.count)
                 volume = row.volume
@@ -410,7 +435,16 @@ extension WebVocalInspection {
                   Set(archive.map(\.id)).count == archive.count
             else { throw ManualError.conflict }
             let decoder = JSONDecoder()
-            let key = try Key(decoder.decode(Session.self, from: Data(source.utf8)))
+            let chosen = try decoder.decode(Session.self, from: Data(source.utf8))
+            let key = try Key(chosen)
+            // Limit this detail to eligible pitches in the selected session. A
+            // repeated target in an assessment must not multiply the counts.
+            var comparisons = [Double: Series.Comparison]()
+            if !reference.control, reference.feedback != "delayed" {
+                for trial in chosen.trials where trial.replays == 0 && trial.metrics.outcome != "unmeasurable" {
+                    if let hz = trial.targetHz { comparisons[hz] = .init(hz: hz) }
+                }
+            }
             let date = ISO8601DateFormatter()
             date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             var points: [Series.Point] = []
@@ -419,7 +453,20 @@ extension WebVocalInspection {
                 guard case .vocal(let info, let text) = item else { continue }
                 guard try WebVocalInspection(text) == info else { throw ManualError.conflict }
                 let session = try decoder.decode(Session.self, from: Data(text.utf8))
-                guard try Key(session) == key else { continue }
+                let candidate = try Key(session)
+                if !comparisons.isEmpty, !info.control, info.feedback != "delayed",
+                   key.canPair(candidate, chosen.protocol.config, session.protocol.config) {
+                    for trial in session.trials where trial.replays == 0 && trial.metrics.outcome != "unmeasurable" {
+                        guard let hz = trial.targetHz else { continue }
+                        let success = trial.metrics.outcome == "success"
+                        if info.feedback == "guided" {
+                            comparisons[hz]?.guided.include(success: success)
+                        } else if info.feedback == "unassisted" {
+                            comparisons[hz]?.unassisted.include(success: success)
+                        }
+                    }
+                }
+                guard candidate == key else { continue }
                 guard let start = date.date(from: session.startedAt) else { throw ManualError.invalid }
                 let all = session.trials.map(\.metrics)
                 let measured = all.filter { $0.outcome != "unmeasurable" }
@@ -439,7 +486,9 @@ extension WebVocalInspection {
                 ))
             }
             let latest = points.sorted { $0.startedAt > $1.startedAt }.prefix(5)
-            return Series(control: reference.control, count: points.count, recent: Array(latest.reversed()))
+            let paired = comparisons.values.filter { $0.guided.measurable > 0 && $0.unassisted.measurable > 0 }
+            return Series(control: reference.control, count: points.count, recent: Array(latest.reversed()),
+                          comparisons: paired.sorted { $0.hz < $1.hz })
         }
     }
 }

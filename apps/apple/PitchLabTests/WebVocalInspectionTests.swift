@@ -220,3 +220,50 @@ extension WebVocalInspectionTests {
         #expect(point.meanError == nil && point.holdMs == nil && point.direction == nil)
     }
 }
+
+extension WebVocalInspectionTests {
+    @Test func feedbackComparisonRequiresEligibleTrialsOnBothSides() async throws {
+        // Web parseVocal applied to the unassisted fixture with the existing guided,
+        // delayed and silent trial metrics (one success, one failure, one missing).
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-vocal-paired-v2.txt")
+        let assessment = try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .newlines)
+        let original = try fixtures()
+        let all = try (original + [assessment]).map(vocal)
+        let reader = WebVocalInspection.SeriesReader()
+        for index in [1, 5] {
+            let series = try await reader.read(all, selected: all[index].id)
+            #expect(series.comparisons.count == 1)
+            let pair = try #require(series.comparisons.first)
+            #expect(pair.hz == 440)
+            #expect(pair.guided.successes == 1 && pair.guided.measurable == 1)
+            #expect(pair.unassisted.successes == 1 && pair.unassisted.measurable == 2)
+            // The two policy-specific trend series are still separate.
+            #expect(series.count == (index == 1 ? 1 : 2))
+        }
+        for index in [0, 2, 3] {
+            let series = try await reader.read(all, selected: all[index].id)
+            #expect(series.comparisons.isEmpty)
+        }
+        for (key, value) in [(#""channelCount":1"#, #""channelCount":2"#),
+                             (#""volume":24"#, #""volume":25"#),
+                             (#""notes":"""#, #""notes":"different""#),
+                             (#""replays":0"#, #""replays":1"#),
+                             (#""tolerance":25"#, #""tolerance":50"#)] {
+            let changed = try vocal(original[1].replacingOccurrences(of: key, with: value))
+            let result = try await reader.read([changed, all[5]], selected: all[5].id)
+            #expect(result.comparisons.isEmpty)
+        }
+
+        func set(_ row: String) -> String {
+            row.replacingOccurrences(of: #""source":"fixed""#, with: #""source":"set""#)
+                .replacingOccurrences(of: #""targets":[440]"#, with: #""targets":[440,441]"#)
+        }
+        let guided = try vocal(set(original[1]))
+        let differentDraw = try vocal(set(assessment).replacingOccurrences(of: #""targetHz":440"#, with: #""targetHz":441"#))
+        let different = try await reader.read([guided, differentDraw], selected: guided.id)
+        #expect(different.comparisons.isEmpty)
+        let same = try await reader.read([guided, vocal(set(assessment))], selected: guided.id)
+        #expect(same.comparisons.first?.unassisted.measurable == 2)
+    }
+}
