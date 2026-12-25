@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Counts across all restored Web sessions for the selected targets under matching conditions. Only measurable trials without replay count. Feedback groups are shown separately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计所有已恢复 Web 训练中与所选目标音及条件相同的题目。只计入未重播的可测题目，按反馈方式分别列出。"
+          }
+        }
+      }
+    },
+    "Guided · %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时指导 · %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Unassisted · %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无辅助 · %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Successes by feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各反馈方式的达标题数"
+          }
+        }
+      }
+    },
     "Same settings": {
       "extractionState": "manual",
       "localizations": {
