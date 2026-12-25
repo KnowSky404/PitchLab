@@ -34,12 +34,16 @@ struct DirectionFileExport: View {
             do { review = try DirectionFileReview(history: history) }
             catch { failed = true }
         } label: {
-            Label("Export Pitch Direction exchange", systemImage: "square.and.arrow.up")
+            Label {
+                Text("Export Pitch Direction exchange", tableName: "DirectionFileExport")
+            } icon: {
+                Image(systemName: "square.and.arrow.up")
+            }
         }
         .disabled(exporting)
         .accessibilityIdentifier("direction-file-export")
         .pitchRow()
-        .alert("Export completed Pitch Direction rounds?", isPresented: Binding(
+        .alert(Text("Export completed Pitch Direction rounds?", tableName: "DirectionFileExport"), isPresented: Binding(
             get: { review != nil }, set: { if !$0 { review = nil } }
         ), presenting: review) { choice in
             Button("Continue to Files") {
@@ -51,7 +55,8 @@ struct DirectionFileExport: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { choice in
-            Text("Apple summaries · \(choice.appleCount)\nWeb trial records · \(choice.webCount)\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.")
+            Text("Apple summaries · \(choice.appleCount)\nWeb trial records · \(choice.webCount)\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.",
+                 tableName: "DirectionFileExport")
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: DirectionExchange.filename) { result in
@@ -59,10 +64,11 @@ struct DirectionFileExport: View {
                 failed = true
             }
         }
-        .alert("Couldn’t export the exchange file", isPresented: $failed) {
+        .alert(Text("Couldn’t export the exchange file", tableName: "DirectionFileExport"), isPresented: $failed) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Check that completed device or shared rounds are available and unchanged. No history was modified.")
+            Text("Check that completed device or shared rounds are available and unchanged. No history was modified.",
+                 tableName: "DirectionFileExport")
         }
         .onChange(of: exporting) { if !exporting { document = nil } }
         .onChange(of: phase) { if phase != .active { review = nil } }
