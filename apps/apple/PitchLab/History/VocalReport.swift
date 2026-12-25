@@ -6,8 +6,10 @@ import PitchLabCore
 struct VocalSelection: Equatable {
     enum Module { case control, matching }
     enum Mode: String { case practice, assessment }
+    enum Measurability { case all, partial, unmeasurable }
     var module: Module?
     var mode: Mode?
+    var measurability: Measurability?
     var motion: VocalControl.Motion?
     var feedback: VocalRound.Feedback?
     var tolerance: VocalMatching.Tolerance?
@@ -24,6 +26,7 @@ struct VocalSelection: Equatable {
             guard range.includesDay(item.date, in: calendar) else { return false }
             if let module, (item.mode == .control) != (module == .control) { return false }
             if let mode, mode != item.reportMode { return false }
+            if let measurability, measurability != item.measurability { return false }
             if let motion, motion.rawValue != item.motion { return false }
             if let feedback, feedback != item.feedback { return false }
             if let tolerance, tolerance.rawValue != item.tolerance { return false }
@@ -54,6 +57,13 @@ extension VocalSummary {
 
     var successful: Int { trials.count { $0.outcome == .success } }
     var measurable: Int { trials.count { $0.outcome != .unmeasurable } }
+    // Select whole sessions. A failed, measurable trial still contributes to the denominator.
+    var measurability: VocalSelection.Measurability {
+        let count = measurable
+        if count == 0 { return .unmeasurable }
+        return count == trials.count ? .all : .partial
+    }
+
     var successRate: Double? { measurable == 0 ? nil : Double(successful) / Double(measurable) }
 }
 

@@ -2,7 +2,7 @@
 
 ## First run
 
-Use a Mac with Xcode 16 or newer, Swift 6, the iOS 18 SDK or newer and installed iPhone and iPad simulator runtimes. Local verification uses Xcode 27.2 and the iOS 27.2 simulator. The deployment target is 18.0. The project has no remote Swift packages, project generators, Web build prerequisites or third-party frameworks.
+Use a Mac with Xcode 16 or newer, Swift 6, the iOS 18 SDK or newer and installed iPhone and iPad simulator runtimes. The latest local entry-point checks used Xcode 27.3 and the iOS 27.3 simulator. The deployment target is 18.0. The project has no remote Swift packages, project generators, Web build prerequisites or third-party frameworks.
 
 From the repository root, run
 
@@ -10,11 +10,11 @@ From the repository root, run
 open apps/apple/PitchLab.xcodeproj
 ```
 
-Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 6. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. Simulator installation is not hardware distribution. See [the private beta handoff](BETA.md) for the separately gated device path.
+Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`. Check the version and build in the [project](../../apps/apple/PitchLab.xcodeproj/project.pbxproj) before packaging. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. Simulator installation is not hardware distribution. See the [internal candidate checks](BETA.md) for the separately gated device path.
 
 ## Command line
 
-Choose available device names from the first command. The following examples use the local validation pair. For another runtime, replace the names or use `platform=iOS Simulator,id=<UDID>`.
+The full test command below includes audible playback. For silent checks, use only the [scoped synthetic cases](../VALIDATION.md#native-apple) on disposable simulators. Choose available device names from the first command. The following examples use the local validation pair. For another runtime, replace the names or use `platform=iOS Simulator,id=<UDID>`.
 
 ```sh
 xcrun simctl list devices available
