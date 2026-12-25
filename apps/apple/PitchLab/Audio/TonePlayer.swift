@@ -85,6 +85,8 @@ private actor ToneOutput {
 @MainActor
 @Observable
 final class TonePlayer {
+    enum Audition { case idle, playing, failed }
+    private(set) var audition = Audition.idle
     private(set) var isPlaying = false
     private(set) var failed = false
     private let output = ToneOutput()
@@ -116,6 +118,22 @@ final class TonePlayer {
         if tone == nil { failed = true }
     }
 
+    func auditionA4(volume: Double) {
+        guard !isPlaying else { return }
+        guard monitorLease == nil, let tone = ReferenceTone.settingsA4(volume: volume) else {
+            audition = .failed
+            return
+        }
+        replace(with: tone)
+        audition = .playing
+    }
+
+    func stopAudition() {
+        // A late Settings disappearance must not cancel a new exercise.
+        if audition == .playing { stop() }
+        else { audition = .idle }
+    }
+
     func playPair(
         firstHz: Double, secondHz: Double, volume: Double,
         completion: @escaping @MainActor (Bool) -> Void
@@ -139,6 +157,7 @@ final class TonePlayer {
             completion?(false)
             return
         }
+        audition = .idle
         isPlaying = tone != nil
         failed = false
         let previous = operation
@@ -168,11 +187,13 @@ final class TonePlayer {
                     guard !Task.isCancelled else { return }
                     // Start response timing at playback completion, before session teardown.
                     isPlaying = false
+                    audition = .idle
                     callback?(true)
                     callback = nil
                 } catch {
                     guard !Task.isCancelled else { return }
-                    failed = true
+                    if audition == .playing { audition = .failed }
+                    else { failed = true }
                 }
                 guard !Task.isCancelled else { return }
                 await output.stop(fade: false)

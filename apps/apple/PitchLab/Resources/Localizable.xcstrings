@@ -111,6 +111,17 @@
         }
       }
     },
+    "Keyboard shortcut %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键盘快捷键 %@"
+          }
+        }
+      }
+    },
     "Focus note shortcuts": {
       "extractionState": "manual",
       "localizations": {

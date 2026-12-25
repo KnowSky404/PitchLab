@@ -12,6 +12,8 @@ struct ExplorerView: View {
     @State private var octave = 4
     @State private var pitchClass = 9
 
+    private var supportsShortcuts: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
     // The octave picker and chromatic grid constrain MIDI to 36...95 (C2–B6).
     private func note(_ index: Int) -> Note {
         try! Note(midi: (octave + 1) * 12 + index)
@@ -39,7 +41,7 @@ struct ExplorerView: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tap a note to listen").font(.headline)
-                    if UIDevice.current.userInterfaceIdiom == .pad {
+                    if supportsShortcuts {
                         ExplorerKeyboardControl(isActive: visible && phase == .active) { index in
                             selectAndPlay(note(index))
                         }
@@ -121,12 +123,21 @@ struct ExplorerView: View {
 
     private func key(_ note: Note) -> some View {
         let selected = note.pitchClass == pitchClass
+        let shortcut = supportsShortcuts ? ExplorerShortcuts.key(for: note) : nil
         return Button {
             selectAndPlay(note)
         } label: {
             VStack(spacing: 4) {
                 Text(note.name).font(.headline)
                 if showSolfege { Text(note.solfege).font(.caption) }
+                if let shortcut {
+                    HStack(spacing: 4) {
+                        Image(systemName: "keyboard")
+                        Text(verbatim: shortcut).bold()
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Color.pitchMuted)
+                }
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 62)
@@ -135,6 +146,7 @@ struct ExplorerView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: showSolfege ? "\(note.name), \(note.solfege)" : note.name))
+        .accessibilityValue(shortcut.map { Text("Keyboard shortcut \($0)") } ?? Text(verbatim: ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("note-\(note.midi)")
     }
@@ -157,9 +169,12 @@ private struct ExplorerKeyboardControl: UIViewRepresentable {
     }
 
     func updateUIView(_ button: KeyboardButton, context: Context) {
-        button.title = String(localized: "Focus note shortcuts", locale: locale)
-        button.focusedStatus = String(localized: "Note shortcuts focused", locale: locale)
-        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", locale: locale)
+        // UIKit otherwise selects strings using the system language, independently of SwiftUI.
+        let strings = Bundle.main.url(forResource: locale.identifier, withExtension: "lproj")
+            .flatMap(Bundle.init(url:)) ?? .main
+        button.title = String(localized: "Focus note shortcuts", bundle: strings)
+        button.focusedStatus = String(localized: "Note shortcuts focused", bundle: strings)
+        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", bundle: strings)
         button.play = play
         button.active = isActive
         if !isActive { button.leave() }
@@ -207,7 +222,7 @@ private struct ExplorerKeyboardControl: UIViewRepresentable {
             let status = isFirstResponder ? focusedStatus : idleStatus
             var style = UIButton.Configuration.tinted()
             style.title = title
-            style.subtitle = ExplorerShortcuts.keys.map { $0.uppercased() }.joined(separator: " ") + "\n" + status
+            style.subtitle = status
             style.image = UIImage(systemName: "keyboard")
             style.imagePadding = 8
             style.titleAlignment = .leading

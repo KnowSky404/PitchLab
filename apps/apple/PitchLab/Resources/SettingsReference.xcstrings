@@ -1,0 +1,28 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Play A4 (440 Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听 A4（440 Hz）"
+          }
+        }
+      }
+    },
+    "Stop A4": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止试听 A4"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

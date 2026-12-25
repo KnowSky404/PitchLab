@@ -59,6 +59,57 @@ final class PracticeTests: XCTestCase {
         setSolfege(true)
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    func testSilentExplorerShortcutLabels() {
+        continueAfterFailure = false
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let app = XCUIApplication()
+        for language in ["en", "zh-Hans"] {
+            let session = UUID().uuidString
+            app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session]
+            app.launch()
+            guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+                app.terminate()
+                return XCTFail("Missing silent playback marker")
+            }
+            let open = app.buttons["daily"]
+            XCTAssertTrue(open.waitForExistence(timeout: 5))
+            if !open.isHittable { app.swipeUp() }
+            open.tap()
+            XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+            let control = app.descendants(matching: .any)["explorer-note-shortcuts"].firstMatch
+            let natural = app.buttons["note-60"]
+            let sharp = app.buttons["note-61"]
+            for _ in 0..<3 where !natural.isHittable { app.swipeUp() }
+            XCTAssertTrue(natural.isHittable)
+            XCTAssertEqual(natural.label, "C4, Do")
+            XCTAssertEqual(sharp.label, "C♯4, Do♯")
+            capture("ExplorerKeys-" + language)
+            if pad {
+                let prefix = language == "en" ? "Keyboard shortcut " : "键盘快捷键 "
+                XCTAssertEqual(natural.value as? String, prefix + "A")
+                XCTAssertEqual(sharp.value as? String, prefix + "W")
+                if !control.isHittable { app.swipeDown() }
+                XCTAssertTrue(control.isHittable)
+                XCTAssertEqual(control.label, language == "en" ? "Focus note shortcuts" : "聚焦音符快捷键")
+                XCTAssertEqual(control.value as? String, language == "en"
+                    ? "Select this control to play notes with the keyboard." : "选中此控件后可用键盘播放音符。")
+                control.tap()
+                XCTAssertEqual(control.value as? String, language == "en" ? "Note shortcuts focused" : "音符快捷键已聚焦")
+                app.typeKey("w", modifierFlags: [])
+                XCTAssertEqual(app.staticTexts["selected-note"].label, "C♯4")
+                XCTAssertTrue(sharp.isSelected)
+            } else {
+                XCTAssertFalse(control.exists)
+                XCTAssertTrue((natural.value as? String ?? "").isEmpty)
+                XCTAssertTrue((sharp.value as? String ?? "").isEmpty)
+            }
+            app.terminate()
+        }
+    }
+    #endif
+
     func testExplorerNoteKeysRequireScopedFocusOnIPad() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         continueAfterFailure = false

@@ -10,6 +10,9 @@ struct ExplorerShortcutsTests {
             for octave in 2...6 {
                 let note = try Note(midi: 12 * (octave + 1) + index)
                 #expect(note.name == "\(expected[index])\(octave)")
+                let shortcut = ExplorerShortcuts.key(for: note)
+                #expect(shortcut == key.uppercased())
+                #expect(ExplorerShortcuts.pitchClass(for: shortcut) == note.pitchClass)
             }
         }
     }
