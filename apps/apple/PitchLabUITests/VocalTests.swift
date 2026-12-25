@@ -91,7 +91,7 @@ final class VocalTests: XCTestCase {
         row.tap()
         let setup = app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch
         let rate = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " Hz")).firstMatch
-        let delete = app.buttons["vocal-delete"].firstMatch
+        let delete = app.buttons.matching(NSPredicate(format: "label == %@", pad ? "删除摘要" : "Delete summary")).firstMatch
         for _ in 0..<5 where !delete.isHittable {
             XCTAssertFalse(setup.exists || rate.exists)
             app.swipeUp(velocity: .slow)
@@ -125,7 +125,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 6))
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
-        let remove = app.buttons["vocal-delete"].firstMatch
+        let remove = app.buttons.matching(NSPredicate(format: "label == %@", pad ? "删除摘要" : "Delete summary")).firstMatch
         for _ in 0..<4 where !remove.isHittable {
             XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch.exists)
             app.swipeUp(velocity: .slow)
