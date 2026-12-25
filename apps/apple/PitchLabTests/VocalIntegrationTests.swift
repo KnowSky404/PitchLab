@@ -96,6 +96,50 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
     }
 
+    @Test func confirmedMatchingDetailsStayOutOfSummariesAndReports() throws {
+        let practice = VocalPractice(
+            exercise: .matching(.fixed(440), .twentyFive, .oneSecond, .delayed), volume: 0.35
+        )
+        guard case let .play(reference, _)? = practice.start(),
+              case let .wait(delay, _)? = practice.playbackEnded(reference),
+              case .listen? = practice.guardElapsed(delay) else {
+            Issue.record("Expected synthetic playback and guard before responding")
+            return
+        }
+        var monitor = PitchMonitor()
+        _ = monitor.setForeground(true)
+        guard case let .requestPermission(token)? = monitor.requestStart() else {
+            Issue.record("Expected synthetic input token")
+            return
+        }
+        _ = monitor.receive(.permission(token, granted: true))
+        _ = monitor.receive(.started(token, sampleRate: 16_000))
+        // 44 complete cycles in 100 ms. No device input or playback.
+        let block = (0..<1_600).map { Float(0.15 * sin(2 * Double.pi * 440 * Double($0) / 16_000)) }
+        for _ in 0..<51 {
+            _ = monitor.receive(.samples(token, block))
+            _ = practice.accept(monitor.trace)
+        }
+        #expect(practice.completed == nil)
+        #expect(practice.confirmCompletion())
+        guard case let .matching(_, _, score)? = practice.completed?.first else {
+            Issue.record("Expected a completed matching response")
+            return
+        }
+        #expect(score.initialCents != nil && score.reductionCents != nil)
+        #expect(score.inTuneFraction != nil && score.qualifiedMs != nil)
+        let summary = try #require(VocalSummary(practice))
+        let stored = try JSONEncoder().encode(summary)
+        let report = try VocalReport([summary]).data(.json)
+        for bytes in [stored, report] {
+            let json = String(decoding: bytes, as: UTF8.self)
+            #expect(json.contains("finalCents"))
+            for key in ["initialCents", "inTuneFraction", "qualifiedMs", "reductionCents", "frames", "startHz"] {
+                #expect(!json.contains(key))
+            }
+        }
+    }
+
     @Test func completedSummariesStayLocalAndMalformedStorageFailsClosed() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

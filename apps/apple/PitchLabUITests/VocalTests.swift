@@ -170,6 +170,7 @@ final class VocalTests: XCTestCase {
         )).firstMatch
         for _ in 0..<3 where !single.isHittable { app.swipeUp() }
         XCTAssertTrue(single.isHittable)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         single.tap()
         XCTAssertTrue(consent.waitForExistence(timeout: 5))
         XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
