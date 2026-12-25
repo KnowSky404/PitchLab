@@ -12,10 +12,12 @@ struct DirectionView: View {
     @Environment(\.dynamicTypeSize) private var type
     @AppStorage("volume") private var volume = 0.35
     @State private var epoch = ContinuousClock.now
-    @State private var mode = DirectionMode.practice
-    @State private var level = 1200
+    @AppStorage(DirectionSetup.preferenceKey) private var preferredLevel = DirectionSetup.fallback
+    @State private var setupState = DirectionSetup()
     @State private var round: DirectionRound?
     @State private var setupFailed = false
+
+    private var level: Int { setupState.level(preference: preferredLevel) }
 
     var body: some View {
         ScrollView {
@@ -52,14 +54,13 @@ struct DirectionView: View {
                 .font(.title.bold())
             Text("Turn down your device volume first. Compare pitch, not loudness. Stop if uncomfortable.")
                 .foregroundStyle(Color.pitchMuted)
-            Picker("Mode", selection: $mode) {
+            Picker("Mode", selection: $setupState.mode) {
                 Text("Practice").tag(DirectionMode.practice)
                 Text("Assessment").tag(DirectionMode.assessment)
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("direction-mode")
-            .onChange(of: mode) { level = 1200 }
-            Text(mode == .practice
+            Text(setupState.mode == .practice
                  ? "10 pairs. Replay as needed and check each answer."
                  : "20 pairs. Listen once per pair. Results appear only at the end.")
                 .font(.subheadline)
@@ -79,7 +80,7 @@ struct DirectionView: View {
                 Text("Couldn’t prepare this round. Choose a different interval.")
                     .foregroundStyle(Color.pitchNegative)
             }
-            primary(mode == .practice ? "Start practice" : "Start assessment",
+            primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
             Text("Only completed rounds are added to History.")
                 .font(.footnote).foregroundStyle(Color.pitchMuted)
@@ -89,7 +90,7 @@ struct DirectionView: View {
     private func interval(_ value: Int) -> some View {
         let selected = level == value
         return Button {
-            level = value
+            setupState.selection = value
         } label: {
             VStack(spacing: 4) {
                 Text(verbatim: String(value)).font(.headline.monospacedDigit())
@@ -380,7 +381,7 @@ struct DirectionView: View {
         do {
             roundID = UUID()
             saved = false
-            round = try DirectionRound(mode: mode, level: level)
+            round = try DirectionRound(mode: setupState.mode, level: level)
             setupFailed = false
             play()
         } catch {

@@ -54,6 +54,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("show-solfege")
                     .pitchRow()
             }
+            DirectionPracticeSettings()
             HistorySettings()
             Section {
                 NavigationLink {
