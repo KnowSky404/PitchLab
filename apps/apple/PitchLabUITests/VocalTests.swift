@@ -290,19 +290,19 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Goal reached"].exists)
         XCTAssertFalse(app.staticTexts["Reference replayed"].exists)
         tap("response-details-1")
-        XCTAssertTrue(app.staticTexts["Initial error"].exists)
         XCTAssertTrue(app.staticTexts["Time to hold"].exists)
-        XCTAssertTrue(app.staticTexts["Error reduction"].exists)
         XCTAssertTrue(app.staticTexts["In tune during voiced time"].exists)
         let negativeZero = app.staticTexts.matching(NSPredicate(
             format: "label IN %@", ["-0.0 cents", "−0.0 cents"] as NSArray
         ))
         XCTAssertEqual(negativeZero.count, 0)
-        for id in ["response-initial-1", "response-reduction-1"] {
-            let value = app.staticTexts[id]
-            for _ in 0..<3 where !value.isHittable { app.swipeUp() }
-            XCTAssertTrue(value.isHittable)
-            XCTAssertEqual(value.label, "0.0 cents")
+        for (id, title) in [("initial", "Initial error"), ("reduction", "Error reduction")] {
+            let row = app.descendants(matching: .any)["response-\(id)-1"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            for _ in 0..<3 where !row.isHittable || row.frame.maxY > app.frame.maxY - 90 { app.swipeUp() }
+            XCTAssertTrue(row.isHittable)
+            XCTAssertEqual(row.label, title)
+            XCTAssertEqual(row.value as? String, "0.0 cents")
         }
         snapshot("DelayedDetails")
     }
