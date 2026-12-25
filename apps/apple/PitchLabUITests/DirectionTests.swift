@@ -76,6 +76,9 @@ final class DirectionTests: XCTestCase {
         clear.tap()
         var confirmation = app.alerts["Clear local practice details?"]
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@", "saved answers and playback conditions"
+        )).firstMatch.exists)
         confirmation.buttons["Cancel"].tap()
         openHistoryDetail()
         let trial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch

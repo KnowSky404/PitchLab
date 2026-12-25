@@ -52,10 +52,50 @@ struct PracticeDetailFolder {
         }
     }
 
-    private struct File: Codable {
-        var version: Int
-        let summary: HistoryEntry
+    struct Detail: Codable {
+        private let version: Int
+        private let summary: HistoryEntry
         let trials: [Trial]
+        let conditions: PracticeConditions?
+
+        init(summary: HistoryEntry, trials: [Trial], conditions: PracticeConditions?) {
+            version = 1
+            self.summary = summary
+            self.trials = trials
+            self.conditions = conditions
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            version = try fields.decode(Int.self, forKey: .version)
+            summary = try fields.decode(HistoryEntry.self, forKey: .summary)
+            trials = try fields.decode([Trial].self, forKey: .trials)
+            // Legacy or unreadable evidence cannot invalidate otherwise sound trial detail.
+            if let evidence = try? fields.decode(PracticeConditions.self, forKey: .conditions),
+               Self.matchesGenerator(trials, level: summary.level) {
+                conditions = evidence
+            } else {
+                conditions = nil
+            }
+        }
+
+        /// A pair valid in isolation can still be impossible for the shared reference range.
+        /// Only comparison needs this stricter check. Legacy trial review still uses agrees.
+        private static func matchesGenerator(_ trials: [Trial], level: Int) -> Bool {
+            let ratio = exp2(Double(level) / 1200)
+            let low = 110 * ratio
+            let high = 880 / ratio
+            guard trials.count == 10, low < high else { return false }
+            // Allow a few binary rounding steps for division, pow and multiplication at the endpoints.
+            let range = (low - 4 * low.ulp)...(high + 4 * high.ulp)
+            return trials.allSatisfy { trial in
+                guard range.contains(trial.firstHz),
+                      let transposed = try? Pitch.transpose(trial.firstHz, byCents: Double(trial.cents))
+                else { return false }
+                let expected = min(880, max(110, transposed))
+                return abs(trial.secondHz - expected) <= 4 * expected.ulp
+            }
+        }
 
         func agrees(with entry: HistoryEntry) -> Bool {
             entry.mode == .practice && version == 1 && summary == entry &&
@@ -68,7 +108,7 @@ struct PracticeDetailFolder {
 
     func file(_ id: UUID) -> URL { url.appending(path: id.uuidString + ".json") }
 
-    func load(_ entry: HistoryEntry) -> [Trial]? {
+    func load(_ entry: HistoryEntry) -> Detail? {
         let path = file(entry.id)
         guard (try? isSafeDirectory()) == true,
               (try? isSafeRegularFile(path)) == true,
@@ -76,15 +116,18 @@ struct PracticeDetailFolder {
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: Self.maxBytes + 1),
               data.count <= Self.maxBytes,
-              let detail = try? JSONDecoder().decode(File.self, from: data),
+              let detail = try? JSONDecoder().decode(Detail.self, from: data),
               detail.agrees(with: entry) else { return nil }
-        return detail.trials
+        return detail
     }
 
     /// The caller has already written the unchanged summary on this device.
     /// Create nothing if the bound cannot be enforced or attachment is ambiguous.
-    func save(_ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry, device: HistoryFolder) throws {
-        let detail = File(version: 1, summary: entry, trials: trials.map(Trial.init))
+    func save(
+        _ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry,
+        device: HistoryFolder, conditions: PracticeConditions?
+    ) throws {
+        let detail = Detail(summary: entry, trials: trials.map(Trial.init), conditions: conditions)
         let bytes = try JSONEncoder().encode(detail)
         guard bytes.count <= Self.maxBytes, detail.agrees(with: entry) else { return }
         guard try device.load(entry.id) == entry else { return }
