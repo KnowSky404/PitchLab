@@ -1,0 +1,61 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Export Pitch Direction exchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出音高辨别交换文件"
+          }
+        }
+      }
+    },
+    "Export completed Pitch Direction rounds?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出已完成的音高辨别训练？"
+          }
+        }
+      }
+    },
+    "Apple summaries · %lld\nWeb sessions with full trials · %lld\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 摘要 %lld 条\n网页训练 %lld 轮（含每题详情）\n含已导入记录和完成时间。不含 iCloud 成绩、Apple 逐题详情、人声训练和偏好设置。请另存为新的明文 pitchlab-direction.json 文件，目标位置可能同步此副本。"
+          }
+        }
+      }
+    },
+    "Couldn’t export the exchange file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出交换文件"
+          }
+        }
+      }
+    },
+    "Check that completed device or shared rounds are available and unchanged. No history was modified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请确认本机或共享记录中有已完成的训练，且数据未发生变化。历史记录未修改。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

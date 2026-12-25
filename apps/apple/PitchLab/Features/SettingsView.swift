@@ -71,6 +71,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("direction-exchange")
                 .pitchRow()
+                DirectionFileExport()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
