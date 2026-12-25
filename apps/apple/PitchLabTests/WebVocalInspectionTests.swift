@@ -29,6 +29,7 @@ struct WebVocalInspectionTests {
         try bytes.write(to: url, options: .withoutOverwriting)
         let result = try await WebFileInspection.inspect(url)
         #expect(result.format == .backupV2)
+        #expect(result.preferences == WebFileInspection.Settings(theme: .light, volume: 20, difficulty: 100, solfege: true, target: 80))
         #expect(result.practices == 4 && result.assessments == 1)
         #expect(result.controls == 1 && result.matches == 3)
         #expect(try Data(contentsOf: url) == bytes)
@@ -37,6 +38,7 @@ struct WebVocalInspectionTests {
         let history = try WebFileInspection(bytes: document)
         #expect(history.format == .historyV2 && history.practices == 4 && history.assessments == 1)
         #expect(history.controls == 1 && history.matches == 3)
+        #expect(history.preferences == nil)
         for candidate in [bytes, document, backup(vocals)] {
             #expect(throws: ManualError.self) { try WebRestoreSource(bytes: candidate) }
             #expect(throws: ManualError.self) { try DirectionExchange.decode(candidate) }

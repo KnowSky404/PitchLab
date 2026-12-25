@@ -2,7 +2,8 @@ import Foundation
 import PitchLabCore
 
 /// Read-only compatibility check for files written by Web with supported completed
-/// sessions. Do not retain the selected bytes, settings, identities or trial details.
+/// sessions. Only the inspection screen receives the five validated Web preferences.
+/// Never retain the selected bytes, identities or trial details.
 struct WebFileInspection: Equatable, Sendable {
     enum Format: Sendable { case backupV1, backupV2, historyV1, historyV2 }
     let format: Format
@@ -10,6 +11,7 @@ struct WebFileInspection: Equatable, Sendable {
     let assessments: Int
     let controls: Int
     let matches: Int
+    let preferences: Settings?
 
     private struct Header: Decodable {
         let schemaVersion: Int
@@ -21,8 +23,9 @@ struct WebFileInspection: Equatable, Sendable {
         let skipped: Int?
     }
 
-    private struct Settings: Decodable {
-        let theme: String
+    struct Settings: Decodable, Equatable, Sendable {
+        enum Theme: String, Decodable, Sendable { case system, light, dark }
+        let theme: Theme
         let volume: Int
         let difficulty: Int
         let solfege: Bool
@@ -37,12 +40,15 @@ struct WebFileInspection: Equatable, Sendable {
         self = try Self.parse(bytes, inspecting: true).inspection
     }
 
-    private init(format: Format, practices: Int, assessments: Int, controls: Int, matches: Int) {
+    private init(
+        format: Format, practices: Int, assessments: Int, controls: Int, matches: Int, preferences: Settings?
+    ) {
         self.format = format
         self.practices = practices
         self.assessments = assessments
         self.controls = controls
         self.matches = matches
+        self.preferences = preferences
     }
 
     static func directionBackup(_ bytes: Data) throws -> (inspection: Self, rows: [ExchangeRow]) {
@@ -73,11 +79,11 @@ struct WebFileInspection: Equatable, Sendable {
         let suffix: String
         if let s = header.settings {
             // Web sync retains the higher envelope version even for a Direction-only union.
-            guard header.syncVersion == header.schemaVersion, ["system", "light", "dark"].contains(s.theme),
+            guard header.syncVersion == header.schemaVersion,
                   (1...100).contains(s.volume), DirectionRound.levels.contains(s.difficulty),
                   (60...100).contains(s.target) else { throw ManualError.invalid }
             prefix = #"{"schemaVersion":\#(header.schemaVersion),"syncVersion":\#(header.schemaVersion),"sessions":["#
-            suffix = #"],"settings":{"theme":"\#(s.theme)","volume":\#(s.volume),"difficulty":\#(s.difficulty),"solfege":\#(s.solfege),"target":\#(s.target)}}"#
+            suffix = #"],"settings":{"theme":"\#(s.theme.rawValue)","volume":\#(s.volume),"difficulty":\#(s.difficulty),"solfege":\#(s.solfege),"target":\#(s.target)}}"#
             format = header.schemaVersion == 2 ? .backupV2 : .backupV1
         } else {
             guard inspecting, header.exportVersion == header.schemaVersion, header.skipped == 0,
@@ -121,6 +127,7 @@ struct WebFileInspection: Equatable, Sendable {
         // Unlike sync backups, Web only promotes a history export when it contains vocals.
         guard format != .historyV2 || controls + matches > 0 else { throw ManualError.invalid }
         return (Self(format: format, practices: practices, assessments: ids.count - practices,
-                     controls: controls, matches: matches), rows)
+                     controls: controls, matches: matches,
+                     preferences: inspecting ? header.settings : nil), rows)
     }
 }
