@@ -82,6 +82,20 @@ final class VocalTests: XCTestCase {
         for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(setup.isHittable)
         snapshot("LocalSetup")
+        for _ in 0..<5 where !app.buttons["vocal-reports"].isHittable { app.swipeDown() }
+        tap("vocal-reports")
+        let report = app.descendants(matching: .any)["vocal-session"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !report.isHittable { app.swipeUp() }
+        report.tap()
+        let single = app.buttons["vocal-single"].firstMatch
+        for _ in 0..<4 where !single.isHittable {
+            XCTAssertFalse(setup.exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(single.isHittable)
+        XCTAssertFalse(setup.exists)
+        snapshot("NoSetupInReports")
     }
 
     func testControlSaveAndRelaunch() throws {

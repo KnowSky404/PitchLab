@@ -33,9 +33,6 @@ struct VocalSummaryView: View {
             if let tolerance = summary.tolerance, let hold = summary.holdMs {
                 Text("±\(tolerance) cents · \(Double(hold) / 1000, format: .number) s")
             }
-            if let evidence = summary.setupEvidence {
-                SavedVocalSetup(settings: evidence)
-            }
             ForEach(summary.trials.indices, id: \.self) { index in
                 let item = summary.trials[index]
                 Divider()
@@ -144,6 +141,9 @@ struct VocalHistorySection: View {
                 ForEach(visible) { item in
                     DisclosureGroup {
                         VocalSummaryView(summary: item)
+                        if let evidence = item.setupEvidence {
+                            SavedVocalSetup(settings: evidence)
+                        }
                         DeleteVocalSummaryButton(summary: item)
                     } label: {
                         VStack(alignment: .leading) {
