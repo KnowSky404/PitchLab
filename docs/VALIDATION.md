@@ -126,7 +126,8 @@ Use the foreground Monitor procedure plus `PitchLabTests/VocalIntegrationTests`
 and `PitchLabUITests/VocalTests`. Run on fresh iPhone and iPad simulators.
 Require the explicit Debug simulator marker before any Start tap. Generated
 PCM and a silent reference clock cover control, cancellation, unmeasurable
-silence, matching replay, concealed assessment and explicit local summary
+silence, matching replay, slow-input interruption with delayed feedback,
+concealed assessment and explicit local summary
 save across relaunch. Verify the scrolled Monitor stop control is reachable.
 Use only synthetic test directories. Never use a real account or microphone
 for automated acceptance.

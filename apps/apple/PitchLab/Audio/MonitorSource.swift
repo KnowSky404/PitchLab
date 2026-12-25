@@ -193,7 +193,7 @@ final class MonitorSource {
         #if DEBUG && targetEnvironment(simulator)
         let env = ProcessInfo.processInfo.environment
         return UUID(uuidString: env["PITCHLAB_TEST_HISTORY"] ?? "") != nil &&
-            ["tone", "deny", "silence"].contains(env["PITCHLAB_SYNTHETIC_MONITOR"] ?? "")
+            ["tone", "deny", "silence", "trickle"].contains(env["PITCHLAB_SYNTHETIC_MONITOR"] ?? "")
         #else
         false
         #endif
@@ -387,14 +387,16 @@ final class MonitorSource {
             #if DEBUG && targetEnvironment(simulator)
             var fixtureIndex = 0
             let fixtureStart = clock.now
+            let fixture = ProcessInfo.processInfo.environment["PITCHLAB_SYNTHETIC_MONITOR"]
+            let interval = fixture == "trickle" ? 1_000 : 100
             #endif
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
                 guard !Task.isCancelled, let self, self.token == token else { return }
                 #if DEBUG && targetEnvironment(simulator)
                 if Self.usesSyntheticFixture, self.exercise != nil,
-                   fixtureStart.duration(to: clock.now) >= .milliseconds(100 * (fixtureIndex + 1)) {
-                    let silent = ProcessInfo.processInfo.environment["PITCHLAB_SYNTHETIC_MONITOR"] == "silence"
+                   fixtureStart.duration(to: clock.now) >= .milliseconds(interval * (fixtureIndex + 1)) {
+                    let silent = fixture == "silence"
                     let frame = (0..<1600).map { i in
                         silent ? Float.zero : Float(0.35 * sin(2 * Double.pi * 440 * Double(i) / 16_000))
                     }
