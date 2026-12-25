@@ -1,0 +1,72 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Choose an ID to fill in the form. File contents have not been verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一个 ID 填入表单。文件内容尚未核验。"
+          }
+        }
+      }
+    },
+    "Enter your token again to preview this Gist.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新输入令牌，预览此 Gist。"
+          }
+        }
+      }
+    },
+    "Find existing secret Gists": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找已有的非公开 Gist"
+          }
+        }
+      }
+    },
+    "Use your token to read your GitHub profile ID and Gist list. Only secret Gists with just the named file are shown. This does not create or change any files.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用令牌读取你的 GitHub 账户 ID 和 Gist 列表。仅显示只含指定文件的非公开 Gist。查找不会创建或修改任何文件。"
+          }
+        }
+      }
+    },
+    "No matching ID found in this search. You can enter an existing ID manually.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次未找到匹配项。你可以手动输入已有的 ID。"
+          }
+        }
+      }
+    },
+    "Search incomplete. Check your token and connection or enter an existing Gist ID.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找未完成。请检查令牌和网络，或手动输入已有的 Gist ID。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
