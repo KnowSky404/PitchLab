@@ -16,14 +16,32 @@ struct DirectionView: View {
     @State private var setupState = DirectionSetup()
     @State private var round: DirectionRound?
     @State private var setupFailed = false
+    @State private var paused: PracticePause?
+    @State private var previous = 0
+    @State private var pauseFailed = false
+    @State private var confirmPause = false
+    @State private var confirmDiscard = false
 
     private var level: Int { setupState.level(preference: preferredLevel) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if pauseFailed {
+                    Text("Check the saved place before trying again. You can still start a new round.", tableName: "PracticePause")
+                        .foregroundStyle(Color.pitchNegative)
+                }
                 if let round {
-                    if round.phase == .completed || round.phase == .ended ||
+                    if previous > 0 {
+                        Text("Unscored practice", tableName: "PracticePause").font(.headline)
+                            .accessibilityIdentifier("pause-unscored")
+                    }
+                    if previous > 0 && round.answered + previous == round.trialCount {
+                        feedback(round)
+                        Text("All ten pairs answered. No score was saved.", tableName: "PracticePause")
+                            .accessibilityIdentifier("pause-finished")
+                        resetButton
+                    } else if round.phase == .completed || round.phase == .ended ||
                         (round.phase == .interrupted && round.mode == .assessment) {
                         summary(round)
                     } else {
@@ -40,6 +58,19 @@ struct DirectionView: View {
         .pitchPage()
         .navigationTitle("Pitch Direction")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { loadPause() }
+        .alert(Text("Save your place?", tableName: "PracticePause"), isPresented: $confirmPause) {
+            Button { pause() } label: { Text("Save and leave", tableName: "PracticePause") }
+                .accessibilityIdentifier("pause-save")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Keep only an ID, interval and answered count on this device until you continue or discard. Continue with new pairs and no score. No answers or sounds are saved.", tableName: "PracticePause")
+        }
+        .alert(Text("Discard your saved place?", tableName: "PracticePause"), isPresented: $confirmDiscard) {
+            Button(role: .destructive) { discard() } label: { Text("Discard place", tableName: "PracticePause") }
+                .accessibilityIdentifier("pause-remove")
+            Button("Cancel", role: .cancel) {}
+        }
         .onDisappear {
             clearRecentDetail()
             endRound()
@@ -60,6 +91,29 @@ struct DirectionView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("direction-mode")
+            if setupState.mode == .practice, let paused {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Saved practice", tableName: "PracticePause").font(.headline)
+                    HStack {
+                        Text(verbatim: "\(paused.answered) / 10 · \(paused.level)")
+                        Text("cents")
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pause-count")
+                    Text("Continue removes this saved place and plays new pairs for the remaining questions. There is no score. Pause again to save another place.", tableName: "PracticePause")
+                        .font(.subheadline)
+                    Button { resume(paused) } label: {
+                        Text("Continue without a score", tableName: "PracticePause").frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("pause-resume")
+                    Button(role: .destructive) { confirmDiscard = true } label: {
+                        Text("Discard place", tableName: "PracticePause").frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("pause-discard")
+                }
+                .padding(16)
+                .pitchPanel()
+            }
             Text(setupState.mode == .practice
                  ? "10 pairs. Replay as needed and check each answer."
                  : "20 pairs. Listen once per pair. Results appear only at the end.")
@@ -112,11 +166,11 @@ struct DirectionView: View {
             HStack {
                 conditions(session)
                 Spacer()
-                Text(verbatim: "\(session.index) / \(session.trialCount)")
+                Text(verbatim: "\(previous + session.index) / \(session.trialCount)")
                     .monospacedDigit()
                     .accessibilityIdentifier("trial-number")
             }
-            ProgressView(value: Double(session.answered), total: Double(session.trialCount))
+            ProgressView(value: Double(previous + session.answered), total: Double(session.trialCount))
                 .accessibilityLabel("Answers submitted")
         }
         VStack(spacing: 16) {
@@ -151,6 +205,7 @@ struct DirectionView: View {
             feedback(session)
             primary("Play next pair", icon: "play.fill", id: "next-pair") {
                 guard round?.phase == .answered else { return }
+                guard previous + session.answered < session.trialCount else { return }
                 round?.next()
                 play()
             }
@@ -173,6 +228,12 @@ struct DirectionView: View {
                 primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair", action: play)
             }
         }
+        if session.mode == .practice, session.phase == .answered, paused == nil {
+            Button { confirmPause = true } label: {
+                Text("Pause for later", tableName: "PracticePause").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("pause-practice")
+        }
         Button(action: { endRound(cancellingPlayback: true) }) {
             Text("End round")
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -185,7 +246,7 @@ struct DirectionView: View {
         Button {
             guard round?.phase == .waiting else { return }
             round?.answer(response, now: now)
-            if let round, round.phase == .completed {
+            if previous == 0, let round, round.phase == .completed {
                 saved = history.record(round, id: playback.id, playback: playback)
                 recentDetailAvailable = round.mode == .practice
             }
@@ -227,7 +288,10 @@ struct DirectionView: View {
     @ViewBuilder
     private func summary(_ session: DirectionRound) -> some View {
         conditions(session)
-        if let result = session.result {
+        if previous > 0 {
+            Text("Practice stopped. No score was saved.", tableName: "PracticePause")
+            LabeledContent("Answers submitted", value: String(previous + session.answered))
+        } else if let result = session.result {
             VStack(spacing: 12) {
                 Text("Round complete").font(.title2.bold())
                 Text(verbatim: "\(result.correct) / \(result.answered)")
@@ -288,9 +352,15 @@ struct DirectionView: View {
             LabeledContent("Answers submitted", value: String(session.answered))
             LabeledContent("Unanswered", value: String(session.omissions))
         }
+        resetButton
+    }
+
+    private var resetButton: some View {
         primary("Choose a new round", icon: "arrow.counterclockwise", id: "reset-round") {
             clearRecentDetail()
+            previous = 0
             round = nil
+            loadPause()
         }
     }
 
@@ -380,6 +450,52 @@ struct DirectionView: View {
     private var now: Double {
         let elapsed = epoch.duration(to: .now).components
         return Double(elapsed.seconds) * 1000 + Double(elapsed.attoseconds) / 1e15
+    }
+
+    private func loadPause() {
+        do {
+            paused = try history.practicePause.load()
+            pauseFailed = false
+        } catch {
+            paused = nil
+            pauseFailed = true
+        }
+    }
+
+    private func pause() {
+        guard scene == .active, let round,
+              let place = PracticePause(round: round, previous: previous, id: playback.id) else { return }
+        do {
+            try history.practicePause.save(place)
+            paused = place
+            previous = 0
+            self.round = nil
+            clearRecentDetail()
+            pauseFailed = false
+        } catch { pauseFailed = true }
+    }
+
+    private func discard() {
+        guard scene == .active, let paused else { return }
+        do {
+            try history.practicePause.consume(paused)
+            self.paused = nil
+            pauseFailed = false
+        } catch { pauseFailed = true }
+    }
+
+    private func resume(_ place: PracticePause) {
+        guard scene == .active, round == nil, paused == place, setupState.mode == .practice else { return }
+        do {
+            let remaining = try DirectionRound(mode: .practice, level: place.level)
+            try history.practicePause.consume(place)
+            paused = nil
+            previous = place.answered
+            playback = PracticePlayback()
+            round = remaining
+            pauseFailed = false
+            play()
+        } catch { pauseFailed = true }
     }
 
     private func start() {
