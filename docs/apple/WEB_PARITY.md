@@ -79,3 +79,7 @@ All formats use the same newest-first selection. Review the count and filename b
 - Markdown lists each session separately with minimum, upper median and maximum. Coverage includes every trial. Standard deviation and matching mean absolute error exclude unmeasurable trials.
 
 Keep these reports separate from Direction reports, `pitchlab.json`, `pitchlab-direction.json`, native backups and private CloudKit. They cannot reconstruct Web sessions. Any future external import needs a dedicated schema and semantic checks, bounded parsing and protection against path substitution including parent links and concurrent changes.
+
+### Completed response details
+
+As in [Web results](../../src/features/PitchPlot.tsx), the current completed response can show its reliable frame count, Control starting frequency, and Matching initial error, fraction of voiced time within tolerance, qualification time from first reliable pitch and change in absolute error. Missing windows or a missing hold are unavailable, not zero. Negative reduction means greater absolute error at the end. These observations are display-only after completion. They are absent from the saved summary, reports and sync. No live or intermediate cues are added to delayed or unassisted Matching.

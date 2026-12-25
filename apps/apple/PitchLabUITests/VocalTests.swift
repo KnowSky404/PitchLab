@@ -78,6 +78,7 @@ final class VocalTests: XCTestCase {
         tab("history", "History")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         snapshot("History")
         tap("vocal-reports")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-session"].firstMatch.waitForExistence(timeout: 5))
@@ -257,9 +258,12 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 4))
         stop.tap()
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         start()
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["有效音高不足，无法判定"].exists)
+        tap("response-details-1")
+        XCTAssertTrue(app.staticTexts["暂无数据"].firstMatch.exists)
         snapshot("Silence")
     }
 
@@ -273,9 +277,16 @@ final class VocalTests: XCTestCase {
         XCTAssertFalse(app.buttons["vocal-replay"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
         XCTAssertTrue(app.staticTexts["Goal reached"].exists)
         XCTAssertFalse(app.staticTexts["Reference replayed"].exists)
+        tap("response-details-1")
+        XCTAssertTrue(app.staticTexts["Initial error"].exists)
+        XCTAssertTrue(app.staticTexts["Time to hold"].exists)
+        XCTAssertTrue(app.staticTexts["Error reduction"].exists)
+        XCTAssertTrue(app.staticTexts["In tune during voiced time"].exists)
+        snapshot("DelayedDetails")
     }
 
     func testSlowInputInterruptsWithoutPublishingDelayedFeedback() {
@@ -290,6 +301,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Microphone stopped. Tap Start to try again."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["vocal-stop"].exists)
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         XCTAssertFalse(app.buttons["vocal-save"].exists)
     }
 
@@ -325,10 +337,12 @@ final class VocalTests: XCTestCase {
             XCTAssertFalse(app.buttons["vocal-replay"].exists)
             XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
             XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+            XCTAssertFalse(app.buttons["response-details-1"].exists)
         }
         snapshot("Assessment")
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Goal reached").count, 3)
+        for index in 1...3 { XCTAssertTrue(app.buttons["response-details-\(index)"].exists) }
     }
 }
 #endif

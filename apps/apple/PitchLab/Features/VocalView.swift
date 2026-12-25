@@ -65,7 +65,7 @@ struct VocalView: View {
                         response(practice)
                     } else {
                         if let practice, let summary = VocalSummary(practice) {
-                            VocalSummaryView(summary: summary)
+                            VocalSummaryView(summary: summary, current: practice)
                             if history.failed {
                                 Text("Local history could not be read or saved.")
                             } else if history.summaries.contains(summary) {

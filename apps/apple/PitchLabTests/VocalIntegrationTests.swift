@@ -129,6 +129,12 @@ struct VocalIntegrationTests {
         let summary = try #require(VocalSummary(practice))
         #expect(summary.trials.first?.outcome == .unmeasurable)
         #expect(summary.successRate == nil)
+        let encoded = try JSONEncoder().encode(summary)
+        let payload = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let trials = try #require(payload["trials"] as? [[String: Any]])
+        let trial = try #require(trials.first)
+        #expect(Set(trial.keys) == ["outcome", "coverage", "replayed"])
+
         #expect(summary.measurable == 0)
         #expect(try VocalReport([summary]).sessions.first?.successRate == nil)
         let store = VocalHistory(folder: root)
