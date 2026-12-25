@@ -94,19 +94,30 @@ final class VocalHistory {
 
     init(folder: URL) {
         self.folder = folder
+        do { summaries = try read() }
+        catch { failed = true }
+    }
+
+    private func read() throws -> [VocalSummary] {
         do {
-            let handle = try FileHandle(forReadingFrom: file)
-            defer { try? handle.close() }
-            guard let data = try handle.read(upToCount: 262_145), data.count <= 262_144 else {
-                throw Failure.invalid
-            }
-            let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
-            guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
-                  saved.allSatisfy(\.valid) else { throw Failure.invalid }
-            summaries = saved
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            // A fresh installation starts with no summaries.
-        } catch { failed = true }
+            let directory = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard directory.isDirectory == true, directory.isSymbolicLink == false else { throw Failure.invalid }
+            let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values.isRegularFile == true, values.isSymbolicLink == false else { throw Failure.invalid }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            // Only absence during lookup is a new history. A later read
+            // failure or an unexpected path must block writes.
+            return []
+        }
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        guard let data = try handle.read(upToCount: 262_145), data.count <= 262_144 else {
+            throw Failure.invalid
+        }
+        let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
+        guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
+              saved.allSatisfy(\.valid) else { throw Failure.invalid }
+        return saved
     }
 
     func save(_ item: VocalSummary) {
@@ -119,6 +130,7 @@ final class VocalHistory {
     private func write(_ items: [VocalSummary]) {
         guard !failed else { return }
         do {
+            guard try read() == summaries else { throw Failure.invalid }
             var directory = folder
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             var properties = URLResourceValues()

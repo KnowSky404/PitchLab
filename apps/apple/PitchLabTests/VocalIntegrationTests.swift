@@ -41,6 +41,19 @@ struct VocalIntegrationTests {
         #expect(setup.exercise(anchor: 0) == nil)
     }
 
+    @Test func rejectLinkedSummaryFile() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        #expect(!VocalHistory(folder: root).failed)
+        let other = root.appending(path: "unrelated.json")
+        try Data("[]".utf8).write(to: other)
+        try FileManager.default.createSymbolicLink(
+            at: root.appending(path: "vocal-summaries-v1.json"), withDestinationURL: other
+        )
+        #expect(VocalHistory(folder: root).failed)
+    }
+
     @Test func completedSummariesStayLocalAndMalformedStorageFailsClosed() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -77,6 +90,7 @@ struct VocalIntegrationTests {
         #expect(!store.failed && store.summaries.isEmpty)
         store.save(summary)
         store.save(summary)
+        #expect(!store.failed)
         let reopened = VocalHistory(folder: root)
         #expect(reopened.summaries == [summary])
         reopened.delete(summary.id)
@@ -88,6 +102,8 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
         let malformed = Data("unreadable".utf8)
         try malformed.write(to: file)
+        store.delete(summary.id)
+        #expect(store.failed)
         let damaged = VocalHistory(folder: root)
         #expect(damaged.failed)
         damaged.save(summary)
