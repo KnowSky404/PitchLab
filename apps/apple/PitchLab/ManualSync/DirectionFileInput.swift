@@ -5,6 +5,11 @@ import Foundation
 /// bookmark or open access to the selected document.
 enum DirectionFileInput {
     static func load(_ selected: URL) async throws -> [ExchangeRow] {
+        let data = try await selectedBytes(selected)
+        return try DirectionExchange.decode(data)
+    }
+
+    static func selectedBytes(_ selected: URL) async throws -> Data {
         try Task.checkCancellation()
         let scoped = selected.startAccessingSecurityScopedResource()
         defer { if scoped { selected.stopAccessingSecurityScopedResource() } }
@@ -20,7 +25,7 @@ enum DirectionFileInput {
         guard error == nil, let result else { throw ManualError.invalid }
         let data = try result.get()
         guard try identity(selected) == before else { throw ManualError.conflict }
-        return try DirectionExchange.decode(data)
+        return data
     }
 
     private struct Identity: Equatable {

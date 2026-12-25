@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Check Web file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查 Web 文件"
+          }
+        }
+      }
+    },
+    "Check a Web v1 backup or history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查仅包含已完成音高辨别训练的 Web v1 备份或历史导出文件。不会导入记录或更改设置。"
+          }
+        }
+      }
+    },
+    "Choose a local copy. A Files provider may download the selected document.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议选择本机副本。“文件”中的服务商可能下载所选文档。"
+          }
+        }
+      }
+    },
+    "Web v1 backup with settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web v1 备份（含设置）"
+          }
+        }
+      }
+    },
+    "Web v1 history export": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web v1 历史导出文件"
+          }
+        }
+      }
+    },
+    "Practice sessions · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习轮数 · %lld"
+          }
+        }
+      }
+    },
+    "Assessments · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评轮数 · %lld"
+          }
+        }
+      }
+    },
+    "To transfer completed sessions, use the separate Pitch Direction exchange file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需转移已完成的记录，请使用单独的音高辨别交换文件。"
+          }
+        }
+      }
+    },
+    "Cannot verify this file. Only standard Web v1 files up to 950,000 bytes with completed Direction sessions and no skipped records are supported. Vocal, partial and newer records require Web.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核验此文件。仅支持不超过 950,000 字节、只含已完成音高辨别训练且无跳过记录的标准 Web v1 文件。声乐、未完成和新版记录请用 Web 版查看。"
+          }
+        }
+      }
+    },
+    "Choose Web JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取 Web JSON 文件"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

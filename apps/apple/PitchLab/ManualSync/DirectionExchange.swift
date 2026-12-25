@@ -48,7 +48,7 @@ struct ExchangeRow: Equatable, Sendable, Identifiable {
     }
 
     /// Treat UUID aliases as the same record without changing opaque Web identifiers.
-    private static func key(_ id: String) -> String {
+    static func key(_ id: String) -> String {
         if id.count == 32 && id.allSatisfy(\.isHexDigit) {
             var result = id.uppercased()
             for index in [20, 16, 12, 8] {

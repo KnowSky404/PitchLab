@@ -83,6 +83,17 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("direction-file-import")
                 .pitchRow()
+                NavigationLink {
+                    WebFileInspectionView()
+                } label: {
+                    Label {
+                        Text("Check Web file", tableName: "WebInspection")
+                    } icon: {
+                        Image(systemName: "doc.text.magnifyingglass")
+                    }
+                }
+                .accessibilityIdentifier("web-file-check")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
