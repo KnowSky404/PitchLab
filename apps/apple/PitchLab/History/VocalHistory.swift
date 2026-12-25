@@ -196,14 +196,15 @@ final class VocalHistory {
         return lease
     }
 
-    func save(_ item: VocalSummary) {
-        guard item.valid, !summaries.contains(where: { $0.id == item.id }) else { return }
-        write(Array(([item] + summaries).prefix(limit)))
+    @discardableResult
+    func save(_ item: VocalSummary) -> Bool {
+        guard !failed, item.valid else { return false }
+        if let existing = summaries.first(where: { $0.id == item.id }) { return existing == item }
+        return write(Array(([item] + summaries).prefix(limit)))
     }
 
     func delete(_ target: VocalSummary, reviewedAt version: UUID) -> Bool {
-        guard version == revision, exportLease == nil,
-              let index = summaries.firstIndex(of: target) else { return false }
+        guard version == revision, let index = summaries.firstIndex(of: target) else { return false }
         var remaining = summaries
         remaining.remove(at: index)
         return write(remaining)
@@ -211,7 +212,9 @@ final class VocalHistory {
 
     @discardableResult
     private func write(_ items: [VocalSummary]) -> Bool {
-        guard !failed else { return false }
+        // Saving the 51st result also deletes a row. Block every mutation while
+        // Files owns a snapshot, without turning temporary contention into an I/O failure.
+        guard !failed, exportLease == nil else { return false }
         do {
             _ = try verifiedRows()
             // A newer client may have stored fields this decoder ignored.

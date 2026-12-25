@@ -36,6 +36,7 @@ struct VocalView: View {
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
+    @State private var retrySaveID: UUID?
     @FocusState private var editing: MatchingFields.Field?
 
     private var active: Bool {
@@ -67,13 +68,20 @@ struct VocalView: View {
                             VocalSummaryView(summary: summary)
                             if history.failed {
                                 Text("Local history could not be read or saved.")
-                            } else if history.summaries.contains(where: { $0.id == summary.id }) {
+                            } else if history.summaries.contains(summary) {
                                 Label("Saved on this device", systemImage: "checkmark")
                                     .accessibilityIdentifier("vocal-saved")
                             } else {
-                                Button("Save summary on this device") { history.save(summary) }
-                                    .buttonStyle(PitchActionStyle(role: .secondary))
-                                    .accessibilityIdentifier("vocal-save")
+                                Button("Save summary on this device") {
+                                    retrySaveID = history.save(summary) ? nil : summary.id
+                                }
+                                .buttonStyle(PitchActionStyle(role: .secondary))
+                                .accessibilityIdentifier("vocal-save")
+                                if retrySaveID == summary.id {
+                                    Text("Not saved. Finish or cancel any export, then tap Save again.")
+                                        .foregroundStyle(Color.pitchNegative)
+                                        .accessibilityIdentifier("vocal-save-retry")
+                                }
                                 Text("Keeps the latest 50 saved vocal summaries on this device only.")
                                     .font(.footnote).foregroundStyle(Color.pitchMuted)
                             }

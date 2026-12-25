@@ -169,6 +169,31 @@ final class VocalTests: XCTestCase {
         tap("vocal-reports")
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         XCTAssertTrue(count.wait(for: \.label, toEqual: remaining, timeout: 5))
+
+        // Relaunch to open the ordinary History list without depending on
+        // navigation bar placement or on the language of the back button.
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[pad ? "取消" : "Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[deleteTitle].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        let empty = app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.exists)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        snapshot("HistoryAfterLastDeletion")
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {

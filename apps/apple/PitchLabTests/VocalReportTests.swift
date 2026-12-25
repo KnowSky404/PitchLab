@@ -3,7 +3,7 @@ import Testing
 @testable import PitchLab
 
 struct VocalReportTests {
-    private func row(control: Bool = false, date: Double = 0) throws -> VocalSummary {
+    private func row(control: Bool = false, date: Double = 0, id: UUID = UUID()) throws -> VocalSummary {
         let controlTrial: [String: Any] = [
             "outcome": "success", "coverage": 0.75, "changeCents": -110,
             "sdCents": 37, "consistency": 0.9, "replayed": false
@@ -21,7 +21,7 @@ struct VocalReportTests {
             "outcome": "unmeasurable", "coverage": 0, "targetHz": 440, "longestMs": 0, "replayed": false
         ]
         var source: [String: Any] = [
-            "id": UUID().uuidString, "date": date, "mode": control ? "control" : "unassisted",
+            "id": id.uuidString, "date": date, "mode": control ? "control" : "unassisted",
             "trials": control ? [controlTrial] : [matching, miss, quiet]
         ]
         if control { source["motion"] = "down" }
@@ -87,6 +87,39 @@ struct VocalReportTests {
         #expect(!reopened.delete(twin, reviewedAt: stale))
         #expect(try reopened.verifiedRows().suffix(2) == [hidden, twin])
         #expect(!reopened.summaries.contains(first))
+    }
+
+    @MainActor @Test func exportProtectsOldestAtCapacityUntilExplicitSaveRetry() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        func session(_ number: Int) throws -> VocalSummary {
+            let suffix = String(format: "%012d", Int32(number))
+            let id = try #require(UUID(uuidString: "AAAAAAAA-AAAA-4AAA-8AAA-" + suffix))
+            return try row(control: true, date: Double(number), id: id)
+        }
+        let full = try (1...50).reversed().map { try session($0) }
+        let oldest = try #require(full.last)
+        let next = try session(51)
+        let original = try JSONEncoder().encode(full)
+        try original.write(to: file)
+        let store = VocalHistory(folder: root)
+        let revision = store.revision
+        do {
+            let lease = try store.beginExport(reviewedAt: revision, rows: [oldest])
+            withExtendedLifetime(lease) {
+                #expect(!store.save(next))
+                #expect(!store.failed)
+                #expect(store.revision == revision)
+            }
+        }
+        #expect(try store.verifiedRows() == full)
+        #expect(try Data(contentsOf: file) == original)
+        #expect(store.save(next))
+        #expect(store.revision != revision)
+        let reopened = VocalHistory(folder: root)
+        #expect(try reopened.verifiedRows() == [next] + Array(full.dropLast()))
     }
 
     @MainActor @Test func changedUnfilteredSourceBlocksDeletionWithoutReplacingIt() throws {
