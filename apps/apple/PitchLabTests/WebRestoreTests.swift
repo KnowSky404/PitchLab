@@ -64,7 +64,8 @@ struct WebRestoreTests {
         let roundTrip = try WebRestoreSource(bytes: payload)
         #expect(roundTrip.inspection.preferences == nil && roundTrip.inspection.format == .historyV2)
         #expect(roundTrip.rows.map(\.source).sorted() == rows.sorted())
-        let vocal = try #require(rebooted.restoredSessions.first(where: \.isVocal))
+        let firstVocal = rebooted.restoredSessions.first(where: \.isVocal)
+        let vocal = try #require(firstVocal)
         try WebRestoreRemoval(session: vocal, history: rebooted).confirm(in: rebooted)
         #expect(throws: ManualError.conflict) { try export.data(history: rebooted, vocals: vocalStore) }
         #expect(try preview(rows, rebooted).additions == 1)
@@ -83,7 +84,8 @@ struct WebRestoreTests {
                                              mode: .practice, level: 100, correct: 6))
         let pending = try DirectionImportReview(rows: [direction], history: store)
         let alias = id.uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-        let first = try #require(vocalRows().first)
+        let records = try vocalRows()
+        let first = try #require(records.first)
         let source = first.replacingOccurrences(of: "test-vocal-1", with: alias)
         _ = try preview([source], store).confirm(in: store)
         let prior = try Data(contentsOf: mixedFile)
@@ -114,6 +116,24 @@ struct WebRestoreTests {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    @Test func changedMixedArchiveRollsBackDirectionPublication() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let first = try fixture()
+        _ = try preview([first], store).confirm(in: store)
+        _ = try preview(vocalRows(), store).confirm(in: store)
+        let prior = try Data(contentsOf: file)
+        let second = first.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let plan = try preview([second], store)
+        let replacement = try WebSessionFile.encode([])
+        let other = mixedFile
+        store.afterFilePublication = { try replacement.write(to: other, options: .atomic) }
+        #expect(throws: ManualError.conflict) { try plan.confirm(in: store) }
+        #expect(store.restoreError && store.webRestoreToken == nil && store.restoredSessions.isEmpty)
+        #expect(try Data(contentsOf: mixedFile) == replacement)
+        #expect(try Data(contentsOf: file) == prior)
+    }
+
     @Test(arguments: [true, false])
     func changeToOtherArchiveRollsBackMixedPublication(damaged: Bool) throws {
         defer { cleanup() }
