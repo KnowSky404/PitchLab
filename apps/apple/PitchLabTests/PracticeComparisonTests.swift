@@ -1,0 +1,126 @@
+import Foundation
+import PitchLabCore
+import Testing
+@testable import PitchLab
+
+@MainActor
+struct PracticeComparisonTests {
+    private let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let goal = DirectionPracticeGoal(90)
+
+    private func date(_ second: Int) -> Date {
+        Date(timeIntervalSince1970: Double(1_800_000_000 + second))
+    }
+
+    private func add(
+        _ store: HistoryStore, at second: Int, correct: Int = 5, level: Int = 200,
+        volume: Double = 0.25, legacy: Bool = false, mode: DirectionMode = .practice
+    ) throws {
+        var round = try DirectionRound(mode: mode, level: level) { 0.25 }
+        var signal = PracticePlayback()
+        for index in 1...mode.trialCount {
+            let request = round.play()
+            let token = try #require(request)
+            signal.observe(round, volume: volume)
+            round.finish(token: token, success: true, now: 100)
+            let right = round.current.direction
+            let wrong: DirectionAnswer = right == .higher ? .lower : .higher
+            round.answer(index <= correct ? right : wrong, now: 300)
+            round.next()
+        }
+        let saved = store.record(round, id: signal.id, at: date(second), playback: legacy ? nil : signal)
+        try #require(saved)
+    }
+
+    @Test func findsTheClosestVerifiedMatchWithoutChangingTheVerdict() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1, correct: 9)
+        try add(store, at: 2, correct: 7)
+        try add(store, at: 3, correct: 6, volume: Double(0.25).nextUp)
+        try add(store, at: 4, level: 100)
+        try add(store, at: 5, correct: 10)
+        try add(store, at: 6, mode: .assessment)
+        let reopened = HistoryStore(root: root)
+        let home = goal.home(in: reopened)
+        #expect(home.latest == .practice(completed: date(5), level: 200, correct: 10, met: true))
+        let lookup = try #require(home.comparison)
+        let previous = await lookup.previousCorrect()
+        #expect(previous == 7)
+        #expect(reopened.clearDevicePracticeDetails() == .cleared)
+        let cleared = goal.home(in: reopened)
+        #expect(cleared.latest == home.latest)
+        #expect(cleared.comparison != lookup)
+        let missing = await cleared.comparison?.previousCorrect()
+        #expect(missing == nil)
+    }
+
+    @Test func neverSkipsPastUnknownEvidenceOrFallsBackToAnOlderPair() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1)
+        try add(store, at: 2)
+        try add(store, at: 3, legacy: true)
+        let latestUnknown = await goal.home(in: store).comparison?.previousCorrect()
+        #expect(latestUnknown == nil)
+        try add(store, at: 4)
+        let priorUnknown = await goal.home(in: store).comparison?.previousCorrect()
+        #expect(priorUnknown == nil)
+    }
+
+    @Test func neitherCompletionTieCanBeOrderedByUUID() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1)
+        try add(store, at: 2)
+        try add(store, at: 2, correct: 8)
+        #expect(goal.home(in: store).comparison == nil)
+        try add(store, at: 3)
+        #expect(goal.home(in: store).comparison == nil)
+    }
+
+    @Test func checksOneMoreTimestampAtTheSearchBoundary() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1)
+        try add(store, at: 50)
+        // Different intervals do not qualify. The oldest retained candidate is number 50.
+        let others = try (2..<50).map { second in
+            try #require(HistoryEntry(
+                id: UUID(), completedAt: date(second), mode: .practice, level: 100, correct: 8
+            ))
+        }
+        try store.importManual(others, expected: store.manualRows())
+        let previous = await goal.home(in: store).comparison?.previousCorrect()
+        #expect(previous == 5)
+        try add(store, at: 1)
+        #expect(goal.home(in: store).comparison == nil)
+        try add(store, at: 51, level: 100)
+        let visible = try #require(store.homePractices())
+        #expect(visible.recent == Array(store.entries.prefix(51)))
+    }
+
+    @Test func missingOrOversizedDeviceSummaryBlocksComparison() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        try add(store, at: 1)
+        try add(store, at: 3)
+        let imported = try #require(HistoryEntry(
+            id: UUID(), completedAt: date(2), mode: .practice, level: 200, correct: 6
+        ))
+        try store.importManual([imported], expected: store.manualRows())
+        let previous = await goal.home(in: store).comparison?.previousCorrect()
+        #expect(previous == nil)
+        try add(store, at: 4)
+        let lookup = try #require(goal.home(in: store).comparison)
+        let matching = await lookup.previousCorrect()
+        #expect(matching == 5)
+        let latest = try #require(store.entries.first)
+        let device = HistoryFolder(url: root.appending(path: "device"))
+        var padded = try JSONEncoder().encode(latest)
+        padded.append(Data(repeating: 32, count: 1025))
+        try padded.write(to: device.file(latest.id))
+        let oversize = await lookup.previousCorrect()
+        #expect(oversize == nil)
+    }
+}

@@ -42,6 +42,38 @@ final class DirectionTests: XCTestCase {
     func testSilentPracticeReplayAndSummaryEnglish() throws {
         try practiceReplayAndSummary(silent: true, language: "en")
     }
+    func testSilentPairOfPracticesHasNoPlaybackComparison() throws {
+        let app = try launch("en", silent: true)
+        defer { app.terminate() }
+        let session = try XCTUnwrap(app.launchEnvironment["PITCHLAB_TEST_HISTORY"])
+        app.buttons["home-direction"].tap()
+        for round in 1...2 {
+            XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
+            app.buttons["start-round"].tap()
+            for index in 1...10 {
+                XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+                app.buttons["higher"].tap()
+                if index < 10 { app.buttons["next-pair"].tap() }
+            }
+            XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
+            if round == 1 { app.buttons["reset-round"].tap() }
+        }
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10))
+        let score = app.staticTexts["practice-goal-score"]
+        for _ in 0..<5 where !score.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(score.isHittable)
+        XCTAssertFalse(app.staticTexts["practice-goal-previous"].waitForExistence(timeout: 2))
+        history(app)
+        XCTAssertTrue(app.buttons["history-export-csv"].waitForExistence(timeout: 5))
+        let rows = app.descendants(matching: .any).matching(identifier: "history-practice")
+        let second = rows.element(boundBy: 1)
+        for _ in 0..<5 where !second.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+    }
+
     func testCancelThenClearOnlySavedLocalPracticeDetails() throws {
         let app = try launch("en", silent: true)
         app.buttons["home-direction"].tap()
@@ -208,6 +240,7 @@ final class DirectionTests: XCTestCase {
             XCTAssertEqual(latest.label, english ? "700 cents · 5 of 10 correct" : "700 音分 · 共 10 题，答对 5 题")
             XCTAssertEqual(verdict.label, english ? "This round is below your current goal." : "这一轮未达到当前目标。")
             XCTAssertFalse(app.staticTexts["practice-goal-aim"].exists)
+            XCTAssertFalse(app.staticTexts["practice-goal-previous"].exists)
             capture("HomeGoal")
         }
         history(app, label: english ? "History" : "记录")
