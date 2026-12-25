@@ -79,3 +79,9 @@ All formats use the same newest-first selection. Review the count and filename b
 - Markdown lists each session separately with minimum, upper median and maximum. Coverage includes every trial. Standard deviation and matching mean absolute error exclude unmeasurable trials.
 
 Keep these reports separate from Direction reports, `pitchlab.json`, `pitchlab-direction.json`, native backups and private CloudKit. They cannot reconstruct Web sessions. Any future external import needs a dedicated schema and semantic checks, bounded parsing and protection against path substitution including parent links and concurrent changes.
+
+### Direction lifecycle in memory
+
+The current native round distinguishes incomplete, completed, abandoned and invalid attempts. Only completed rounds produce a score and enter History. The terminal screen shows valid and invalid pairs alongside submitted and unanswered counts. An attempted but unanswered pair at termination counts once as invalid and remains part of the unanswered count. Replaying an interrupted practice pair replaces the attempt and keeps the pair number. Practice remains resumable after playback interruption. Stopping or losing assessment playback invalidates that assessment. Leaving the active scene during an assessment pair abandons it. An explicit exit outside playback or a volume change ends an unfinished round as abandoned.
+
+Web can recover incomplete checkpoints and list unfinished sessions. Native does not persist these statuses or expose assessment answers, infer a status for old files, or extend shared archives. A durable, user-controlled progress log requires separate retention and recovery work.

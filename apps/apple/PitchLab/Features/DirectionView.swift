@@ -44,7 +44,7 @@ struct DirectionView: View {
             clearRecentDetail()
             endRound()
         }
-        .onChange(of: scene) { if scene != .active { interrupt() } }
+        .onChange(of: scene) { if scene != .active { interrupt(leavingForeground: true) } }
         .onChange(of: volume) { endRound() }
     }
 
@@ -164,7 +164,7 @@ struct DirectionView: View {
             }
             .disabled(session.phase != .waiting)
             if session.phase == .playing {
-                Button(action: interrupt) {
+                Button(action: { interrupt() }) {
                     Label("Stop playback", systemImage: "stop.fill")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -173,7 +173,7 @@ struct DirectionView: View {
                 primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair", action: play)
             }
         }
-        Button(action: endRound) {
+        Button(action: { endRound(cancellingPlayback: true) }) {
             Text("End round")
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)
@@ -279,7 +279,12 @@ struct DirectionView: View {
             Text(session.phase == .interrupted ? "Assessment interrupted" : "Round ended")
                 .font(.title.bold())
                 .accessibilityIdentifier("round-ended")
+            Text(session.status == .invalid ? "Invalid round" : "Abandoned round", tableName: "RoundStatus")
+                .font(.headline)
+                .accessibilityIdentifier("round-status")
             Text("Unanswered pairs are not mistakes. No score was recorded.")
+            Text("Valid pairs: \(session.validPairs) · Invalid pairs: \(session.invalidPairs)", tableName: "RoundStatus")
+                .accessibilityIdentifier("round-validity")
             LabeledContent("Answers submitted", value: String(session.answered))
             LabeledContent("Unanswered", value: String(session.omissions))
         }
@@ -404,15 +409,15 @@ struct DirectionView: View {
         }
     }
 
-    private func interrupt() {
+    private func interrupt(leavingForeground: Bool = false) {
         guard round?.phase == .playing || round?.phase == .waiting else { return }
-        round?.interrupt()
+        round?.interrupt(leavingForeground: leavingForeground)
         player.stop()
     }
 
-    private func endRound() {
+    private func endRound(cancellingPlayback: Bool = false) {
         guard let session = round, session.phase != .completed, session.phase != .ended else { return }
-        round?.end()
+        round?.end(cancellingPlayback: cancellingPlayback)
         if session.phase == .playing { player.stop() }
     }
 }
