@@ -72,6 +72,28 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["No sessions yet"].exists)
         snapshot("History")
+        tap("vocal-reports")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-session"].firstMatch.waitForExistence(timeout: 5))
+        snapshot("Reports")
+        tap("vocal-filters")
+        tap("vocal-module")
+        app.buttons["Vocal Pitch Matching"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["vocal-empty"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["vocal-preview"].exists)
+        tap("vocal-reset")
+        tap("vocal-filters")
+        tap("vocal-format")
+        app.buttons["Trial CSV"].firstMatch.tap()
+        tap("vocal-preview")
+        let consent = app.alerts["Export saved vocal results?"]
+        XCTAssertTrue(consent.waitForExistence(timeout: 4))
+        XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@", "pitchlab-vocal-trials.csv"
+        )).firstMatch.exists)
+        snapshot("Consent")
+        consent.buttons["Cancel"].tap()
+        XCTAssertTrue(consent.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["vocal-preview"].isEnabled)
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {
