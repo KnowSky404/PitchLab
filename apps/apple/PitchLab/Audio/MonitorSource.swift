@@ -131,22 +131,32 @@ private struct MonitorSessionConfiguration: Equatable {
 // batch is in flight. A stopped session drops its worker and all PCM state.
 actor MonitorAnalysis {
     private var state: PitchMonitor
-    init(_ initial: PitchMonitor) { state = initial }
+    init?(_ grant: PitchMonitor, token: PitchMonitor.Token, sampleRate: Double) {
+        guard grant.phase == .ready else { return nil }
+        state = grant
+        _ = state.receive(.started(token, sampleRate: sampleRate))
+        guard state.phase == .monitoring else { return nil }
+    }
 
-    func analyze(_ pcm: [Float], token: PitchMonitor.Token) -> PitchMonitor {
+    var snapshot: PitchMonitor.Snapshot { state.snapshot }
+
+    func analyze(_ pcm: [Float], token: PitchMonitor.Token) -> PitchMonitor.Snapshot {
         let limit = PitchCaptureSession.maxChunkSamples
         for offset in stride(from: 0, to: pcm.count, by: limit) {
             if Task.isCancelled { break }
             let chunk = Array(pcm[offset..<min(offset + limit, pcm.count)])
             if case .stopSource? = state.receive(.samples(token, chunk)) { break }
         }
-        return state
+        return state.snapshot
     }
 }
 
 @MainActor @Observable
 final class MonitorSource {
-    private(set) var monitor = PitchMonitor()
+    // This reducer only handles authorization, target and lifecycle events.
+    // Only the analysis actor receives started/samples and allocates PCM state.
+    @ObservationIgnored private var control = PitchMonitor()
+    private(set) var monitor = PitchMonitor().snapshot
     private(set) var audioRestorationFailed = false
     private(set) var permissionPaused = false
     @ObservationIgnored private var player: TonePlayer?
@@ -180,24 +190,29 @@ final class MonitorSource {
 
     func setForeground(_ foreground: Bool) {
         if !foreground && monitor.phase == .awaitingPermission { permissionPaused = true }
-        if case .stopSource? = monitor.setForeground(foreground) { cleanup() }
+        if case .stopSource? = control.setForeground(foreground) { cleanup() }
+        if !foreground { monitor = control.snapshot }
     }
 
     func start(player: TonePlayer) {
         guard Self.isAvailable, UIApplication.shared.applicationState == .active,
-              case let .requestPermission(token)? = monitor.requestStart() else { return }
+              case let .requestPermission(token)? = control.requestStart() else { return }
+        monitor = control.snapshot
         permissionPaused = false
         self.token = token
         #if DEBUG && targetEnvironment(simulator)
         if Self.usesSyntheticFixture {
             if ProcessInfo.processInfo.environment["PITCHLAB_SYNTHETIC_MONITOR"] == "deny" {
-                _ = monitor.receive(.permission(token, granted: false))
+                _ = control.receive(.permission(token, granted: false))
                 cleanup()
                 return
             }
             let rate = 16_000.0
-            _ = monitor.receive(.permission(token, granted: true))
-            _ = monitor.receive(.started(token, sampleRate: rate))
+            _ = control.receive(.permission(token, granted: true))
+            guard let analysis = MonitorAnalysis(control, token: token, sampleRate: rate) else {
+                interrupt(token)
+                return
+            }
             let sine = (0..<1600).map { i in
                 Float(0.35 * sin(2 * Double.pi * 440 * Double(i) / rate))
             }
@@ -206,7 +221,7 @@ final class MonitorSource {
             for i in 0..<10 {
                 sine.withUnsafeBufferPointer { box.offer($0, sampleTime: Int64(i * sine.count)) }
             }
-            consume(box, token: token)
+            consume(box, analysis: analysis, token: token)
             return
         }
         #endif
@@ -216,10 +231,11 @@ final class MonitorSource {
             guard !Task.isCancelled, self?.token == token else { return }
             let granted = await AVAudioApplication.requestRecordPermission()
             guard !Task.isCancelled, let self, self.token == token else { return }
-            guard case .startSource? = self.monitor.receive(.permission(token, granted: granted)) else {
+            guard case .startSource? = self.control.receive(.permission(token, granted: granted)) else {
                 self.cleanup()
                 return
             }
+            self.monitor = self.control.snapshot
             let lease = UUID()
             self.lease = lease
             guard await player.reserveForMonitor(lease), !Task.isCancelled, self.token == token,
@@ -234,12 +250,16 @@ final class MonitorSource {
     }
 
     func stop() {
-        _ = monitor.stop()
+        _ = control.stop()
         cleanup()
     }
 
     @discardableResult
-    func setTarget(_ hz: Double?) -> Bool { monitor.setTarget(hz: hz) }
+    func setTarget(_ hz: Double?) -> Bool {
+        guard control.setTarget(hz: hz) else { return false }
+        monitor = control.presentation(of: monitor) ?? control.snapshot
+        return true
+    }
 
     private func open(_ token: PitchMonitor.Token) throws {
         let session = AVAudioSession.sharedInstance()
@@ -254,10 +274,9 @@ final class MonitorSource {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.commonFormat == .pcmFormatFloat32,
               !format.isInterleaved else { throw CaptureFailure.invalidFormat }
-        if case .stopSource? = monitor.receive(.started(token, sampleRate: format.sampleRate)) {
+        guard let analysis = MonitorAnalysis(control, token: token, sampleRate: format.sampleRate) else {
             throw CaptureFailure.invalidFormat
         }
-        guard monitor.phase == .monitoring else { throw CaptureFailure.invalidFormat }
 
         let mailbox = MonitorMailbox()
         self.mailbox = mailbox
@@ -274,12 +293,15 @@ final class MonitorSource {
         observeChanges(token, engine: engine)
         engine.prepare()
         try engine.start()
-        consume(mailbox, token: token)
+        consume(mailbox, analysis: analysis, token: token)
     }
 
-    private func consume(_ mailbox: MonitorMailbox, token: PitchMonitor.Token) {
-        let analysis = MonitorAnalysis(monitor)
+    private func consume(_ mailbox: MonitorMailbox, analysis: MonitorAnalysis, token: PitchMonitor.Token) {
         poll = Task { [weak self] in
+            let first = await analysis.snapshot
+            guard !Task.isCancelled, self?.token == token,
+                  let initial = self?.control.presentation(of: first) else { return }
+            self?.monitor = initial
             let clock = ContinuousClock()
             var lastInput = clock.now
             while !Task.isCancelled {
@@ -297,11 +319,13 @@ final class MonitorSource {
                     }
                 case let .samples(pcm):
                     lastInput = clock.now
-                    var update = await analysis.analyze(pcm, token: token)
+                    let update = await analysis.analyze(pcm, token: token)
                     guard !Task.isCancelled, self.token == token else { return }
-                    guard update.phase == .monitoring else { self.interrupt(token); return }
-                    update.setTarget(hz: self.monitor.targetHz)
-                    self.monitor = update
+                    guard let display = self.control.presentation(of: update) else {
+                        self.interrupt(token)
+                        return
+                    }
+                    self.monitor = display
                 }
             }
         }
@@ -330,11 +354,12 @@ final class MonitorSource {
 
     private func interrupt(_ token: PitchMonitor.Token) {
         guard self.token == token else { return }
-        _ = monitor.receive(.interrupted(token))
+        _ = control.receive(.interrupted(token))
         cleanup()
     }
 
     private func cleanup() {
+        monitor = control.snapshot
         token = nil
         launch?.cancel()
         launch = nil

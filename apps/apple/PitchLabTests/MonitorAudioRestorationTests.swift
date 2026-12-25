@@ -89,13 +89,13 @@ struct MonitorAnalysisTests {
             return
         }
         _ = monitor.receive(.permission(token, granted: true))
+        let analysis = try #require(MonitorAnalysis(monitor, token: token, sampleRate: Double(rate)))
         _ = monitor.receive(.started(token, sampleRate: Double(rate)))
-        let analysis = MonitorAnalysis(monitor)
         let box = MonitorMailbox()
         let pcm = (0..<(rate / 10)).map { Float(sin(880 * Double.pi * Double($0) / Double(rate)) * 0.4) }
         pcm.withUnsafeBufferPointer { box.offer($0, sampleTime: 0) }
         guard case .samples(let batch) = box.take() else { Issue.record("Lost a valid tap"); return }
-        let result = await analysis.analyze(batch, token: token)
+        let result: PitchMonitor.Snapshot = await analysis.analyze(batch, token: token)
         for offset in stride(from: 0, to: pcm.count, by: 800) {
             _ = monitor.receive(.samples(token, Array(pcm[offset..<(offset + 800)])))
         }
