@@ -155,13 +155,13 @@
         }
       }
     },
-    "Vocal records are counted only. Use Web to view results.": {
+    "This check only counts vocal rounds. Use Restore Web rounds to save and review them.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "声乐记录仅计数。请在 Web 版查看训练结果。"
+            "value": "这里只统计人声训练轮数。如需在本机保存和查看，请选择「恢复 Web 训练记录」。"
           }
         }
       }

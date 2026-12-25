@@ -32,7 +32,23 @@ extension ManualArchive {
         _ next: [ExchangeRow], replacing expected: [ExchangeRow],
         archive: DirectionExchange.Archive = .exchange, afterPublication: () throws -> Void
     ) throws {
-        let newBytes = try DirectionExchange.encode(next, archive: archive)
+        try publishFile(try DirectionExchange.encode(next, archive: archive), name: archive.filename,
+                        empty: expected.isEmpty, matches: { try DirectionExchange.decode($0, archive: archive) == expected },
+                        afterPublication: afterPublication)
+    }
+
+    @MainActor
+    func commitSessions(
+        _ next: [WebSession], replacing expected: [WebSession], afterPublication: () throws -> Void
+    ) throws {
+        try publishFile(try WebSessionFile.encode(next), name: WebSessionFile.name, empty: expected.isEmpty,
+                        matches: { try WebSessionFile.decode($0) == expected }, afterPublication: afterPublication)
+    }
+
+    @MainActor private func publishFile(
+        _ newBytes: Data, name: String, empty: Bool,
+        matches: (Data) throws -> Bool, afterPublication: () throws -> Void
+    ) throws {
         var folder = root.appending(path: "manual")
         let manager = FileManager.default
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
@@ -46,7 +62,6 @@ extension ManualArchive {
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
 
-        let name = archive.filename
         let path = folder.appending(path: name)
         var prior = stat()
         let present = fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) == 0
@@ -54,9 +69,9 @@ extension ManualArchive {
         if present {
             let original = try DirectionFileInput.verifiedBytes(path)
             preimage = original
-            guard try DirectionExchange.decode(original, archive: archive) == expected else { throw ManualError.conflict }
+            guard try matches(original) else { throw ManualError.conflict }
         } else {
-            guard errno == ENOENT, expected.isEmpty else { throw ManualError.conflict }
+            guard errno == ENOENT, empty else { throw ManualError.conflict }
             preimage = nil
         }
 

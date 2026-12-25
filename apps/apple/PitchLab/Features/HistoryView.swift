@@ -21,7 +21,7 @@ struct HistoryView: View {
         let localCalendar = displayCalendar
         let nativeEntries = history.entries
         let exchangeEntries = history.sharedHistory
-        let hasRestored = history.webRestoreToken != nil && !history.restoredWeb.isEmpty
+        let hasRestored = history.webRestoreToken != nil && !history.restoredSessions.isEmpty
         let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty
         let native = nativeEntries.filter {
             selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)

@@ -9,44 +9,76 @@ extension ManualArchive {
             return []
         }
     }
+
+    func loadWebSessions() throws -> [WebSession] {
+        let file = root.appending(path: "manual").appending(path: WebSessionFile.name)
+        do {
+            return try WebSessionFile.decode(DirectionFileInput.verifiedBytes(file))
+        } catch ManualError.missing {
+            return []
+        }
+    }
 }
 
 /// Only the reviewed, canonical trial sources survive selection. Never retain a URL or settings.
 struct WebRestoreSource: Sendable {
     let inspection: WebFileInspection
-    let rows: [ExchangeRow]
+    let rows: [WebSession]
 
     static func read(_ url: URL) async throws -> Self {
         try await Self(bytes: DirectionFileInput.selectedBytes(url))
     }
 
     init(bytes: Data) throws {
-        let checked = try WebFileInspection.directionBackup(bytes)
+        let checked = try WebFileInspection.sessions(bytes)
         inspection = checked.inspection
         rows = checked.rows
+    }
+}
+
+/// Keep the original Direction-only store readable for old builds. A mixed input
+/// is committed to one separate file, even when some of its rows already exist.
+enum WebRestoreArchive {
+    case direction, sessions
+
+    func validate(_ rows: [WebSession]) throws {
+        switch self {
+        case .direction: _ = try DirectionExchange.encode(try directions(rows), archive: .restored)
+        case .sessions: _ = try WebSessionFile.encode(rows)
+        }
+    }
+
+    func directions(_ rows: [WebSession]) throws -> [ExchangeRow] {
+        try rows.map { item in
+            guard case .direction(let row) = item, row.isWeb else { throw ManualError.invalid }
+            return row
+        }
     }
 }
 
 @MainActor
 struct WebRestoreReview {
     let source: WebRestoreSource
-    private let existing: [ExchangeRow]
+    private let archive: WebRestoreArchive
+    private let existing: [WebSession]
     private let outside: [ExchangeRow]
-    private let next: [ExchangeRow]
+    private let next: [WebSession]
     private let token: UUID
     private let revision: UUID
+    private let vocals: VocalHistory
     var additions: Int { next.count - existing.count }
     var duplicates: Int { source.rows.count - additions }
 
-    init(source: WebRestoreSource, history: HistoryStore, token: UUID) throws {
+    init(source: WebRestoreSource, history: HistoryStore, token: UUID, vocals: VocalHistory) throws {
         self.source = source
         self.token = token
+        self.vocals = vocals
         revision = history.restoreRevision
-        existing = history.restoredWeb
-        outside = try history.checkRestore(source.rows, token: token)
+        archive = source.rows.contains(where: \.isVocal) ? .sessions : .direction
+        existing = history.sessions(in: archive)
+        outside = try history.checkRestore(source.rows, token: token, vocals: vocals)
         let known = Set(outside.map(\.id))
-        // An identical Web trial already visible in Shared History needs no second copy.
-        let index = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        let index = Dictionary(uniqueKeysWithValues: history.restoredSessions.map { ($0.id, $0) })
         let added = try source.rows.filter { row in
             if let old = index[row.id] {
                 guard old == row else { throw ManualError.conflict }
@@ -55,39 +87,49 @@ struct WebRestoreReview {
             return !known.contains(row.id)
         }
         next = (existing + added).sorted { $0.id < $1.id }
-        _ = try DirectionExchange.encode(next, archive: .restored)
+        try archive.validate(next)
     }
 
     func confirm(in history: HistoryStore) throws -> WebRestoreRemoval {
-        guard additions > 0, history.restoreRevision == revision, history.restoredWeb == existing,
-              try history.checkRestore(source.rows, token: token) == outside else { throw ManualError.conflict }
-        try history.replaceRestoredWeb(next, replacing: existing, token: token, revision: revision)
-        return WebRestoreRemoval(before: next, after: existing, token: token, revision: history.restoreRevision)
+        guard additions > 0, history.restoreRevision == revision,
+              try history.checkRestore(source.rows, token: token, vocals: vocals) == outside
+        else { throw ManualError.conflict }
+        try history.replaceRestoredWeb(next, replacing: existing, in: archive, token: token, revision: revision)
+        return WebRestoreRemoval(before: next, after: existing, in: archive, token: token, revision: history.restoreRevision)
     }
 }
 
-/// Removal only touches the exact local snapshot. A stale undo never erases a later restore.
 @MainActor
 struct WebRestoreRemoval {
-    private let before: [ExchangeRow]
-    private let after: [ExchangeRow]
+    private let before: [WebSession]
+    private let after: [WebSession]
+    private let archive: WebRestoreArchive
     private let token: UUID
     private let revision: UUID
 
-    fileprivate init(before: [ExchangeRow], after: [ExchangeRow], token: UUID, revision: UUID) {
+    fileprivate init(before: [WebSession], after: [WebSession], in archive: WebRestoreArchive,
+                     token: UUID, revision: UUID) {
         self.before = before
         self.after = after
+        self.archive = archive
         self.revision = revision
         self.token = token
     }
 
     init(row: ExchangeRow, history: HistoryStore) throws {
-        guard let token = history.webRestoreToken, history.restoredWeb.contains(row) else { throw ManualError.conflict }
-        self.init(before: history.restoredWeb, after: history.restoredWeb.filter { $0 != row },
+        try self.init(session: .direction(row), history: history)
+    }
+
+    init(session: WebSession, history: HistoryStore) throws {
+        guard let token = history.webRestoreToken, history.restoredSessions.contains(session)
+        else { throw ManualError.conflict }
+        let target: WebRestoreArchive = history.sessions(in: .sessions).contains(session) ? .sessions : .direction
+        let before = history.sessions(in: target)
+        self.init(before: before, after: before.filter { $0 != session }, in: target,
                   token: token, revision: history.restoreRevision)
     }
 
     func confirm(in history: HistoryStore) throws {
-        try history.replaceRestoredWeb(after, replacing: before, token: token, revision: revision)
+        try history.replaceRestoredWeb(after, replacing: before, in: archive, token: token, revision: revision)
     }
 }

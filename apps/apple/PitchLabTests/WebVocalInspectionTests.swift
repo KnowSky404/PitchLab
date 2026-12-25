@@ -17,7 +17,7 @@ struct WebVocalInspectionTests {
         Data(#"{"schemaVersion":\#(version),"syncVersion":\#(version),"sessions":[\#(rows.joined(separator: ","))],"settings":{"theme":"light","volume":20,"difficulty":100,"solfege":true,"target":80}}"#.utf8)
     }
 
-    @Test func mixedFilesAreCountedButNeverPartiallyRestored() async throws {
+    @Test func mixedFilesAreValidatedBeforeExposingAnySessions() async throws {
         let vector = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appending(path: "../../../shared/test-vectors/direction-exchange-v1.txt")
         let row = try #require(DirectionExchange.decode(Data(contentsOf: vector)).first { $0.isWeb })
@@ -40,7 +40,9 @@ struct WebVocalInspectionTests {
         #expect(history.controls == 1 && history.matches == 3)
         #expect(history.preferences == nil)
         for candidate in [bytes, document, backup(vocals)] {
-            #expect(throws: ManualError.self) { try WebRestoreSource(bytes: candidate) }
+            let source = try WebRestoreSource(bytes: candidate)
+            #expect(source.inspection.preferences == nil)
+            #expect(source.rows.map(\.source) == (candidate == bytes || candidate == document ? rows : vocals))
             #expect(throws: ManualError.self) { try DirectionExchange.decode(candidate) }
         }
         let alias = vocals[0].replacingOccurrences(of: "test-vocal-1", with: row.id)

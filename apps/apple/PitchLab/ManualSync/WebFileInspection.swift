@@ -1,9 +1,8 @@
 import Foundation
 import PitchLabCore
 
-/// Read-only compatibility check for files written by Web with supported completed
-/// sessions. Only the inspection screen receives the five validated Web preferences.
-/// Never retain the selected bytes, identities or trial details.
+/// Inspection receives only aggregate counts and validated preferences. A separate
+/// restore request receives validated session sources and never receives preferences.
 struct WebFileInspection: Equatable, Sendable {
     enum Format: Sendable { case backupV1, backupV2, historyV1, historyV2 }
     let format: Format
@@ -51,15 +50,15 @@ struct WebFileInspection: Equatable, Sendable {
         self.preferences = preferences
     }
 
-    static func directionBackup(_ bytes: Data) throws -> (inspection: Self, rows: [ExchangeRow]) {
+    static func sessions(_ bytes: Data) throws -> (inspection: Self, rows: [WebSession]) {
         let result = try parse(bytes, inspecting: false)
-        guard result.inspection.format == .backupV1 || result.inspection.format == .backupV2,
-              !result.rows.isEmpty, result.inspection.controls == 0, result.inspection.matches == 0
-        else { throw ManualError.invalid }
-        return result
+        guard !result.sessions.isEmpty else { throw ManualError.invalid }
+        return (result.inspection, result.sessions)
     }
 
-    private static func parse(_ bytes: Data, inspecting: Bool) throws -> (inspection: Self, rows: [ExchangeRow]) {
+    private static func parse(
+        _ bytes: Data, inspecting: Bool
+    ) throws -> (inspection: Self, sessions: [WebSession]) {
         let format: Format
         guard bytes.count <= DirectionExchange.limit,
               let header = try? JSONDecoder().decode(Header.self, from: bytes),
@@ -86,7 +85,7 @@ struct WebFileInspection: Equatable, Sendable {
             suffix = #"],"settings":{"theme":"\#(s.theme.rawValue)","volume":\#(s.volume),"difficulty":\#(s.difficulty),"solfege":\#(s.solfege),"target":\#(s.target)}}"#
             format = header.schemaVersion == 2 ? .backupV2 : .backupV1
         } else {
-            guard inspecting, header.exportVersion == header.schemaVersion, header.skipped == 0,
+            guard header.exportVersion == header.schemaVersion, header.skipped == 0,
                   let version = header.appVersion, version.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
                   let date = header.exportedAt else { throw ManualError.invalid }
             let formatter = ISO8601DateFormatter()
@@ -101,7 +100,7 @@ struct WebFileInspection: Equatable, Sendable {
               source.count >= prefix.count + suffix.count else { throw ManualError.invalid }
         let records = source.dropFirst(prefix.count).dropLast(suffix.count)
         var ids = Set<String>()
-        var rows: [ExchangeRow] = []
+        var sessions: [WebSession] = []
         var practices = 0
         var controls = 0
         var matches = 0
@@ -111,15 +110,16 @@ struct WebFileInspection: Equatable, Sendable {
             guard records.hasPrefix(start) else { throw ManualError.invalid }
             for tail in records.dropFirst(start.count).components(separatedBy: "," + start) {
                 try Task.checkCancellation()
-                if inspecting, header.schemaVersion == 2, tail.hasPrefix("2,") {
+                if header.schemaVersion == 2, tail.hasPrefix("2,") {
                     let vocal = try WebVocalInspection(start + tail)
                     guard ids.insert(vocal.id).inserted else { throw ManualError.conflict }
+                    if !inspecting { sessions.append(.vocal(vocal, start + tail)) }
                     if vocal.control { controls += 1 } else { matches += 1 }
                     if !vocal.assessment { practices += 1 }
                 } else {
                     let web = try ExchangeRow(webSource: start + tail)
                     guard ids.insert(web.id).inserted else { throw ManualError.conflict }
-                    if !inspecting { rows.append(web) }
+                    if !inspecting { sessions.append(.direction(web)) }
                     if web.mode == .practice { practices += 1 }
                 }
             }
@@ -128,6 +128,6 @@ struct WebFileInspection: Equatable, Sendable {
         guard format != .historyV2 || controls + matches > 0 else { throw ManualError.invalid }
         return (Self(format: format, practices: practices, assessments: ids.count - practices,
                      controls: controls, matches: matches,
-                     preferences: inspecting ? header.settings : nil), rows)
+                     preferences: inspecting ? header.settings : nil), sessions)
     }
 }

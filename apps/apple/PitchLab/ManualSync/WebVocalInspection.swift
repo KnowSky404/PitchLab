@@ -2,10 +2,16 @@ import Foundation
 
 /// Reconstruct the Web writer's completed, untraced vocal record. Retain no
 /// source rows, capture metadata, settings or condition text in the result.
-struct WebVocalInspection {
+struct WebVocalInspection: Equatable, Sendable {
     let id: String
     let control: Bool
     let assessment: Bool
+    let endedAt: Date
+    let motion: String?
+    let feedback: String
+    let successes: Int
+    let measurable: Int
+    let trials: Int
 
     private struct Session: Decodable {
         let appVersion, sessionId, module, startedAt, endedAt: String
@@ -101,6 +107,12 @@ struct WebVocalInspection {
             #""conditions":\#(conditions),"capture":\#(capture),"status":"completed","protocol":\#(spec),"# +
             #""trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(text.utf8) else { throw ManualError.invalid }
+        endedAt = end
+        motion = c.motion
+        feedback = c.feedback
+        successes = yes
+        measurable = measured
+        self.trials = count
     }
 
     private static func specification(_ module: String, _ c: Config, _ count: Int) throws -> String {

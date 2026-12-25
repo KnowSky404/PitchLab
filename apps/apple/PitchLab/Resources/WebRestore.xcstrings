@@ -34,28 +34,6 @@
         }
       }
     },
-    "Choose a Web v1 or v2 sync backup containing only completed Pitch Direction rounds. History exports and vocal records are unsupported.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择仅含已完成音高辨别训练的 Web v1 或 v2 同步备份。不支持历史导出文件和声乐记录。"
-          }
-        }
-      }
-    },
-    "Choose Web backup": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 Web 备份"
-          }
-        }
-      }
-    },
     "Restoring requires healthy local storage and iCloud sync to be off. No Web backup will be applied.": {
       "extractionState": "manual",
       "localizations": {
@@ -184,6 +162,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法验证本机恢复的 Web 记录。请保留备份并重新打开应用。"
+          }
+        }
+      }
+    },
+    "Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces, condition notes or partial sessions on Web.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择包含已完成的音高辨别、音高控制或单音匹配训练的 Web 备份或历史导出文件。含轨迹、环境备注或未完成训练的文件请继续在 Web 使用。"
+          }
+        }
+      }
+    },
+    "Choose Web file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Web 文件"
+          }
+        }
+      }
+    },
+    "Includes original Web trial results and capture metadata. No recordings or pitch traces.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含 Web 原始试次结果和采集参数，不含录音或音高轨迹。"
+          }
+        }
+      }
+    },
+    "Successful · %lld of %lld measurable": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成功 %1$lld 次，共 %2$lld 次可测量"
+          }
+        }
+      }
+    },
+    "Unmeasurable · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法测量 %lld 次"
+          }
+        }
+      }
+    },
+    "Export restored Web history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出已恢复的 Web 历史"
+          }
+        }
+      }
+    },
+    "Save restored Web history as JSON?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将已恢复的 Web 历史存为 JSON？"
+          }
+        }
+      }
+    },
+    "All restored rounds · %lld. Vocal rounds · %lld. Includes trial results and capture metadata. No settings or audio. Anyone with access to the file can read it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。文件包含试次结果和采集参数，不含设置或音频。可访问文件的人均可阅读。"
+          }
+        }
+      }
+    },
+    "Cannot export restored rounds. Check the source, size and destination.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出已恢复的训练。请检查来源、大小和保存位置。"
           }
         }
       }
