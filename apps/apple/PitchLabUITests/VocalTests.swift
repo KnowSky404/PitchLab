@@ -1,0 +1,128 @@
+#if DEBUG && targetEnvironment(simulator)
+import XCTest
+
+@MainActor
+final class VocalTests: XCTestCase {
+    private let app = XCUIApplication()
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func snapshot(_ name: String) {
+        let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        item.name = "Vocal" + name
+        item.lifetime = .keepAlways
+        add(item)
+    }
+
+    private func open(_ module: String, fixture: String = "tone", chinese: Bool = false) {
+        continueAfterFailure = false
+        app.launchArguments = ["-language", chinese ? "zh-Hans" : "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = fixture
+        app.launch()
+        tab("training", chinese ? "训练" : "Training")
+        tap("vocal-" + module)
+        XCTAssertTrue(app.staticTexts["vocal-synthetic"].waitForExistence(timeout: 6))
+    }
+
+    private func tab(_ id: String, _ name: String) {
+        let item = pad ? app.buttons[id] : app.tabBars.buttons[name]
+        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        item.tap()
+    }
+
+    private func tap(_ id: String) {
+        let button = app.buttons[id].firstMatch
+        for _ in 0..<3 where !button.isHittable { app.swipeUp() }
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.isHittable)
+        button.tap()
+    }
+
+    private func start() {
+        XCTAssertTrue(app.staticTexts["vocal-synthetic"].exists)
+        tap("vocal-start")
+    }
+
+    private func target() {
+        let field = app.textFields["vocal-frequency"]
+        for _ in 0..<3 where !field.isHittable { app.swipeUp() }
+        field.tap()
+        field.typeText("440")
+        XCTAssertEqual(field.value as? String, "440")
+        tap("vocal-done")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
+    }
+
+    func testControlSaveAndRelaunch() {
+        open("control")
+        tap("vocal-motion")
+        app.buttons["Hold steady"].firstMatch.tap()
+        snapshot("Control")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-respond"].waitForExistence(timeout: 4))
+        snapshot("Live")
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
+        XCTAssertTrue(app.staticTexts["Goal reached"].exists)
+        snapshot("Result")
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["No sessions yet"].exists)
+        snapshot("History")
+    }
+
+    func testSilenceAndStopDoNotCountAsMiss() {
+        open("control", fixture: "silence", chinese: true)
+        start()
+        let stop = app.buttons["vocal-stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        stop.tap()
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["有效音高不足，无法判定"].exists)
+        snapshot("Silence")
+    }
+
+    func testMatchingGuidedReplay() {
+        open("matching")
+        target()
+        snapshot("Setup")
+        start()
+        let replay = app.buttons["vocal-replay"]
+        XCTAssertTrue(replay.waitForExistence(timeout: 5))
+        replay.tap()
+        XCTAssertTrue(app.staticTexts["vocal-respond"].waitForExistence(timeout: 5))
+        XCTAssertFalse(replay.exists)
+        snapshot("Matching")
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
+        XCTAssertTrue(app.staticTexts["Reference replayed"].exists)
+        XCTAssertTrue(app.staticTexts["Goal reached"].exists)
+        snapshot("MatchResult")
+    }
+
+    func testMatchingAssessmentConcealsIntermediateScores() {
+        open("matching")
+        tap("vocal-feedback")
+        app.buttons["Unassisted assessment"].firstMatch.tap()
+        target()
+        start()
+        let trial = app.staticTexts["vocal-trial"]
+        for index in 1...3 {
+            let expected = NSPredicate(format: "label == %@", "Trial \(index) of 3")
+            let current = XCTNSPredicateExpectation(predicate: expected, object: trial)
+            XCTAssertEqual(XCTWaiter.wait(for: [current], timeout: 10), .completed)
+            XCTAssertTrue(app.staticTexts["vocal-respond"].waitForExistence(timeout: 4))
+            XCTAssertFalse(app.buttons["vocal-replay"].exists)
+            XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
+            XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        }
+        snapshot("Assessment")
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Goal reached").count, 3)
+    }
+}
+#endif

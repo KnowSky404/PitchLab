@@ -70,6 +70,7 @@ final class MonitorTests: XCTestCase {
         capture("Target")
         for _ in 0..<3 where !trace.isHittable { app.swipeUp() }
         XCTAssertTrue(trace.isHittable)
+        XCTAssertTrue(app.buttons["monitor-stop"].isHittable)
         capture("Trace")
         tab("home", label: "Home").tap()
         training.tap()
