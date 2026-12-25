@@ -51,7 +51,20 @@ final class VocalPractice {
 
     func replay() -> VocalRound.Effect? { publish(round.replay()) }
 
-    func cancel() { _ = publish(round.cancel()) }
+    // A final batch may race scene deactivation. Only the live source
+    // holding the foreground token can commit a finished round.
+    func confirmCompletion() -> Bool {
+        guard phase == .finished, completed == nil, let result = round.completed else { return false }
+        completed = result
+        completedAt = Date()
+        return true
+    }
+
+    func cancel() {
+        guard completed == nil else { return }
+        _ = publish(round.cancel())
+        phase = .cancelled
+    }
 
     func accept(_ points: [PitchMonitor.Point]) -> VocalRound.Effect? {
         guard let responseID else { return nil }
@@ -78,10 +91,6 @@ final class VocalPractice {
         canReplay = round.canReplay
         elapsedMs = 0
         lastFrame = -1
-        if let result = round.completed {
-            completed = result
-            completedAt = Date()
-        }
         return effect
     }
 }

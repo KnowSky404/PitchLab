@@ -308,6 +308,25 @@ final class MonitorSource {
         }
     }
 
+    // Prove input can start before playing a reference. Drop every buffer
+    // during the cue and guard. No analysis worker or response clock yet.
+    private func primeInput() throws {
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.usesSyntheticFixture { return }
+        #endif
+        guard let engine, !tapInstalled else { throw CaptureFailure.invalidFormat }
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.channelCount > 0, format.commonFormat == .pcmFormatFloat32,
+              !format.isInterleaved, (16_000...96_000).contains(format.sampleRate)
+        else { throw CaptureFailure.invalidFormat }
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable _, _ in }
+        tapInstalled = true
+        engine.prepare()
+        try engine.start()
+        guard engine.isRunning else { throw CaptureFailure.invalidFormat }
+    }
+
     private func listen(_ token: PitchMonitor.Token) throws {
         let mailbox = MonitorMailbox()
         self.mailbox = mailbox
@@ -329,6 +348,11 @@ final class MonitorSource {
             throw CaptureFailure.invalidFormat
         }
 
+        if tapInstalled {
+            guard engine.isRunning else { throw CaptureFailure.invalidFormat }
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         let sampleRate = format.sampleRate
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable buffer, time in
             guard time.isSampleTimeValid, buffer.format.sampleRate == sampleRate,
@@ -339,12 +363,17 @@ final class MonitorSource {
             mailbox.offer(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)), sampleTime: time.sampleTime)
         }
         tapInstalled = true
-        engine.prepare()
-        try engine.start()
+        if !engine.isRunning {
+            engine.prepare()
+            try engine.start()
+        }
         consume(mailbox, analysis: analysis, token: token)
     }
 
     private func consume(_ mailbox: MonitorMailbox, analysis: MonitorAnalysis, token: PitchMonitor.Token) {
+        // A trickle of samples must not extend a five-second exercise
+        // indefinitely. Allow two seconds for startup, buffering and analysis.
+        let deadline = exercise == nil ? nil : ContinuousClock.now.advanced(by: .seconds(7))
         poll = Task { [weak self] in
             let first = await analysis.snapshot
             guard !Task.isCancelled, self?.token == token else { return }
@@ -375,6 +404,11 @@ final class MonitorSource {
                 #endif
                 let result = await analysis.drain(mailbox, token: token)
                 guard !Task.isCancelled, self.token == token else { return }
+                guard UIApplication.shared.applicationState == .active,
+                      deadline.map({ ContinuousClock.now < $0 }) ?? true else {
+                    self.interrupt(token)
+                    return
+                }
                 switch result {
                 case .lost:
                     self.interrupt(token)
@@ -415,10 +449,8 @@ final class MonitorSource {
         poll = nil
         mailbox?.invalidate()
         mailbox = nil
-        if let engine, tapInstalled {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
-        }
+        if tapInstalled { engine?.inputNode.removeTap(onBus: 0) }
+        engine?.stop()
         tapInstalled = false
     }
 
@@ -431,6 +463,7 @@ final class MonitorSource {
         switch effect {
         case let .play(id, hz):
             pauseInput()
+            do { try primeInput() } catch { interrupt(token); return }
             monitor = control.snapshot
             referenceTask = Task { [weak self] in
                 guard let self, self.token == token, !Task.isCancelled else { return }
@@ -447,7 +480,7 @@ final class MonitorSource {
         case .listen:
             do { try listen(token) } catch { interrupt(token) }
         case .close:
-            if exercise.completed != nil { stop() } else { interrupt(token) }
+            if exercise.confirmCompletion() { stop() } else { interrupt(token) }
         case .wait:
             interrupt(token) // Only a natural playback callback may start the guard.
         }
@@ -463,6 +496,7 @@ final class MonitorSource {
         #endif
         let data = await Task.detached { tone.waveData() }.value
         guard self.token == token, !Task.isCancelled, UIApplication.shared.applicationState == .active,
+              engine?.isRunning == true,
               let player = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else {
             return false
         }
