@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MonitorView: View {
     @Environment(TonePlayer.self) private var player
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(\.scenePhase) private var scene
     @State private var capture = MonitorSource()
     @State private var visible = false
@@ -12,6 +13,11 @@ struct MonitorView: View {
     @State private var tolerance = 100
     @AppStorage("monitorAnchorHz") private var anchor = 0.0
     @FocusState private var editing: Bool
+
+    // Regular iPad windows reserve the center of the bar for the top tabs.
+    private var usesTopTabs: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && width == .regular
+    }
 
     var body: some View {
         ScrollView {
@@ -49,7 +55,7 @@ struct MonitorView: View {
                 capture.setTarget(nil)
             }
         }
-        .navigationTitle("Pitch Monitor")
+        .navigationTitle(usesTopTabs ? Text(verbatim: "") : Text("Pitch Monitor"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             visible = true
@@ -69,6 +75,12 @@ struct MonitorView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
+            if usesTopTabs {
+                Text("Pitch Monitor")
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("monitor-heading")
+            }
             VStack(alignment: .leading, spacing: 10) {
                 if !isStartingOrActive {
                     Text("Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.")

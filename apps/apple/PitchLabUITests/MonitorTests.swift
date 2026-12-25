@@ -24,6 +24,11 @@ final class MonitorTests: XCTestCase {
         let reading = app.descendants(matching: .any)["monitor-nearest-note"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["monitor-synthetic"].exists)
+        if pad {
+            let title = app.staticTexts["monitor-heading"]
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+        }
         XCTAssertFalse(reading.exists)
         let picker = app.buttons["monitor-note-picker"]
         for _ in 0..<3 where !picker.isHittable { app.swipeUp() }
