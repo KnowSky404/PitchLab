@@ -154,6 +154,17 @@ final class DirectionTests: XCTestCase {
         let retried = retryRows.firstMatch
         XCTAssertEqual(retried.label, english ? "Pairs retried" : "重试题数")
         XCTAssertEqual(retried.value as? String, "1")
+        let mean = app.descendants(matching: .any)["practice-mean-time"].firstMatch
+        let median = app.descendants(matching: .any)["practice-median-time"].firstMatch
+        XCTAssertEqual(mean.label, english ? "Average response time" : "平均作答时间")
+        XCTAssertEqual(median.label, english ? "Median response time" : "作答时间中位数")
+        for metric in [mean, median] {
+            let value = try XCTUnwrap(metric.value as? String)
+            XCTAssertTrue(value.hasSuffix(" ms"))
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(Int(value.dropLast(3))), 0)
+        }
+        XCTAssertLessThan(mean.frame.midY, median.frame.midY)
+        XCTAssertLessThan(median.frame.midY, retried.frame.midY)
         let timing = app.staticTexts[english
             ? "Each response is timed from the end of the last playback of that pair."
             : "每题从最后一次播放结束时开始计时。"]
@@ -289,6 +300,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-median-time"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
         XCTAssertFalse(app.buttons["practice-trial-review"].exists)
         capture("AssessmentSummary")
