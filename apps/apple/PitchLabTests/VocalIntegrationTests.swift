@@ -133,7 +133,11 @@ struct VocalIntegrationTests {
         #expect(!store.failed)
         let reopened = VocalHistory(folder: root)
         #expect(reopened.summaries == [summary])
+        #expect(try store.verifiedRows() == [summary])
         reopened.delete(summary.id)
+        // Another writer committed a valid empty snapshot after review.
+        #expect(try reopened.verifiedRows().isEmpty)
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
         #expect(VocalHistory(folder: root).summaries.isEmpty)
         let file = root.appending(path: "vocal-summaries-v1.json")
         var oversized = Data("[]".utf8)
