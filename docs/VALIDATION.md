@@ -120,6 +120,14 @@ On a disposable Debug iPhone and iPad simulator, select `PitchLabTests/Direction
 
 In English and Simplified Chinese, open Training → Pitch Direction. Verify the initial 1200 cents. Set 700 in Settings, return to Training and choose 25 manually. Switch to Assessment, check 1200 and select 400. Return to Practice and expect 700. Relaunch and open Pitch Direction from Home to confirm 700 remains selected. Check the picker label, value and selected interval on both screen sizes. Unit tests also cover invalid preferences and prepared rounds.
 
+### Pitch Direction practice goal
+
+On disposable signed-out Debug iPhone and iPad simulators, run one at a time with these test selections. Repeat UI checks in dark appearance with large text. Require the matching silent UUID before interaction. Do not run the entire UI suite for silent checks.
+
+- `PitchLabTests/DirectionPracticeGoalTests` and `PitchLabTests/HistorySyncTests/homeGoalDoesNotRetainAnotherAccountsPractice()` cover target boundaries, non-preset values, empty and assessment-only history, the latest practice, and withholding results through errors, relaunch and synthetic account changes.
+- `PitchLabUITests/PracticeGoalTests` checks the English and Chinese Home prompt for 9 of 10 at 90%. Change the goal to 80%, check 8 of 10 on Home and after relaunch. No round starts in these tests.
+- `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary` and `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish` check the saved 700-cent, 5/10 practice against the default goal after relaunch. Check the completion date, readable score, localized single-round feedback and lack of an advancement suggestion. Confirm Home, Training, the default difficulty and lower Settings controls remain reachable.
+
 ### Foreground Pitch Monitor
 
 Use a fresh simulator per family. Run the core package tests, then select

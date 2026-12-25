@@ -22,6 +22,105 @@
           }
         }
       }
+    },
+    "Practice goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习目标"
+          }
+        }
+      }
+    },
+    "Home compares one practice round with your current goal. Difficulty never changes automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页只将最近一轮练习与当前目标对照，不会自动调整难度。"
+          }
+        }
+      }
+    },
+    "Pitch Direction goal · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别目标 · %@"
+          }
+        }
+      }
+    },
+    "Latest practice unavailable. Check History for details.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法显示最近的练习，请查看「记录」。"
+          }
+        }
+      }
+    },
+    "Aim for at least %lld correct out of %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每轮 %2$lld 题，目标是至少答对 %1$lld 题。"
+          }
+        }
+      }
+    },
+    "Latest Apple practice · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的 Apple 端练习 · %@"
+          }
+        }
+      }
+    },
+    "%lld cents · %lld of %lld correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 音分 · 共 %3$lld 题，答对 %2$lld 题"
+          }
+        }
+      }
+    },
+    "This round meets your current goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一轮达到了当前目标。"
+          }
+        }
+      }
+    },
+    "This round is below your current goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一轮未达到当前目标。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

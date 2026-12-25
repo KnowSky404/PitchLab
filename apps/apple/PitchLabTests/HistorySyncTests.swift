@@ -111,6 +111,36 @@ struct HistorySyncTests {
         #expect(cloud.uploadAttempts == 1)
     }
 
+    @Test func homeGoalDoesNotRetainAnotherAccountsPractice() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let goal = DirectionPracticeGoal(90)
+        let row = try #require(HistoryEntry(id: UUID(), completedAt: completed, mode: .practice, level: 50, correct: 9))
+        cloud.rows["A"] = [row]
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(goal.latest(in: phone) == .practice(completed: completed, level: 50, correct: 9, met: true))
+        let relaunched = try device("phone")
+        #expect(relaunched.enabled && !relaunched.usingCloudArchive)
+        #expect(goal.latest(in: relaunched) == .unavailable)
+
+        cloud.readFailure = .temporary
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.entries == [row])
+        #expect(goal.latest(in: phone) == .unavailable)
+        phone.accountChanged()
+        #expect(goal.latest(in: phone) == .unavailable)
+        phone.disable()
+        #expect(goal.latest(in: phone) == .empty)
+        cloud.current = "B"
+        cloud.readFailure = nil
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(goal.latest(in: phone) == .empty)
+        #expect(cloud.uploadAttempts == 0)
+    }
+
     @Test func accountDiagnosticHidesPrivateHistoryAndClearsWhenDisabled() async throws {
         defer { cleanup() }
         let phone = try device("phone")
