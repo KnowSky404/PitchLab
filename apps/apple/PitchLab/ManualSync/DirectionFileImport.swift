@@ -28,7 +28,9 @@ extension ManualArchive {
     /// File import only. Original device history and both provider paths remain untouched.
     /// The app owns this directory and serializes all archive updates on MainActor.
     @MainActor
-    func commitFileImport(_ next: [ExchangeRow], replacing expected: [ExchangeRow]) throws {
+    func commitFileImport(
+        _ next: [ExchangeRow], replacing expected: [ExchangeRow], afterPublication: () throws -> Void
+    ) throws {
         let newBytes = try DirectionExchange.encode(next)
         var folder = root.appending(path: "manual")
         let manager = FileManager.default
@@ -47,11 +49,14 @@ extension ManualArchive {
         let path = folder.appending(path: name)
         var prior = stat()
         let present = fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) == 0
+        let preimage: Data?
         if present {
             let original = try DirectionFileInput.verifiedBytes(path)
+            preimage = original
             guard try DirectionExchange.decode(original) == expected else { throw ManualError.conflict }
         } else {
             guard errno == ENOENT, expected.isEmpty else { throw ManualError.conflict }
+            preimage = nil
         }
 
         let stagingName = ".direction-" + UUID().uuidString
@@ -63,22 +68,29 @@ extension ManualArchive {
         try Task.checkCancellation()
         let flags = UInt32(present ? RENAME_SWAP : RENAME_EXCL)
         guard renameatx_np(dir, stagingName, dir, name, flags) == 0 else { throw ManualError.conflict }
-        // Keep the previous file until both sides of the swap have been verified.
+        // After a swap, never unlink the preimage until we know which bytes are active.
+        removeStage = false
+        guard !present || (try? DirectionFileInput.verifiedBytes(stage)) == preimage else {
+            throw ManualError.uncertain
+        }
         do {
-            if present {
-                guard try DirectionExchange.decode(DirectionFileInput.verifiedBytes(stage)) == expected else {
-                    throw ManualError.conflict
-                }
-            }
+            try afterPublication()
             guard try DirectionFileInput.verifiedBytes(path) == newBytes else { throw ManualError.invalid }
+            removeStage = present
         } catch {
-            let rolledBack = present
-                ? renameatx_np(dir, stagingName, dir, name, UInt32(RENAME_SWAP))
-                : renameatx_np(dir, name, dir, stagingName, UInt32(RENAME_EXCL))
-            if rolledBack != 0 {
-                removeStage = false
-                throw ManualError.uncertain
+            // Never replace a file that changed independently, or discard the recovery copy.
+            guard (try? DirectionFileInput.verifiedBytes(path)) == newBytes else { throw ManualError.uncertain }
+            if let preimage {
+                guard (try? DirectionFileInput.verifiedBytes(stage)) == preimage,
+                      renameatx_np(dir, stagingName, dir, name, UInt32(RENAME_SWAP)) == 0,
+                      (try? DirectionFileInput.verifiedBytes(path)) == preimage else { throw ManualError.uncertain }
+            } else {
+                guard renameatx_np(dir, name, dir, stagingName, UInt32(RENAME_EXCL)) == 0,
+                      fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) < 0, errno == ENOENT
+                else { throw ManualError.uncertain }
             }
+            guard (try? DirectionFileInput.verifiedBytes(stage)) == newBytes else { throw ManualError.uncertain }
+            removeStage = true
             throw error
         }
     }

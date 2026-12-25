@@ -90,4 +90,46 @@ struct DirectionFileImportTests {
         #expect(try manager.destinationOfSymbolicLink(atPath: path.path) == other.path)
         #expect(store.sharedHistory.isEmpty)
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    @Test func postPublicationFailureRestoresVerifiedPriorContent() throws {
+        defer { cleanup() }
+        let rows = try fixture()
+        let store = HistoryStore(root: root)
+        store.afterFilePublication = { throw ManualError.invalid }
+        let first = try DirectionImportReview(rows: rows, history: store)
+        #expect(throws: ManualError.invalid) { try first.confirm(history: store) }
+        #expect(!FileManager.default.fileExists(atPath: path.path))
+        #expect(!store.exchangeError && store.sharedHistory.isEmpty)
+
+        store.afterFilePublication = nil
+        try DirectionImportReview(rows: [rows[1]], history: store).confirm(history: store)
+        let original = try Data(contentsOf: path)
+        store.afterFilePublication = { throw ManualError.invalid }
+        let second = try DirectionImportReview(rows: rows, history: store)
+        #expect(throws: ManualError.invalid) { try second.confirm(history: store) }
+        #expect(try Data(contentsOf: path) == original)
+        #expect(!store.exchangeError && store.sharedHistory == [rows[1]])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [DirectionExchange.filename])
+    }
+
+    @Test func replacementDuringReadbackKeepsRecoveryCopyAndHidesCachedHistory() throws {
+        defer { cleanup() }
+        let rows = try fixture()
+        let store = HistoryStore(root: root)
+        try DirectionImportReview(rows: [rows[0]], history: store).confirm(history: store)
+        let before = try Data(contentsOf: path)
+        let destination = path
+        let independent = Data("external change".utf8)
+        store.afterFilePublication = { try independent.write(to: destination, options: .atomic) }
+        let plan = try DirectionImportReview(rows: rows, history: store)
+        #expect(throws: ManualError.uncertain) { try plan.confirm(history: store) }
+        #expect(store.exchangeError && store.sharedHistory.isEmpty)
+        #expect(throws: ManualError.conflict) { try DirectionFileReview(history: store) }
+        #expect(try Data(contentsOf: path) == independent)
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let recovery = try #require(files.first { $0.hasPrefix(".direction-") })
+        #expect(try Data(contentsOf: folder.appending(path: recovery)) == before)
+    }
+    #endif
 }

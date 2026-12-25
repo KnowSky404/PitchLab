@@ -59,15 +59,20 @@ enum DirectionFileInput {
         // links, including linked parents and dangling provider paths.
         let absolute = path.hasPrefix("/var/") || path.hasPrefix("/tmp/") ? "/private" + path : path
         let fd = open(absolute, flags | O_NOFOLLOW_ANY | O_CLOEXEC | O_NONBLOCK)
+        if fd < 0, errno == ENOENT { throw ManualError.missing }
         guard fd >= 0 else { throw ManualError.invalid }
         return fd
     }
 
     static func verifiedBytes(_ url: URL) throws -> Data {
         let before = try identity(url)
-        let data = try read(url, expected: before)
-        guard try identity(url) == before else { throw ManualError.conflict }
-        return data
+        do {
+            let data = try read(url, expected: before)
+            guard try identity(url) == before else { throw ManualError.conflict }
+            return data
+        } catch ManualError.missing {
+            throw ManualError.conflict
+        }
     }
 
     private static func identity(_ url: URL) throws -> Identity {
