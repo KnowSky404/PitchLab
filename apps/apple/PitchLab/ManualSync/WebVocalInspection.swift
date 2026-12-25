@@ -45,6 +45,12 @@ struct WebVocalInspection: Equatable, Sendable {
         let rateHz: Int
         let sampleRate, channelCount: Int?
         let echoCancellation, noiseSuppression, autoGainControl: DSP?
+
+        var canonical: String {
+            #"{"rateHz":\#(rateHz),"sampleRate":\#(literal(sampleRate)),"channelCount":\#(literal(channelCount)),"# +
+                #""echoCancellation":\#(literal(echoCancellation)),"noiseSuppression":\#(literal(noiseSuppression)),"# +
+                #""autoGainControl":\#(literal(autoGainControl))}"#
+        }
     }
 
     private struct ProtocolData: Decodable { let config: Config }
@@ -121,10 +127,7 @@ struct WebVocalInspection: Equatable, Sendable {
         }
         let conditions = "{" + fields.joined(separator: ",") + "}"
         hasConditions = s.conditions.values.contains { !$0.isEmpty }
-        let a = s.capture
-        let capture = #"{"rateHz":\#(a.rateHz),"sampleRate":\#(literal(a.sampleRate)),"channelCount":\#(literal(a.channelCount)),"# +
-            #""echoCancellation":\#(literal(a.echoCancellation)),"noiseSuppression":\#(literal(a.noiseSuppression)),"# +
-            #""autoGainControl":\#(literal(a.autoGainControl))}"#
+        let capture = s.capture.canonical
         let spec = try Self.specification(s.module, c, count)
         var trials = [String]()
         var inclusive = true
@@ -364,5 +367,79 @@ extension WebVocalInspection {
                             trace: try trial.trace.map(Self.observations))
         }
         return (session.protocol.config.tolerance, session.protocol.config.holdMs, responses)
+    }
+}
+
+extension WebVocalInspection {
+    /// Presentation values only. The grouping key, IDs and response traces never leave the reader.
+    struct Series: Sendable {
+        let control: Bool
+        let count: Int
+        let recent: [Point]
+
+        struct Point: Sendable {
+            let startedAt: Date
+            let measurable, trials: Int
+            let coverage: Double
+            let success, stability, initialError, meanError, holdMs, direction: Double?
+        }
+    }
+
+    /// Compute on demand, outside the main actor, over the verified local Web archive only.
+    actor SeriesReader {
+        private struct Key: Equatable {
+            let spec: String
+            let volume: Int
+            let capture: String
+            let conditions: [String: Data]
+            let replays: [Int]
+
+            init(_ row: Session) throws {
+                spec = try WebVocalInspection.specification(row.module, row.protocol.config, row.trials.count)
+                volume = row.volume
+                capture = row.capture.canonical
+                // Web compares exact Unicode code units, unlike Swift String equality.
+                conditions = row.conditions.mapValues { Data($0.utf8) }
+                replays = row.trials.map(\.replays)
+            }
+        }
+
+        func read(_ archive: [WebSession], selected: String) throws -> Series {
+            guard let row = archive.first(where: { $0.id == selected }),
+                  case .vocal(let reference, let source) = row,
+                  Set(archive.map(\.id)).count == archive.count
+            else { throw ManualError.conflict }
+            let decoder = JSONDecoder()
+            let key = try Key(decoder.decode(Session.self, from: Data(source.utf8)))
+            let date = ISO8601DateFormatter()
+            date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            var points: [Series.Point] = []
+            for item in archive {
+                try Task.checkCancellation()
+                guard case .vocal(let info, let text) = item else { continue }
+                guard try WebVocalInspection(text) == info else { throw ManualError.conflict }
+                let session = try decoder.decode(Session.self, from: Data(text.utf8))
+                guard try Key(session) == key else { continue }
+                guard let start = date.date(from: session.startedAt) else { throw ManualError.invalid }
+                let all = session.trials.map(\.metrics)
+                let measured = all.filter { $0.outcome != "unmeasurable" }
+                func mean(_ values: [Double]) -> Double? {
+                    values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+                }
+                func rate(_ count: Int) -> Double? {
+                    measured.isEmpty ? nil : Double(count) / Double(measured.count)
+                }
+                points.append(Series.Point(
+                    startedAt: start, measurable: info.measurable, trials: info.trials,
+                    coverage: all.reduce(0.0) { $0 + $1.validMs / VocalResponseTrace.responseMs } / Double(all.count),
+                    success: rate(info.successes), stability: mean(measured.compactMap(\.sdCents)),
+                    initialError: mean(measured.compactMap(\.initialCents).map { abs($0) }),
+                    meanError: mean(measured.compactMap(\.maeCents)), holdMs: mean(measured.compactMap(\.qualifiedMs)),
+                    direction: info.control ? rate(measured.count { $0.directionCorrect == true }) : nil
+                ))
+            }
+            let latest = points.sorted { $0.startedAt > $1.startedAt }.prefix(5)
+            return Series(control: reference.control, count: points.count, recent: Array(latest.reversed()))
+        }
     }
 }

@@ -20,6 +20,13 @@ struct WebVocalDetailsView: View {
                     }
                     .pitchRow()
                 }
+                NavigationLink {
+                    RestoredSeriesView(details: details)
+                } label: {
+                    Text("Same settings", tableName: "WebRestore")
+                }
+                .accessibilityIdentifier("restored-series")
+                .pitchRow()
             }
             .privacySensitive()
             .pitchListPage()
@@ -64,6 +71,94 @@ struct WebVocalDetailsView: View {
             }
         } else {
             Text("No pitch trace was saved for this trial.", tableName: "WebRestore")
+        }
+    }
+}
+
+private struct RestoredSeriesView: View {
+    let details: RestoredVocalDetails
+    @Environment(HistoryStore.self) private var history
+    @Environment(VocalHistory.self) private var vocals
+    @Environment(\.scenePhase) private var phase
+    @State private var series: WebVocalInspection.Series?
+    @State private var failed = false
+
+    var body: some View {
+        Form {
+            if phase == .active && details.isCurrent(in: history) {
+                if let series {
+                    Section {
+                        Text("Web sessions with these settings · \(series.count)", tableName: "WebRestore")
+                            .font(.headline).accessibilityIdentifier("restored-series-count")
+                        Text("Up to five recent sessions, oldest first. Older selections may fall outside this list. Protocol, volume, input settings, notes and replay counts match. The room and hardware may differ.", tableName: "WebRestore")
+                        Text("Coverage includes every trial. Other values use measurable trials with that result. A dash means no value.", tableName: "WebRestore")
+                    }.pitchRow()
+                    ForEach(series.recent.indices, id: \.self) { index in
+                        point(series.recent[index], control: series.control)
+                    }
+                } else if failed {
+                    Text("Couldn’t verify the local sessions. Reopen History.", tableName: "WebRestore").pitchRow()
+                } else {
+                    ProgressView().pitchRow()
+                }
+            }
+        }
+        .privacySensitive()
+        .pitchListPage()
+        .navigationTitle(Text("Same settings", tableName: "WebRestore"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .onDisappear { series = nil }
+    }
+
+    private func verifiedRows() throws -> [WebSession] {
+        try Task.checkCancellation()
+        guard phase == .active, details.isCurrent(in: history), let token = history.webRestoreToken
+        else { throw ManualError.conflict }
+        let rows = history.restoredSessions.filter(\.isVocal)
+        _ = try history.checkRestore(rows, token: token, vocals: vocals)
+        return rows
+    }
+
+    private func load() async {
+        do {
+            let rows = try verifiedRows()
+            let result = try await WebVocalInspection.SeriesReader().read(rows, selected: details.id)
+            guard try verifiedRows() == rows else { throw ManualError.conflict }
+            series = result
+        } catch {
+            if !Task.isCancelled { failed = true }
+        }
+    }
+
+    private func point(_ value: WebVocalInspection.Series.Point, control: Bool) -> some View {
+        Section {
+            Text("Measurable trials · \(value.measurable) of \(value.trials)", tableName: "WebRestore")
+            metric("Voiced time (%)", value.coverage * 100)
+            metric("Success (%)", value.success.map { $0 * 100 })
+            metric("Pitch SD (cents)", value.stability)
+            if control {
+                metric("Direction or steady (%)", value.direction.map { $0 * 100 })
+            } else {
+                metric("Initial absolute error (cents)", value.initialError)
+                metric("Mean absolute error (cents)", value.meanError)
+                metric("Time to hold (ms)", value.holdMs)
+            }
+        } header: {
+            Text(value.startedAt, format: .dateTime.year().month().day().hour().minute().second())
+        }
+        .pitchRow()
+    }
+
+    private func metric(_ label: LocalizedStringKey, _ value: Double?) -> some View {
+        LabeledContent {
+            if let value {
+                Text(value, format: .number.precision(.fractionLength(1)))
+            } else {
+                Text(verbatim: "—")
+            }
+        } label: {
+            Text(label, tableName: "WebRestore")
         }
     }
 }

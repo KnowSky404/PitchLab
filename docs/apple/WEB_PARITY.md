@@ -93,3 +93,13 @@ Web can recover incomplete checkpoints and list unfinished sessions. Native does
 ### Completed response details
 
 As in [Web results](../../src/features/PitchPlot.tsx), the current completed response can show its reliable frame count, Control starting frequency, and Matching initial error, fraction of voiced time within tolerance, qualification time from first reliable pitch and change in absolute error. Missing windows or a missing hold are unavailable, not zero. Negative reduction means greater absolute error at the end. These observations are display-only after completion. They are absent from the saved summary, reports and sync. No live or intermediate cues are added to delayed or unassisted Matching.
+
+## Comparing restored Web vocal sessions
+
+Open a restored vocal session in History, then choose **Same settings**. The list covers the five most recent completed Web sessions in that group, ordered from the earliest start to the latest. A selected older session may fall outside the five. Equal start times use local archive order as a tiebreaker. A single session provides a baseline only.
+
+The group follows Web’s `groups` key in `src/storage/analysis.ts`. Match the complete protocol including ordered target configuration, volume, capture fields, exact condition text and ordered replay counts. Matching recorded values cannot establish acoustic equivalence. Missing hardware details and empty notes can match other missing details. Only well-formed Unicode is supported. Keep any original Web files containing isolated JavaScript surrogate code units.
+
+Use the original scores. Coverage averages all trials. The success and direction rates use measurable trials as their denominator. Pitch SD, absolute initial error, mean absolute error and time to hold each average the measurable trials carrying that value. A missing value remains unavailable even if the session has a score. These per-session statistics follow `VocalTrends` in `src/features/Analysis.tsx`. No results are pooled across sessions or with Apple summaries.
+
+Recheck the local archive and account exclusions before and after computing the series. Close the detail on scene loss or archive revision. Comparisons do not create files, change history, transfer data or authorize access to other archives.

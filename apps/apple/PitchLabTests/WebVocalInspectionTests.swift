@@ -166,3 +166,57 @@ struct WebVocalInspectionTests {
         #expect(throws: ManualError.conflict) { try WebFileInspection(bytes: backup(rows + rows)) }
     }
 }
+
+extension WebVocalInspectionTests {
+    private func vocal(_ source: String) throws -> WebSession {
+        .vocal(try WebVocalInspection(source), source)
+    }
+
+    @Test func restoredSeriesUsesExactWebConditionsAndOrderedRecentStarts() async throws {
+        let seed = try fixtures()[1]
+        func sample(_ day: Int, notes: String = "é") -> String {
+            seed.replacingOccurrences(of: "test-vocal-2", with: "session-\(day)")
+                .replacingOccurrences(of: "2026-01-01", with: "2026-01-0\(day)")
+                .replacingOccurrences(of: #""notes":"""#, with: #""notes":"\#(notes)""#)
+        }
+        let rows = try [3, 1, 5, 6, 2, 4].map { try vocal(sample($0)) }
+        let reader = WebVocalInspection.SeriesReader()
+        let other = try [
+            sample(7, notes: "e\u{301}"),
+            sample(8).replacingOccurrences(of: #""volume":24"#, with: #""volume":25"#),
+            sample(9).replacingOccurrences(of: #""replays":0"#, with: #""replays":1"#),
+            sample(7, notes: "other").replacingOccurrences(of: "session-7", with: "other")
+        ].map(vocal)
+        let series = try await reader.read(rows + other, selected: rows[1].id)
+        #expect(!series.control && series.count == 6)
+        let expected = [4, 0, 5, 2, 3].map { rows[$0].date.addingTimeInterval(-20) }
+        #expect(series.recent.map(\.startedAt) == expected)
+        #expect(series.recent.allSatisfy { $0.holdMs == 500 && $0.success == 1 && $0.meanError == 0 })
+        for (key, value) in [(#""channelCount":1"#, #""channelCount":2"#),
+                              (#""tolerance":25"#, #""tolerance":50"#)] {
+            let alternate = try vocal(sample(7).replacingOccurrences(of: key, with: value))
+            let distinct = try await reader.read([rows[0], alternate], selected: alternate.id)
+            #expect(distinct.count == 1)
+        }
+        await #expect(throws: ManualError.self) { try await reader.read(rows + rows, selected: rows[0].id) }
+        await #expect(throws: ManualError.self) { try await reader.read(rows, selected: "absent") }
+    }
+
+    @Test func restoredSeriesDoesNotTurnMissingMeasurementsIntoZeroes() async throws {
+        let rows = try fixtures().map(vocal)
+        let reader = WebVocalInspection.SeriesReader()
+        let control = try await reader.read(rows, selected: rows[0].id)
+        #expect(control.control && control.count == 1)
+        #expect(control.recent.first?.direction == 1)
+        #expect(control.recent.first?.holdMs == nil)
+        let matching = try await reader.read(rows, selected: rows[2].id)
+        let failed = try #require(matching.recent.first)
+        #expect(failed.success == 0 && failed.initialError == 80.5370350302443)
+        #expect(failed.holdMs == nil && failed.direction == nil)
+        let silent = try await reader.read(rows, selected: rows[3].id)
+        let point = try #require(silent.recent.first)
+        #expect(point.trials == 3 && point.measurable == 0 && point.coverage == 0)
+        #expect(point.success == nil && point.stability == nil && point.initialError == nil)
+        #expect(point.meanError == nil && point.holdMs == nil && point.direction == nil)
+    }
+}
