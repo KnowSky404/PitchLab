@@ -1,6 +1,6 @@
 # Apple parity milestones
 
-Source baseline `d89ce044` for iPhone and iPad. Read the [feature inventory](WEB_PARITY.md) with the [measurement rules](../MEASUREMENT.md). The numbered items below are proposed increments. Hardware and distribution acceptance remain pending for the next candidate. Rhythm, melodies and note identification are outside the implemented Web scope.
+Source baseline `5be2e8b1` for iPhone and iPad. Read the [feature inventory](WEB_PARITY.md) with the [measurement rules](../MEASUREMENT.md). The numbered items below are proposed increments. Hardware and distribution acceptance remain pending for the next candidate. Rhythm, melodies and note identification are outside the implemented Web scope.
 
 ## Already in the native app
 
@@ -18,9 +18,9 @@ Use [one integrated candidate](BETA.md) for evaluation. Record the exact tree, r
 | Progress | Practice goals, recent activity, a same-condition practice series, completed vocal indicators and opt-in summaries | Multiple condition groups, additional saved vocal metadata and consent for any future derived traces |
 | Stopped sessions | In-memory Direction outcomes with no partial score | Private opt-in progress checkpoints, crash reconciliation and explicit removal |
 | Files | Filtered reports and portable Direction import and export | Verify round trips through a selected Files destination. Broader Web settings and vocal backup restoration require a separate contract |
-| Remote copies | Manual Gist ID, conditional WebDAV, separate opt-in private iCloud | Review opt-in ID lookup, defer creation until recovery and confirmation are verified. Recheck account isolation on authorized devices |
+| Remote copies | Explicit Gist ID or optional lookup, conditional WebDAV, separate opt-in private iCloud | Defer Gist creation until recovery and confirmation are verified. Recheck account isolation on authorized devices |
 
-Prioritize practice recovery and finding an existing destination before expanding storage or remote writes. Use the next internal build to verify the combined candidate on iPhone and iPad only if the maintainer accepts the explicit remaining gaps. Otherwise keep the build on hold.
+Prioritize practice recovery and read-only compatibility checks before expanding storage or remote writes. Use the next internal build to verify the combined candidate on iPhone and iPad only if the maintainer accepts the explicit remaining gaps. Otherwise keep the build on hold.
 
 ## Prioritized work and acceptance
 
@@ -64,17 +64,17 @@ Define a versioned portable backup with stable IDs, source tags and explicit sco
 ### 4. Provider interoperability after format validation
 
 - [Apple manual transfer](MANUAL_SYNC.md) uses an existing secret Gist ID or HTTPS WebDAV. Keep `pitchlab-apple-history.json` for native summaries and [`pitchlab-direction.json`](../DIRECTION_EXCHANGE.md) for completed Web trial records and Apple summaries. Exchange imports stay outside native analytics.
-- [Web sync](../SYNC.md) additionally supports Gist discovery, selection and upload-only creation. The baseline requires explicit IDs. See [lookup work](https://github.com/KnowSky404/PitchLab/pull/54) for optional search. Gist creation and the Web backup format are separate gaps. The Web default `pitchlab.json` carries settings and sessions over Gist or WebDAV. Support Direction v1 and mixed or vocal v2 only after lossless round trips, including optional traces. Preserve existing v2 envelopes. Keep session-only `exportVersion` files separate from [`syncVersion` backups](../../src/storage/index.ts). Preserve the 950,000-byte Web sync cap and never overwrite a Web backup with native reports.
+- [Web sync](../SYNC.md) additionally supports Gist discovery, selection and upload-only creation. Apple supports optional [lookup](https://github.com/KnowSky404/PitchLab/pull/54) of existing dedicated files. Gist creation and the Web backup format are separate gaps. The Web default `pitchlab.json` carries settings and sessions over Gist or WebDAV. Support Direction v1 and mixed or vocal v2 only after lossless round trips, including optional traces. Preserve existing v2 envelopes. Keep session-only `exportVersion` files separate from [`syncVersion` backups](../../src/storage/index.ts). Preserve the 950,000-byte Web sync cap and never overwrite a Web backup with native reports.
 - Extend `ManualProviderTests`, `ExchangeTransferTests` and [Web sync tests](../../tests/sync.test.ts) using synthetic transports. Check ambiguous Gists, link-readable plaintext, stale previews, explicit consent, transient credentials, redirect refusal, strong WebDAV ETags, conditional writes and readback. Gist updates lack atomic compare-and-swap. Never retry uncertain writes blindly or propagate deletions.
 
-#### Gist selection and creation design
+#### Existing Gist selection and proposed creation
 
-[Web backup discovery](../../src/storage/sync.ts) searches for the configured file and permits upload-only creation. [Web Direction exchange](../../src/storage/exchangeProvider.ts) still requires a dedicated existing Gist. [Apple providers](../../apps/apple/PitchLab/ManualSync/ManualProvider.swift) at this baseline use an explicit ID for both scopes. Keep explicit ID as the default. Discovery is optional and must never change the selected data contract.
+[Web backup discovery](../../src/storage/sync.ts) searches for the configured file and permits upload-only creation. [Web Direction exchange](../../src/storage/exchangeProvider.ts) still requires a dedicated existing Gist. [Apple providers](../../apps/apple/PitchLab/ManualSync/ManualProvider.swift) can find a dedicated Gist or use its ID for either scope. Keep explicit ID as the default. Discovery is optional and must never change the selected data contract.
 
 1. Show the intended scope, exact filename and a notice that discovery reads Gist metadata. Require a deliberate action before sending a transient token. No token, response body or unrelated Gist metadata may survive dismissal, account changes or backgrounding.
 2. Verify the authenticated owner. Request only fixed HTTPS GitHub API endpoints. Construct each next page locally. Never forward credentials to pagination links or raw URLs. Use a mobile budget of ten pages and 950,000 bytes per page. This is stricter than the Web limit. Treat incomplete pagination, duplicate or inconsistent candidates, truncated metadata, invalid owner data and parse failures as unknown results. Never infer absence on error.
 3. Match a single dedicated, nonpublic file for the selected scope. When there are multiple candidates, require explicit selection and re-authentication. Avoid exposing unrelated filenames or descriptions. Revalidate the Gist owner, visibility, canonical payload, byte limit and actual version before the existing preview. Keep incompatible or ambiguous files untouched.
-4. A complete search with zero candidates may offer creation on upload only. Require a second confirmation naming the exact plaintext file, source counts and link visibility. Verify the authenticated owner, source snapshot and empty search again immediately before one private POST. A read-only search or download must never create a Gist.
+4. A future creation flow could offer a new file after a complete search with zero candidates, on upload only. Require a second confirmation naming the exact plaintext file, source counts and link visibility. Verify the authenticated owner, source snapshot and empty search again immediately before one private POST. A read-only search or download must never create a Gist.
 5. Verify the returned ID, owner, single-file name, nonpublic flag and exact bytes. Independently read back the same ID. On timeout, cancellation after dispatch, inconsistent content or an uncertain outcome, report uncertainty and require discovery before any further creation attempt. A second writer can race creation and updates. Discovery cannot guarantee uniqueness.
 6. Test cancellation and retry boundaries, zero and multiple matches, wrong owner, public or multi-file responses, a forged pagination origin, stale selection, account changes and a committed write with lost response using only injected transport. These tests cannot authorize a live operation.
 
