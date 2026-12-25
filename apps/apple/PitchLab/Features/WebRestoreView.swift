@@ -7,6 +7,8 @@ struct WebRestoreView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
+    @State private var details: RestoredVocalDetails?
+    @State private var cannotOpen = false
     @State private var picking = false
     @State private var request: UUID?
     @State private var reading: Task<Void, Never>?
@@ -85,6 +87,14 @@ struct WebRestoreView: View {
         } message: { _ in
             Text("Only the selected restored rounds will be removed. Your backup and other records stay unchanged.", tableName: "WebRestore")
         }
+        .sheet(item: $details) { item in
+            if phase == .active, item.isCurrent(in: history) {
+                WebVocalDetailsView(details: item)
+            }
+        }
+        .alert(Text("Cannot verify this round. Check local history.", tableName: "WebRestore"),
+               isPresented: $cannotOpen) { Button("OK", role: .cancel) {} }
+        .onChange(of: history.restoreRevision) { details = nil }
         .onChange(of: phase) { if phase != .active { clear() } }
         .onChange(of: history.webRestoreToken) { clear() }
         .onDisappear { clear() }
@@ -164,7 +174,21 @@ struct WebRestoreView: View {
                         }
                         .accessibilityIdentifier("restored-row")
                     case .vocal(let vocal, _):
-                        vocalResult(vocal)
+                        Button {
+                            guard phase == .active else { return }
+                            do {
+                                details = try RestoredVocalDetails(id: vocal.id, history: history, vocals: vocals)
+                            } catch { cannotOpen = true }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                vocalResult(vocal)
+                                Text("Response details", tableName: "VocalFeedback").foregroundStyle(Color.pitch)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("restored-vocal-row")
                     }
                 }
                 .swipeActions {
@@ -202,7 +226,6 @@ struct WebRestoreView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("restored-vocal-row")
     }
 
     private func prepare(_ url: URL, ticket: UUID, token: UUID) {
@@ -244,6 +267,8 @@ struct WebRestoreView: View {
     }
 
     private func clear() {
+        details = nil
+        cannotOpen = false
         request = nil
         reading?.cancel()
         reading = nil

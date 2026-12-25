@@ -319,6 +319,50 @@
           }
         }
       }
+    },
+    "Cannot verify this round. Check local history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核验本轮记录，请检查本机历史。"
+          }
+        }
+      }
+    },
+    "No pitch trace was saved for this trial.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本题未保存音高轨迹。"
+          }
+        }
+      }
+    },
+    "Five seconds of pitch relative to the reference. Gaps indicate missing readings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五秒内相对参考音高的变化。空白处表示缺测。"
+          }
+        }
+      }
+    },
+    "No reliable pitch in this trace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该轨迹没有可靠的音高读数。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

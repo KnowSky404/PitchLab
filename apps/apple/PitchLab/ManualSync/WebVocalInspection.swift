@@ -143,11 +143,7 @@ struct WebVocalInspection: Equatable, Sendable {
             if let points = trial.trace {
                 // The same decoder verifies local archives and rollback. Only
                 // check cancellation in the caller handling an external selection.
-                guard points.count <= 126 else { throw ManualError.invalid }
-                let samples = try points.map { pair -> VocalResponseTrace.Observation in
-                    guard pair.count == 2, let ms = pair[0] else { throw ManualError.invalid }
-                    return .init(elapsedMs: ms, frequencyHz: pair[1])
-                }
+                let samples = try Self.observations(points)
                 guard let trace = try? VocalResponseTrace(samples) else { throw ManualError.invalid }
                 // Web v1 has no marker. One rule must reproduce every traced trial.
                 if inclusive { inclusive = try Self.matches(trace, trial, c, legacy: false) }
@@ -181,6 +177,14 @@ struct WebVocalInspection: Equatable, Sendable {
         successes = yes
         measurable = measured
         self.trials = count
+    }
+
+    private static func observations(_ points: [[Double?]]) throws -> [VocalResponseTrace.Observation] {
+        guard points.count <= 126 else { throw ManualError.invalid }
+        return try points.map { pair in
+            guard pair.count == 2, let ms = pair[0] else { throw ManualError.invalid }
+            return .init(elapsedMs: ms, frequencyHz: pair[1])
+        }
     }
 
     private static func matches(
@@ -335,4 +339,30 @@ private func number(_ value: Double?) -> String {
 
 private func literal<T: CustomStringConvertible>(_ value: T?) -> String {
     value?.description ?? "null"
+}
+
+extension WebVocalInspection {
+    /// Keep the original result even at a legacy scoring boundary. No notes or capture fields.
+    struct Response {
+        let outcome: VocalSummary.Outcome
+        let frames: Int
+        let coverage: Double
+        let targetHz: Double?
+        let startHz: Double?
+        let replayed: Bool
+        let trace: [VocalResponseTrace.Observation]?
+    }
+
+    func responses(from source: String) throws -> (tolerance: Int?, holdMs: Int?, trials: [Response]) {
+        guard try Self(source) == self else { throw ManualError.conflict }
+        let session = try JSONDecoder().decode(Session.self, from: Data(source.utf8))
+        let responses = try session.trials.map { trial in
+            let m = trial.metrics
+            guard let result = VocalSummary.Outcome(rawValue: m.outcome) else { throw ManualError.invalid }
+            return Response(outcome: result, frames: m.frames, coverage: m.validMs / VocalResponseTrace.responseMs,
+                            targetHz: trial.targetHz, startHz: m.startHz, replayed: trial.replays > 0,
+                            trace: try trial.trace.map(Self.observations))
+        }
+        return (session.protocol.config.tolerance, session.protocol.config.holdMs, responses)
+    }
 }
