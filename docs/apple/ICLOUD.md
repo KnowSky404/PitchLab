@@ -1,4 +1,4 @@
-# Native History and private iCloud development
+# Native History and private iCloud validation
 
 ## What ships by default
 
@@ -58,37 +58,31 @@ Account failures still hide private rows and cancel stale operations. A temporar
 
 ## Signed two-device acceptance
 
-Use only dedicated test accounts and synthetic practice rounds. Avoid changing an owner's personal iCloud account.
+Use only authorized test devices, dedicated test accounts and synthetic Direction rounds. Never change an owner's personal iCloud account. Record the exact build and environment. Run Development acceptance first. Repeat on the actual internal TestFlight build only after separate authorization for Production testing. Do not mix environments or infer a pass from earlier builds.
 
 1. With sync off, finish a practice on the phone. Relaunch and verify one row. Enable sync on both devices with the same test account. Confirm the original device-only row stays off the tablet.
 2. Complete a 700-cent practice on the phone and a 1200-cent assessment on the tablet. Interrupt a second assessment. Refresh both devices until both new completed scores appear once with matching dates and counts. Compare after repeated refreshes and restarts.
-3. Check the Development private database for the two expected payloads and parent references. Confirm that no recordings, settings, Web data or account identifiers are in the payload.
+3. Verify the two expected payloads and parent references in the authorized test environment. Confirm that only completed Direction summaries are transferred. Exclude trial details, signal volume and gain, vocal summaries, recordings, settings, Web data and account identifiers. Mark any unavailable server-side inspection pending.
 4. Interrupt connectivity during a verified upload, restart and reconnect. Confirm eventual delivery once. Separately test an unavailable account during completion. Verify the device-only score is never subsequently uploaded.
-5. Disable sync while reading, then switch a test device to a second test account. Confirm that the first account's cache is hidden, its queue stays isolated and no previous entries appear in the second private database. Reconnect the original account to confirm recovery.
-6. Record OS, outcome and error category only. Keep account names, identifiers and actual training files out of reports. Restore the ordinary build after testing.
+5. With specific permission on an isolated test device, disable sync during a read and switch to a second test account. Confirm that the first account's cache is hidden, its queue stays isolated and no first-account entries appear in the second private database. Device-only scores remain local and can still be visible. Reconnect the original account to confirm recovery.
+6. Record OS, outcome and error category alongside the build and environment. Keep account names, identifiers and actual training files out of reports. Preserve local data when leaving the test build. Switching builds cannot reverse server writes.
 
 Apple references include [capability setup](https://developer.apple.com/documentation/cloudkit/enabling-cloudkit-in-your-app), [account availability](https://developer.apple.com/documentation/cloudkit/ckcontainer/accountstatus(completionhandler:)), [account notifications](https://developer.apple.com/documentation/foundation/nsnotification/name-swift.struct/ckaccountchanged), [private custom zones](https://developer.apple.com/documentation/cloudkit/ckrecordzone), [paged changes](https://developer.apple.com/documentation/cloudkit/ckdatabase/recordzonechanges(inzonewith:since:desiredkeys:resultslimit:)) and [parent requirements](https://developer.apple.com/documentation/cloudkit/ckrecord/parent).
 
 ## Internal TestFlight candidate
 
-The standard Release build remains offline. For an explicitly authorized internal
-TestFlight archive, use the Release configuration with
-`SWIFT_ACTIVE_COMPILATION_CONDITIONS=PITCHLAB_CLOUDKIT_TESTFLIGHT` and the matching
-App Store distribution profile. Add a local entitlements file containing the
-sole approved CloudKit container, CloudKit service and Production environment.
-Keep team/profile/entitlement input files local. Export as App Store Connect
-internal-only. Run `check_cloudkit_signing.py --internal-testflight` against the
-final exported application and independently verify the CloudKit adapter is
-present and microphone/experimental capture remain absent.
+**Pending for the next build.** Follow the [internal acceptance checklist](BETA.md). Build 12 cannot be reused. Standard Release stays offline by default and excludes the CloudKit adapter. The [device build conditions](../../apps/apple/PitchLab/History/HistoryStore.swift) distinguish Debug with `PITCHLAB_CLOUDKIT` (Development) from non-Debug Release with `PITCHLAB_CLOUDKIT_TESTFLIGHT` (Production). Simulators use neither adapter.
 
-Production starts separately opted out, even if a Development build was previously
-enabled. Neither Development consent nor its queued/cached records become eligible
-for the Production build. Previously completed device-local rounds stay local;
-only new completed rounds are eligible after the first successful Production
-check. Turning off sync does not delete server records.
+1. Only for an authorized iCloud candidate, add `PITCHLAB_CLOUDKIT_TESTFLIGHT` to the local Release compilation conditions. Preserve inherited settings and exclude `DEBUG` and the Development flag. Use the matching App Store distribution profile and a local entitlements file with the sole approved CloudKit container, CloudKit service and Production environment. Keep signing inputs out of Git.
+2. Verify the exact container's Production schema before upload. Require `HistoryAnchor` with Int64 `schemaVersion` and `HistoryEntry` with Bytes `payload`. Review parent references and rule out unrelated schema, index or security-role changes. Stop on missing or unverified requirements. Schema promotion requires separate approval.
+3. Export for App Store Connect internal testing only. Check the final exported app locally using the approved container value. Never include the profile, container value or signing output in shared evidence.
 
-Before distribution, verify that the exact container's Production schema has
-`HistoryAnchor` (one Int64 field, `schemaVersion`) and `HistoryEntry` (one Bytes field,
-`payload`), with no unrelated schema, index, or security-role changes. Profile
-validation and offline tests do not prove server availability. Keep two-device
-acceptance separate from signing, and report incomplete runtime verification.
+   ```sh
+   python3 apps/apple/scripts/check_cloudkit_signing.py --internal-testflight \
+     /path/to/PitchLab.app "$PITCHLAB_PRODUCTION_CONTAINER"
+   ```
+
+4. A pass checks signing metadata only. Independently confirm the Production adapter, absence of Debug fixtures, and the [microphone purpose](../../apps/apple/Info.plist) with [English and Simplified Chinese localizations](../../apps/apple/PitchLab/Resources/InfoPlist.xcstrings). Foreground Monitor, Control and Matching require explicit Start. Both offline and iCloud candidates must pass the same hardware and privacy checks. CloudKit consent never grants microphone permission.
+5. After approved internal delivery, verify the [two-device procedure](#signed-two-device-acceptance) on the processed build. Signing checks, Development results and simulated reconciliation cannot establish Production behavior. Hold expansion on missing evidence, failed synchronization or account isolation defects.
+
+A fresh Production install starts opted out. Development consent and account queues or caches do not transfer to Production. An upgrade can retain prior Production consent. Verify the current identity before showing private history. Pre-consent device rounds stay local. Only newly completed eligible Direction rounds enter the upload queue. Disabling sync hides account rows and leaves private server data and local caches in place. No external distribution, schema change or account modification is authorized here.
