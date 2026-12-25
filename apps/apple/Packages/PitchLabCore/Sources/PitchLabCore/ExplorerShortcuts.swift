@@ -3,6 +3,11 @@
 public enum ExplorerShortcuts {
     public static let keys = "awsedftgyhuj"
 
+    /// The display letter follows the pitch class across all five octaves.
+    public static func key(for note: Note) -> String {
+        keys[keys.index(keys.startIndex, offsetBy: note.pitchClass)].uppercased()
+    }
+
     public static func pitchClass(for characters: String) -> Int? {
         guard characters.utf8.count == 1, let character = characters.lowercased().first,
               let index = keys.firstIndex(of: character) else { return nil }
