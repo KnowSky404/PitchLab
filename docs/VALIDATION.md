@@ -216,3 +216,7 @@ Run the full host package suite plus the Debug simulator case `PitchLabUITests/D
 With a disposable Debug simulator and the synthetic marker, run `VocalIntegrationTests` and `VocalTests`. Expand the Chinese silent Control result and check the unavailable start pitch. Check that a stopped attempt has no details. Expand the English delayed result and inspect the initial error, in-range fraction, qualification time and change in error. Unassisted Matching must withhold every disclosure through the third response and reveal all three only on completion. Verify the saved summary and History still exclude these extra fields. Validate actual input and listening separately on authorized hardware.
 
 Check that tiny signed response errors display as 0.0 cents in both languages. Match Web display precision without rounding inputs to the scoring functions.
+
+### Apple Pitch Direction page titles
+
+Run `PitchLabUITests/DirectionTitleTests` on disposable Debug simulators at compact and regular widths. Check both languages in light appearance and again in dark appearance with accessibility text. Open Pitch Direction from Home and Import Pitch Direction from Settings. Verify one readable title per page, below the regular iPad tab capsule or in the native navigation bar at compact widths. Inspect the attachments for clipping and overlap. No playback, file selection or import is needed.

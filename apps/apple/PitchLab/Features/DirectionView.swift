@@ -2,6 +2,7 @@ import PitchLabCore
 import SwiftUI
 
 struct DirectionView: View {
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(HistoryStore.self) private var history
     @State private var playback = PracticePlayback()
     @State private var saved = false
@@ -24,9 +25,16 @@ struct DirectionView: View {
 
     private var level: Int { setupState.level(preference: preferredLevel) }
 
+    private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    private var title: Text { Text("Pitch Direction") }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if topTabs {
+                    title.font(.title.bold()).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("direction-heading")
+                }
                 if pauseFailed {
                     Text("Check the saved place before trying again. You can still start a new round.", tableName: "PracticePause")
                         .foregroundStyle(Color.pitchNegative)
@@ -56,7 +64,7 @@ struct DirectionView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle("Pitch Direction")
+        .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { loadPause() }
         .alert(Text("Save your place?", tableName: "PracticePause"), isPresented: $confirmPause) {
