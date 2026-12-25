@@ -25,9 +25,21 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["monitor-synthetic"].exists)
         XCTAssertFalse(reading.exists)
+        let picker = app.buttons["monitor-note-picker"]
+        for _ in 0..<3 where !picker.isHittable { app.swipeUp() }
+        XCTAssertTrue(picker.isHittable)
+        picker.tap()
+        let lowC = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "C2")).firstMatch
+        XCTAssertTrue(lowC.waitForExistence(timeout: 5))
+        lowC.tap()
+        for _ in 0..<3 where !start.isHittable { app.swipeDown() }
         start.tap()
         XCTAssertTrue(reading.waitForExistence(timeout: 5))
         XCTAssertEqual(reading.value as? String, "A4")
+        let sharp = app.staticTexts["Sharp, ease down"]
+        for _ in 0..<3 where !sharp.exists { app.swipeUp() }
+        XCTAssertTrue(sharp.waitForExistence(timeout: 5))
+
         let save = app.buttons["monitor-save"]
         for _ in 0..<3 where !save.isHittable { app.swipeUp() }
         XCTAssertTrue(save.isHittable)
@@ -43,16 +55,9 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(trace.label.contains("Range"))
         XCTAssertTrue(trace.label.contains("200"))
         capture("Target")
-        let picker = app.buttons["monitor-note-picker"]
-        for _ in 0..<3 where !picker.isHittable { app.swipeUp() }
-        XCTAssertTrue(picker.isHittable)
-        picker.tap()
-        let lowC = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "C2")).firstMatch
-        XCTAssertTrue(lowC.waitForExistence(timeout: 5))
-        lowC.tap()
-        let sharp = app.staticTexts["Sharp, ease down"]
-        for _ in 0..<3 where !sharp.exists { app.swipeDown() }
-        XCTAssertTrue(sharp.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !trace.isHittable { app.swipeUp() }
+        XCTAssertTrue(trace.isHittable)
+        capture("Trace")
         tab("home", label: "Home").tap()
         training.tap()
         if entry.isHittable { entry.tap() }
