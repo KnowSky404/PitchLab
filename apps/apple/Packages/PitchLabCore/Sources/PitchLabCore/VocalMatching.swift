@@ -31,6 +31,20 @@ public enum VocalMatching {
     public static func evaluate(
         _ trace: VocalResponseTrace, targetHz: Double, tolerance: Tolerance, hold: Hold
     ) throws -> Metrics {
+        try score(trace, targetHz: targetHz, tolerance: tolerance, hold: hold, spreadLimit: 45.0 + 1e-12)
+    }
+
+    /// Read-only compatibility for validating Web v1 sessions without a spread-rule marker.
+    /// Never use this stricter historical rule for new responses.
+    public static func evaluateLegacyWebImport(
+        _ trace: VocalResponseTrace, targetHz: Double, tolerance: Tolerance, hold: Hold
+    ) throws -> Metrics {
+        try score(trace, targetHz: targetHz, tolerance: tolerance, hold: hold, spreadLimit: 45)
+    }
+
+    private static func score(
+        _ trace: VocalResponseTrace, targetHz: Double, tolerance: Tolerance, hold: Hold, spreadLimit: Double
+    ) throws -> Metrics {
         guard (65...1_000).contains(targetHz) else { throw ValidationError.invalidTarget }
         typealias Sample = VocalResponseTrace.Sample
         let samples = try trace.samples(relativeTo: targetHz)
@@ -38,8 +52,6 @@ public enum VocalMatching {
         let coverage = validMs / VocalResponseTrace.responseMs
         let holdMs = Double(hold.rawValue)
         let stableMs = 240.0
-        // Use the current inclusive Web rule; legacy import is not a native scorer.
-        let spreadLimit = 45.0 + 1e-12
         let toleranceLimit = Double(tolerance.rawValue) + 1e-8
         func inside(_ value: Double) -> Bool { abs(value) <= toleranceLimit }
         var initial: Double?
