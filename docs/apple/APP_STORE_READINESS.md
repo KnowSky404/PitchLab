@@ -1,30 +1,20 @@
 # PitchLab Apple App Store readiness
 
-Status: **foundation only, not a release candidate**. The reference is the
-private Build 8 development tree (`0a8eca6`, on the locally cached Web
-`main` base `abc4b13`). It is not the public release tree. Reconcile upstream
-and review the integrated diff before cutting a candidate. The developer
-CloudKit bundle and its private profile are not suitable for distribution.
+**Pending.** The [internal candidate checks](BETA.md) do not clear external TestFlight, App Review or public release. Each route needs separate authorization.
 
-| Gate                 | Evidence required before release                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Playback and history | iPhone and iPad acceptance for listening, audio lifecycle, offline training and history recovery; preserve existing scores and distinguish local, imported and account-only results. Attach exact test/build evidence.                                                                                                                                                                                        |
-| Web parity           | Use [the parity ledger](PARITY_MILESTONES.md). Listening, history details, filters and CSV/Markdown do not establish matching, voluntary pitch control, vocal persistence, or comparable trends. Do not infer missing historical conditions or relabel private beta functionality as full parity.                                                                                                             |
-| Microphone           | Keep the separate private Monitor experiment out of ordinary builds until the bilingual permission purpose, opt-in/denial/revocation, route handling, audio-session cleanup, bounded foreground processing and no recording/upload are independently verified on approved hardware.                                                                                                                           |
-| iCloud               | Keep opt-in explicit. Require isolated two-device development tests for successful synchronization, retry/duplicates, and account changes without cross-account visibility. Approve production schema deployment, rebuild the distribution archive and separately verify production behavior before shipping. Never promote schema as a test or hide a failed sync behind an App Store claim.                 |
-| Privacy              | Generate Xcode's privacy report from the exact distribution archive. Re-audit used SDK APIs, microphone and persisted records, private CloudKit, and user-triggered Gist/WebDAV data paths. Verify the public privacy/support URLs and complete the App Store Connect disclosures against the actual enabled binary, not this checklist or a private profile.                                                 |
-| Distribution         | Confirm Xcode/SDK requirements at release, use app-specific distribution signing and supported devices, verify version/build uniqueness and a clean archive, review screenshots in both device families and languages, complete accessibility and restore checks, and record approved release/rollback ownership. TestFlight upload, App Store submission and public release are distinct authorized actions. |
+The private Build 8 development tree (`0a8eca6`, cached Web base `abc4b13`) was historical foundation work. Its unsigned build and development CloudKit profile provide no distribution evidence. Build 12 is also historical. Never reuse its build number for another upload.
 
-The local offline proof build is an unsigned generic iOS build; it is neither an
-installable package nor a distribution archive. Never attach profiles, signing
-material, device identifiers, exports or personal records to the evidence.
+## Release gates
+
+- **Evidence.** Follow the [review workflow](../WORKFLOW.md) on the exact integrated candidate. Use the [current parity ledger](WEB_PARITY.md) and [validation plan](../VALIDATION.md#native-apple). Record observed results and pending checks separately. Do not promise full Web parity, comparable legacy results or validated physical pitch accuracy.
+- **Devices.** Require iPhone and iPad evidence for playback, interruption recovery, offline sessions, history retention, upgrade and recovery. Check both languages, appearances, orientations, accessibility and store screenshots. Keep device-only, imported and private account scores distinct.
+- **Microphone.** The app includes [foreground Monitor, Control and Matching](PITCH_MONITOR.md). Verify the signed app's bilingual purpose string, explicit Start, denial, revocation, interruptions, input routes, bounded processing and cleanup on approved hardware. Block release for unintended capture, automatic restart, background input, stored audio or audio transmission.
+- **iCloud.** Standard Release excludes the CloudKit adapter. An iCloud candidate requires separate authorization, entitlements, an approved schema and [two-device isolation checks](ICLOUD.md#signed-two-device-acceptance) in the intended environment. Development results do not verify Production. Never promote a schema as a test.
+- **Privacy.** Generate Xcode's privacy report from the exact distribution archive. Audit required-reason APIs, SDKs, foreground input, saved summaries, exports, private CloudKit and [manual transfers](MANUAL_SYNC.md). Check public support and privacy URLs, App Store Connect disclosures and export compliance against that binary. Keep credentials, signing material, identifiers, real records and exports out of evidence.
+- **Distribution.** Verify current Xcode and SDK requirements, app-specific distribution signing, target OS and devices, version and build uniqueness, archive integrity and rollback ownership. An internal-only export cannot serve as the external candidate.
+
+The [privacy manifest](../../apps/apple/PitchLab/Resources/PrivacyInfo.xcprivacy) lists `CA92.1` for the app's own UserDefaults and AppStorage preferences and consent bookkeeping. This does not authorize reading another app's defaults or settle the App Store Connect privacy questionnaire.
 
 References: [Apple required-reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
 [Apple privacy manifest format](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
 and [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/).
-
-The app's manifest records `CA92.1` for private UserDefaults/AppStorage
-preferences and consent bookkeeping. This does not declare any reason to read
-other apps' defaults or transfer preference values from those defaults. It does
-not settle the App Store Connect privacy questionnaire or attest that a future
-signed archive with provider features has no data collection.
