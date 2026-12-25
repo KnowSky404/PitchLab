@@ -11,6 +11,13 @@ actor ManualFixture: ManualTransport {
         let headers = ["content-type": "application/json", "etag": "\"fixture\""]
         guard let url = request.url else { throw ManualError.destination }
         if url.host == "api.github.com", request.httpMethod == "GET" {
+            if url.path == "/gists", url.query == "page=1" {
+                let items = [("abcde", ManualBackup.filename), ("12345", ManualBackup.filename),
+                             ("fedcb", DirectionExchange.filename)].map { id, name -> [String: Any] in
+                    ["id": id, "owner": ["id": 42], "public": false, "files": [name: ["filename": name]]]
+                }
+                return ManualResponse(status: 200, headers: headers, data: try JSONSerialization.data(withJSONObject: items))
+            }
             if url.path == "/user" {
                 return ManualResponse(status: 200, headers: headers, data: Data(#"{"id":42}"#.utf8))
             }
