@@ -60,6 +60,58 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    // Use normal text size and at least 376 pt window width for this layout check.
+    func testSilentExplorerPianoKeys() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let session = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+        app.launchArguments = ["-language", "en", "-solfege", "YES", "--pitchlab-silent-direction=" + session]
+        app.launch()
+        defer { app.terminate() }
+        guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+            return XCTFail("Missing silent playback marker")
+        }
+        let open = app.buttons["daily"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        if !open.isHittable { app.swipeUp() }
+        open.tap()
+        let note = app.staticTexts["selected-note"]
+        XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 5))
+        let keys = (60...71).map { app.buttons["note-\($0)"] }
+        for _ in 0..<3 where !keys[0].isHittable || !keys[1].isHittable { app.swipeUp(velocity: .slow) }
+        for key in keys {
+            XCTAssertTrue(key.isHittable)
+            XCTAssertGreaterThanOrEqual(key.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(key.frame.height, 44)
+        }
+        let whites = [0, 2, 4, 5, 7, 9, 11].map { keys[$0].frame }
+        for (left, right) in zip(whites, whites.dropFirst()) {
+            XCTAssertEqual(left.maxX, right.minX, accuracy: 1)
+            XCTAssertEqual(left.maxY, right.maxY, accuracy: 1)
+        }
+        capture("Piano")
+        for (pitch, name) in [(1, "C♯4"), (3, "D♯4"), (6, "F♯4"), (8, "G♯4"), (10, "A♯4")] {
+            let sharp = keys[pitch]
+            XCTAssertEqual(sharp.frame.midX, keys[pitch - 1].frame.maxX, accuracy: 1)
+            XCTAssertEqual(sharp.frame.minY, whites[0].minY, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(whites[0].maxY - sharp.frame.maxY, 44)
+            sharp.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.6)).tap()
+            XCTAssertTrue(note.wait(for: \.label, toEqual: name, timeout: 4))
+            XCTAssertTrue(sharp.isSelected)
+        }
+        // Hit the opposite half of C♯, then the exposed portions of C and D.
+        keys[1].coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.6)).tap()
+        XCTAssertTrue(note.wait(for: \.label, toEqual: "C♯4", timeout: 4))
+        capture("PianoSharp")
+        for (pitch, x, name) in [(0, 0.8, "C4"), (2, 0.2, "D4")] {
+            keys[pitch].coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.82)).tap()
+            XCTAssertTrue(note.wait(for: \.label, toEqual: name, timeout: 4))
+        }
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["playback-error"].exists)
+    }
+
     func testSilentExplorerOctaveSteps() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -147,6 +199,10 @@ final class PracticeTests: XCTestCase {
             let sharp = app.buttons["note-61"]
             for _ in 0..<3 where !natural.isHittable { app.swipeUp() }
             XCTAssertTrue(natural.isHittable)
+            for key in [natural, sharp] {
+                XCTAssertGreaterThanOrEqual(key.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(key.frame.height, 44)
+            }
             XCTAssertEqual(natural.label, "C4, Do")
             XCTAssertEqual(sharp.label, "C♯4, Do♯")
             capture("ExplorerKeys-" + language)
