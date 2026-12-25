@@ -7,7 +7,8 @@ struct WebFileInspectionTests {
         get throws {
             let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
                 .appendingPathComponent("../../../shared/test-vectors/direction-exchange-v1.txt")
-            return try #require(DirectionExchange.decode(Data(contentsOf: path)).first(where: \.isWeb)).source
+            let item = try DirectionExchange.decode(Data(contentsOf: path)).first { $0.isWeb }
+            return try #require(item).source
         }
     }
     private func backup(_ rows: String) -> String {
