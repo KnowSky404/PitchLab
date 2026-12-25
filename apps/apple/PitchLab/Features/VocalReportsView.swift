@@ -69,7 +69,7 @@ struct VocalReportsView: View {
             Button("Continue to Files") { export(choice) }
             Button("Cancel", role: .cancel) {}
         } message: { choice in
-            Text("\(choice.rows.count) sessions · \(choice.format.filename). Includes completion times and derived results. The Files destination may sync your copy.")
+            Text("Selected sessions · \(choice.rows.count) · \(choice.format.filename). Includes completion times and derived results. The Files destination may sync your copy.")
         }
         .fileExporter(
             isPresented: $exporting, document: document,

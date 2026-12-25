@@ -3499,7 +3499,7 @@
         }
       }
     },
-    "%lld sessions · %@. Includes completion times and derived results. The Files destination may sync your copy.": {
+    "Selected sessions · %lld · %@. Includes completion times and derived results. The Files destination may sync your copy.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
