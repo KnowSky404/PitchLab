@@ -6,20 +6,20 @@ PitchLab should look like one product across Web and Apple, while using familiar
 
 The Web values in [the current stylesheet](src/styles/app.css) are the baseline. Values are opaque sRGB unless marked as a gradient. Resolve appearance at runtime; do not derive semantic backgrounds by applying opacity over a system default.
 
-| Role | Light | Dark | Use |
-| --- | --- | --- | --- |
-| Page | `#F8F9FC` | `#13131C` | Outside panels and under scroll content |
-| Surface | `#FFFFFF` | `#1F202D` | Cards, grouped rows and the iPad tab capsule |
-| Foreground | `#171822` | `#F6F5FC` | Titles, body, labels and controls |
-| Muted | `#5F6474` | `#BDC0D3` | Descriptions, metadata and helper copy |
-| Border | `#DFE1E9` | `#3A3D4C` | Panel outlines and neutral separation |
-| Accent | `#7234DF` | `#C39BFF` | Links, selected text, focus and pitch graphics |
-| Accent surface | `#F3EDFF` | `#35294A` | Selected controls and secondary actions |
-| Positive | `#04795B` | `#56E3BD` | Confirmed, correct or successful states |
-| Negative | `#B42939` | `#FF959E` | Errors and incorrect states |
-| Hero | `#EEE8FF` → `#F2EAFF` (40%) → `#EBDDFF` | `#352651` | Editorial lavender introduction, not a default card |
-| Hero foreground / muted | `#171422` / `#454356` | `#F6F5FC` / `#E5E4F5` | Copy on the lavender hero |
-| Primary action | `#7132E4` → `#8035DC` | `#7132E4` → `#8035DC` | Stable branded gradient, with `#FFFFFF` text |
+| Role                    | Light                                   | Dark                  | Use                                                 |
+| ----------------------- | --------------------------------------- | --------------------- | --------------------------------------------------- |
+| Page                    | `#F8F9FC`                               | `#13131C`             | Outside panels and under scroll content             |
+| Surface                 | `#FFFFFF`                               | `#1F202D`             | Cards, grouped rows and the iPad tab capsule        |
+| Foreground              | `#171822`                               | `#F6F5FC`             | Titles, body, labels and controls                   |
+| Muted                   | `#5F6474`                               | `#BDC0D3`             | Descriptions, metadata and helper copy              |
+| Border                  | `#DFE1E9`                               | `#3A3D4C`             | Panel outlines and neutral separation               |
+| Accent                  | `#7234DF`                               | `#C39BFF`             | Links, selected text, focus and pitch graphics      |
+| Accent surface          | `#F3EDFF`                               | `#35294A`             | Selected controls and secondary actions             |
+| Positive                | `#04795B`                               | `#56E3BD`             | Confirmed, correct or successful states             |
+| Negative                | `#B42939`                               | `#FF959E`             | Errors and incorrect states                         |
+| Hero                    | `#EEE8FF` → `#F2EAFF` (40%) → `#EBDDFF` | `#352651`             | Editorial lavender introduction, not a default card |
+| Hero foreground / muted | `#171422` / `#454356`                   | `#F6F5FC` / `#E5E4F5` | Copy on the lavender hero                           |
+| Primary action          | `#7132E4` → `#8035DC`                   | `#7132E4` → `#8035DC` | Stable branded gradient, with `#FFFFFF` text        |
 
 Use text or symbols as well as color to indicate selection and outcomes. Neutral boundaries do not carry meaning by themselves. Use visible focus and at least 4.5:1 contrast for ordinary text; avoid applying opacity to canonical text tokens for normal states. Keep native pressed, keyboard-focus, disabled and destructive behaviors. System keyboard, permission prompts, switches, pickers and navigation materials can keep platform chrome; never force global appearance or hide native accessibility settings. Do not replace scoring semantics, disclose assessment answers, or mark simulated data as actual measurements.
 

@@ -81,14 +81,14 @@ value within 65–1000 Hz, rounded to 0.01 Hz. It is not saved or classified.
 
 For the approved future capture milestone:
 
-| Event | Adapter responsibility |
-| --- | --- |
-| Explicit Start on visible foreground Monitor | Dispatch the returned permission command through the system API. Never request in a view initializer or on launch. Describe foreground, device-only analysis and no recording. |
-| Permission granted for the current token | Use the returned start command to establish the actual input format and activate exactly one foreground session. Keep the mic off during playback-only use; never route microphone audio to output. |
-| PCM callback | Copy only bounded chunks to a serial analysis owner; never call analysis, block waiting, or access views on the real-time audio callback. If any chunk is lost, invalidate the current source rather than bridge the gap. |
-| Stop, leaving Monitor, scene becoming inactive, interruption, route/format loss | Cancel pending start, remove the tap, stop engine, deactivate the owned session, and drop queued samples for that token. A source receiving Stop before an asynchronously dispatched Start must never activate. Do not auto-restart. |
-| High-level rendering | Present separate idle/request/denied/interrupted/no-signal states with accessible text, not just color. Publish only bounded value snapshots, never raw PCM. Keep capture outside scoring, history, exports and sync. |
-| Validation | Use a fake source to cover reducer commands and UI state before a separately authorized physical mic test. Verify permission failure, route loss, background and audio interruption stop the actual engine; measure input latency separately. |
+| Event                                                                           | Adapter responsibility                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explicit Start on visible foreground Monitor                                    | Dispatch the returned permission command through the system API. Never request in a view initializer or on launch. Describe foreground, device-only analysis and no recording.                                                                |
+| Permission granted for the current token                                        | Use the returned start command to establish the actual input format and activate exactly one foreground session. Keep the mic off during playback-only use; never route microphone audio to output.                                           |
+| PCM callback                                                                    | Copy only bounded chunks to a serial analysis owner; never call analysis, block waiting, or access views on the real-time audio callback. If any chunk is lost, invalidate the current source rather than bridge the gap.                     |
+| Stop, leaving Monitor, scene becoming inactive, interruption, route/format loss | Cancel pending start, remove the tap, stop engine, deactivate the owned session, and drop queued samples for that token. A source receiving Stop before an asynchronously dispatched Start must never activate. Do not auto-restart.          |
+| High-level rendering                                                            | Present separate idle/request/denied/interrupted/no-signal states with accessible text, not just color. Publish only bounded value snapshots, never raw PCM. Keep capture outside scoring, history, exports and sync.                         |
+| Validation                                                                      | Use a fake source to cover reducer commands and UI state before a separately authorized physical mic test. Verify permission failure, route loss, background and audio interruption stop the actual engine; measure input latency separately. |
 
 Any future scalar anchor persistence must be local, explicit, reversible, and
 separate from PCM disclosure or sync. Do not turn it on by adding this foundation.
