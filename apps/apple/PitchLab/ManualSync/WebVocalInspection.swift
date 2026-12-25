@@ -12,20 +12,37 @@ struct WebVocalInspection: Equatable, Sendable {
     let successes: Int
     let measurable: Int
     let trials: Int
+    let hasConditions: Bool
 
     private struct Session: Decodable {
         let appVersion, sessionId, module, startedAt, endedAt: String
         let durationMs: Double
         let volume: Int
+        let conditions: [String: String]
         let capture: Capture
         let `protocol`: ProtocolData
         let trials: [Trial]
     }
 
+    private struct DSP: Decodable, CustomStringConvertible {
+        let description: String
+
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let enabled = try? value.decode(Bool.self) {
+                description = String(enabled)
+            } else {
+                let name = try value.decode(String.self)
+                guard name == "all" || name == "remote-only" else { throw ManualError.invalid }
+                description = "\"\(name)\""
+            }
+        }
+    }
+
     private struct Capture: Decodable {
         let rateHz: Int
         let sampleRate, channelCount: Int?
-        let echoCancellation, noiseSuppression, autoGainControl: Bool?
+        let echoCancellation, noiseSuppression, autoGainControl: DSP?
     }
 
     private struct ProtocolData: Decodable { let config: Config }
@@ -55,6 +72,26 @@ struct WebVocalInspection: Equatable, Sendable {
         let corrected: Bool?
     }
 
+    // Match JSON.stringify on well-formed Unicode without escaping slashes,
+    // composing characters or accepting alternative spellings of escapes.
+    private static func quoted(_ text: String) -> String {
+        var result = "\""
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 8: result += "\\b"
+            case 9: result += "\\t"
+            case 10: result += "\\n"
+            case 12: result += "\\f"
+            case 13: result += "\\r"
+            case 34: result += "\\\""
+            case 92: result += "\\\\"
+            case 0..<32: result += String(format: "\\u%04x", scalar.value)
+            default: result.unicodeScalars.append(scalar)
+            }
+        }
+        return result + "\""
+    }
+
     init(_ text: String) throws {
         guard let s = try? JSONDecoder().decode(Session.self, from: Data(text.utf8)),
               s.sessionId.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
@@ -74,7 +111,13 @@ struct WebVocalInspection: Equatable, Sendable {
         assessment = c.feedback == "unassisted"
         let count = assessment ? 3 : 1
         guard s.trials.count == count, s.durationMs >= Double(5000 * count) else { throw ManualError.invalid }
-        let conditions = #"{"device":"","system":"","output":"","microphone":"","volume":"","noise":"","notes":""}"#
+        let keys = ["device", "system", "output", "microphone", "volume", "noise", "notes"]
+        let fields = try keys.map { key in
+            guard let value = s.conditions[key], value.utf16.count <= 150 else { throw ManualError.invalid }
+            return "\"\(key)\":\(Self.quoted(value))"
+        }
+        let conditions = "{" + fields.joined(separator: ",") + "}"
+        hasConditions = s.conditions.values.contains { !$0.isEmpty }
         let a = s.capture
         let capture = #"{"rateHz":\#(a.rateHz),"sampleRate":\#(literal(a.sampleRate)),"channelCount":\#(literal(a.channelCount)),"# +
             #""echoCancellation":\#(literal(a.echoCancellation)),"noiseSuppression":\#(literal(a.noiseSuppression)),"# +

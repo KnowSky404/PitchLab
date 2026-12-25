@@ -100,13 +100,13 @@
         }
       }
     },
-    "Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions, traces or condition notes.": {
+    "Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions or traces.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法核验整份文件。请选择不超过 950,000 字节且无跳过记录的 Web v1 或 v2 原始文件。未完成的训练、轨迹或训练条件备注请用 Web 版查看。"
+            "value": "无法核验整份文件。请选择不超过 950,000 字节且无跳过记录的 Web v1 或 v2 原始文件。未完成的训练和轨迹请用 Web 版查看。"
           }
         }
       }
@@ -210,13 +210,13 @@
         }
       }
     },
-    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Checking alone changes nothing.": {
+    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces. Checking alone changes nothing.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练，以及不含轨迹且训练条件各栏留空的已完成人声训练。仅检查不会更改任何内容。"
+            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练和不含轨迹的已完成人声训练。仅检查不会更改任何内容。"
           }
         }
       }

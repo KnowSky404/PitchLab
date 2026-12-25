@@ -60,11 +60,38 @@ struct WebVocalInspectionTests {
         #expect(throws: ManualError.invalid) { try WebFileInspection(bytes: backup([inconsistent])) }
     }
 
+    @Test func canonicalConditionsAndDSPRetainWebSpelling() throws {
+        let fixtures = try fixtures()
+        let base = fixtures[0].replacingOccurrences(of: #""device":"""#, with: #""device":"测试 / 🎙""#)
+            .replacingOccurrences(of: #""echoCancellation":false"#, with: #""echoCancellation":"remote-only""#)
+            .replacingOccurrences(of: #""autoGainControl":false"#, with: #""autoGainControl":"all""#)
+        func notes(_ text: String) -> String {
+            base.replacingOccurrences(of: #""notes":"""#, with: #""notes":"\#(text)""#)
+        }
+        let max = String(repeating: "🎵", count: 75)
+        let escapes = #"  a/b \"\\ ,{\"schemaVersion\":1} \b\t\n\f\r\u0000\u001f  "#
+        for text in [max, escapes, "a\u{0301}", "组合\u{2028}行"] {
+            let original = notes(text)
+            let input = backup([original, fixtures[1]])
+            let result = try WebRestoreSource(bytes: input)
+            #expect(result.rows.map(\.hasConditions) == [true, false])
+            #expect(result.rows[0].source.utf8.elementsEqual(original.utf8))
+            #expect(try WebFileInspection(bytes: input).controls == 1)
+        }
+        for invalid in [notes(max + "a"), notes(#"\uD800"#), notes(#"\u0041"#), notes(#"a\/b"#),
+                        notes("line\nbreak"),
+                        base.replacingOccurrences(of: "remote-only", with: "local"),
+                        base.replacingOccurrences(of: #""device":"测试 / 🎙""#, with: #""device":false"#),
+                        base.replacingOccurrences(of: #""noise":"","notes":"""#, with: #""notes":"","noise":"""#)] {
+            #expect(throws: ManualError.self) { try WebRestoreSource(bytes: backup([fixtures[1], invalid])) }
+        }
+    }
+
     @Test func rejectsInconsistentVocalSessionsInFull() throws {
         let rows = try fixtures()
         let changes: [(Int, String, String)] = [
             (0, "completed\"", "abandoned\""), (0, "steady", "up"),
-            (0, #""trace":null"#, #""trace":[]"#), (0, #""notes":"""#, #""notes":"synthetic""#),
+            (0, #""trace":null"#, #""trace":[]"#), (0, #""notes":"""#, #""notes":"synthetic","notes":"""#),
             (0, #""rateHz":48000"#, #""rateHz":0"#), (0, "10:00:20", "09:00:20"),
             (0, #""startHz":440"#, #""startHz":2000"#), (0, #""volume":24"#, #""volume":24,"volume":24"#),
             (0, #""frames":125"#, #""frames":1"#), (0, #""directionCorrect":true"#, #""directionCorrect":false"#),

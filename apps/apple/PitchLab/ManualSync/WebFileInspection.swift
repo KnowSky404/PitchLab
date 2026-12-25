@@ -63,17 +63,20 @@ struct WebFileInspection: Equatable, Sendable {
         guard bytes.count <= DirectionExchange.limit,
               let header = try? JSONDecoder().decode(Header.self, from: bytes),
               (1...2).contains(header.schemaVersion) else { throw ManualError.invalid }
-        // The supported Web strings are identifiers, UTC timestamps and fixed
-        // protocol constants. None require escapes or embedded whitespace.
+        // Strip formatting outside strings only. Each session is subsequently
+        // reconstructed byte for byte, including canonical Web string escapes.
         var quoted = false
+        var escaped = false
         var compact = [UInt8]()
         for byte in bytes {
             if !quoted && [9, 10, 13, 32].contains(byte) { continue }
-            guard (33...126).contains(byte), byte != 92 else { throw ManualError.invalid }
-            if byte == 34 { quoted.toggle() }
+            guard byte >= 32, quoted || (33...126).contains(byte) else { throw ManualError.invalid }
+            if escaped { escaped = false }
+            else if byte == 34 { quoted.toggle() }
+            else if byte == 92 && quoted { escaped = true }
             compact.append(byte)
         }
-        let source = String(decoding: compact, as: UTF8.self)
+        guard !quoted, let source = String(validating: compact, as: UTF8.self) else { throw ManualError.invalid }
         let prefix: String
         let suffix: String
         if let s = header.settings {
@@ -105,7 +108,8 @@ struct WebFileInspection: Equatable, Sendable {
         var controls = 0
         var matches = 0
         if !records.isEmpty {
-            // Only session roots in the canonical writers start with this key.
+            // A quote inside a condition is escaped and cannot begin this delimiter.
+            // Direction keeps its strictly ASCII transfer format.
             let start = #"{"schemaVersion":"#
             guard records.hasPrefix(start) else { throw ManualError.invalid }
             for tail in records.dropFirst(start.count).components(separatedBy: "," + start) {
@@ -117,6 +121,9 @@ struct WebFileInspection: Equatable, Sendable {
                     if vocal.control { controls += 1 } else { matches += 1 }
                     if !vocal.assessment { practices += 1 }
                 } else {
+                    guard tail.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }) else {
+                        throw ManualError.invalid
+                    }
                     let web = try ExchangeRow(webSource: start + tail)
                     guard ids.insert(web.id).inserted else { throw ManualError.conflict }
                     if !inspecting { sessions.append(.direction(web)) }
