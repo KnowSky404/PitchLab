@@ -363,15 +363,6 @@ struct WebRestoreView: View {
     }
 }
 
-private extension WebSession {
-    var start: Date {
-        switch self {
-        case .direction(let row): row.webStart ?? row.completedAt
-        case .vocal(let info, _): info.startedAt
-        }
-    }
-}
-
 private struct RestoredHistoryFilters: View {
     @Binding var filters: RestoredFilters
     @State private var expanded = false

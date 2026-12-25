@@ -200,6 +200,64 @@ struct WebRestoreTests {
         #expect(try relaunched.manualRows().isEmpty)
     }
 
+    @Test func restoredCSVUsesWebColumnsAndKeepsTraceSamplesOutOfReports() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = vocalStore
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        var records = try vocalRows()
+        records[0] = records[0].replacingOccurrences(of: "test-vocal-1", with: "-negative")
+            .replacingOccurrences(of: #""notes":"""#, with: #""notes":"a,\"́}⚡️[,\t\n-2""#)
+            .replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let plan = try preview([fixture()] + records, store)
+        _ = try plan.confirm(in: store, allowingTracesFor: plan.id)
+        let sessions = try WebExportReview(history: store, vocals: vocals, format: .sessions)
+        let trials = try WebExportReview(history: store, vocals: vocals, format: .trials)
+        let report = try String(decoding: sessions.data(history: store, vocals: vocals), as: UTF8.self)
+        let detail = try String(decoding: trials.data(history: store, vocals: vocals), as: UTF8.self)
+        let common = "sessionId,module,startedAt,status,protocolId,protocolVersion,mode,feedback,volume,"
+        #expect(report.hasPrefix(common + "endedAt,durationMs,protocol,"))
+        #expect(report.components(separatedBy: "\r\n").count == 7)
+        #expect(detail.components(separatedBy: "\r\n").count == 18)
+        #expect(report.contains("capture,conditions"))
+        #expect(report.range(of: #"a,\""́}⚡️[,\t\n-2"#, options: .literal) != nil)
+        #expect(report.contains("⚡️") && report.contains("\"'-negative\""))
+        #expect(detail.hasPrefix(common))
+        #expect(detail.contains("\"'-negative-1\""))
+        #expect(detail.contains("\"-100\"") && !detail.contains("\"'-100\""))
+        #expect(!detail.contains("⚡️") && !detail.contains("conditions"))
+        #expect(!detail.contains("trace") && !report.contains("trace"))
+        #expect(!detail.contains(points) && !report.contains(points))
+        #expect(try store.manualRows().isEmpty)
+    }
+
+    @Test func csvRequiresFreshFormatAndSelectionConsent() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = vocalStore
+        let undo = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let intent = WebExportIntent()
+        let row = try #require(store.restoredSessions.first { !$0.isVocal })
+        intent.begin(from: intent.scope, history: store, visible: [row.id])
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .sessions)
+        let first = try #require(intent.review)
+        intent.dismiss(first.id)
+        try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .trials)
+        let second = try #require(intent.review)
+        #expect(try intent.confirm(first, history: store, vocals: vocals) == nil)
+        let exported = try intent.confirm(second, history: store, vocals: vocals)
+        let data = try #require(exported)
+        let csv = String(decoding: data, as: UTF8.self)
+        #expect(csv.components(separatedBy: "\r\n").count == 11)
+        #expect(!csv.contains("test-vocal"))
+        #expect(try intent.confirm(second, history: store, vocals: vocals) == nil)
+        try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .trials)
+        let stale = try #require(intent.review)
+        try undo.confirm(in: store)
+        #expect(throws: ManualError.self) { try intent.confirm(stale, history: store, vocals: vocals) }
+    }
+
     @Test func restoredFiltersUseWebConditionsAndLocalStartDays() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
