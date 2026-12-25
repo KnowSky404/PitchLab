@@ -1068,17 +1068,6 @@
         }
       }
     },
-    "Preferences stay on this device. PitchLab does not use your microphone or save recordings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "偏好设置仅保存在本机。此版本不使用麦克风，也不保存录音。"
-          }
-        }
-      }
-    },
     "Playback failed. Check your audio output and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -2428,6 +2417,380 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple · 仅成绩摘要"
+          }
+        }
+      }
+    },
+    "Microphone stopped, but the audio session could not be fully restored.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风已停止，但音频会话未能完全恢复。"
+          }
+        }
+      }
+    },
+    "Start microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启麦克风"
+          }
+        }
+      }
+    },
+    "Stop microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭麦克风"
+          }
+        }
+      }
+    },
+    "Estimated pitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "估计音高"
+          }
+        }
+      }
+    },
+    "Nearest note": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近音名"
+          }
+        }
+      }
+    },
+    "Pitch confidence": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高置信度"
+          }
+        }
+      }
+    },
+    "Nearest-note error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与最近音名的偏差"
+          }
+        }
+      }
+    },
+    "Target error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与目标音的偏差"
+          }
+        }
+      }
+    },
+    "No reliable pitch yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无可靠音高"
+          }
+        }
+      }
+    },
+    "The trace shows the last five seconds. Gaps mean there is no reliable reading.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲线显示过去五秒。空白处表示没有可靠读数。"
+          }
+        }
+      }
+    },
+    "Steady pitch candidate: %@ Hz": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稳定音高候选：%@ Hz"
+          }
+        }
+      }
+    },
+    "Optional target (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选目标（Hz）"
+          }
+        }
+      }
+    },
+    "Enter a target between 65 and 1000 Hz.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 65 至 1000 Hz 之间的目标音。"
+          }
+        }
+      }
+    },
+    "Microphone off": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风已关闭"
+          }
+        }
+      }
+    },
+    "Waiting for microphone permission…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待麦克风权限…"
+          }
+        }
+      }
+    },
+    "Starting microphone…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在开启麦克风…"
+          }
+        }
+      }
+    },
+    "Hum gently": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请轻哼"
+          }
+        }
+      }
+    },
+    "Microphone access was denied. You can change it in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风权限已拒绝，可在系统设置里更改。"
+          }
+        }
+      }
+    },
+    "Microphone stopped. Tap Start to try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风已停止。请点开启麦克风重试。"
+          }
+        }
+      }
+    },
+    "Stop and rest if you feel discomfort, pain, fatigue or hoarseness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如有不适、疼痛、疲劳或声音嘶哑，请立即停止并休息。"
+          }
+        }
+      }
+    },
+    "%@ cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 音分"
+          }
+        }
+      }
+    },
+    "Pitch Monitor uses the microphone only when started. Audio is never saved or sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在启动音高监测后使用麦克风，不保存或发送音频。"
+          }
+        }
+      }
+    },
+    "Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按“启动麦克风”，在本机实时分析音高。不保存或发送音频。"
+          }
+        }
+      }
+    },
+    "Simulation • Microphone not used": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟测试 · 未使用麦克风"
+          }
+        }
+      }
+    },
+    "Save comfortable anchor on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机保存舒适起点"
+          }
+        }
+      }
+    },
+    "Use saved anchor: %@ Hz": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用已保存的起点：%@ Hz"
+          }
+        }
+      }
+    },
+    "Forget anchor": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除起点"
+          }
+        }
+      }
+    },
+    "Tolerance (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容差（音分）"
+          }
+        }
+      }
+    },
+    "From first pitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相对起点"
+          }
+        }
+      }
+    },
+    "Sharp, ease down": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏高，轻轻降低"
+          }
+        }
+      }
+    },
+    "Flat, ease up": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏低，轻轻升高"
+          }
+        }
+      }
+    },
+    "In range, hold steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在目标区间内，保持平稳"
+          }
+        }
+      }
+    },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "Permission paused setup. Tap Start again to continue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授权时已暂停，请再次点按“启动麦克风”继续。"
           }
         }
       }

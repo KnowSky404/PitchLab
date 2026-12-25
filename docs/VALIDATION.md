@@ -101,3 +101,21 @@ xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuratio
 ```
 
 Require all four named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. Repeat both practice tests with large accessibility text in dark mode. Expect one retry element with a localized name, a separate numeric value and a timing explanation below it. Check spoken order and repetition separately with VoiceOver. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.
+
+### Foreground Pitch Monitor
+
+Use a fresh simulator per family. Run the core package tests, then select
+`PitchLabTests/MonitorMailboxTests`, `PitchLabTests/MonitorAnalysisTests`,
+`PitchLabTests/MonitorAudioRestorationTests` and `PitchLabUITests/MonitorTests`
+on the Debug PitchLab scheme. Require actual passes with no skips. The UI
+tests require a visible synthetic marker before tapping Start. Synthetic
+denial stays off. Generated A4 passes through the bounded input queue and
+analyzer. Check the independent note value, anchor save/use/forget, target
+feedback, tab exit, explicit restart and stop. Do not use the full UI suite
+for silent testing. It includes real reference playback.
+
+Hardware is a separate release gate. With explicit authorization verify the
+[session contract](apple/PITCH_MONITOR.md), system permission copy, first
+grant, denial, revocation, route changes, interruption, no automatic resume,
+input latency, memory, energy and recovery of reference playback. No real
+audio, recording or user records belong in test fixtures.

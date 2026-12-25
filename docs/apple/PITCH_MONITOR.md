@@ -1,10 +1,12 @@
-# Native Pitch Monitor foundation
+# Native Pitch Monitor
 
-Status: **offline analysis only**. The app still does not request microphone access.
-There is no native Monitor screen, capture, trace, anchor persistence or export in
-this slice. The existing playback, direction scores, history and sync are unchanged.
+Open Training → Pitch Monitor on iPhone or iPad. Start requests foreground microphone access. If a system prompt interrupts setup, start again explicitly after returning. Denial leaves input off. Stop, navigating away, inactivity, audio interruption, input loss, route or format changes end monitoring. Hum at a comfortable pitch and rest if uncomfortable.
 
-## Native measurement contract
+The first channel enters a bounded 32,768-sample mailbox. The tap never waits for the analysis consumer. Gaps, overflow, contention and stalled input fail closed. A serial actor splits batches into at most 4,096 samples before YIN analysis. No PCM files, scores, history, trace export, sync or background input. No monitor signal is played back. The capture lease drains existing playback and restores the prior audio configuration on exit where possible.
+
+Use an optional 65–1000 Hz target with ±10, 25, 50 or 100 cents tolerance. The plot is relative to the target or the first voiced point in the last five seconds. Nearest-note deviation is independent. Saving a comfortable anchor stores only a local frequency preference. Forget clears it and the current target.
+
+## Measurement contract
 
 [PitchLabCore](../../apps/apple/Packages/PitchLabCore) accepts one complete mono
 Float32 PCM frame per call. The reusable Swift detector aligns with the fixed
@@ -13,8 +15,8 @@ ranges. The current native admission range is 16–96 kHz; reject unsupported fo
 without allocation or an implicit sample-rate conversion.
 
 - Analysis frame: 64 ms; recommended hop: 40 ms; each independently rounded to
-  native-rate samples. Future capture code owns frame assembly and frame-end
-  timestamps. No timeline or smoothing is implemented here.
+  native-rate samples. The capture session owns frame assembly and frame-end
+  timestamps. There is no smoothing.
 - Valid estimates use 60–1050 Hz, RMS at least 0.003, peak below 0.999 and YIN
   confidence at least 0.87. The detector averages PCM into shorter scratch
   vectors before computing the normalized difference, then refines the period
@@ -25,7 +27,7 @@ without allocation or an implicit sample-rate conversion.
   In addition to Web's full decimation buckets, native validates the possible
   trailing partial bucket for non-finite values and clipping because it can be
   used during interpolation. RMS is not a calibrated loudness measure.
-- Scratch buffers are reused. The eventual capture owner must serialize analysis,
+- Scratch buffers are reused. The capture owner must serialize analysis,
   manage frame backpressure away from the real-time callback, and reset the
   stream on format changes or gaps. No analysis output is persisted by this API.
 
@@ -37,49 +39,14 @@ benchmarks and add explicit native malformed-input and buffer-reuse checks. The
 synthetic fixtures; passing does not establish microphone accuracy, calibrated
 latency, streaming throughput or hardware acceptance.
 
-The next integration needs an explicitly initiated, foreground-only capture
-session, normal OS permission handling, actual route sample-rate and interruption
-handling, immediate stop on user action or leaving Monitor, and visual no-signal
-states distinct from zero error. Use synthetic frames for automated tests and a
-separately authorized physical-device run for audible/voice behavior. Keep raw
-PCM ephemeral and out of records, logs, exports and cloud sync. See the
-[measurement protocol](../MEASUREMENT.md) before adding trace/anchor parity or
-scored vocal exercises.
 
-## Offline capture-session boundary
+## Session and hardware validation
 
-`PitchCaptureSession` implements the next layer as a pure, adapter-driven
-contract. It starts idle and not foreground until the containing scene says
-otherwise. Each explicit start returns a fresh token. Complete permission for
-that token, confirm the active route sample rate once, then feed contiguous
-mono frames on one serial analysis owner. A denial, stop, backgrounding,
-format/route change, dropped chunk or interruption prevents implicit resume
-and invalidates old PCM delivery. Stale permission completions or callbacks
-cannot reactivate a session.
-
-The ring stores only one analysis window. Input chunks are limited to 4,096
-samples per call; an oversized chunk interrupts instead of silently stitching
-data across a gap. Split larger contiguous callbacks before dispatch if the
-adapter can guarantee order and bounded buffering. The boundary reports frame
-end based on the cumulative accepted sample count (round to whole milliseconds
-when constructing Web-compatible measurements), not callback arrival time.
-The host tests exercise fake callbacks and input windows; they do not replace
-verification that the eventual adapter removes audio taps, stops the engine
-and drops queued PCM on all termination paths. No hardware adapter or UI is
-connected yet.
-
-## Adapter event contract and approval gate
-
-**Current milestone remains playback-only.** No record usage description,
-production capture source or Monitor navigation is present. `PitchMonitor`
-defines the data-only boundary and is exercised by an offline fake source. It
-presents estimated Hz, nearest note and signed deviation, optional independent
-target deviation, and a trace of at most five seconds and 128 points. Unvoiced
-points are gaps. The anchor candidate follows the Web rule: at least 14 voiced
+The anchor candidate follows the Web rule: at least 14 voiced
 points among the last 15, at most 45 cents across them, the eighth sorted voiced
-value within 65–1000 Hz, rounded to 0.01 Hz. It is not saved or classified.
+value within 65–1000 Hz, rounded to 0.01 Hz. Only explicit Save persists it.
 
-For the approved future capture milestone:
+Lifecycle requirements:
 
 | Event | Adapter responsibility |
 | --- | --- |
@@ -89,9 +56,6 @@ For the approved future capture milestone:
 | Stop, leaving Monitor, scene becoming inactive, interruption, route/format loss | Cancel pending start, remove the tap, stop engine, deactivate the owned session, and drop queued samples for that token. A source receiving Stop before an asynchronously dispatched Start must never activate. Do not auto-restart. |
 | High-level rendering | Present separate idle/request/denied/interrupted/no-signal states with accessible text, not just color. Publish only bounded value snapshots, never raw PCM. Keep capture outside scoring, history, exports and sync. |
 | Validation | Use a fake source to cover reducer commands and UI state before a separately authorized physical mic test. Verify permission failure, route loss, background and audio interruption stop the actual engine; measure input latency separately. |
-
-Any future scalar anchor persistence must be local, explicit, reversible, and
-separate from PCM disclosure or sync. Do not turn it on by adding this foundation.
 
 ## Vocal Control v1 measurement foundation
 

@@ -1,0 +1,235 @@
+import PitchLabCore
+import SwiftUI
+
+struct MonitorView: View {
+    @Environment(TonePlayer.self) private var player
+    @Environment(\.scenePhase) private var scene
+    @State private var capture = MonitorSource()
+    @State private var visible = false
+    @State private var target = ""
+    @State private var invalidTarget = false
+    @State private var tolerance = 100
+    @AppStorage("monitorAnchorHz") private var anchor = 0.0
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        List {
+            Section {
+                Text("Tap Start to use your microphone for live pitch on this device. Audio is never saved or sent.")
+                    .foregroundStyle(Color.pitchMuted)
+                if MonitorSource.usesSyntheticFixture {
+                    Text("Simulation • Microphone not used")
+                        .accessibilityIdentifier("monitor-synthetic")
+                }
+                if capture.permissionPaused {
+                    Text("Permission paused setup. Tap Start again to continue.")
+                        .foregroundStyle(Color.pitchMuted)
+                }
+                Text(status).accessibilityIdentifier("monitor-status")
+                if capture.audioRestorationFailed {
+                    Text("Microphone stopped, but the audio session could not be fully restored.")
+                        .foregroundStyle(Color.pitchMuted)
+                        .accessibilityIdentifier("monitor-audio-restoration")
+                }
+                if capture.monitor.phase == .monitoring || capture.monitor.phase == .awaitingPermission
+                    || capture.monitor.phase == .ready {
+                    Button("Stop microphone", role: .destructive) { capture.stop() }
+                        .accessibilityIdentifier("monitor-stop")
+                } else {
+                    Button("Start microphone") { capture.start(player: player) }
+                        .disabled(!visible || scene != .active || invalidTarget)
+                        .accessibilityIdentifier("monitor-start")
+                }
+            }
+            .pitchRow()
+
+            if capture.monitor.phase == .monitoring {
+                Section {
+                    if let reading = capture.monitor.current {
+                        LabeledContent("Estimated pitch") {
+                            Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz")
+                                .monospacedDigit()
+                        }
+                        LabeledContent("Nearest note", value: reading.note.name)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("Nearest note"))
+                            .accessibilityValue(Text(verbatim: reading.note.name))
+                            .accessibilityIdentifier("monitor-nearest-note")
+                        LabeledContent("Pitch confidence") {
+                            Text(reading.confidence, format: .percent.precision(.fractionLength(0)))
+                                .monospacedDigit()
+                        }
+                        LabeledContent("Nearest-note error") {
+                            Text("\(reading.nearestErrorCents, format: .number.precision(.fractionLength(1))) cents")
+                                .monospacedDigit()
+                        }
+                        guidance
+                        if let error = reading.targetErrorCents {
+                            LabeledContent("Target error") {
+                                Text("\(error, format: .number.precision(.fractionLength(1))) cents")
+                                    .monospacedDigit()
+                            }
+                        } else if let start = capture.monitor.trace.lazy.compactMap(\.frequencyHz).first,
+                                let delta = try? Pitch.cents(actual: reading.frequencyHz, target: start) {
+                            LabeledContent("From first pitch") {
+                                Text("\(delta, format: .number.precision(.fractionLength(1))) cents")
+                            }
+                        }
+                    } else {
+                        Text("No reliable pitch yet").foregroundStyle(Color.pitchMuted)
+                    }
+                    MonitorTrace(points: capture.monitor.trace, target: capture.monitor.targetHz, tolerance: tolerance)
+                        .frame(height: 96)
+                        .accessibilityHidden(true)
+                    Text("The trace shows the last five seconds. Gaps mean there is no reliable reading.")
+                        .font(.caption)
+                        .foregroundStyle(Color.pitchMuted)
+                    if let candidate = capture.monitor.comfortableAnchorCandidateHz {
+                        Button("Save comfortable anchor on this device") {
+                            if let current = capture.monitor.comfortableAnchorCandidateHz { anchor = current }
+                        }
+                        .accessibilityIdentifier("monitor-save")
+                        Text("Steady pitch candidate: \(candidate, format: .number.precision(.fractionLength(2))) Hz")
+                            .font(.footnote)
+                            .foregroundStyle(Color.pitchMuted)
+                    }
+                }
+                .pitchRow()
+            }
+
+            Section {
+                field
+                if invalidTarget { Text("Enter a target between 65 and 1000 Hz.").foregroundStyle(Color.pitchMuted) }
+                Picker("Tolerance (cents)", selection: $tolerance) {
+                    ForEach([10, 25, 50, 100], id: \.self) { value in
+                        Text(verbatim: "±\(value)").tag(value)
+                    }
+                }
+                .disabled(capture.monitor.targetHz == nil)
+                if (65...1000).contains(anchor) {
+                    Button("Use saved anchor: \(anchor, format: .number.precision(.fractionLength(2))) Hz") {
+                        target = String(anchor)
+                    }
+                    .accessibilityIdentifier("monitor-use")
+                    Button("Forget anchor", role: .destructive) {
+                        anchor = 0
+                        target = ""
+                        invalidTarget = false
+                        capture.setTarget(nil)
+                    }
+                        .accessibilityIdentifier("monitor-forget")
+                }
+            }
+            .pitchRow()
+            Section {
+                Text("Stop and rest if you feel discomfort, pain, fatigue or hoarseness.")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+            }
+            .pitchRow()
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { editing = false }
+            }
+        }
+        .pitchListPage()
+        .onChange(of: target, initial: true) {
+            let text = target.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                invalidTarget = false
+                capture.setTarget(nil)
+            } else if let hz = Double(text.replacingOccurrences(of: ",", with: ".")) {
+                invalidTarget = !capture.setTarget(hz)
+                if invalidTarget { capture.setTarget(nil) }
+            } else {
+                // Invalid text must not leave a stale target active.
+                invalidTarget = true
+                capture.setTarget(nil)
+            }
+        }
+        .navigationTitle("Pitch Monitor")
+        .onAppear {
+            visible = true
+            capture.setForeground(scene == .active)
+        }
+        .onDisappear {
+            visible = false
+            capture.setForeground(false)
+        }
+        .onChange(of: scene) { capture.setForeground(visible && scene == .active) }
+    }
+
+    private var field: some View {
+        TextField("Optional target (Hz)", text: $target)
+            .keyboardType(.decimalPad)
+            .focused($editing)
+            .accessibilityIdentifier("monitor-target")
+
+    }
+
+    @ViewBuilder private var guidance: some View {
+        if let error = capture.monitor.current?.targetErrorCents {
+            let limit = Double(tolerance) + 1e-8
+            if error > limit { Label("Sharp, ease down", systemImage: "arrow.down") }
+            else if error < -limit { Label("Flat, ease up", systemImage: "arrow.up") }
+            else { Label("In range, hold steady", systemImage: "checkmark") }
+        }
+    }
+
+    private var status: LocalizedStringKey {
+        switch capture.monitor.phase {
+        case .idle: "Microphone off"
+        case .awaitingPermission: "Waiting for microphone permission…"
+        case .ready: "Starting microphone…"
+        case .monitoring: "Hum gently"
+        case .denied: "Microphone access was denied. You can change it in Settings."
+        case .interrupted: "Microphone stopped. Tap Start to try again."
+        }
+    }
+}
+
+private struct MonitorTrace: View {
+    let points: [PitchMonitor.Point]
+    let target: Double?
+    let tolerance: Int
+
+    var body: some View {
+        Canvas { context, size in
+            guard let end = points.last?.elapsedMilliseconds else { return }
+            guard let ref = target ?? points.lazy.compactMap(\.frequencyHz).first else { return }
+            let span = max(200, points.compactMap(\.frequencyHz).map {
+                ceil(abs(12 * log2($0 / ref))) * 100
+            }.max() ?? 0)
+            let mid = size.height / 2
+            if target != nil {
+                let dy = mid * Double(tolerance) / span
+                context.fill(Path(CGRect(x: 0, y: mid - dy, width: size.width, height: 2 * dy)),
+                             with: .color(.pitch.opacity(0.14)))
+            }
+            var axis = Path()
+            axis.move(to: CGPoint(x: 0, y: mid))
+            axis.addLine(to: CGPoint(x: size.width, y: mid))
+            context.stroke(axis, with: .color(.pitchMuted), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            var line = Path()
+            let origin = max(0, end - 5_000)
+            var continuous = false
+            for point in points {
+                guard let frequency = point.frequencyHz else {
+                    continuous = false
+                    continue
+                }
+                let x = (point.elapsedMilliseconds - origin) / 5_000
+                let y = 1200 * log2(frequency / ref) / span
+                let place = CGPoint(x: x * size.width, y: (1 - y) * mid)
+                if continuous { line.addLine(to: place) } else { line.move(to: place) }
+                continuous = true
+            }
+            context.stroke(line, with: .color(.pitch), lineWidth: 2)
+        }
+        .padding(4)
+        .background(Color.pitchSurface, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.pitchRule, lineWidth: 1) }
+    }
+}

@@ -1,0 +1,88 @@
+#if DEBUG && targetEnvironment(simulator)
+import XCTest
+
+@MainActor
+final class MonitorTests: XCTestCase {
+    func testSyntheticMonitorDoesNotStartOrResumeWithoutAction() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "tone"
+        app.launch()
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func tab(_ id: String, label: String) -> XCUIElement {
+            pad ? app.buttons[id] : app.tabBars.buttons[label]
+        }
+        let training = tab("training", label: "Training")
+        XCTAssertTrue(training.waitForExistence(timeout: 10))
+        training.tap()
+        let entry = app.buttons["monitor"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+        let start = app.buttons["monitor-start"]
+        let reading = app.descendants(matching: .any)["monitor-nearest-note"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["monitor-synthetic"].exists)
+        XCTAssertFalse(reading.exists)
+        start.tap()
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        XCTAssertEqual(reading.value as? String, "A4")
+        let save = app.buttons["monitor-save"]
+        for _ in 0..<3 where !save.isHittable { app.swipeUp() }
+        XCTAssertTrue(save.isHittable)
+        save.tap()
+        let use = app.buttons["monitor-use"]
+        for _ in 0..<3 where !use.isHittable { app.swipeUp() }
+        XCTAssertTrue(use.isHittable)
+        use.tap()
+        for _ in 0..<4 where !reading.isHittable { app.swipeDown() }
+        XCTAssertTrue(app.staticTexts["In range, hold steady"].waitForExistence(timeout: 5))
+        capture("Target")
+        tab("home", label: "Home").tap()
+        training.tap()
+        if entry.isHittable { entry.tap() }
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(reading.exists)
+        start.tap()
+        XCTAssertTrue(reading.waitForExistence(timeout: 5))
+        let stop = app.buttons["monitor-stop"]
+        for _ in 0..<3 where !stop.isHittable { app.swipeDown() }
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(reading.exists)
+        let forget = app.buttons["monitor-forget"]
+        for _ in 0..<3 where !forget.isHittable { app.swipeUp() }
+        forget.tap()
+        XCTAssertFalse(use.exists)
+    }
+
+    func testSyntheticDenialLeavesMicrophoneOff() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "zh-Hans"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "deny"
+        app.launch()
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let training = pad ? app.buttons["training"] : app.tabBars.buttons["训练"]
+        XCTAssertTrue(training.waitForExistence(timeout: 10))
+        training.tap()
+        app.buttons["monitor"].tap()
+        XCTAssertTrue(app.staticTexts["monitor-synthetic"].waitForExistence(timeout: 5))
+        app.buttons["monitor-start"].tap()
+        let status = app.staticTexts["monitor-status"]
+        XCTAssertTrue(status.label.contains("拒绝"))
+        XCTAssertFalse(app.buttons["monitor-stop"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["monitor-nearest-note"].exists)
+        capture("Denial")
+    }
+
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = "Monitor" + name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+}
+#endif

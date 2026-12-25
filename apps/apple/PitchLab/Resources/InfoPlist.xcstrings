@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PitchLab estimates pitch while you use Pitch Monitor. Audio stays on this device and is never saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高监测会使用麦克风在本机估算音高，不保存或发送音频。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

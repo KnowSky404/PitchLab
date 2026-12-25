@@ -144,10 +144,15 @@ struct TrainingView: View {
                     }
                 }
                 .accessibilityIdentifier("explorer")
+                NavigationLink {
+                    MonitorView()
+                } label: {
+                    Label("Pitch Monitor", systemImage: "waveform")
+                }
+                .accessibilityIdentifier("monitor")
             }
             .pitchRow()
             Section("Planned for Apple") {
-                Label("Pitch Monitor", systemImage: "waveform")
                 Label("Pitch Control", systemImage: "slider.horizontal.3")
                 Label("Vocal Pitch Matching", systemImage: "mic")
             }
