@@ -20,6 +20,46 @@ struct WebFileInspectionView: View {
         }
     }
 
+    private func settingsPreview(_ settings: WebFileInspection.Settings) -> some View {
+        Section {
+            LabeledContent("Appearance") {
+                switch settings.theme {
+                case .system: Text("Match system")
+                case .light: Text("Light")
+                case .dark: Text("Dark")
+                }
+            }
+            .accessibilityIdentifier("web-preview-theme")
+            LabeledContent {
+                Text(Double(settings.volume) / 100, format: .percent)
+            } label: {
+                Text("Web volume", tableName: "WebInspection")
+            }
+            .accessibilityIdentifier("web-preview-volume")
+            LabeledContent {
+                Text("\(settings.difficulty) cents")
+            } label: {
+                Text("Default practice difficulty", tableName: "DirectionPractice")
+            }
+            .accessibilityIdentifier("web-preview-difficulty")
+            LabeledContent("Show solfège") {
+                Text(settings.solfege ? "On" : "Off", tableName: "WebInspection")
+            }
+            .accessibilityIdentifier("web-preview-solfege")
+            LabeledContent {
+                Text(Double(settings.target) / 100, format: .percent)
+            } label: {
+                Text("Practice goal", tableName: "DirectionPractice")
+            }
+            .accessibilityIdentifier("web-preview-goal")
+        } header: {
+            Text("Settings in this Web backup", tableName: "WebInspection")
+        } footer: {
+            Text("These values stay in the preview. The same volume setting can sound different on another device.", tableName: "WebInspection")
+        }
+        .pitchRow()
+    }
+
     var body: some View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
@@ -65,6 +105,9 @@ struct WebFileInspectionView: View {
                 }
                 .accessibilityIdentifier("web-check-open")
                 .pitchRow()
+            }
+            if let preferences = result?.preferences {
+                settingsPreview(preferences)
             }
         }
         .pitchListPage()

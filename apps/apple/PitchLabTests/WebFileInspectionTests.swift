@@ -32,6 +32,30 @@ struct WebFileInspectionTests {
         #expect(try WebFileInspection(bytes: Data(backup("").utf8)).practices == 0)
     }
 
+    @Test func previewPreservesWebPreferencesWithoutPassingThemToRestore() throws {
+        let row = try source
+        for version in [1, 2] {
+            let original = backup(row, version: version)
+            let data = Data(original.utf8)
+            let preview = try WebFileInspection(bytes: data)
+            #expect(preview.preferences == WebFileInspection.Settings(theme: .system, volume: 35, difficulty: 1200, solfege: true, target: 90))
+            #expect(try WebRestoreSource(bytes: data).inspection.preferences == nil)
+            let low = original.replacingOccurrences(of: "system", with: "dark")
+                .replacingOccurrences(of: #""volume":35,"difficulty":1200,"solfege":true,"target":90"#,
+                                      with: #""volume":1,"difficulty":10,"solfege":false,"target":61"#)
+            let checked = try WebFileInspection(bytes: Data(low.utf8))
+            #expect(checked.preferences == WebFileInspection.Settings(theme: .dark, volume: 1, difficulty: 10, solfege: false, target: 61))
+            for (from, to) in [("system", "auto"), ("system", "DARK"), (#""solfege":true"#, #""solfege":1"#),
+                               (#""theme":"system""#, #""theme":"light","theme":"system""#),
+                               (#""target":90"#, #""target":90,"language":"en""#)] {
+                let broken = Data(original.replacingOccurrences(of: from, with: to).utf8)
+                #expect(throws: ManualError.invalid) { try WebFileInspection(bytes: broken) }
+                #expect(throws: ManualError.invalid) { try WebRestoreSource(bytes: broken) }
+            }
+        }
+        #expect(try WebFileInspection(bytes: Data(history(row).utf8)).preferences == nil)
+    }
+
     @Test func checksRetainedWebSyncVersionWithoutRelaxingNestedRecords() throws {
         let row = try source
         func wrapped(_ rows: String, version: Int = 2) -> Data {

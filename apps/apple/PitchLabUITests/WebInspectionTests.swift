@@ -29,6 +29,7 @@ final class WebInspectionTests: XCTestCase {
         XCTAssertTrue(choose.wait(for: \.isHittable, toEqual: true, timeout: 8))
         XCTAssertFalse(app.descendants(matching: .any)["web-check-practice"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["web-check-failed"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["web-preview-theme"].firstMatch.exists)
     }
 }
 #endif
