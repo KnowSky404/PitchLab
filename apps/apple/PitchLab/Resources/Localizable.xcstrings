@@ -2982,6 +2982,17 @@
         }
       }
     },
+    "Not saved. Check the summary and try again. If an export is open, finish or cancel it first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存。请核对摘要后重试。如正在导出，请先完成或取消导出。"
+          }
+        }
+      }
+    },
     "Save summary on this device": {
       "extractionState": "manual",
       "localizations": {
@@ -3473,6 +3484,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除这条人声练习摘要？"
+          }
+        }
+      }
+    },
+    "%@ · %@\n\nOnly this saved summary will be deleted from this device. Exported files are unchanged. This cannot be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@\n\n仅删除本机保存的这条摘要，不影响已导出的文件。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Nothing deleted. Finish any export and review the saved session again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未删除记录。请先完成或取消导出，再核对这次训练。"
           }
         }
       }

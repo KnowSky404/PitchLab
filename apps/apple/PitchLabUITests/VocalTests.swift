@@ -86,9 +86,16 @@ final class VocalTests: XCTestCase {
         tap("vocal-filters")
         tap("vocal-module")
         app.buttons[pad ? "单音匹配" : "Vocal Pitch Matching"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["vocal-empty"].waitForExistence(timeout: 5))
+        // Matching adds tolerance and hold rows. At accessibility sizes
+        // the empty state can be below the lazy list's loaded range.
+        let emptyResults = app.staticTexts["vocal-empty"]
+        for _ in 0..<3 where !emptyResults.isHittable { app.swipeUp() }
+        XCTAssertTrue(emptyResults.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["vocal-preview"].exists)
         tap("vocal-reset")
+        for _ in 0..<3 where !app.buttons["vocal-module"].isHittable { app.swipeDown() }
+        tap("vocal-module")
+        app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
         tap("vocal-filters")
         tap("vocal-format")
         app.buttons[pad ? "逐题明细 CSV" : "Trial CSV"].firstMatch.tap()
@@ -107,6 +114,8 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.buttons["vocal-preview"].isEnabled)
 
         let session = app.descendants(matching: .any)["vocal-session"].firstMatch
+        for _ in 0..<3 where !session.isHittable { app.swipeUp() }
+        XCTAssertTrue(session.isHittable)
         session.tap()
         let single = app.buttons.matching(NSPredicate(
             format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
@@ -134,6 +143,64 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         XCTAssertTrue(session.waitForExistence(timeout: 5))
         XCTAssertFalse(app.alerts.firstMatch.exists)
+
+        // Cancel once, then remove only the expanded control summary.
+        let deleteTitle = pad ? "删除摘要" : "Delete summary"
+        let remove = app.buttons.matching(NSPredicate(format: "label == %@", deleteTitle)).firstMatch
+        let confirmation = app.alerts[pad ? "删除这条人声练习摘要？" : "Delete this vocal summary?"]
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.isHittable && remove.isEnabled)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@",
+            pad ? "保持平稳" : "Hold steady", pad ? "无法撤销" : "cannot be undone"
+        )).firstMatch.exists)
+        snapshot("DeleteConsent")
+        confirmation.buttons[pad ? "取消" : "Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        let count = app.buttons["vocal-preview"]
+        for _ in 0..<3 where !count.isHittable { app.swipeDown() }
+        XCTAssertEqual(count.label, pad ? "确认导出范围（2 次）" : "Review export (2)")
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[deleteTitle].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        for _ in 0..<3 where !count.isHittable { app.swipeDown() }
+        let remaining = pad ? "确认导出范围（1 次）" : "Review export (1)"
+        XCTAssertTrue(count.wait(for: \.label, toEqual: remaining, timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        tap("vocal-reports")
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.wait(for: \.label, toEqual: remaining, timeout: 5))
+
+        // Relaunch to open the ordinary History list without depending on
+        // navigation bar placement or on the language of the back button.
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[pad ? "取消" : "Cancel"].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons[deleteTitle].tap()
+        XCTAssertTrue(confirmation.waitForNonExistence(timeout: 5))
+        let empty = app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.exists)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        snapshot("HistoryAfterLastDeletion")
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {

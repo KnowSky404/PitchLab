@@ -44,7 +44,11 @@ Settings → Training history → Clear local practice details removes only this
 
 ## Saved vocal reports
 
-**History → Vocal reports** opens a separate view of the latest 50 explicitly saved vocal summaries. Clear the filters for all saved rows or expand one session for its JSON action. Select Control to filter by motion or Matching to filter by tolerance and hold. Guided includes control and guided matching practice. Delayed is practice. Unassisted is assessment. Dates use inclusive local calendar days of **completion**. The Web app filters by start time, which these summaries lack.
+**History → Vocal reports** opens a separate view of the latest 50 explicitly saved vocal summaries. Clear the filters to show all saved rows or expand one session for its JSON and delete actions. Select Control to filter by motion or Matching to filter by tolerance and hold. Guided includes control and guided matching practice. Delayed is practice. Unassisted is assessment. Dates use inclusive local calendar days of **completion**. The Web app filters by start time, which these summaries lack.
+
+**Delete summary** in History or a filtered vocal report asks you to check the exercise and completion time. Confirmation permanently removes only that saved summary on this device. There is no undo or report import. Other summaries, Pitch Direction records and exported copies stay unchanged. Cancel to keep the record. An open vocal Files export blocks both deletion and saving, since a new summary can evict the oldest of 50. Finish or cancel the export and retry explicitly. No blocked save is queued.
+
+The local vocal history store checks the reviewed revision, complete selected summary and full file bytes before an atomic replacement. If storage has changed or cannot be safely rewritten, preserve the app data and reopen History after restarting the app. Keep any original files intact. The check assumes app-private storage and one main-actor writer. It does not coordinate with external file writers.
 
 The app shows success divided by measurable trials per session. When none were measurable the rate is absent. Capture settings, conditions, volume, target selection policy, initial error and time to qualify are missing. Longest hold is a different quantity. Without a full Web comparison key, do not pool sessions or infer improvement.
 
