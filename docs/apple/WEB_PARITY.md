@@ -26,7 +26,17 @@ Settings → Pitch Direction offers 60%, 70%, 80%, 90% and 100%. As on Web, an e
 
 Home uses the most recent completed practice visible in Apple app history, including imported native summaries and verified iCloud rows. Completion time determines recency, with History’s UUID tie-breaker. Web orders by start time, which Apple summaries lack. Assessments, shared exchange archives and vocal records are excluded. With no eligible practice, Home shows the number of correct answers needed in ten questions, rounded up. An unresolved account, pending sync or storage error suppresses the comparison. Home does not cache a result across visibility changes.
 
-Only one round is compared to the current goal. Neither the native summary nor its optional local practice detail stores historical volume and gain. The [Web recommendation](../MEASUREMENT.md#trends-and-recommendations) requires two completed rounds with identical protocol, volume and gain. Apple does not infer those conditions, suggest advancement or estimate a threshold.
+Home compares only one round to the current goal. The [Web recommendation](../MEASUREMENT.md#trends-and-recommendations) requires two completed rounds with identical protocol, volume and gain. Apple does not suggest advancement or estimate a threshold.
+
+### Local practice conditions
+
+For new eligible device details, the optional `conditions` field records the native profile, the exact normalized app volume sent to the pair player (0.01–1) and the nominal digital gain (0.16 × volume). Web uses a percentage. A round needs a consistent volume across every attempt, including interrupted playback and retries. The silent UI test player supplies no evidence. No device volume, output route, perceived loudness or physical equivalence between implementations is inferred.
+
+`apple-pitch-direction-practice-v1` fixes ten balanced trials, a shared log-uniform reference range for both directions within 110–880 Hz, equal temperament at A4 = 440 Hz, immediate feedback and replay. Each pair uses 48 kHz mono 16-bit sine tones of 400 ms separated by 200 ms, with 12 ms attack and 25 ms release. Change the profile when these rules or gain policy change. The device summary supplies the actual interval.
+
+For both directions, the first tone must lie within `[110 × r, 880 / r]`, where `r = 2^(interval in cents / 1200)`. The second tone must match signed transposition clamped to 110–880 Hz. Comparison allows four units in the last place at each bound or expected frequency for floating-point rounding. A mismatch disqualifies the comparison without hiding otherwise valid trial details.
+
+Two distinct local practice rounds qualify only with validated details, the same interval and exactly matching known conditions. Missing, mixed or unsupported conditions stay unknown, even if both are missing. No backfill occurs. Older v1 readers ignore the optional field. Conditions follow the same retention, deletion and privacy boundaries as local trial details and never enter summary, sync, exchange or report formats.
 
 ## Offline report vs backup
 
@@ -40,11 +50,13 @@ Completed practice shows mean and median response time rounded to milliseconds a
 
 A naturally completed native practice round can show the generated frequency pairs, signed intervals, answers, response times and replay counts on its result screen only. Leaving the screen dismisses that review; reset clears the round. Assessments and partial rounds do not expose individual answers. When iCloud sync is off and not being configured, newly completed device practice can also produce a separate versioned local detail file. Only the 50 newest qualifying practice files stay reviewable, attached to their unchanged device summary. A missing or invalid detail falls back to the summary. Details are not backed up or used in CloudKit, Gist, WebDAV, exchange files, or reports.
 
-Settings → Training history → Clear local practice details removes only this device’s stored practice detail after confirmation. It preserves all scores, iCloud state, and existing exports. New eligible offline rounds can still save details.
+Settings → Training history → Clear local practice details removes this device’s saved answers and playback conditions after confirmation. It preserves all scores, iCloud state, and existing exports. New eligible offline rounds can still save details.
 
 ## Saved vocal reports
 
 **History → Vocal reports** opens a separate view of the latest 50 explicitly saved vocal summaries. Clear the filters to show all saved rows or expand one session for its JSON and delete actions. Select Control to filter by motion or Matching to filter by tolerance and hold. Guided includes control and guided matching practice. Delayed is practice. Unassisted is assessment. Dates use inclusive local calendar days of **completion**. The Web app filters by start time, which these summaries lack.
+
+**Mode** filters these saved summaries independently of feedback. Practice includes all Pitch Control sessions and both guided and delayed matching. Assessment includes only unassisted matching. A session with no measurable trials still belongs to its recorded mode. Switching exercises keeps the mode. Incompatible filters show no results and no export action. Clear filters restores all modes. These choices apply only to this view and its exports.
 
 **Delete summary** in History or a filtered vocal report asks you to check the exercise and completion time. Confirmation permanently removes only that saved summary on this device. There is no undo or report import. Other summaries, Pitch Direction records and exported copies stay unchanged. Cancel to keep the record. An open vocal Files export blocks both deletion and saving, since a new summary can evict the oldest of 50. Finish or cancel the export and retry explicitly. No blocked save is queued.
 

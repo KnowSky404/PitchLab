@@ -5,7 +5,9 @@ import PitchLabCore
 /// not start dates. Nothing here can reach a sync or Direction store.
 struct VocalSelection: Equatable {
     enum Module { case control, matching }
+    enum Mode: String { case practice, assessment }
     var module: Module?
+    var mode: Mode?
     var motion: VocalControl.Motion?
     var feedback: VocalRound.Feedback?
     var tolerance: VocalMatching.Tolerance?
@@ -21,6 +23,7 @@ struct VocalSelection: Equatable {
         return summaries.filter { item in
             guard range.includesDay(item.date, in: calendar) else { return false }
             if let module, (item.mode == .control) != (module == .control) { return false }
+            if let mode, mode != item.reportMode { return false }
             if let motion, motion.rawValue != item.motion { return false }
             if let feedback, feedback != item.feedback { return false }
             if let tolerance, tolerance.rawValue != item.tolerance { return false }
@@ -33,6 +36,14 @@ struct VocalSelection: Equatable {
 }
 
 extension VocalSummary {
+    // Web groups by training mode independently of exercise and feedback.
+    var reportMode: VocalSelection.Mode {
+        switch mode {
+        case .control, .guided, .delayed: .practice
+        case .unassisted: .assessment
+        }
+    }
+
     var feedback: VocalRound.Feedback {
         switch mode {
         case .guided, .control: .guided
@@ -69,7 +80,7 @@ struct VocalReport: Encodable {
             self.number = number
             completedAtUTC = item.date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
             module = item.mode == .control ? "control" : "matching"
-            mode = item.mode == .unassisted ? "assessment" : "practice"
+            mode = item.reportMode.rawValue
             feedback = item.mode == .control ? "guided" : item.mode.rawValue
             motion = item.motion
             toleranceCents = item.tolerance

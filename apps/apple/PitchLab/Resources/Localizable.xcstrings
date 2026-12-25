@@ -34,13 +34,13 @@
         }
       }
     },
-    "This removes saved individual answers from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.": {
+    "This removes saved answers and playback conditions from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这会删除本机已保存的逐题答案，不影响成绩、iCloud 或已导出的文件。之后的离线练习仍可保存详情。"
+            "value": "这会删除本机已保存的逐题答案和播放条件，不影响成绩、iCloud 或已导出的文件。之后的离线练习仍可保存详情。"
           }
         }
       }

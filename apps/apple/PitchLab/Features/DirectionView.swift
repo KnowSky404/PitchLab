@@ -3,7 +3,7 @@ import SwiftUI
 
 struct DirectionView: View {
     @Environment(HistoryStore.self) private var history
-    @State private var roundID = UUID()
+    @State private var playback = PracticePlayback()
     @State private var saved = false
     @State private var recentDetailAvailable = false
     @State private var showsRecentDetail = false
@@ -186,7 +186,7 @@ struct DirectionView: View {
             guard round?.phase == .waiting else { return }
             round?.answer(response, now: now)
             if let round, round.phase == .completed {
-                saved = history.record(round, id: roundID)
+                saved = history.record(round, id: playback.id, playback: playback)
                 recentDetailAvailable = round.mode == .practice
             }
         } label: {
@@ -290,6 +290,7 @@ struct DirectionView: View {
     }
 
     private func clearRecentDetail() {
+        playback = PracticePlayback()
         recentDetailAvailable = false
         showsRecentDetail = false
     }
@@ -379,7 +380,7 @@ struct DirectionView: View {
     private func start() {
         guard round == nil else { return }
         do {
-            roundID = UUID()
+            playback = PracticePlayback()
             saved = false
             round = try DirectionRound(mode: setupState.mode, level: level)
             setupFailed = false
@@ -390,8 +391,15 @@ struct DirectionView: View {
     }
 
     private func play() {
-        guard scene == .active, let token = round?.play(), let pair = round?.current else { return }
-        player.playPair(firstHz: pair.firstHz, secondHz: pair.secondHz, volume: volume) { success in
+        guard scene == .active, let token = round?.play(), let active = round else { return }
+        let pair = active.current
+        let signalLevel = volume
+        #if DEBUG
+        if SilentDirectionPlayback.session == nil { playback.observe(active, volume: signalLevel) }
+        #else
+        playback.observe(active, volume: signalLevel)
+        #endif
+        player.playPair(firstHz: pair.firstHz, secondHz: pair.secondHz, volume: signalLevel) { success in
             round?.finish(token: token, success: success, now: now)
         }
     }

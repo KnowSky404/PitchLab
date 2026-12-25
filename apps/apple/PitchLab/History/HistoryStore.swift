@@ -161,6 +161,17 @@ final class HistoryStore {
     }
 
     func devicePracticeTrials(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
+        deviceDetail(entry)?.trials
+    }
+
+    func canCompareDevicePractices(_ first: HistoryEntry, _ second: HistoryEntry) -> Bool {
+        guard first.id != second.id, first.level == second.level,
+              let lhs = deviceDetail(first)?.conditions,
+              let rhs = deviceDetail(second)?.conditions else { return false }
+        return lhs == rhs
+    }
+
+    private func deviceDetail(_ entry: HistoryEntry) -> PracticeDetailFolder.Detail? {
         // Re-render an open history detail after a deletion attempt, even
         // when only some sidecars were removed before an I/O error.
         _ = practiceDetailsRevision
@@ -248,7 +259,9 @@ final class HistoryStore {
 
     /// Called directly on the final answer, independent of view or network lifetime.
     @discardableResult
-    func record(_ round: DirectionRound, id: UUID, at date: Date = .now) -> Bool {
+    func record(
+        _ round: DirectionRound, id: UUID, at date: Date = .now, playback: PracticePlayback? = nil
+    ) -> Bool {
         guard let entry = HistoryEntry(id: id, completedAt: date, round: round) else { return false }
         if let prior = (local + scoped).first(where: { $0.id == id }) {
             return prior.mode == entry.mode && prior.level == entry.level && prior.correct == entry.correct
@@ -259,7 +272,8 @@ final class HistoryStore {
             local.append(entry)
             if !enabled, operation == nil, let trials = round.completedPracticeTrials {
                 // A sidecar failure never changes a successful score save.
-                try? practiceDetails.save(trials, for: entry, device: device)
+                let conditions = playback?.conditions(for: round, id: id)
+                try? practiceDetails.save(trials, for: entry, device: device, conditions: conditions)
             }
             if let verified, let cloud, status != .invalid {
                 checkEligibility(entry, key: verified, cloud: cloud)
