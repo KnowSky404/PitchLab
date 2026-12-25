@@ -28,7 +28,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.pitchHeroMuted)
                         .fixedSize(horizontal: false, vertical: true)
                     NavigationLink {
-                        ExplorerView()
+                        ExplorerView(start: .dailyOctave)
                     } label: {
                         Label("Open Tone Explorer", systemImage: "pianokeys")
                             .font(.headline)

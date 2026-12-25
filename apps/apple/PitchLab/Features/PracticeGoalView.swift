@@ -45,6 +45,9 @@ private struct PracticeGoalFeedback: View {
     let met: Bool
     let total: Int
     let comparison: PracticeComparison?
+    @Environment(\.scenePhase) private var phase
+    @Environment(HistoryStore.self) private var history
+    @State private var activeRead: UUID?
     @State private var previous: Int?
 
     var body: some View {
@@ -62,12 +65,20 @@ private struct PracticeGoalFeedback: View {
                     .accessibilityIdentifier("practice-goal-previous")
             }
         }
-        .task {
-            guard let comparison else { return }
-            let score = await comparison.previousCorrect()
-            guard !Task.isCancelled else { return }
+        .task(id: phase) {
+            guard let comparison, phase == .active, !Task.isCancelled else { return }
+            let ticket = UUID()
+            activeRead = ticket
+            guard let score = await comparison.previousCorrect(), activeRead == ticket,
+                  comparison.mayPresent(in: history, sceneActive: phase == .active) else { return }
             previous = score
         }
-        .onDisappear { previous = nil }
+        .onChange(of: phase) { if phase != .active { reset() } }
+        .onDisappear { reset() }
+    }
+
+    private func reset() {
+        activeRead = nil
+        previous = nil
     }
 }
