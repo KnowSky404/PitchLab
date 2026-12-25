@@ -52,10 +52,27 @@ struct PracticeDetailFolder {
         }
     }
 
-    private struct File: Codable {
-        var version: Int
-        let summary: HistoryEntry
+    struct Detail: Codable {
+        private let version: Int
+        private let summary: HistoryEntry
         let trials: [Trial]
+        let conditions: PracticeConditions?
+
+        init(summary: HistoryEntry, trials: [Trial], conditions: PracticeConditions?) {
+            version = 1
+            self.summary = summary
+            self.trials = trials
+            self.conditions = conditions
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            version = try fields.decode(Int.self, forKey: .version)
+            summary = try fields.decode(HistoryEntry.self, forKey: .summary)
+            trials = try fields.decode([Trial].self, forKey: .trials)
+            // Legacy or unreadable evidence cannot invalidate otherwise sound trial detail.
+            conditions = try? fields.decode(PracticeConditions.self, forKey: .conditions)
+        }
 
         func agrees(with entry: HistoryEntry) -> Bool {
             entry.mode == .practice && version == 1 && summary == entry &&
@@ -68,7 +85,7 @@ struct PracticeDetailFolder {
 
     func file(_ id: UUID) -> URL { url.appending(path: id.uuidString + ".json") }
 
-    func load(_ entry: HistoryEntry) -> [Trial]? {
+    func load(_ entry: HistoryEntry) -> Detail? {
         let path = file(entry.id)
         guard (try? isSafeDirectory()) == true,
               (try? isSafeRegularFile(path)) == true,
@@ -76,15 +93,18 @@ struct PracticeDetailFolder {
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: Self.maxBytes + 1),
               data.count <= Self.maxBytes,
-              let detail = try? JSONDecoder().decode(File.self, from: data),
+              let detail = try? JSONDecoder().decode(Detail.self, from: data),
               detail.agrees(with: entry) else { return nil }
-        return detail.trials
+        return detail
     }
 
     /// The caller has already written the unchanged summary on this device.
     /// Create nothing if the bound cannot be enforced or attachment is ambiguous.
-    func save(_ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry, device: HistoryFolder) throws {
-        let detail = File(version: 1, summary: entry, trials: trials.map(Trial.init))
+    func save(
+        _ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry,
+        device: HistoryFolder, conditions: PracticeConditions?
+    ) throws {
+        let detail = Detail(summary: entry, trials: trials.map(Trial.init), conditions: conditions)
         let bytes = try JSONEncoder().encode(detail)
         guard bytes.count <= Self.maxBytes, detail.agrees(with: entry) else { return }
         guard try device.load(entry.id) == entry else { return }

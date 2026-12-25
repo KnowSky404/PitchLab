@@ -114,6 +114,10 @@ Require all six named tests to execute and pass with zero skips on each destinat
 - In the English run, filter History to Assessment and check that the practice record disappears. Reset the filters and confirm the record returns. Cancel the CSV export in Files, scroll back to the mode filter if needed, then select Practice. Cancel filtered Markdown and JSON exports in turn. After each cancellation, wait for the picker to close and confirm the 5/10 record remains. This exercises cancellation without saving a file.
 - For a deterministic check, run `PitchLabTests/DirectionPracticeTimingTests`. The first response takes 900 ms from the final playback completion. Across all ten responses the unrounded mean is 247.5 ms and the median is 200.5 ms. Expect 248 ms and 201 ms on display. Reject incomplete, extra or invalid observations. These figures describe the synthetic fixture only.
 
+### Device practice conditions
+
+Run `PitchLabTests/PracticePlaybackTests`, `PitchLabTests/PracticeDetailFolderTests`, `PitchLabTests/HistorySyncTests`, `PitchLabTests/HistoryReportTests` and `PitchLabTests/DirectionExchangeTests` with synthetic data. Check matching conditions across relaunch, interrupted retries, missing attempts, adjacent volume values, invalid profiles, legacy detail readability, import isolation and clearing. Expect no conditions while iCloud is enabled or being configured, including failed setup. The synthetic PCM peak check exercises the renderer in memory. Silent UI runs supply no playback evidence and cannot validate hardware output.
+
 ### Default practice difficulty
 
 On a disposable Debug iPhone and iPad simulator, select `PitchLabTests/DirectionSetupTests` and `PitchLabUITests/DirectionDefaultTests` with one worker. Repeat the UI checks in dark appearance with large accessibility text. Each launch must show the matching silent marker. Never start a round in these checks.

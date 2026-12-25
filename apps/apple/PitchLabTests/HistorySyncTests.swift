@@ -71,20 +71,24 @@ struct HistorySyncTests {
         defer { cleanup() }
         let phone = try device("phone")
         let pad = try device("pad")
-        let practice = try round()
-        let localID = UUID()
-        let cloudID = UUID()
-        #expect(phone.record(practice, id: localID, at: completed))
+        let (practice, signal) = try PracticePlaybackTests.completed()
+        let (cloudPractice, cloudSignal) = try PracticePlaybackTests.completed()
+        let cloudID = cloudSignal.id
+        #expect(phone.record(practice, id: signal.id, at: completed, playback: signal))
         let local = try #require(phone.entries.first)
         #expect(phone.devicePracticeTrials(local)?.count == 10)
 
         phone.enable()
         await phone.waitForIdle()
         #expect(cloud.uploadAttempts == 0)
-        #expect(phone.record(practice, id: cloudID, at: completed))
+        #expect(phone.record(cloudPractice, id: cloudID, at: completed, playback: cloudSignal))
         await phone.waitForIdle()
         let remote = try #require(phone.entries.first(where: { $0.id == cloudID }))
         #expect(phone.devicePracticeTrials(remote) == nil)
+        #expect(!phone.canCompareDevicePractices(local, remote))
+        let files = PracticeDetailFolder(url: root.appending(path: "phone/device-practice-details-v1"))
+        #expect(files.load(local)?.conditions != nil)
+        #expect(!FileManager.default.fileExists(atPath: files.file(cloudID).path))
         #expect(phone.devicePracticeTrials(local)?.count == 10)
         #expect(cloud.rows["A"] == [remote])
 
@@ -167,9 +171,9 @@ struct HistorySyncTests {
     @Test func failedFirstEnableDoesNotPersistConsentOrExportNewRounds() async throws {
         defer { cleanup() }
         let phone = try device("phone")
-        let completedRound = try round()
-        let id = UUID()
-        cloud.onRead = { #expect(phone.record(completedRound, id: id, at: completed)) }
+        let (completedRound, signal) = try PracticePlaybackTests.completed()
+        let id = signal.id
+        cloud.onRead = { #expect(phone.record(completedRound, id: id, at: completed, playback: signal)) }
         cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
         phone.enable()
         await phone.waitForIdle()
@@ -177,6 +181,9 @@ struct HistorySyncTests {
         #expect(!phone.usingCloudArchive)
         #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
         #expect(phone.entries.map(\.id) == [id])
+        #expect(phone.entries.allSatisfy { phone.devicePracticeTrials($0) == nil })
+        let files = PracticeDetailFolder(url: root.appending(path: "phone/device-practice-details-v1"))
+        #expect(!FileManager.default.fileExists(atPath: files.file(id).path))
         let reopened = try device("phone")
         #expect(!reopened.enabled)
         cloud.onRead = nil

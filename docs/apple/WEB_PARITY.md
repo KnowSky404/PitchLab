@@ -26,7 +26,15 @@ Settings → Pitch Direction offers 60%, 70%, 80%, 90% and 100%. As on Web, an e
 
 Home uses the most recent completed practice visible in Apple app history, including imported native summaries and verified iCloud rows. Completion time determines recency, with History’s UUID tie-breaker. Web orders by start time, which Apple summaries lack. Assessments, shared exchange archives and vocal records are excluded. With no eligible practice, Home shows the number of correct answers needed in ten questions, rounded up. An unresolved account, pending sync or storage error suppresses the comparison. Home does not cache a result across visibility changes.
 
-Only one round is compared to the current goal. Neither the native summary nor its optional local practice detail stores historical volume and gain. The [Web recommendation](../MEASUREMENT.md#trends-and-recommendations) requires two completed rounds with identical protocol, volume and gain. Apple does not infer those conditions, suggest advancement or estimate a threshold.
+Home compares only one round to the current goal. The [Web recommendation](../MEASUREMENT.md#trends-and-recommendations) requires two completed rounds with identical protocol, volume and gain. Apple does not suggest advancement or estimate a threshold.
+
+### Local practice conditions
+
+For new eligible device details, the optional `conditions` field records the native profile, the exact normalized app volume sent to the pair player (0.01–1) and the nominal digital gain (0.16 × volume). Web uses a percentage. A round needs a consistent volume across every attempt, including interrupted playback and retries. The silent UI test player supplies no evidence. No device volume, output route, perceived loudness or physical equivalence between implementations is inferred.
+
+`apple-pitch-direction-practice-v1` fixes ten balanced trials, a shared log-uniform reference range for both directions within 110–880 Hz, equal temperament at A4 = 440 Hz, immediate feedback and replay. Each pair uses 48 kHz mono 16-bit sine tones of 400 ms separated by 200 ms, with 12 ms attack and 25 ms release. Change the profile when these rules or gain policy change. The device summary supplies the actual interval.
+
+Two distinct local practice rounds qualify only with validated details, the same interval and exactly matching known conditions. Missing, mixed or unsupported conditions stay unknown, even if both are missing. No backfill occurs. Older v1 readers ignore the optional field. Conditions follow the same retention, deletion and privacy boundaries as local trial details and never enter summary, sync, exchange or report formats.
 
 ## Offline report vs backup
 
