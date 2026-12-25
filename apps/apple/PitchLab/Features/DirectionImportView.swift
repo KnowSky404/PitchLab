@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DirectionImportView: View {
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @State private var picking = false
@@ -11,8 +12,15 @@ struct DirectionImportView: View {
     @State private var review: DirectionImportReview?
     @State private var message: LocalizedStringKey?
 
+    private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    private var title: Text { Text("Import Pitch Direction", tableName: "DirectionImport") }
+
     var body: some View {
         Form {
+            if topTabs {
+                title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow()
+                    .accessibilityIdentifier("direction-import-heading")
+            }
             Section {
                 Text("Choose one pitchlab-direction.json exchange file. Training reports and ordinary Apple or Web backups cannot be imported here.", tableName: "DirectionImport")
                 Text("Only confirmed new rounds enter Shared Pitch Direction. They stay out of iCloud history and native trends. Future manual exchange uploads can include them.", tableName: "DirectionImport")
@@ -56,7 +64,7 @@ struct DirectionImportView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle(Text("Import Pitch Direction", tableName: "DirectionImport"))
+        .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { selected in
             guard phase == .active, expectingSelection else { return }
