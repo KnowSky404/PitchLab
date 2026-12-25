@@ -147,7 +147,7 @@ struct WebDirection {
 
     /// Swift and JavaScript use shortest round-tripping digits, but switch
     /// notation at different exponents. All variable doubles here are nonnegative.
-    private static func number(_ value: Double) -> String {
+    static func number(_ value: Double) -> String {
         if value == 0 { return "0" }
         let text = String(value)
         guard let e = text.firstIndex(of: "e"), let exponent = Int(text[text.index(after: e)...]) else {

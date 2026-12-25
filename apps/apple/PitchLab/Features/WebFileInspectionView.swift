@@ -15,6 +15,7 @@ struct WebFileInspectionView: View {
         switch format {
         case .backupV1: Text("Web v1 backup with settings", tableName: "WebInspection")
         case .backupV2: Text("Web v2 backup with settings", tableName: "WebInspection")
+        case .historyV2: Text("Web v2 history export", tableName: "WebInspection")
         case .historyV1: Text("Web v1 history export", tableName: "WebInspection")
         }
     }
@@ -23,7 +24,7 @@ struct WebFileInspectionView: View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web v1 or v2 sync backup or a v1 history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.", tableName: "WebInspection")
+            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Nothing is imported.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
@@ -34,11 +35,20 @@ struct WebFileInspectionView: View {
                     Text("Practice sessions · \(result.practices)", tableName: "WebInspection")
                         .accessibilityIdentifier("web-check-practice")
                     Text("Assessments · \(result.assessments)", tableName: "WebInspection")
-                    Text("To transfer completed sessions, use the separate Pitch Direction exchange file.", tableName: "WebInspection")
+                    if result.controls + result.matches > 0 {
+                        let direction = result.practices + result.assessments - result.controls - result.matches
+                        Text("Pitch Direction · \(direction)", tableName: "WebInspection")
+                        Text("Pitch Control · \(result.controls)", tableName: "WebInspection")
+                            .accessibilityIdentifier("web-check-control")
+                        Text("Vocal Pitch Matching · \(result.matches)", tableName: "WebInspection")
+                            .accessibilityIdentifier("web-check-matching")
+                        Text("Vocal records are counted only. Use Web to view results.", tableName: "WebInspection")
+                    }
+                    Text("The separate exchange only transfers completed Pitch Direction rounds.", tableName: "WebInspection")
                 }
                 .pitchRow()
             } else if failed {
-                Text("Cannot verify this file. Choose a Web v1 or v2 sync backup or a v1 history export up to 950,000 bytes with only completed Direction sessions and no skipped records. Use Web for vocal and partial records.", tableName: "WebInspection")
+                Text("Cannot verify the entire file. Choose an original Web v1 or v2 file up to 950,000 bytes with no skipped records. Use Web for partial sessions, traces or condition notes.", tableName: "WebInspection")
                     .accessibilityIdentifier("web-check-failed")
                     .pitchRow()
             }

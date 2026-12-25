@@ -1,13 +1,15 @@
 import Foundation
 import PitchLabCore
 
-/// Read-only compatibility check for files written by Web with completed Direction v1
+/// Read-only compatibility check for files written by Web with supported completed
 /// sessions. Do not retain the selected bytes, settings, identities or trial details.
 struct WebFileInspection: Equatable, Sendable {
-    enum Format: Sendable { case backupV1, backupV2, historyV1 }
+    enum Format: Sendable { case backupV1, backupV2, historyV1, historyV2 }
     let format: Format
     let practices: Int
     let assessments: Int
+    let controls: Int
+    let matches: Int
 
     private struct Header: Decodable {
         let schemaVersion: Int
@@ -32,16 +34,26 @@ struct WebFileInspection: Equatable, Sendable {
     }
 
     init(bytes: Data) throws {
-        self = try Self.parse(bytes).inspection
+        self = try Self.parse(bytes, inspecting: true).inspection
     }
 
-    private init(format: Format, practices: Int, assessments: Int) {
+    private init(format: Format, practices: Int, assessments: Int, controls: Int, matches: Int) {
         self.format = format
         self.practices = practices
         self.assessments = assessments
+        self.controls = controls
+        self.matches = matches
     }
 
-    static func parse(_ bytes: Data) throws -> (inspection: Self, rows: [ExchangeRow]) {
+    static func directionBackup(_ bytes: Data) throws -> (inspection: Self, rows: [ExchangeRow]) {
+        let result = try parse(bytes, inspecting: false)
+        guard result.inspection.format == .backupV1 || result.inspection.format == .backupV2,
+              !result.rows.isEmpty, result.inspection.controls == 0, result.inspection.matches == 0
+        else { throw ManualError.invalid }
+        return result
+    }
+
+    private static func parse(_ bytes: Data, inspecting: Bool) throws -> (inspection: Self, rows: [ExchangeRow]) {
         let format: Format
         guard bytes.count <= DirectionExchange.limit,
               let header = try? JSONDecoder().decode(Header.self, from: bytes),
@@ -61,7 +73,6 @@ struct WebFileInspection: Equatable, Sendable {
         let suffix: String
         if let s = header.settings {
             // Web sync retains the higher envelope version even for a Direction-only union.
-            // Nested records must still pass the completed WebDirection v1 validator.
             guard header.syncVersion == header.schemaVersion, ["system", "light", "dark"].contains(s.theme),
                   (1...100).contains(s.volume), DirectionRound.levels.contains(s.difficulty),
                   (60...100).contains(s.target) else { throw ManualError.invalid }
@@ -69,36 +80,47 @@ struct WebFileInspection: Equatable, Sendable {
             suffix = #"],"settings":{"theme":"\#(s.theme)","volume":\#(s.volume),"difficulty":\#(s.difficulty),"solfege":\#(s.solfege),"target":\#(s.target)}}"#
             format = header.schemaVersion == 2 ? .backupV2 : .backupV1
         } else {
-            guard header.schemaVersion == 1, header.exportVersion == 1, header.skipped == 0,
+            guard inspecting, header.exportVersion == header.schemaVersion, header.skipped == 0,
                   let version = header.appVersion, version.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
                   let date = header.exportedAt else { throw ManualError.invalid }
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             guard let stamp = formatter.date(from: date), formatter.string(from: stamp) == date
             else { throw ManualError.invalid }
-            prefix = #"{"exportVersion":1,"schemaVersion":1,"appVersion":"\#(version)","exportedAt":"\#(date)","skipped":0,"sessions":["#
+            prefix = #"{"exportVersion":\#(header.schemaVersion),"schemaVersion":\#(header.schemaVersion),"appVersion":"\#(version)","exportedAt":"\#(date)","skipped":0,"sessions":["#
             suffix = "]}"
-            format = .historyV1
+            format = header.schemaVersion == 2 ? .historyV2 : .historyV1
         }
         guard source.hasPrefix(prefix), source.hasSuffix(suffix),
               source.count >= prefix.count + suffix.count else { throw ManualError.invalid }
         let records = source.dropFirst(prefix.count).dropLast(suffix.count)
         var ids = Set<String>()
         var rows: [ExchangeRow] = []
-        var count = 0
+        var practices = 0
+        var controls = 0
+        var matches = 0
         if !records.isEmpty {
-            // A canonical completed Web session starts with schemaVersion, and
-            // no nested protocol, summary or trial uses that key.
-            let start = #"{"schemaVersion":1,"#
+            // Only session roots in the canonical writers start with this key.
+            let start = #"{"schemaVersion":"#
             guard records.hasPrefix(start) else { throw ManualError.invalid }
             for tail in records.dropFirst(start.count).components(separatedBy: "," + start) {
                 try Task.checkCancellation()
-                let web = try ExchangeRow(webSource: start + tail)
-                guard ids.insert(web.id).inserted else { throw ManualError.conflict }
-                rows.append(web)
-                if web.mode == .practice { count += 1 }
+                if inspecting, header.schemaVersion == 2, tail.hasPrefix("2,") {
+                    let vocal = try WebVocalInspection(start + tail)
+                    guard ids.insert(vocal.id).inserted else { throw ManualError.conflict }
+                    if vocal.control { controls += 1 } else { matches += 1 }
+                    if !vocal.assessment { practices += 1 }
+                } else {
+                    let web = try ExchangeRow(webSource: start + tail)
+                    guard ids.insert(web.id).inserted else { throw ManualError.conflict }
+                    if !inspecting { rows.append(web) }
+                    if web.mode == .practice { practices += 1 }
+                }
             }
         }
-        return (Self(format: format, practices: count, assessments: rows.count - count), rows)
+        // Unlike sync backups, Web only promotes a history export when it contains vocals.
+        guard format != .historyV2 || controls + matches > 0 else { throw ManualError.invalid }
+        return (Self(format: format, practices: practices, assessments: ids.count - practices,
+                     controls: controls, matches: matches), rows)
     }
 }
