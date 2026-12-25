@@ -80,11 +80,11 @@ final class VocalTests: XCTestCase {
         row.tap()
         let remove = app.buttons["vocal-delete"].firstMatch
         for _ in 0..<4 where !remove.isHittable {
-            XCTAssertFalse(app.staticTexts["vocal-local-traces"].exists)
+            XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch.exists)
             app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(remove.isHittable)
-        XCTAssertFalse(app.staticTexts["vocal-local-traces"].exists)
+        XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch.exists)
     }
 
     func testTraceChoiceIsSeparateAndExpiresAfterOneRound() {
@@ -119,18 +119,23 @@ final class VocalTests: XCTestCase {
         let first = rows.element(boundBy: 0)
         for _ in 0..<4 where !first.isHittable { app.swipeUp() }
         first.tap()
-        let heading = app.staticTexts["vocal-local-traces"]
-        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 5))
+        let heading = app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].firstMatch
+        let result = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", pad ? "有效发声时间占比" : "Voiced time"
+        )).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertFalse(heading.exists)
         first.tap()
         let second = rows.element(boundBy: 1)
         for _ in 0..<4 where !second.isHittable { app.swipeUp() }
         second.tap()
-        let plot = app.descendants(matching: .any)["monitor-trace"].firstMatch
+        let plot = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", pad ? "音高范围：" : "Range:"
+        )).firstMatch
         for _ in 0..<5 where !plot.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(heading.exists && plot.isHittable)
         XCTAssertTrue(plot.label.contains("440"))
-        XCTAssertFalse(app.staticTexts["vocal-setup-saved"].exists)
+        XCTAssertFalse(app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch.exists)
         snapshot("LocalTrace")
     }
 
