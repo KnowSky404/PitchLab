@@ -108,14 +108,25 @@ struct PracticeDetailFolder {
 
     func file(_ id: UUID) -> URL { url.appending(path: id.uuidString + ".json") }
 
+    // A short read can end on a valid JSON prefix. Require the entire bounded file.
+    static func readComplete(_ path: URL, maximum: Int) -> Data? {
+        guard let handle = try? FileHandle(forReadingFrom: path) else { return nil }
+        defer { try? handle.close() }
+        do {
+            let length = try handle.seekToEnd()
+            guard length > 0, length <= maximum else { return nil }
+            try handle.seek(toOffset: 0)
+            guard let data = try handle.read(upToCount: Int(length) + 1),
+                  data.count == Int(length) else { return nil }
+            return data
+        } catch { return nil }
+    }
+
     func load(_ entry: HistoryEntry) -> Detail? {
         let path = file(entry.id)
         guard (try? isSafeDirectory()) == true,
               (try? isSafeRegularFile(path)) == true,
-              let handle = try? FileHandle(forReadingFrom: path) else { return nil }
-        defer { try? handle.close() }
-        guard let data = try? handle.read(upToCount: Self.maxBytes + 1),
-              data.count <= Self.maxBytes,
+              let data = Self.readComplete(path, maximum: Self.maxBytes),
               let detail = try? JSONDecoder().decode(Detail.self, from: data),
               detail.agrees(with: entry) else { return nil }
         return detail

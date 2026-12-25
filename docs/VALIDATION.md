@@ -134,6 +134,12 @@ On disposable signed-out Debug iPhone and iPad simulators, run one at a time wit
 - `PitchLabUITests/PracticeGoalTests` checks the English and Chinese Home prompt for 9 of 10 at 90%. Change the goal to 80%, check 8 of 10 on Home and after relaunch. No round starts in these tests.
 - `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary` and `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish` check the saved 700-cent, 5/10 practice against the default goal after relaunch. Check the completion date, readable score, localized single-round feedback and lack of an advancement suggestion. Confirm Home, Training, the default difficulty and lower Settings controls remain reachable.
 
+### Previous device practice on Home
+
+- Run `PitchLabTests/PracticeComparisonTests`, `PitchLabTests/PracticePlaybackTests` and `PitchLabTests/HistorySyncTests`. Verify that a 10/10 latest practice still meets the goal while its nearest verified match shows 7/10. Check different intervals, one-step volume differences, missing, truncated, oversized and linked files, manual and account rows, timestamp ties including the 50th row, relaunch and detail deletion.
+- Repeat the silent goal tests above and `PitchLabUITests/DirectionTests/testSilentPairOfPracticesHasNoPlaybackComparison`. Confirm two completed rounds survive relaunch and the previous-score label stays absent. The silent player cannot supply playback evidence.
+- For separately authorized playback acceptance, use an isolated local archive. Complete two practices at the same interval and app volume, with different scores. Check both counts against History in English and Simplified Chinese, on iPhone and iPad with dark appearance and large text. Check that only the latest round gets a goal verdict. Change app volume and complete a third practice at that interval. Expect no previous score at the new volume. Clear only the disposable details and verify retained summary scores. No physical loudness equivalence is implied.
+
 ### Foreground Pitch Monitor
 
 Use a fresh simulator per family. Run the core package tests, then select

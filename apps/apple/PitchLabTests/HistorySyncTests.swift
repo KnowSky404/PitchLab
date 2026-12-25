@@ -115,6 +115,35 @@ struct HistorySyncTests {
         #expect(cloud.uploadAttempts == 1)
     }
 
+    @Test func homeComparisonStopsAtAccountBoundaries() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let goal = DirectionPracticeGoal(90)
+        for seconds in [0.0, 2.0] {
+            let (practice, signal) = try PracticePlaybackTests.completed()
+            let date = completed.addingTimeInterval(seconds)
+            #expect(phone.record(practice, id: signal.id, at: date, playback: signal))
+        }
+        let previous = await goal.home(in: phone).comparison?.previousCorrect()
+        #expect(previous == 5)
+        let row = try #require(HistoryEntry(
+            id: UUID(), completedAt: completed.addingTimeInterval(1), mode: .practice, level: 200, correct: 9
+        ))
+        cloud.rows["A"] = [row]
+        phone.enable()
+        #expect(goal.home(in: phone).comparison == nil)
+        await phone.waitForIdle()
+        #expect(phone.entries.count == 3)
+        #expect(goal.home(in: phone).comparison == nil)
+        let relaunched = try device("phone")
+        #expect(goal.home(in: relaunched).comparison == nil)
+        phone.accountChanged()
+        #expect(goal.home(in: phone).comparison == nil)
+        phone.disable()
+        let local = await goal.home(in: phone).comparison?.previousCorrect()
+        #expect(local == 5)
+    }
+
     @Test func homeGoalDoesNotRetainAnotherAccountsPractice() async throws {
         defer { cleanup() }
         let phone = try device("phone")
@@ -123,25 +152,25 @@ struct HistorySyncTests {
         cloud.rows["A"] = [row]
         phone.enable()
         await phone.waitForIdle()
-        #expect(goal.latest(in: phone) == .practice(completed: completed, level: 50, correct: 9, met: true))
+        #expect(goal.home(in: phone).latest == .practice(completed: completed, level: 50, correct: 9, met: true))
         let relaunched = try device("phone")
         #expect(relaunched.enabled && !relaunched.usingCloudArchive)
-        #expect(goal.latest(in: relaunched) == .unavailable)
+        #expect(goal.home(in: relaunched).latest == .unavailable)
 
         cloud.readFailure = .temporary
         phone.refresh()
         await phone.waitForIdle()
         #expect(phone.entries == [row])
-        #expect(goal.latest(in: phone) == .unavailable)
+        #expect(goal.home(in: phone).latest == .unavailable)
         phone.accountChanged()
-        #expect(goal.latest(in: phone) == .unavailable)
+        #expect(goal.home(in: phone).latest == .unavailable)
         phone.disable()
-        #expect(goal.latest(in: phone) == .empty)
+        #expect(goal.home(in: phone).latest == .empty)
         cloud.current = "B"
         cloud.readFailure = nil
         phone.enable()
         await phone.waitForIdle()
-        #expect(goal.latest(in: phone) == .empty)
+        #expect(goal.home(in: phone).latest == .empty)
         #expect(cloud.uploadAttempts == 0)
     }
 

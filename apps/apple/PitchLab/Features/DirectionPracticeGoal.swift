@@ -21,13 +21,17 @@ struct DirectionPracticeGoal {
         case practice(completed: Date, level: Int, correct: Int, met: Bool)
     }
 
+    struct Home {
+        let latest: Latest
+        let comparison: PracticeComparison?
+        static let unavailable = Home(latest: .unavailable, comparison: nil)
+    }
+
     @MainActor
-    func latest(in history: HistoryStore) -> Latest {
-        // On a cold start the store can still say local while consent awaits verification.
-        if history.enabled && (!history.usingCloudArchive || history.status != .reconciled) {
-            return .unavailable
-        }
-        return latest(status: history.status, storageError: history.storageError, newestFirst: history.entries)
+    func home(in history: HistoryStore) -> Home {
+        guard let snapshot = history.homePractices() else { return .unavailable }
+        let latest = self.latest(status: history.status, storageError: history.storageError, newestFirst: snapshot.recent)
+        return Home(latest: latest, comparison: snapshot.comparison)
     }
 
     // Never retain a row or consult history while its visibility is uncertain.

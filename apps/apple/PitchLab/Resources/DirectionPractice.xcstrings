@@ -100,6 +100,17 @@
         }
       }
     },
+    "Previous on this device at the same interval and app volume · %lld of %lld correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机上次相同音程和应用音量的练习 · 共 %2$lld 题，答对 %1$lld 题"
+          }
+        }
+      }
+    },
     "This round meets your current goal.": {
       "extractionState": "manual",
       "localizations": {

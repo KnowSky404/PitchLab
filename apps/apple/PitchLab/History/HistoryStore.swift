@@ -91,10 +91,10 @@ final class HistoryStore {
     var supported: Bool { cloud != nil }
     var enabled: Bool { binding != nil }
     var usingCloudArchive: Bool { verified != nil }
-    var entries: [HistoryEntry] {
-        (local + scoped).sorted {
-            $0.completedAt == $1.completedAt ? $0.id.uuidString < $1.id.uuidString : $0.completedAt > $1.completedAt
-        }
+    var entries: [HistoryEntry] { (local + scoped).sorted(by: Self.newestFirst) }
+
+    private nonisolated static func newestFirst(_ lhs: HistoryEntry, _ rhs: HistoryEntry) -> Bool {
+        lhs.completedAt == rhs.completedAt ? lhs.id.uuidString < rhs.id.uuidString : lhs.completedAt > rhs.completedAt
     }
 
     static func live() -> HistoryStore {
@@ -158,6 +158,35 @@ final class HistoryStore {
 
     private var practiceDetails: PracticeDetailFolder {
         PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
+    }
+
+    // Snapshot the same visible practices once for both lines on Home. A cold start
+    // can still say local while an existing cloud binding awaits verification.
+    func homePractices() -> (recent: [HistoryEntry], comparison: PracticeComparison?)? {
+        guard !storageError, status == .local || status == .reconciled,
+              !enabled || (usingCloudArchive && status == .reconciled) else { return nil }
+        // One pass over resident summaries. Keep only the comparison window and
+        // one extra row to detect a tied timestamp. No archive I/O or full sort.
+        let capacity = PracticeDetailFolder.limit + 1
+        var recent: [HistoryEntry] = []
+        var accountIDs: Set<UUID> = []
+        for (source, fromAccount) in [(local, false), (scoped, true)] {
+            for row in source where row.mode == .practice {
+                if recent.count == capacity, let last = recent.last {
+                    guard Self.newestFirst(row, last) else { continue }
+                    accountIDs.remove(recent.removeLast().id)
+                }
+                let position = recent.firstIndex { Self.newestFirst(row, $0) } ?? recent.count
+                recent.insert(row, at: position)
+                if fromAccount { accountIDs.insert(row.id) }
+            }
+        }
+        guard recent.count >= 2 else { return (recent, nil) }
+        let comparison = PracticeComparison(
+            recent: recent, scopedIDs: accountIDs, device: device.url,
+            details: practiceDetails.url, revision: practiceDetailsRevision
+        )
+        return (recent, comparison)
     }
 
     func devicePracticeTrials(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
