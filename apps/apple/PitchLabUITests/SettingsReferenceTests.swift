@@ -49,6 +49,10 @@ final class SettingsReferenceTests: XCTestCase {
             XCTAssertFalse(failure.exists)
             XCTAssertLessThan(start.duration(to: .now), .seconds(20))
         }
+        let manual = startPendingPreview()
+        stop.tap()
+        checkStopped(manual)
+
         let departure = startPendingPreview()
         home.tap()
         XCTAssertTrue(marker.waitForExistence(timeout: 5))
@@ -96,12 +100,6 @@ final class SettingsReferenceTests: XCTestCase {
         image.lifetime = .keepAlways
         add(image)
         XCTAssertFalse(stop.exists)
-
-        // Use distinct controls so a late Stop tap cannot start a second tone.
-        play.tap()
-        stop.tap()
-        XCTAssertTrue(play.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.descendants(matching: .any)["settings-a4-error"].firstMatch.exists)
 
         play.tap()
         XCTAssertEqual(stop.label, stopLabel)
