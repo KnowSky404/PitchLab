@@ -103,6 +103,7 @@ final class VocalTests: XCTestCase {
         revealModule()
         func checkMode(_ expected: String) {
             let picker = app.buttons["vocal-mode"]
+            XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
             XCTAssertTrue(picker.label.contains(pad ? "模式" : "Mode"))
             XCTAssertTrue(picker.label.contains(expected) || picker.value as? String == expected)
         }
@@ -115,8 +116,8 @@ final class VocalTests: XCTestCase {
         tap("vocal-module")
         app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
         checkMode(assessment)
-        checkEmptySelection()
         snapshot("AssessmentFilter")
+        checkEmptySelection()
         tap("vocal-reset")
         revealModule()
         checkMode(pad ? "所有模式" : "All modes")
@@ -125,6 +126,7 @@ final class VocalTests: XCTestCase {
         tap("vocal-mode")
         app.buttons[pad ? "练习" : "Practice"].firstMatch.tap()
         checkMode(pad ? "练习" : "Practice")
+        snapshot("PracticeFilter")
         XCTAssertTrue(app.staticTexts["vocal-empty"].waitForNonExistence(timeout: 5))
         tap("vocal-filters")
         tap("vocal-format")
