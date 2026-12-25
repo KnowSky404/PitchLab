@@ -32,6 +32,8 @@ struct SettingsView: View {
                 }
                 .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
                 .pitchRow()
+                SettingsReferencePreview(volume: volume)
+                    .pitchRow()
             } header: {
                 Text("Playback")
             } footer: {
@@ -88,5 +90,51 @@ struct SettingsView: View {
         }
         .pitchListPage()
         .navigationTitle("Settings")
+    }
+}
+
+private struct SettingsReferencePreview: View {
+    @Environment(TonePlayer.self) private var player
+    @Environment(\.scenePhase) private var phase
+    let volume: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if player.audition == .playing {
+                Button {
+                    player.stopAudition()
+                } label: {
+                    Label {
+                        Text("Stop A4", tableName: "SettingsReference")
+                    } icon: {
+                        Image(systemName: "stop.fill")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("settings-stop-a4")
+            } else {
+                Button {
+                    guard phase == .active else { return }
+                    player.auditionA4(volume: volume)
+                } label: {
+                    Label {
+                        Text("Play A4 (440 Hz)", tableName: "SettingsReference")
+                    } icon: {
+                        Image(systemName: "play.fill")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .disabled(phase != .active || player.isPlaying)
+                .accessibilityIdentifier("settings-play-a4")
+            }
+            if player.audition == .failed {
+                Label("Playback failed. Check your audio output and try again.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .accessibilityIdentifier("settings-a4-error")
+            }
+        }
+        .onDisappear { player.stopAudition() }
+        .onChange(of: volume) { player.stopAudition() }
+        .onChange(of: phase) { if phase != .active { player.stopAudition() } }
     }
 }

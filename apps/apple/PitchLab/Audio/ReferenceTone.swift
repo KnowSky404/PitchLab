@@ -20,6 +20,10 @@ struct ReferenceTone {
         self.volume = volume
     }
 
+    static func settingsA4(volume: Double) -> ReferenceTone? {
+        ReferenceTone(matchingHz: 440, volume: volume)
+    }
+
     init?(matchingHz: Double, volume: Double) {
         guard (65...1000).contains(matchingHz), (0.05...1).contains(volume) else { return nil }
         self.init(frequency: matchingHz, volume: volume)
