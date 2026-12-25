@@ -2982,13 +2982,13 @@
         }
       }
     },
-    "Not saved. Finish or cancel any export, then tap Save again.": {
+    "Not saved. Check the summary and try again. If an export is open, finish or cancel it first.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未保存。请先完成或取消导出，再轻点“保存摘要到本机”。"
+            "value": "尚未保存。请核对摘要后重试。如正在导出，请先完成或取消导出。"
           }
         }
       }

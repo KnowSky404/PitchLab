@@ -78,7 +78,7 @@ struct VocalView: View {
                                 .buttonStyle(PitchActionStyle(role: .secondary))
                                 .accessibilityIdentifier("vocal-save")
                                 if retrySaveID == summary.id {
-                                    Text("Not saved. Finish or cancel any export, then tap Save again.")
+                                    Text("Not saved. Check the summary and try again. If an export is open, finish or cancel it first.")
                                         .foregroundStyle(Color.pitchNegative)
                                         .accessibilityIdentifier("vocal-save-retry")
                                 }
