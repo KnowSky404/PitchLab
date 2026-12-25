@@ -1,0 +1,97 @@
+import Foundation
+import PitchLabCore
+import Testing
+@testable import PitchLab
+
+@MainActor
+struct VocalTraceTests {
+    private func round(_ exercise: VocalRound.Exercise) throws -> VocalPractice {
+        let session = VocalPractice(exercise: exercise, volume: 0.35, retainDerivedTraces: true)
+        var next = session.start()
+        for trial in 0..<session.count {
+            if case let .play(reference, _)? = next,
+               case let .wait(delay, _)? = session.playbackEnded(reference) {
+                next = session.guardElapsed(delay)
+            }
+            guard case .listen? = next else { throw ManualError.invalid }
+            session.noteInputRate([16_000, 44_100, 48_000][trial])
+            var monitor = PitchMonitor()
+            _ = monitor.setForeground(true)
+            guard case let .requestPermission(id)? = monitor.requestStart() else { throw ManualError.invalid }
+            _ = monitor.receive(.permission(id, granted: true))
+            _ = monitor.receive(.started(id, sampleRate: 16_000))
+            let hz = [440.0, 330, 220][trial]
+            let block = (0..<1_600).map { Float(0.15 * sin(2 * Double.pi * hz * Double($0) / 16_000)) }
+            for _ in 0..<51 {
+                _ = monitor.receive(.samples(id, block))
+                if let action = session.accept(monitor.trace) {
+                    next = action
+                    break
+                }
+            }
+            #expect(session.takeConfirmedTraces() == nil)
+        }
+        #expect(next == .close && session.confirmCompletion())
+        return session
+    }
+
+    @Test func onlyConfirmedSavedTracesSurviveAndNeverEnterReports() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let plain = try round(.control(.steady))
+        let assessment = try round(.matching(.fixed(440), .twentyFive, .oneSecond, .unassisted))
+        let control = try #require(VocalSummary(plain))
+        let summary = try #require(VocalSummary(assessment))
+        #expect(control.traceEvidence == nil && summary.traceEvidence == nil)
+        #expect(control.includingTraces(from: assessment) == nil)
+        let configured = try #require(summary.includingSetup(from: assessment))
+        #expect(configured.setupEvidence?.inputRates == [16_000, 44_100, 48_000])
+        let saved = try #require(configured.includingTraces(from: assessment))
+        let steady = try #require(control.includingTraces(from: plain))
+        #expect(steady.setupEvidence == nil && steady.traceEvidence?.windows.count == 1)
+        #expect(saved.traceEvidence?.windows.count == 3)
+        #expect(summary.includingTraces(from: assessment) == nil)
+        let store = VocalHistory(folder: root)
+        #expect(store.save(steady))
+        #expect(store.save(saved))
+        let reopened = VocalHistory(folder: root)
+        #expect(reopened.visibleSummaries == [saved, steady])
+        for format in VocalReport.Format.allCases {
+            let withoutEvidence = try VocalReport([summary, control]).data(format)
+            #expect(try VocalReport(reopened.visibleSummaries).data(format) == withoutEvidence)
+        }
+        #expect(reopened.delete(saved, reviewedAt: reopened.revision))
+        #expect(VocalHistory(folder: root).visibleSummaries == [steady])
+        #expect(reopened.delete(steady, reviewedAt: reopened.revision))
+        #expect(try VocalHistory(folder: root).verifiedRows().isEmpty)
+    }
+
+    @Test func wrongVersionBrokenTimingAndChangedPitchBlockMutation() throws {
+        let session = try round(.control(.steady))
+        let saved = try #require(VocalSummary(session)?.includingTraces(from: session))
+        let encoded = try JSONEncoder().encode(saved)
+        let row = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let valid = try #require(row["traceEvidence"] as? [String: Any])
+        var altered = try #require(valid["windows"] as? [[[String: Any]]])
+        altered[0][5]["hz"] = 220
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        let changes: [(String, Any)] = [("version", 2), ("windows", altered),
+                             ("windows", [] as [Int]), ("windows", [[["ms": 5_000]]]),
+                             ("windows", [[["ms": 0.5]]]), ("windows", [[["ms": 0], ["ms": 0]]])]
+        for (key, value) in changes {
+            var source = row
+            var evidence = valid
+            evidence[key] = value
+            source["traceEvidence"] = evidence
+            let invalid = try JSONSerialization.data(withJSONObject: [source])
+            try invalid.write(to: file, options: .atomic)
+            let history = VocalHistory(folder: root)
+            #expect(history.failed && history.visibleSummaries.isEmpty)
+            #expect(!history.save(saved))
+            #expect(try Data(contentsOf: file) == invalid)
+        }
+    }
+}
