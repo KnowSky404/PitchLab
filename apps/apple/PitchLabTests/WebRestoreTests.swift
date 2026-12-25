@@ -49,6 +49,7 @@ struct WebRestoreTests {
         let vocals = vocalStore
         let check = Task { @MainActor in
             withUnsafeCurrentTask { $0?.cancel() }
+            #expect(Task.isCancelled)
             return try WebExportReview(history: store, vocals: vocals).traceCount
         }
         let count = try await check.value
@@ -56,6 +57,32 @@ struct WebRestoreTests {
         #expect(!store.restoreError && store.webRestoreToken == token)
         #expect(store.restoredSessions.map(\.source) == [row])
         #expect(try Data(contentsOf: mixedFile) == disk)
+    }
+
+    @Test func cancellationAfterSwapStillChecksAndRestoresPreimage() async throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let rows = try vocalRows()
+        _ = try preview([rows[0]], store).confirm(in: store)
+        let original = try Data(contentsOf: mixedFile)
+        let token = try #require(store.webRestoreToken)
+        let review = try preview(rows, store)
+        store.afterFilePublication = {
+            withUnsafeCurrentTask { $0?.cancel() }
+            throw ManualError.invalid
+        }
+        let change = Task { @MainActor in
+            _ = try review.confirm(in: store)
+        }
+        let result = await change.result
+        guard case .failure(let error) = result else {
+            Issue.record("Unexpected publication")
+            return
+        }
+        #expect(change.isCancelled && (error as? ManualError) == .invalid)
+        #expect(try Data(contentsOf: mixedFile) == original)
+        #expect(store.webRestoreToken == token && !store.restoreError)
+        #expect(store.restoredSessions.count == 1)
     }
 
     @Test func traceConsentIsSpecificToOnePreviewAndToExport() throws {

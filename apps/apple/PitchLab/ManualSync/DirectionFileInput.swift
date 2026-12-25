@@ -19,7 +19,7 @@ enum DirectionFileInput {
         var error: NSError?
         var result: Result<Data, Error>?
         NSFileCoordinator().coordinate(readingItemAt: selected, options: .withoutChanges, error: &error) { url in
-            result = Result { try read(url, expected: before) }
+            result = Result { try read(url, expected: before, cancellable: true) }
         }
         try Task.checkCancellation()
         guard error == nil, let result else { throw ManualError.invalid }
@@ -69,10 +69,10 @@ enum DirectionFileInput {
         return fd
     }
 
-    static func verifiedBytes(_ url: URL) throws -> Data {
+    static func verifiedBytes(_ url: URL, cancellable: Bool = true) throws -> Data {
         let before = try identity(url)
         do {
-            let data = try read(url, expected: before)
+            let data = try read(url, expected: before, cancellable: cancellable)
             guard try identity(url) == before else { throw ManualError.conflict }
             return data
         } catch ManualError.missing {
@@ -86,14 +86,14 @@ enum DirectionFileInput {
         return try Identity(fd)
     }
 
-    private static func read(_ url: URL, expected: Identity) throws -> Data {
+    private static func read(_ url: URL, expected: Identity, cancellable: Bool) throws -> Data {
         let fd = try descriptor(for: url, flags: O_RDONLY)
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? handle.close() }
         guard try Identity(fd) == expected else { throw ManualError.conflict }
         var data = Data()
         while let part = try handle.read(upToCount: min(65_536, expected.size + 1 - data.count)), !part.isEmpty {
-            try Task.checkCancellation()
+            if cancellable { try Task.checkCancellation() }
             data.append(part)
             guard data.count <= expected.size else { throw ManualError.conflict }
         }
