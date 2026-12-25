@@ -60,7 +60,7 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    // Use normal text size and at least 376 pt window width for this layout check.
+    // Use default text size and at least 343 pt of available width after horizontal padding.
     func testSilentExplorerPianoKeys() {
         continueAfterFailure = false
         let app = XCUIApplication()
