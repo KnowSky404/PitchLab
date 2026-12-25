@@ -11,6 +11,10 @@ struct VocalIntegrationTests {
             for value in [-0.04999, -0.0, 0.0, 0.04999] {
                 #expect(VocalResponseDetails.signedCents(value, locale: locale) == "0.0")
             }
+            for (input, output) in [(0.05, "0.1"), (0.15, "0.1"), (0.25, "0.3"), (0.35, "0.3"), (1.75, "1.8")] {
+                #expect(VocalResponseDetails.signedCents(input, locale: locale) == "+" + output)
+                #expect(VocalResponseDetails.signedCents(-input, locale: locale) == "-" + output)
+            }
             #expect(VocalResponseDetails.signedCents(0.0501, locale: locale) == "+0.1")
             #expect(VocalResponseDetails.signedCents(-0.0501, locale: locale) == "-0.1")
         }
