@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "referenceHz": 220,
+  "absoluteTolerance": 1e-8,
+  "cases": [
+    {
+      "name": "up-full",
+      "motion": "up",
+      "centsByBin": [0, 20, 40, 60, 80, 100, 120, 140, 160, 180],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 57.44423382725191,
+        "startHz": 220,
+        "changeCents": 180,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "down-full",
+      "motion": "down",
+      "centsByBin": [180, 160, 140, 120, 100, 80, 60, 40, 20, 0],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 57.444233827251914,
+        "startHz": 244.10528385492591,
+        "changeCents": -180,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "arch-full",
+      "motion": "arch",
+      "centsByBin": [0, 20, 40, 70, 110, 120, 85, 65, 35, 5],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 39.77685759332927,
+        "startHz": 220,
+        "changeCents": 5.000000000000227,
+        "turnCents": 115,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "dip-full",
+      "motion": "dip",
+      "centsByBin": [0, -20, -40, -70, -110, -120, -85, -65, -35, -5],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 39.776857593329254,
+        "startHz": 220,
+        "changeCents": -5,
+        "turnCents": -115,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "steady",
+      "motion": "steady",
+      "centsByBin": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 0,
+        "startHz": 220,
+        "changeCents": 0,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "wrong-direction",
+      "motion": "up",
+      "centsByBin": [180, 160, 140, 120, 100, 80, 60, 40, 20, 0],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 57.444233827251914,
+        "startHz": 244.10528385492591,
+        "changeCents": -180,
+        "turnCents": null,
+        "consistency": 0,
+        "directionCorrect": false,
+        "outcome": "failure"
+      }
+    },
+    {
+      "name": "endpoints-only",
+      "motion": "up",
+      "centsByBin": [0, null, null, null, null, null, null, null, null, 160],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 25,
+        "validMs": 1000,
+        "coverage": 0.2,
+        "sdCents": 79.93597437949937,
+        "startHz": 220,
+        "changeCents": 159.99999999999977,
+        "turnCents": null,
+        "consistency": null,
+        "directionCorrect": null,
+        "outcome": "unmeasurable"
+      }
+    },
+    {
+      "name": "missing-center",
+      "motion": "arch",
+      "centsByBin": [0, 20, 40, 80, null, null, 90, 60, 40, 0],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 100,
+        "validMs": 4000,
+        "coverage": 0.8,
+        "sdCents": 31.801100609884518,
+        "startHz": 220,
+        "changeCents": 0,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": null,
+        "outcome": "unmeasurable"
+      }
+    },
+    {
+      "name": "gaps-with-outer-fallback",
+      "motion": "up",
+      "centsByBin": [null, 0, 20, 40, 60, 80, 100, 120, 145, null],
+      "hopMs": 40,
+      "skip": [15, 16, 17, 59, 60, 61, 99],
+      "expected": {
+        "frames": 93,
+        "validMs": 3720,
+        "coverage": 0.744,
+        "sdCents": 46.48843622104015,
+        "startHz": 220,
+        "changeCents": 145,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    },
+    {
+      "name": "empty-response",
+      "motion": "steady",
+      "centsByBin": [null, null, null, null, null, null, null, null, null, null],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 0,
+        "validMs": 0,
+        "coverage": 0,
+        "sdCents": null,
+        "startHz": null,
+        "changeCents": null,
+        "turnCents": null,
+        "consistency": null,
+        "directionCorrect": null,
+        "outcome": "unmeasurable"
+      }
+    },
+    {
+      "name": "enough-coverage-insufficient-pairs",
+      "motion": "up",
+      "centsByBin": [0, null, 40, null, 80, null, 120, null, 160, null],
+      "hopMs": 50,
+      "skip": [],
+      "expected": {
+        "frames": 50,
+        "validMs": 2500,
+        "coverage": 0.5,
+        "sdCents": 56.568542494923705,
+        "startHz": 220,
+        "changeCents": 159.99999999999977,
+        "turnCents": null,
+        "consistency": null,
+        "directionCorrect": null,
+        "outcome": "unmeasurable"
+      }
+    },
+    {
+      "name": "missing-consistency",
+      "motion": "up",
+      "centsByBin": [0, 100, 20, 130, 30, 140, 40, 150, 50, 160],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 57.173196517249146,
+        "startHz": 220,
+        "changeCents": 159.99999999999977,
+        "turnCents": null,
+        "consistency": 0.5555555555555556,
+        "directionCorrect": true,
+        "outcome": "failure"
+      }
+    },
+    {
+      "name": "just-under-direction-boundary",
+      "motion": "up",
+      "centsByBin": [0, 10, 20, 30, 40, 50, 60, 70, 75, 79.99],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 26.674091982266248,
+        "startHz": 220,
+        "changeCents": 79.99000000000001,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": false,
+        "outcome": "failure"
+      }
+    },
+    {
+      "name": "just-over-direction-boundary",
+      "motion": "up",
+      "centsByBin": [0, 10, 20, 30, 40, 50, 60, 70, 75, 80.01],
+      "hopMs": 40,
+      "skip": [],
+      "expected": {
+        "frames": 125,
+        "validMs": 5000,
+        "coverage": 1,
+        "sdCents": 26.676732076444473,
+        "startHz": 220,
+        "changeCents": 80.00999999999999,
+        "turnCents": null,
+        "consistency": 1,
+        "directionCorrect": true,
+        "outcome": "success"
+      }
+    }
+  ]
+}

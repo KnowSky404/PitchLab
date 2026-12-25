@@ -15,7 +15,7 @@ struct HomeView: View {
                 #endif
                 Text("Build your ear by listening to one note at a time.")
                     .font(.title3)
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
                 VStack(alignment: .leading, spacing: 16) {
                     Label("Today’s practice", systemImage: "headphones")
                         .font(.subheadline.bold())
@@ -25,6 +25,7 @@ struct HomeView: View {
                     Text("Hear an octave")
                         .font(.title.bold())
                     Text("Play A4, then try A5. Listen for what changes when the frequency doubles.")
+                        .foregroundStyle(Color.pitchHeroMuted)
                         .fixedSize(horizontal: false, vertical: true)
                     NavigationLink {
                         ExplorerView()
@@ -33,12 +34,11 @@ struct HomeView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 36)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .buttonStyle(PitchActionStyle())
                     .accessibilityIdentifier("daily")
                 }
                 .padding(22)
-                .background(Color.pitch.opacity(0.09), in: .rect(cornerRadius: 24))
+                .pitchHero()
                 NavigationLink {
                     DirectionView()
                 } label: {
@@ -46,7 +46,7 @@ struct HomeView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PitchActionStyle(role: .secondary))
                 .accessibilityIdentifier("home-direction")
                 let layout = size == .regular && !type.isAccessibilitySize
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
@@ -60,6 +60,7 @@ struct HomeView: View {
             .padding(22)
             .frame(maxWidth: .infinity)
         }
+        .pitchPage()
         .navigationTitle(size == .regular ? "Home" : "PitchLab")
     }
 
@@ -71,7 +72,7 @@ struct HomeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.headline)
-                Text(body).foregroundStyle(Color.primary.opacity(0.7)).font(.subheadline)
+                Text(body).foregroundStyle(Color.pitchMuted).font(.subheadline)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +121,7 @@ struct TrainingView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Pitch Direction").font(.headline)
                             Text("Listen to two tones and compare their pitch.")
-                                .font(.subheadline).foregroundStyle(Color.primary.opacity(0.7))
+                                .font(.subheadline).foregroundStyle(Color.pitchMuted)
                         }
                         .padding(.vertical, 6)
                     } icon: {
@@ -135,7 +136,7 @@ struct TrainingView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Tone Explorer").font(.headline)
                             Text("Choose a note and hear its pitch.")
-                                .font(.subheadline).foregroundStyle(Color.primary.opacity(0.7))
+                                .font(.subheadline).foregroundStyle(Color.pitchMuted)
                         }
                         .padding(.vertical, 6)
                     } icon: {
@@ -144,13 +145,16 @@ struct TrainingView: View {
                 }
                 .accessibilityIdentifier("explorer")
             }
+            .pitchRow()
             Section("Planned for Apple") {
                 Label("Pitch Monitor", systemImage: "waveform")
                 Label("Pitch Control", systemImage: "slider.horizontal.3")
                 Label("Vocal Pitch Matching", systemImage: "mic")
             }
-            .foregroundStyle(Color.primary.opacity(0.7))
+            .foregroundStyle(Color.pitchMuted)
+            .pitchRow()
         }
+        .pitchListPage()
         .navigationTitle("Training")
     }
 }

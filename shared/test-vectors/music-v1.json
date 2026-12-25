@@ -27,6 +27,14 @@
       "octave": 0,
       "hz": 16.351597831287414
     },
+    {
+      "midi": 36,
+      "name": "C2",
+      "solfege": "Do",
+      "pitchClass": 0,
+      "octave": 2,
+      "hz": 65.40639132514966
+    },
     { "midi": 57, "name": "A3", "solfege": "La", "pitchClass": 9, "octave": 3, "hz": 220 },
     {
       "midi": 59,
@@ -70,6 +78,14 @@
       "hz": 523.2511306011972
     },
     { "midi": 81, "name": "A5", "solfege": "La", "pitchClass": 9, "octave": 5, "hz": 880 },
+    {
+      "midi": 95,
+      "name": "B6",
+      "solfege": "Si",
+      "pitchClass": 11,
+      "octave": 6,
+      "hz": 1975.533205024496
+    },
     {
       "midi": 127,
       "name": "G9",

@@ -42,6 +42,63 @@ final class DirectionTests: XCTestCase {
     func testSilentPracticeReplayAndSummaryEnglish() throws {
         try practiceReplayAndSummary(silent: true, language: "en")
     }
+    func testCancelThenClearOnlySavedLocalPracticeDetails() throws {
+        let app = try launch("en", silent: true)
+        app.buttons["home-direction"].tap()
+        app.buttons["start-round"].tap()
+        for index in 1...10 {
+            XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+            app.buttons["higher"].tap()
+            if index < 10 { app.buttons["next-pair"].tap() }
+        }
+        XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
+        let clear = app.buttons["clear-local-practice-details"]
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func settings() {
+            let tab = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+            tab.tap()
+            for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
+            XCTAssertTrue(clear.isHittable)
+        }
+
+        func openHistoryDetail() {
+            history(app)
+            let row = app.descendants(matching: .any)["history-practice"].firstMatch
+            if row.isHittable {
+                XCTAssertTrue(row.label.contains("5 / 10"))
+                row.tap()
+            }
+            XCTAssertTrue(app.navigationBars["Round details"].waitForExistence(timeout: 5))
+        }
+
+        settings()
+        clear.tap()
+        var confirmation = app.alerts["Clear local practice details?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        openHistoryDetail()
+        let trial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
+        for _ in 0..<3 where !trial.exists { app.swipeUp() }
+        XCTAssertTrue(trial.exists)
+
+        settings()
+        clear.tap()
+        confirmation = app.alerts["Clear local practice details?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        // iOS 27 exposes both the alert's SwiftUI host and native button.
+        let confirm = confirmation.buttons.matching(identifier: "confirm-clear-practice-details").firstMatch
+        XCTAssertTrue(confirm.isHittable)
+        confirm.tap()
+        let status = app.staticTexts["clear-practice-details-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Local practice details cleared. Your scores are unchanged.")
+
+        openHistoryDetail()
+        XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
+        XCTAssertFalse(trial.exists)
+    }
     func testSilentAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: true) }
     func testSilentAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: true) }
     #endif
@@ -103,16 +160,77 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(timing.waitForExistence(timeout: 5))
         XCTAssertLessThan(retried.frame.midY, timing.frame.midY)
         capture("Summary")
+        let review = app.buttons["practice-trial-review"]
+        XCTAssertTrue(review.exists)
+        let firstTrial = app.descendants(matching: .any)["practice-review-trial-1"].firstMatch
+        XCTAssertFalse(firstTrial.exists)
+        for _ in 0..<3 where !review.isHittable { app.swipeUp() }
+        review.tap()
+        XCTAssertTrue(firstTrial.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstTrial.label.contains("700"))
+        XCTAssertTrue(app.staticTexts["practice-trial-disclosure"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["practice-review-trial-10"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-review-trial-11"].firstMatch.exists)
+        review.tap()
+        XCTAssertFalse(firstTrial.exists)
         app.buttons["reset-round"].tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
         history(app, label: english ? "History" : "记录")
         let row = app.descendants(matching: .any)["history-practice"].firstMatch
+        XCTAssertTrue(app.buttons["history-export-csv"].waitForExistence(timeout: 5))
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("700"))
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
+        row.tap()
+        let localTrial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
+        for _ in 0..<3 where !localTrial.exists { app.swipeUp() }
+        XCTAssertTrue(localTrial.waitForExistence(timeout: 5))
+        XCTAssertTrue(localTrial.label.contains("700"))
+        XCTAssertFalse(app.staticTexts["history-detail-summary-only"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
+        let detail = app.navigationBars[english ? "Round details" : "训练详情"]
+        XCTAssertTrue(detail.exists)
+        detail.buttons.firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        if english {
+            let disclosure = app.buttons["history-filters"]
+            XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+            disclosure.tap()
+            let filter = app.descendants(matching: .any)["history-mode-filter"].firstMatch
+            XCTAssertTrue(filter.waitForExistence(timeout: 5))
+            filter.tap()
+            app.buttons["Assessment"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["history-no-filter-matches"].waitForExistence(timeout: 5))
+            XCTAssertFalse(row.exists)
+            app.buttons["history-filter-reset"].tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            for id in ["history-export-csv", "history-export-markdown", "history-export-json"] {
+                if id == "history-export-markdown" {
+                    filter.tap()
+                    app.buttons["Practice"].firstMatch.tap()
+                    XCTAssertTrue(row.exists)
+                }
+                let export = app.buttons[id]
+                for _ in 0..<3 where !export.isHittable { app.swipeUp() }
+                if id != "history-export-csv" {
+                    XCTAssertTrue(export.label.contains("filtered"))
+                }
+                export.tap()
+                let save = app.descendants(matching: .any).matching(NSPredicate(
+                    format: "identifier == %@ OR (elementType == %d AND label == %@)",
+                    "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, "Save"
+                )).firstMatch
+                XCTAssertTrue(save.waitForExistence(timeout: 10))
+                let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
+                    .first(where: { $0.isHittable && $0.frame.width >= 24 }))
+                cancel.tap()
+                XCTAssertTrue(row.waitForExistence(timeout: 5))
+                XCTAssertTrue(row.label.contains("5 / 10"))
+            }
+        }
     }
 
     func testAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: false) }
@@ -134,6 +252,7 @@ final class DirectionTests: XCTestCase {
         app.buttons["end-round"].tap()
         XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertFalse(app.buttons["practice-trial-review"].exists)
 
         app.buttons["reset-round"].tap()
         app.buttons["start-round"].tap()
@@ -171,6 +290,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
+        XCTAssertFalse(app.buttons["practice-trial-review"].exists)
         capture("AssessmentSummary")
         history(app)
         let row = app.descendants(matching: .any)["history-assessment"].firstMatch

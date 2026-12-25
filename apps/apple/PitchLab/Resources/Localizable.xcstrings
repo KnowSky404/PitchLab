@@ -1,6 +1,743 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Clear local practice details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除本机练习逐题详情"
+          }
+        }
+      }
+    },
+    "Clear local practice details?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除本机练习逐题详情？"
+          }
+        }
+      }
+    },
+    "Clear details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除详情"
+          }
+        }
+      }
+    },
+    "This removes saved individual answers from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删除本机已保存的逐题答案，不影响成绩、iCloud 或已导出的文件。之后的离线练习仍可保存详情。"
+          }
+        }
+      }
+    },
+    "Local practice details cleared. Your scores are unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除本机练习逐题详情，成绩不变。"
+          }
+        }
+      }
+    },
+    "There are no saved practice details on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备没有已保存的练习逐题详情。"
+          }
+        }
+      }
+    },
+    "Could not verify that all local practice details were cleared. Some details may remain. Your scores are unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认已清除全部本机练习逐题详情，可能仍有部分详情。成绩不变。"
+          }
+        }
+      }
+    },
+    "Apple · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple · 本机"
+          }
+        }
+      }
+    },
+    "Review this practice round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回顾本轮练习"
+          }
+        }
+      }
+    },
+    "This review belongs to the current round. Recent offline practice details may also be available in History on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是当前轮次的回顾。最近的离线练习逐题详情也可能保存在本机记录中。"
+          }
+        }
+      }
+    },
+    "Focus note shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦音符快捷键"
+          }
+        }
+      }
+    },
+    "Note shortcuts focused": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音符快捷键已聚焦"
+          }
+        }
+      }
+    },
+    "Select this control to play notes with the keyboard.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中此控件后可用键盘播放音符。"
+          }
+        }
+      }
+    },
+    "Export filtered training JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出筛选后的训练 JSON"
+          }
+        }
+      }
+    },
+    "Export training JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出训练 JSON"
+          }
+        }
+      }
+    },
+    "Record source": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录来源"
+          }
+        }
+      }
+    },
+    "All sources": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部来源"
+          }
+        }
+      }
+    },
+    "Apple app history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple App 记录"
+          }
+        }
+      }
+    },
+    "Imported Web trials": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的 Web 逐题记录"
+          }
+        }
+      }
+    },
+    "Imported Apple summaries": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的 Apple 摘要"
+          }
+        }
+      }
+    },
+    "Frequency pair (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音对频率（Hz）"
+          }
+        }
+      }
+    },
+    "Signed interval (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带正负的音分差"
+          }
+        }
+      }
+    },
+    "Response time (ms)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反应时间（毫秒）"
+          }
+        }
+      }
+    },
+    "Replays": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播次数"
+          }
+        }
+      }
+    },
+    "Protocol": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练协议"
+          }
+        }
+      }
+    },
+    "Frequency range (Hz)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "频率范围（Hz）"
+          }
+        }
+      }
+    },
+    "Training volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练音量"
+          }
+        }
+      }
+    },
+    "Signal gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信号增益"
+          }
+        }
+      }
+    },
+    "A4 = 440 Hz · Sine tones 400 ms · Gap 200 ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A4 = 440 Hz · 正弦音 400 毫秒 · 间隔 200 毫秒"
+          }
+        }
+      }
+    },
+    "Replay allowed · Immediate feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可重播 · 即时反馈"
+          }
+        }
+      }
+    },
+    "One listen · Feedback after the round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅听一次 · 训练结束后反馈"
+          }
+        }
+      }
+    },
+    "Training conditions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练条件"
+          }
+        }
+      }
+    },
+    "Show solfège": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示唱名"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        }
+      }
+    },
+    "Light": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色"
+          }
+        }
+      }
+    },
+    "Match system": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统"
+          }
+        }
+      }
+    },
+    "Export filtered training Markdown": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出筛选后的训练记录 Markdown"
+          }
+        }
+      }
+    },
+    "Export training Markdown": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出训练记录 Markdown"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成时间"
+          }
+        }
+      }
+    },
+    "Expected answer: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确答案：%@"
+          }
+        }
+      }
+    },
+    "Individual answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题作答"
+          }
+        }
+      }
+    },
+    "Round details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练详情"
+          }
+        }
+      }
+    },
+    "This Apple record contains a score summary, not individual answers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条 Apple 记录仅保留成绩摘要，没有逐题作答。"
+          }
+        }
+      }
+    },
+    "This round is no longer available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这轮训练记录已不可查看。"
+          }
+        }
+      }
+    },
+    "Trial %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 题"
+          }
+        }
+      }
+    },
+    "Your answer: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的答案：%@"
+          }
+        }
+      }
+    },
+    "%lld cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 音分"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已展开"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已折叠"
+          }
+        }
+      }
+    },
+    "All modes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有模式"
+          }
+        }
+      }
+    },
+    "All intervals": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有音程"
+          }
+        }
+      }
+    },
+    "From date": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始日期"
+          }
+        }
+      }
+    },
+    "To date": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束日期"
+          }
+        }
+      }
+    },
+    "History filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选训练记录"
+          }
+        }
+      }
+    },
+    "History filters active": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "训练记录已筛选"
+          }
+        }
+      }
+    },
+    "Clear filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除筛选"
+          }
+        }
+      }
+    },
+    "Remove date filter": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除日期筛选"
+          }
+        }
+      }
+    },
+    "The start date must be on or before the end date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始日期不能晚于结束日期。"
+          }
+        }
+      }
+    },
+    "No records match these filters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有符合筛选条件的记录。"
+          }
+        }
+      }
+    },
+    "Export filtered training CSV": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出筛选结果 CSV"
+          }
+        }
+      }
+    },
+    "Exports matching completed device records only. Shared and iCloud-only records are excluded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅导出符合筛选条件、已完成的本机训练，不含共享记录或仅保存于 iCloud 的记录。"
+          }
+        }
+      }
+    },
+    "No records were changed. Check the filters and completed device rounds before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有修改任何记录。请检查筛选条件和已完成的本机训练后重试。"
+          }
+        }
+      }
+    },
+    "Export training CSV": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出训练记录 CSV"
+          }
+        }
+      }
+    },
+    "Exports completed device records only. Shared and iCloud-only records are excluded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅导出已完成的本机记录，不包含共享记录或仅保存在 iCloud 的记录。"
+          }
+        }
+      }
+    },
+    "Couldn’t export training history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出训练记录"
+          }
+        }
+      }
+    },
+    "No records were changed. Check for completed device rounds and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有修改任何记录。请确认本机有已完成的训练后重试。"
+          }
+        }
+      }
+    },
     "Home": {
       "extractionState": "manual",
       "localizations": {
@@ -980,13 +1717,24 @@
         }
       }
     },
-    "This build saves rounds locally. Manual sync is available separately. iCloud is unavailable.": {
+    "Training history is saved on this device. You can still use Manual Sync.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本在本机保存成绩，可另行手动同步，暂不支持 iCloud。"
+            "value": "训练记录保存在本机，仍可使用手动同步。"
+          }
+        }
+      }
+    },
+    "iCloud sync is not included in this build": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此构建未包含 iCloud 同步"
           }
         }
       }
@@ -1024,13 +1772,24 @@
         }
       }
     },
-    "iCloud unavailable. Check your sign-in.": {
+    "Could not verify iCloud. Check your account and connection.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud 不可用，请检查登录状态。"
+            "value": "无法验证 iCloud，请检查账号和网络。"
+          }
+        }
+      }
+    },
+    "iCloud support code: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 排查代码：%@"
           }
         }
       }

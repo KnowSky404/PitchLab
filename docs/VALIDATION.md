@@ -70,7 +70,20 @@ For the Web exchange deletion guard, run the synthetic storage tests and e2e/exc
 
 Use the [Apple guide](apple/DEVELOPMENT.md) for host vector tests, simulator checks and playback acceptance. Keep the Web gate above. Simulator tests cover navigation, note changes, play and stop, localization, direction practice through summary, background recovery, replay, hidden assessment feedback and early exit. Check the host tests for balance, omission handling, response timing and late callbacks. Check both appearances and widths visually. History checks cover relaunch, interrupted assessment exclusion, duplicate IDs, invalid data, deferred uploads and account changes using an in-memory transport. Run [manual sync verification](apple/MANUAL_SYNC.md#verification) on both families with synthetic provider responses. Check preview cancellation, readback, rejected Web files, credential isolation and stale writes. Follow [signed two-device acceptance](apple/ICLOUD.md) separately. Physical playback, audio interruption and assistive technology acceptance remain separate.
 
+For imported Web Direction detail, open a completed fixture in native History and expand Training conditions.
+Verify the protocol, frequency range, volume, gain and feedback policy. Verify the first trial's pair,
+signed cents, recorded response time and replay count against the original source. Apple summaries
+must not show Web conditions or fabricated trials. Filter by imported Web trials, verify the imported
+Apple summary is absent, then clear the filter and verify it returns. Shared-source filters cannot
+export unrelated device records. The wire bytes, export formats and CloudKit summaries remain unchanged.
+
 For the native practice summary, retry one pair twice and another after an interruption. Expect two retried pairs, with response time measured from each final playback completion. A clean practice shows zero. Assessments and unfinished rounds never show the retry count. This detail is not saved to History.
+
+Native History can export matching completed device summaries as JSON, CSV or Markdown.
+The pitchlab-apple-history-report.json file is a versioned analysis report, not an import/backup:
+each row has UTC completion, mode, cents, correct answers and total. It omits persistent IDs,
+per-trial data, imported exchange sources and any iCloud-only scores. Verify deterministic output,
+device-only selection, independent backup rejection and Files export without writing on cancel.
 
 ### Silent Direction interaction tests (Debug simulator only)
 

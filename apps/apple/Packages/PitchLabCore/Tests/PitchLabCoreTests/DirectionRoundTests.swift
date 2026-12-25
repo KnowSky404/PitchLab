@@ -44,6 +44,47 @@ struct DirectionRoundTests {
         }
     }
 
+    @Test func projectsOnlyCompletedPracticeWithOriginalPairsAndResponses() throws {
+        var round = try DirectionRound(mode: .practice, level: 100) { 0.4 }
+        var played: [DirectionRound.Pair] = []
+        #expect(round.completedPracticeTrials == nil)
+        for index in 1...10 {
+            played.append(round.current)
+            let time = Double(index * 1000)
+            try completePlayback(&round, at: time)
+            if index == 1 { try completePlayback(&round, at: time + 100) }
+            round.answer(.higher, now: time + (index == 1 ? 125 : 25))
+            if index != 10 {
+                #expect(round.completedPracticeTrials == nil)
+                round.next()
+            }
+        }
+        let projected = try #require(round.completedPracticeTrials)
+        #expect(projected.map(\.id) == Array(1...10))
+        #expect(projected.map(\.pair) == played)
+        #expect(projected.map { $0.feedback.direction } == played.map(\.direction))
+        #expect(projected.allSatisfy { $0.feedback.response == .higher && $0.feedback.responseTimeMs == 25 })
+        #expect(projected.map { $0.feedback.replayCount } == [1] + Array(repeating: 0, count: 9))
+        #expect(projected.count { $0.feedback.correct } == round.result?.correct)
+    }
+
+    @Test func excludesEndedPracticeAndCompletedAssessment() throws {
+        var aborted = try DirectionRound(mode: .practice, level: 100) { 0.5 }
+        try completePlayback(&aborted, at: 0)
+        aborted.answer(.higher, now: 100)
+        aborted.end()
+        #expect(aborted.completedPracticeTrials == nil)
+
+        var assessment = try DirectionRound(mode: .assessment, level: 100) { 0.5 }
+        for _ in 1...20 {
+            try completePlayback(&assessment, at: 0)
+            assessment.answer(.higher, now: 100)
+            #expect(assessment.completedPracticeTrials == nil)
+            assessment.next()
+        }
+        #expect(assessment.result?.answered == 20)
+    }
+
     @Test func sharedLogUniformSupport() throws {
         // For 100...1600 Hz at one octave, the common support is 200...800.
         // The midpoint draw must produce the geometric mean of 400 Hz.

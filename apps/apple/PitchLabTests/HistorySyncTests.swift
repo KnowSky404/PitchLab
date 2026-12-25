@@ -10,10 +10,13 @@ private final class MemoryCloud: HistoryCloud {
     var rows: [String: [HistoryEntry]] = [:]
     var uploadAttempts = 0
     var failWrites = false
+    var accountFailure: HistoryCloudError?
+    var readFailure: HistoryCloudError?
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
 
     func account() throws -> String {
+        if let accountFailure { throw accountFailure }
         guard let current else { throw HistoryCloudError.unavailable }
         return current
     }
@@ -21,6 +24,7 @@ private final class MemoryCloud: HistoryCloud {
     func fetch(for account: String) throws -> [HistoryEntry] {
         guard current == account else { throw HistoryCloudError.changed }
         onRead?()
+        if let readFailure { throw readFailure }
         return rows[account] ?? []
     }
 
@@ -63,6 +67,34 @@ struct HistorySyncTests {
         return round
     }
 
+    @Test func offlineDetailsStayOnOriginDeviceAndNeverEnterCloudArchive() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let pad = try device("pad")
+        let practice = try round()
+        let localID = UUID()
+        let cloudID = UUID()
+        #expect(phone.record(practice, id: localID, at: completed))
+        let local = try #require(phone.entries.first)
+        #expect(phone.devicePracticeTrials(local)?.count == 10)
+
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(cloud.uploadAttempts == 0)
+        #expect(phone.record(practice, id: cloudID, at: completed))
+        await phone.waitForIdle()
+        let remote = try #require(phone.entries.first(where: { $0.id == cloudID }))
+        #expect(phone.devicePracticeTrials(remote) == nil)
+        #expect(phone.devicePracticeTrials(local)?.count == 10)
+        #expect(cloud.rows["A"] == [remote])
+
+        pad.enable()
+        await pad.waitForIdle()
+        #expect(pad.entries == [remote])
+        #expect(pad.devicePracticeTrials(remote) == nil)
+        #expect(pad.devicePracticeTrials(local) == nil)
+    }
+
     @Test func manualSyncCannotReadACompletionAwaitingAccountVerification() async throws {
         defer { cleanup() }
         let phone = try device("phone")
@@ -77,6 +109,123 @@ struct HistorySyncTests {
         #expect(phone.entries.count == 1)
         #expect(try phone.manualRows().isEmpty)
         #expect(cloud.uploadAttempts == 1)
+    }
+
+    @Test func accountDiagnosticHidesPrivateHistoryAndClearsWhenDisabled() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let row = try #require(HistoryEntry(id: UUID(), completedAt: completed, mode: .practice, level: 50, correct: 4))
+        cloud.rows["A"] = [row]
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(phone.entries == [row])
+
+        cloud.accountFailure = .accountFailure(.init(stage: .accountIdentity, code: 9))
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .unavailable)
+        #expect(phone.entries.isEmpty)
+        #expect(!phone.usingCloudArchive)
+        #expect(phone.cloudDiagnostic?.supportCode == "A2-9")
+
+        phone.disable()
+        #expect(phone.status == .local)
+        #expect(phone.cloudDiagnostic == nil)
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func failedFirstEnableDoesNotPersistConsentOrExportNewRounds() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let completedRound = try round()
+        let id = UUID()
+        cloud.onRead = { #expect(phone.record(completedRound, id: id, at: completed)) }
+        cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
+        phone.enable()
+        await phone.waitForIdle()
+        #expect(!phone.enabled)
+        #expect(!phone.usingCloudArchive)
+        #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
+        #expect(phone.entries.map(\.id) == [id])
+        let reopened = try device("phone")
+        #expect(!reopened.enabled)
+        cloud.onRead = nil
+        cloud.readFailure = nil
+        reopened.refresh()
+        await reopened.waitForIdle()
+        #expect(!reopened.enabled)
+        reopened.enable()
+        await reopened.waitForIdle()
+        #expect(reopened.enabled)
+        #expect(reopened.entries.map(\.id) == [id])
+        #expect(cloud.uploadAttempts == 0)
+    }
+
+    @Test func anchorVersionIsRequiredInProductionAndLegacyIsDevelopmentOnly() {
+        #expect(HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 1, allowsLegacy: false))
+        #expect(HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 1, allowsLegacy: true))
+        #expect(HistoryCloudAnchorSchema.accepts(keys: [], version: nil, allowsLegacy: true))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: [], version: nil, allowsLegacy: false))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: nil, allowsLegacy: true))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion"], version: 2, allowsLegacy: false))
+        #expect(!HistoryCloudAnchorSchema.accepts(keys: ["schemaVersion", "unexpected"], version: 1, allowsLegacy: true))
+    }
+
+    @Test func productionRequiresFreshConsentWithoutLosingLocalHistory() async throws {
+        defer { cleanup() }
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + "phone"))
+        let deviceRoot = root.appending(path: "phone")
+        let deviceID = UUID()
+        let development = try device("phone")
+        let completedRound = try round()
+        #expect(development.record(completedRound, id: deviceID, at: completed))
+        development.enable()
+        await development.waitForIdle()
+        #expect(development.enabled)
+        #expect(cloud.uploadAttempts == 0)
+
+        let productionCloud = MemoryCloud()
+        productionCloud.current = "production-A"
+        let production = HistoryStore(
+            root: deviceRoot, cloud: productionCloud, defaults: defaults, cloudEnvironment: .production
+        )
+        #expect(production.supported)
+        #expect(!production.enabled)
+        production.refresh()
+        await production.waitForIdle()
+        #expect(production.entries.map(\.id) == [deviceID])
+        #expect(productionCloud.uploadAttempts == 0)
+        production.enable()
+        await production.waitForIdle()
+        #expect(production.enabled)
+        #expect(productionCloud.uploadAttempts == 0)
+        production.disable()
+        let restarted = HistoryStore(
+            root: deviceRoot, cloud: productionCloud, defaults: defaults, cloudEnvironment: .production
+        )
+        #expect(!restarted.enabled)
+        #expect(try device("phone").enabled)
+    }
+
+    @Test func operationDiagnosticClearsAfterSuccessfulRetry() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        phone.enable()
+        await phone.waitForIdle()
+        cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.enabled)
+        #expect(try device("phone").enabled)
+        #expect(phone.status == .pending)
+        #expect(phone.cloudDiagnostic?.supportCode == "Z2-4")
+        #expect(cloud.uploadAttempts == 0)
+
+        cloud.readFailure = nil
+        phone.refresh()
+        await phone.waitForIdle()
+        #expect(phone.status == .reconciled)
+        #expect(phone.cloudDiagnostic == nil)
     }
 
     @Test func defaultIsLocalAndRelaunchIsIdempotent() async throws {

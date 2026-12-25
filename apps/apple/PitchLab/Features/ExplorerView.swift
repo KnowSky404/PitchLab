@@ -5,12 +5,14 @@ struct ExplorerView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.horizontalSizeClass) private var size
+    @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
     @Environment(TonePlayer.self) private var player
+    @State private var visible = false
     @State private var octave = 4
     @State private var pitchClass = 9
 
-    // The octave picker and chromatic grid constrain MIDI to 48...83.
+    // The octave picker and chromatic grid constrain MIDI to 36...95 (C2–B6).
     private func note(_ index: Int) -> Note {
         try! Note(midi: (octave + 1) * 12 + index)
     }
@@ -21,21 +23,28 @@ struct ExplorerView: View {
                 readout(note(pitchClass))
                 if player.failed {
                     Label("Playback failed. Check your audio output and try again.", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Color.pitchNegative)
                         .accessibilityIdentifier("playback-error")
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Octave").font(.headline)
                     Picker("Octave", selection: $octave) {
-                        ForEach(3...5, id: \.self) { value in
+                        ForEach(2...6, id: \.self) { value in
                             Text(verbatim: "C\(value) – B\(value)").tag(value)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     .accessibilityIdentifier("octave")
                     .onChange(of: octave) { player.stop() }
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tap a note to listen").font(.headline)
+                    if UIDevice.current.userInterfaceIdiom == .pad {
+                        ExplorerKeyboardControl(isActive: visible && phase == .active) { index in
+                            selectAndPlay(note(index))
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                     let count = type.isAccessibilitySize ? 2 : (size == .regular ? 6 : 4)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
                         ForEach(0..<12, id: \.self) { index in
@@ -45,18 +54,28 @@ struct ExplorerView: View {
                 }
                 Label("Each step is one semitone. Move up one octave to double the frequency.", systemImage: "lightbulb")
                     .font(.subheadline)
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: 740)
             .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .pitchPage()
         .navigationTitle("Tone Explorer")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { player.stop() }
+        .onAppear { visible = true }
+        .onDisappear {
+            visible = false
+            player.stop()
+        }
         .onChange(of: phase) { if phase != .active { player.stop() } }
         .onChange(of: volume) { player.stop() }
+    }
+
+    private func selectAndPlay(_ note: Note) {
+        pitchClass = note.pitchClass
+        player.play(frequency: note.frequency, volume: volume)
     }
 
     private func readout(_ note: Note) -> some View {
@@ -64,13 +83,19 @@ struct ExplorerView: View {
             Text(note.name)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .accessibilityIdentifier("selected-note")
+            if showSolfege {
+                Text(note.solfege)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.pitchMuted)
+                    .accessibilityIdentifier("selected-solfege")
+            }
             Text(verbatim: note.frequency.formatted(.number.precision(.fractionLength(2))) + " Hz")
                 .font(.title2.monospacedDigit())
                 .foregroundStyle(Color.pitch)
                 .accessibilityIdentifier("frequency")
             Text(verbatim: "MIDI \(note.midi)  ·  A4 = 440 Hz")
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Color.primary.opacity(0.7))
+                .foregroundStyle(Color.pitchMuted)
             if size == .regular {
                 SinePreview(frequency: note.frequency)
             }
@@ -86,43 +111,141 @@ struct ExplorerView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 34)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Color(uiColor: .systemBackground))
+            .buttonStyle(PitchActionStyle())
             .accessibilityIdentifier(player.isPlaying ? "stop" : "play")
             .padding(.top, 8)
         }
         .padding(20)
-        .background(Color.pitch.opacity(0.08), in: .rect(cornerRadius: 24))
+        .pitchPanel()
     }
 
     private func key(_ note: Note) -> some View {
         let selected = note.pitchClass == pitchClass
         return Button {
-            pitchClass = note.pitchClass
-            player.play(frequency: note.frequency, volume: volume)
+            selectAndPlay(note)
         } label: {
             VStack(spacing: 4) {
                 Text(note.name).font(.headline)
-                Text(note.solfege).font(.caption)
+                if showSolfege { Text(note.solfege).font(.caption) }
             }
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 62)
-            .background(selected ? Color.pitch.opacity(0.14) : Color(uiColor: .secondarySystemBackground),
-                        in: .rect(cornerRadius: 14))
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: 14).strokeBorder(Color.pitch, lineWidth: 2)
-                }
-            }
+            .pitchPanel(corner: 14, selected: selected)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "\(note.name), \(note.solfege)"))
+        .accessibilityLabel(Text(verbatim: showSolfege ? "\(note.name), \(note.solfege)" : note.name))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("note-\(note.midi)")
     }
 }
 
+
+/// Owns only the visible control's first responder. This is not a window handler,
+/// UIKeyCommand registry, or text field: it cannot intercept typing elsewhere.
+private struct ExplorerKeyboardControl: UIViewRepresentable {
+    @Environment(\.locale) private var locale
+    let isActive: Bool
+    let play: (Int) -> Void
+
+    func makeUIView(context: Context) -> KeyboardButton {
+        let button = KeyboardButton(type: .system)
+        button.accessibilityIdentifier = "explorer-note-shortcuts"
+        button.addTarget(button, action: #selector(KeyboardButton.requestFocus), for: .touchUpInside)
+        button.refresh()
+        return button
+    }
+
+    func updateUIView(_ button: KeyboardButton, context: Context) {
+        button.title = String(localized: "Focus note shortcuts", locale: locale)
+        button.focusedStatus = String(localized: "Note shortcuts focused", locale: locale)
+        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", locale: locale)
+        button.play = play
+        button.active = isActive
+        if !isActive { button.leave() }
+        button.refresh()
+    }
+
+    static func dismantleUIView(_ button: KeyboardButton, coordinator: ()) {
+        button.leave()
+        button.play = nil
+    }
+
+    final class KeyboardButton: UIButton {
+        var active = false
+        var title = ""
+        var focusedStatus = ""
+        var idleStatus = ""
+        private var heldKeys: Set<UIKeyboardHIDUsage> = []
+        var play: ((Int) -> Void)?
+
+        override var canBecomeFirstResponder: Bool { active && window != nil }
+
+        @objc func requestFocus() {
+            guard active else { return }
+            _ = becomeFirstResponder()
+            refresh()
+        }
+
+        override func resignFirstResponder() -> Bool {
+            heldKeys.removeAll()
+            let result = super.resignFirstResponder()
+            refresh()
+            return result
+        }
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            if newWindow == nil { leave() }
+            super.willMove(toWindow: newWindow)
+        }
+
+        func leave() {
+            if isFirstResponder { _ = resignFirstResponder() }
+        }
+
+        func refresh() {
+            let status = isFirstResponder ? focusedStatus : idleStatus
+            var style = UIButton.Configuration.tinted()
+            style.title = title
+            style.subtitle = ExplorerShortcuts.keys.map { $0.uppercased() }.joined(separator: " ") + "\n" + status
+            style.image = UIImage(systemName: "keyboard")
+            style.imagePadding = 8
+            style.titleAlignment = .leading
+            style.subtitleLineBreakMode = .byWordWrapping
+            configuration = style
+            accessibilityLabel = title
+            accessibilityValue = status
+        }
+
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            if active, isFirstResponder, canBecomeFirstResponder, presses.count == 1,
+               let key = presses.first?.key,
+               key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
+               let note = ExplorerShortcuts.pitchClass(for: key.characters) {
+                if heldKeys.insert(key.keyCode).inserted { play?(note) }
+            } else {
+                super.pressesBegan(presses, with: event)
+            }
+        }
+
+        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let unhandled = removeHeldKeys(presses)
+            if !unhandled.isEmpty { super.pressesEnded(unhandled, with: event) }
+        }
+
+        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let unhandled = removeHeldKeys(presses)
+            if !unhandled.isEmpty { super.pressesCancelled(unhandled, with: event) }
+        }
+
+        private func removeHeldKeys(_ presses: Set<UIPress>) -> Set<UIPress> {
+            Set(presses.filter { press in
+                guard let code = press.key?.keyCode else { return true }
+                return heldKeys.remove(code) == nil
+            })
+        }
+    }
+}
 
 /// A mathematical preview at a fixed time scale, independent of device volume.
 private struct SinePreview: View {
@@ -135,7 +258,7 @@ private struct SinePreview: View {
                 var axis = Path()
                 axis.move(to: CGPoint(x: 0, y: center))
                 axis.addLine(to: CGPoint(x: size.width, y: center))
-                context.stroke(axis, with: .color(.secondary.opacity(0.4)))
+                context.stroke(axis, with: .color(.pitchRule))
                 var wave = Path()
                 wave.move(to: CGPoint(x: 0, y: center))
                 for sample in 1...512 {
@@ -147,7 +270,7 @@ private struct SinePreview: View {
             }
             .frame(height: 112)
             Text("Sine wave over 8 milliseconds")
-                .font(.caption).foregroundStyle(Color.primary.opacity(0.7))
+                .font(.caption).foregroundStyle(Color.pitchMuted)
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)

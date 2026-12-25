@@ -37,6 +37,34 @@ struct DirectionExchangeTests {
         #expect(bytes + Data([10]) == data)
     }
 
+    @Test func detailsUseOnlyValidatedImportedTrials() throws {
+        let rows = try fixtureRows()
+        let native = try #require(rows.first(where: { !$0.isWeb }))
+        let web = try #require(rows.first(where: { $0.isWeb }))
+        #expect(throws: ManualError.invalid) { try WebDirection(native.source) }
+        let projection = try WebDirection(web.source)
+        let conditions = projection.detailConditions
+        #expect(conditions.minHz == 110)
+        #expect(conditions.maxHz == 880)
+        #expect(conditions.volumePercent == 35)
+        #expect(abs(conditions.gain - 0.056) < 1e-10)
+        #expect(conditions.allowsReplay)
+        let detail = projection.detailTrials
+        let first = try #require(detail.first)
+        #expect(first.firstHz == 218.90984788227624)
+        #expect(first.secondHz == 206.62338220913756)
+        #expect(first.signedCents == -100)
+        #expect(first.responseTimeMs == 125.875)
+        #expect(first.replayCount == 1)
+        #expect(detail.map(\.id) == Array(1...10))
+        #expect(detail.filter(\.correct).count == 6)
+        #expect(detail.filter { $0.expected == .higher }.count == 5)
+        for trial in detail {
+            #expect(trial.correct == (trial.response == trial.expected))
+        }
+        #expect(throws: ManualError.invalid) { try WebDirection(web.source + " ") }
+    }
+
     private func wire(_ source: String, kind: String = "web-trials") throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

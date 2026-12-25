@@ -10,7 +10,7 @@ From the repository root, run
 open apps/apple/PitchLab.xcodeproj
 ```
 
-Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 1. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. There is no distribution or deployment step.
+Select the shared **PitchLab** scheme, choose an iPhone or iPad simulator and press Command-R. The bundle is `com.knowsky404.pitchlab`, version 0.1.0 build 6. Leave Development Team unset for simulator work. Keep personal signing settings, profiles and distribution credentials out of Git. Simulator installation is not hardware distribution. See [the private beta handoff](BETA.md) for the separately gated device path.
 
 ## Command line
 
@@ -34,7 +34,7 @@ The host test reads [shared music v1](../../shared/test-vectors/README.md) from 
 ## Current boundaries
 
 - **PitchLabCore** defines 12-TET conversions, named notes, signed and absolute cents, and transposition. DirectionRound implements [Pitch Direction v1](../MEASUREMENT.md#pitch-direction-v1) with injectable random draws and caller-supplied monotonic time. It retains full precision and rejects stale playback tokens.
-- **App and Features** use tabs at compact widths and a split view at regular widths. Simplified Chinese is the initial language. Settings switches the SwiftUI locale and persists the language and reference level locally. Translations live in the String Catalog.
+- **App and Features** use native bottom tabs on iPhone and in compact iPad windows, with a centered top capsule in regular-width iPad windows. Simplified Chinese is the initial language. Settings switches the SwiftUI locale and persists the language and reference level locally. Translations live in the String Catalog.
 - **Audio** generates finite sine waves in memory. One injected player serializes AVAudioSession changes off the main thread. The main actor owns playback state and cancels pending requests on interruption. Stop and replacement fade the active sound. Tone Explorer covers C3–B5. Direction uses one buffer per pair and requires a successful AVAudioPlayer finish before accepting input. There is no input session, microphone prompt, background audio or audio upload.
 - **Settings → Exchange with Web** uses the [shared Pitch Direction file](../DIRECTION_EXCHANGE.md). The app and UI tests read the wire fixture from the checkout on the simulator host.
 - **Settings → Manual sync** previews and confirms [Apple-only Gist and WebDAV transfers](MANUAL_SYNC.md). Run the regular UI suite for simulated transfers without provider credentials.

@@ -9,6 +9,99 @@ final class PracticeTests: XCTestCase {
         add(image)
     }
 
+    func testSolfegePreferenceShowsAndHidesExplorerLabels() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func section(_ id: String, _ label: String) {
+            let item = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            XCTAssertTrue(item.waitForExistence(timeout: 8))
+            item.tap()
+        }
+        func showExplorer() {
+            section("training", "Training")
+            if app.buttons["explorer"].isHittable { app.buttons["explorer"].tap() }
+            XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
+        }
+        let toggle = app.switches["show-solfege"]
+        func setSolfege(_ enabled: Bool) {
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            let value = enabled ? "1" : "0"
+            if toggle.value as? String != value {
+                // SwiftUI reports the entire labeled row as a switch. Touch its
+                // trailing visual control, not the center of the label row.
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            }
+            XCTAssertEqual(toggle.value as? String, value)
+        }
+        let note = app.buttons["note-60"]
+        let syllable = app.staticTexts["selected-solfege"]
+        app.launch()
+        section("settings", "Settings")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        setSolfege(true)
+        showExplorer()
+        XCTAssertEqual(syllable.label, "La")
+        XCTAssertEqual(note.label, "C4, Do")
+        section("settings", "Settings")
+        setSolfege(false)
+        showExplorer()
+        XCTAssertFalse(syllable.exists)
+        XCTAssertEqual(note.label, "C4")
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
+        app.terminate()
+        app.launch()
+        section("settings", "Settings")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0")
+        setSolfege(true)
+    }
+
+    func testExplorerNoteKeysRequireScopedFocusOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-language", "en"]
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launch()
+        let open = app.buttons["daily"]
+        XCTAssertTrue(open.waitForExistence(timeout: 8))
+        open.tap()
+        let note = app.staticTexts["selected-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.label, "A4")
+        let control = app.descendants(matching: .any)["explorer-note-shortcuts"].firstMatch
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertEqual(note.label, "A4")
+        XCTAssertTrue(control.isHittable)
+        control.tap()
+        XCTAssertEqual(control.value as? String, "Note shortcuts focused")
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("u", modifierFlags: .alternate)
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("k", modifierFlags: [])
+        XCTAssertEqual(note.label, "C4")
+        app.typeKey("j", modifierFlags: .shift)
+        XCTAssertEqual(note.label, "B4")
+
+        let settings = app.buttons["settings"]
+        XCTAssertTrue(settings.isHittable)
+        settings.tap()
+        XCTAssertFalse(control.isHittable)
+        app.typeKey("a", modifierFlags: [])
+        XCTAssertFalse(note.isHittable)
+
+        app.buttons["home"].tap()
+        if open.isHittable { open.tap() }
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let preservedNote = note.label
+        app.typeKey(preservedNote == "C4" ? "j" : "a", modifierFlags: [])
+        XCTAssertEqual(note.label, preservedNote)
+    }
+
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -45,9 +138,33 @@ final class PracticeTests: XCTestCase {
         app.buttons["note-60"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
-        app.segmentedControls.buttons.element(boundBy: 2).tap()
-        XCTAssertEqual(app.staticTexts["selected-note"].label, "C5")
+        func chooseOctave(_ octave: Int) {
+            let picker = app.buttons["octave"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            let option = app.buttons["C\(octave) – B\(octave)"]
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+        }
+        chooseOctave(2)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C2")
+        XCTAssertTrue(app.staticTexts["frequency"].label.contains("65"))
         XCTAssertTrue(app.buttons["play"].exists)
+        chooseOctave(6)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C6")
+        let upper = app.buttons["note-95"]
+        if !upper.isHittable { app.swipeUp() }
+        XCTAssertTrue(upper.waitForExistence(timeout: 5))
+        upper.tap()
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "B6")
+        XCTAssertTrue(app.staticTexts["frequency"].label.contains("1975") ||
+                      app.staticTexts["frequency"].label.contains("1,975"))
+        if !app.buttons["octave"].isHittable { app.swipeDown() }
+        chooseOctave(5)
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "B5")
+        XCTAssertTrue(app.buttons["play"].exists)
+        app.buttons["note-72"].tap()
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "C5")
         app.buttons["note-81"].tap()
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("880"))
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
@@ -58,7 +175,8 @@ final class PracticeTests: XCTestCase {
         capture("HistoryEmpty")
         section("settings", "设置")
         XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["local-history"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["offline-history"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["local-history"].firstMatch.exists)
         capture("Settings")
         app.buttons["English"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))

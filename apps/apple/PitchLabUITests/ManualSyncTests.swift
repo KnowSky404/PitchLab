@@ -26,7 +26,10 @@ final class ManualSyncTests: XCTestCase {
             button.tap()
         }
         section("settings", "设置")
-        app.buttons["direction-exchange"].tap()
+        let exchange = app.buttons["direction-exchange"]
+        for _ in 0..<3 where !exchange.isHittable { app.swipeUp() }
+        XCTAssertTrue(exchange.isHittable)
+        exchange.tap()
         XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
         capture("Exchange")
         app.buttons["manual-download"].tap()
@@ -41,6 +44,45 @@ final class ManualSyncTests: XCTestCase {
             XCTAssertTrue(item.label.contains(score))
         }
         capture("History")
+        for (id, showsTrials) in [("exchange-web", true), ("exchange-apple", false)] {
+            app.descendants(matching: .any)[id].firstMatch.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
+            let conditions = app.buttons["history-detail-conditions"].firstMatch
+            if showsTrials {
+                XCTAssertTrue(conditions.waitForExistence(timeout: 5))
+                conditions.tap()
+                let protocolLabel = app.descendants(matching: .any)["history-detail-web-protocol"].firstMatch
+                for _ in 0..<2 where !protocolLabel.exists { app.swipeUp() }
+                XCTAssertTrue(protocolLabel.waitForExistence(timeout: 5))
+                if !conditions.isHittable { app.swipeDown() }
+                conditions.tap()
+                let trial = app.descendants(matching: .any)["history-detail-trial-1"].firstMatch
+                if !trial.isHittable { app.swipeUp() }
+                XCTAssertTrue(trial.waitForExistence(timeout: 5))
+                XCTAssertTrue(trial.label.contains(pad ? "Expected answer" : "正确答案"))
+                XCTAssertTrue(trial.label.contains(pad ? "Frequency pair" : "音对频率"))
+                XCTAssertTrue(trial.label.contains(pad ? "Replays" : "重播次数"))
+                XCTAssertFalse(app.staticTexts["history-detail-summary-only"].exists)
+            } else {
+                XCTAssertFalse(conditions.exists)
+                XCTAssertTrue(app.staticTexts["history-detail-summary-only"].exists)
+                XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
+            }
+            app.navigationBars[pad ? "Round details" : "训练详情"].buttons.firstMatch.tap()
+        }
+
+        app.buttons["history-filters"].tap()
+        let source = app.descendants(matching: .any)["history-source-filter"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        source.tap()
+        let webFilter = app.buttons[pad ? "Imported Web trials" : "导入的 Web 逐题记录"].firstMatch
+        XCTAssertTrue(webFilter.waitForExistence(timeout: 5))
+        webFilter.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exchange-web"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        app.buttons["history-filter-reset"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
     }
 
     func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
@@ -62,6 +104,10 @@ final class ManualSyncTests: XCTestCase {
             button.tap()
         }
         section("settings", "设置")
+        // History and appearance settings can push this lazy Form row offscreen.
+        let manual = app.buttons["manual-sync"].firstMatch
+        for _ in 0..<3 where !manual.isHittable { app.swipeUp() }
+        XCTAssertTrue(manual.isHittable)
         tap("manual-sync")
         XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
         capture("Gist")

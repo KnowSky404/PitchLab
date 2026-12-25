@@ -9,6 +9,26 @@ struct WebDirection {
     let mode: DirectionMode
     let level: Int
     let correct: Int
+    let detailConditions: DetailConditions
+    let detailTrials: [DetailTrial]
+
+    struct DetailTrial: Identifiable {
+        let id: Int
+        let response: DirectionAnswer
+        let expected: DirectionAnswer
+        let correct: Bool
+        let firstHz, secondHz: Double
+        let signedCents: Int
+        let responseTimeMs: Double
+        let replayCount: Int
+    }
+
+    struct DetailConditions {
+        let minHz, maxHz: Double
+        let volumePercent: Int
+        let gain: Double
+        let allowsReplay: Bool
+    }
 
     // Decode only independent values. Reconstruct the entire canonical record,
     // including field order, constants, nulls and derived metrics, then compare
@@ -60,20 +80,27 @@ struct WebDirection {
         var increases = 0
         var score = 0
         var trials: [String] = []
+        var detail: [DetailTrial] = []
         for (i, trial) in session.trials.enumerated() {
             let higher = trial.secondHz > trial.firstHz
             let cents = higher ? level : -level
-            let hit = trial.response == (higher ? "higher" : "lower")
+            let expected: DirectionAnswer = higher ? .higher : .lower
+            let hit = trial.response == expected.rawValue
             let p = session.protocol
             guard (p.minHz...p.maxHz).contains(trial.firstHz),
                   (p.minHz...p.maxHz).contains(trial.secondHz),
                   abs(1200 * log2(trial.secondHz / trial.firstHz) - Double(cents)) <= 1e-6,
-                  DirectionAnswer(rawValue: trial.response) != nil, trial.responseTimeMs >= 0,
+                  let response = DirectionAnswer(rawValue: trial.response), trial.responseTimeMs >= 0,
                   (0...9_007_199_254_740_991).contains(trial.replayCount),
                   mode == .practice || trial.replayCount == 0 else { throw ManualError.invalid }
             if higher { increases += 1 }
             if hit { score += 1 }
             let order = i + 1
+            detail.append(DetailTrial(
+                id: order, response: response, expected: expected, correct: hit,
+                firstHz: trial.firstHz, secondHz: trial.secondHz, signedCents: cents,
+                responseTimeMs: trial.responseTimeMs, replayCount: trial.replayCount
+            ))
             let times = #""responseTimeMs":\#(Self.number(trial.responseTimeMs)),"replayCount":\#(trial.replayCount)"#
             let tones = #""firstHz":\#(Self.number(trial.firstHz)),"secondHz":\#(Self.number(trial.secondHz))"#
             trials.append(
@@ -92,12 +119,18 @@ struct WebDirection {
         let accuracy = Self.number(Double(score) / Double(count))
         let summary = #"{"valid":\#(count),"invalid":0,"answered":\#(count),"correct":\#(score),"omissions":0,"# +
             #""accuracy":\#(accuracy),"meanMs":\#(Self.number(mean)),"medianMs":\#(Self.number(median))}"#
-        let gain = Self.number(0.16 * Double(session.volume) / 100)
+        let numericGain = 0.16 * Double(session.volume) / 100
+        let gain = Self.number(numericGain)
         let expected = #"{"schemaVersion":1,"appVersion":"\#(session.appVersion)","sessionId":"\#(session.sessionId)","# +
             #""module":"direction","protocol":\#(conditions),"volume":\#(session.volume),"gain":\#(gain),"volumeChange":null,"# +
             #""startedAt":"\#(session.startedAt)","endedAt":"\#(session.endedAt)","durationMs":\#(Self.number(session.durationMs)),"# +
             #""status":"completed","trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(source.utf8) else { throw ManualError.invalid }
+        detailTrials = detail
+        detailConditions = DetailConditions(
+            minHz: session.protocol.minHz, maxHz: session.protocol.maxHz,
+            volumePercent: session.volume, gain: numericGain, allowsReplay: mode == .practice
+        )
     }
 
     private static func conditions(_ p: Conditions, mode: DirectionMode) throws -> String {

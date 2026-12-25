@@ -1,0 +1,78 @@
+import SwiftUI
+
+extension View {
+    func pitchPage() -> some View {
+        self
+            .foregroundStyle(Color.pitchInk)
+            .background(Color.pitchPage.ignoresSafeArea())
+    }
+
+    func pitchListPage() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .pitchPage()
+    }
+
+    func pitchPanel(corner: CGFloat = 18, selected: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner)
+        return self
+            .background(selected ? Color.pitchSelection : Color.pitchSurface, in: shape)
+            .overlay {
+                shape.strokeBorder(selected ? Color.pitch : Color.pitchRule, lineWidth: selected ? 2 : 1)
+                    .allowsHitTesting(false)
+            }
+    }
+
+    func pitchRow() -> some View {
+        self
+            .listRowBackground(Color.pitchSurface)
+            .listRowSeparatorTint(.pitchRule)
+    }
+
+    func pitchHero() -> some View {
+        self
+            .foregroundStyle(Color.pitchHeroInk)
+            .background {
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(.linearGradient(
+                        stops: [.init(color: .pitchHeroStart, location: 0),
+                                .init(color: .pitchHeroMiddle, location: 0.4),
+                                .init(color: .pitchHeroEnd, location: 1)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+            }
+    }
+}
+
+struct PitchActionStyle: ButtonStyle {
+    enum Role { case primary, secondary }
+
+    var role: Role = .primary
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        configuration.label
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .frame(minHeight: 44)
+            .foregroundStyle(role == .primary ? Color.pitchActionInk : Color.pitch)
+            .background {
+                if role == .primary {
+                    shape.fill(.linearGradient(
+                        colors: [.pitchActionStart, .pitchActionEnd],
+                        startPoint: UnitPoint(x: 0, y: 0.37), endPoint: UnitPoint(x: 1, y: 0.63)
+                    ))
+                } else {
+                    shape.fill(Color.pitchSelection)
+                }
+            }
+            .overlay {
+                if role == .secondary {
+                    shape.strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false)
+                }
+            }
+            .contentShape(shape)
+            .opacity(enabled ? (configuration.isPressed ? 0.88 : 1) : 0.48)
+    }
+}

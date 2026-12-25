@@ -1,62 +1,158 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HistoryView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
+    @State private var selection = HistorySelection()
+    @State private var exportDocument: HistoryReportDocument?
+    @State private var presentingExporter = false
+    @State private var showingExportError = false
+
+    private var displayCalendar: Calendar {
+        var value = calendar
+        value.timeZone = timeZone
+        return value
+    }
 
     var body: some View {
+        let localCalendar = displayCalendar
+        let nativeEntries = history.entries
+        let exchangeEntries = history.sharedHistory
+        let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty
+        let native = nativeEntries.filter {
+            selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
+        }
+        let shared = exchangeEntries.filter {
+            selection.matches(
+                source: $0.isWeb ? .webExchange : .appleExchange, mode: $0.mode,
+                level: $0.level, date: $0.completedAt, in: localCalendar
+            )
+        }
         List {
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .pitchRow()
             }
-            if history.supported { HistoryStatus() }
+            if history.supported { HistoryStatus().pitchRow() }
             if history.exchangeError {
                 Label("Shared records could not be verified.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .pitchRow()
             }
-            if !history.sharedHistory.isEmpty {
+            if hasRecords || selection.isActive {
+                HistoryFilters(selection: $selection)
+            }
+            if selection.isInvalid(in: localCalendar) {
+                Label("The start date must be on or before the end date.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(Color.pitchNegative)
+                    .accessibilityIdentifier("history-invalid-range")
+                    .pitchRow()
+            } else if hasRecords && native.isEmpty && shared.isEmpty {
+                Text("No records match these filters.")
+                    .foregroundStyle(Color.pitchMuted)
+                    .accessibilityIdentifier("history-no-filter-matches")
+                    .pitchRow()
+            }
+            if !shared.isEmpty {
                 Section("Shared Pitch Direction") {
-                    ForEach(history.sharedHistory) { row in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
-                                .font(.headline)
-                            HStack {
-                                Text(row.mode == .practice ? "Practice" : "Assessment")
-                                Text(verbatim: "· \(row.level)")
-                                Text("cents")
+                    ForEach(shared) { row in
+                        NavigationLink {
+                            HistoryDetailView(source: .shared(row.id))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(row.isWeb ? "Web · Full trials" : "Apple · Summary only")
+                                    .font(.headline)
+                                HStack {
+                                    Text(row.mode == .practice ? "Practice" : "Assessment")
+                                    Text(verbatim: "· \(row.level)")
+                                    Text("cents")
+                                }
+                                Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+                                    .foregroundStyle(Color.pitchMuted)
+                                Text(verbatim: "\(row.correct) / \(row.total)")
+                                    .font(.title3.bold().monospacedDigit())
+                                    .foregroundStyle(Color.pitch)
+                                Text("Correct answers").font(.caption)
                             }
-                            Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
-                                .foregroundStyle(.secondary)
-                            Text(verbatim: "\(row.correct) / \(row.total)")
-                                .font(.title3.bold().monospacedDigit())
-                                .foregroundStyle(Color.pitch)
-                            Text("Correct answers").font(.caption)
+                            .padding(.vertical, 6)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.vertical, 6)
-                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier(row.isWeb ? "exchange-web" : "exchange-apple")
+                        .pitchRow()
                     }
                 }
             }
-            if history.entries.isEmpty && history.sharedHistory.isEmpty && !history.storageError && !history.exchangeError {
+            if !hasRecords && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
                     Text("Finish a Pitch Direction round to see your results here.")
+                        .foregroundStyle(Color.pitchMuted)
                 } actions: {
                     NavigationLink("Practice Pitch Direction") { DirectionView() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(PitchActionStyle(role: .secondary))
                         .controlSize(.large)
                 }
                 .listRowBackground(Color.clear)
-            } else if !history.entries.isEmpty {
+            } else if !native.isEmpty {
                 Section("Pitch Direction") {
-                    ForEach(history.entries) { entry in
-                        HistoryRow(entry: entry)
+                    ForEach(native) { entry in
+                        NavigationLink {
+                            HistoryDetailView(source: .native(entry.id))
+                        } label: {
+                            HistoryRow(entry: entry)
+                        }
+                        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
+                        .pitchRow()
                     }
                 }
             }
+            if selection.includes(.native) && history.hasDeviceHistory && !history.storageError {
+                HistoryExport(selection: selection, calendar: localCalendar) { format in
+                    prepareExport(format, in: localCalendar)
+                }
+            }
         }
+        .pitchListPage()
         .navigationTitle("History")
         .onAppear { history.refresh() }
+        // Keep presentation attached even when the export row scrolls offscreen.
+        .fileExporter(
+            isPresented: $presentingExporter, document: exportDocument,
+            contentType: exportDocument?.format.contentType ?? .commaSeparatedText,
+            defaultFilename: exportDocument?.format.filename ?? HistoryReportFormat.csv.filename
+        ) { result in
+            exportDocument = nil
+            if case let .failure(error) = result,
+               (error as? CocoaError)?.code != .userCancelled {
+                showingExportError = true
+            }
+        }
+        .alert("Couldn’t export training history", isPresented: $showingExportError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("No records were changed. Check the filters and completed device rounds before retrying.")
+        }
+    }
+
+    private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {
+        guard !presentingExporter, selection.includes(.native), !selection.isInvalid(in: calendar) else { return }
+        do {
+            let rows = try history.manualRows().filter {
+                selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
+            }
+            guard !rows.isEmpty else {
+                showingExportError = true
+                return
+            }
+            exportDocument = HistoryReportDocument(content: try format.encode(rows), format: format)
+            presentingExporter = true
+        } catch {
+            showingExportError = true
+        }
     }
 }
 
@@ -78,7 +174,7 @@ private struct HistoryRow: View {
                 .font(.headline)
                 Text(entry.completedAt, format: .dateTime.year().month().day().hour().minute())
                     .font(.subheadline)
-                    .foregroundStyle(Color.primary.opacity(0.7))
+                    .foregroundStyle(Color.pitchMuted)
             }
             if !type.isAccessibilitySize { Spacer() }
             VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
@@ -90,12 +186,13 @@ private struct HistoryRow: View {
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
     }
 }
 
 struct HistorySettings: View {
     @Environment(HistoryStore.self) private var history
+    @State private var confirmingClear = false
+    @State private var clearResult: PracticeDetailFolder.ClearResult?
 
     var body: some View {
         Section {
@@ -105,20 +202,53 @@ struct HistorySettings: View {
                     set: { $0 ? history.enable() : history.disable() }
                 ))
                 .disabled(!history.enabled && history.status == .checking)
+                .pitchRow()
                 if history.enabled {
                     Button("Check iCloud now") { history.refresh() }
                         .disabled(history.status == .checking)
+                        .pitchRow()
                 }
             }
-            HistoryStatus()
+            HistoryStatus().pitchRow()
+            Button(role: .destructive) {
+                clearResult = nil
+                confirmingClear = true
+            } label: {
+                Label("Clear local practice details", systemImage: "trash")
+            }
+            .accessibilityIdentifier("clear-local-practice-details")
+            .pitchRow()
+            if let clearResult {
+                clearStatus(clearResult)
+                    .font(.footnote)
+                    .accessibilityIdentifier("clear-practice-details-status")
+                    .pitchRow()
+            }
         } header: {
             Text("Training history")
         } footer: {
             if history.supported {
                 Text("Only new scores saved with a verified account sync to its private iCloud database. Device-only scores are excluded from iCloud. Turning sync off hides that account’s history without deleting it.")
             } else {
-                Text("This build saves rounds locally. Manual sync is available separately. iCloud is unavailable.")
+                Text("Training history is saved on this device. You can still use Manual Sync.")
             }
+        }
+        .alert("Clear local practice details?", isPresented: $confirmingClear) {
+            Button("Cancel", role: .cancel) { }
+            Button("Clear details", role: .destructive) {
+                clearResult = history.clearDevicePracticeDetails()
+            }
+            .accessibilityIdentifier("confirm-clear-practice-details")
+        } message: {
+            Text("This removes saved individual answers from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.")
+        }
+    }
+
+    private func clearStatus(_ result: PracticeDetailFolder.ClearResult) -> Text {
+        switch result {
+        case .cleared: Text("Local practice details cleared. Your scores are unchanged.")
+        case .none: Text("There are no saved practice details on this device.")
+        case .incomplete: Text("Could not verify that all local practice details were cleared. Some details may remain. Your scores are unchanged.")
         }
     }
 }
@@ -130,20 +260,30 @@ private struct HistoryStatus: View {
         VStack(alignment: .leading, spacing: 6) {
             switch history.status {
             case .local:
-                Label("iCloud sync off", systemImage: "internaldrive")
-                    .accessibilityIdentifier("local-history")
+                if history.supported {
+                    Label("iCloud sync off", systemImage: "internaldrive")
+                        .accessibilityIdentifier("local-history")
+                } else {
+                    Label("iCloud sync is not included in this build", systemImage: "internaldrive")
+                        .accessibilityIdentifier("offline-history")
+                }
             case .checking:
                 Label("Checking iCloud…", systemImage: "arrow.triangle.2.circlepath")
             case .reconciled:
                 Label("Last iCloud check succeeded", systemImage: "checkmark.icloud")
             case .unavailable:
-                Label("iCloud unavailable. Check your sign-in.", systemImage: "icloud.slash")
+                Label("Could not verify iCloud. Check your account and connection.", systemImage: "icloud.slash")
             case .changed:
                 Label("Account changed. Reconnect with the original account or turn sync off.", systemImage: "icloud.slash")
             case .pending:
                 Label("iCloud check incomplete. Try again later.", systemImage: "clock")
             case .invalid:
                 Label("History conflict. Sync paused to protect your records.", systemImage: "exclamationmark.icloud")
+            }
+            if let diagnostic = history.cloudDiagnostic {
+                Text("iCloud support code: \(diagnostic.supportCode)")
+                    .font(.footnote.monospaced())
+                    .textSelection(.enabled)
             }
             if !history.usingCloudArchive && history.status != .local {
                 Text("Only device history is visible. New rounds stay on this device.")
