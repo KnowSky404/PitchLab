@@ -1,0 +1,149 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Recent training": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近训练"
+          }
+        }
+      }
+    },
+    "Apple scores on this device, including imports, and saved vocal results. Excludes iCloud and shared history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示本机的 Apple 端成绩（含导入记录）和已保存的人声训练结果，不含 iCloud 与共享记录。"
+          }
+        }
+      }
+    },
+    "Latest assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近一次测评"
+          }
+        }
+      }
+    },
+    "Pitch Direction · Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · 练习"
+          }
+        }
+      }
+    },
+    "Pitch Direction · Assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · 测评"
+          }
+        }
+      }
+    },
+    "Pitch Control · Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高控制 · 练习"
+          }
+        }
+      }
+    },
+    "Vocal Pitch Matching · Guided practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 引导练习"
+          }
+        }
+      }
+    },
+    "Vocal Pitch Matching · Delayed practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 延迟反馈练习"
+          }
+        }
+      }
+    },
+    "Vocal Pitch Matching · Unassisted assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 无辅助测评"
+          }
+        }
+      }
+    },
+    "Completed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成时间：%@"
+          }
+        }
+      }
+    },
+    "%lld cents · %lld of %lld correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 音分 · 共 %3$lld 题，答对 %2$lld 题"
+          }
+        }
+      }
+    },
+    "Successful %lld · Measurable %lld · Total %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成功 %1$lld 次 · 可判定 %2$lld 次 · 共 %3$lld 次"
+          }
+        }
+      }
+    },
+    "No measurable trials": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可判定的试次"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
