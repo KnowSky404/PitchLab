@@ -34,13 +34,13 @@
         }
       }
     },
-    "Home compares one practice round with your current goal. Difficulty never changes automatically.": {
+    "Meet your goal in two comparable practices on this device for a suggestion on Home. Difficulty never changes automatically.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "首页只将最近一轮练习与当前目标对照，不会自动调整难度。"
+            "value": "本机两次同条件练习都达标后，首页会给出练习难度建议。难度不会自动改变。"
           }
         }
       }
@@ -107,6 +107,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机上次相同音程和应用音量的练习 · 共 %2$lld 题，答对 %1$lld 题"
+          }
+        }
+      }
+    },
+    "Both rounds met your goal. Try a smaller interval of %lld cents next time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两轮练习都达标了。下次可以试试更小的音高差，选 %lld 音分。"
+          }
+        }
+      }
+    },
+    "Both rounds met your goal. Keep practicing at %lld cents, the smallest preset.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两轮练习都达标了。%lld 音分已是最小的预设音高差，建议继续练习这一档。"
           }
         }
       }

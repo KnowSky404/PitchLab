@@ -43,6 +43,7 @@ final class PracticeGoalTests: XCTestCase {
                 : "每轮 10 题，目标是至少答对 \(minimum) 题。")
             XCTAssertFalse(app.staticTexts["practice-goal-verdict"].exists)
             XCTAssertFalse(app.staticTexts["practice-goal-previous"].exists)
+            XCTAssertFalse(app.staticTexts["practice-goal-suggestion"].exists)
             XCTAssertFalse(app.staticTexts["practice-goal-score"].exists)
         }
 

@@ -29,7 +29,7 @@ struct PracticeGoalView: View {
                     .monospacedDigit()
                     .privacySensitive()
                     .accessibilityIdentifier("practice-goal-score")
-                PracticeGoalFeedback(met: met, total: goal.total, comparison: home.comparison)
+                PracticeGoalFeedback(goal: goal, level: level, met: met, comparison: home.comparison)
                     .id(home.comparison)
             }
         }
@@ -42,8 +42,9 @@ struct PracticeGoalView: View {
 /// Identity changes on new evidence, visibility changes or local detail deletion.
 /// Only the verified count lives in view state, never an account row or trial.
 private struct PracticeGoalFeedback: View {
+    let goal: DirectionPracticeGoal
+    let level: Int
     let met: Bool
-    let total: Int
     let comparison: PracticeComparison?
     @Environment(\.scenePhase) private var phase
     @Environment(HistoryStore.self) private var history
@@ -56,13 +57,19 @@ private struct PracticeGoalFeedback: View {
                  tableName: "DirectionPractice")
                 .privacySensitive()
                 .accessibilityIdentifier("practice-goal-verdict")
-            if let previous {
-                Text("Previous on this device at the same interval and app volume · \(previous) of \(total) correct",
+            if let previous, comparison != nil {
+                Text("Previous on this device at the same interval and app volume · \(previous) of \(goal.total) correct",
                      tableName: "DirectionPractice")
                     .foregroundStyle(Color.pitchMuted)
                     .monospacedDigit()
                     .privacySensitive()
                     .accessibilityIdentifier("practice-goal-previous")
+                if let suggestion = goal.suggestion(level: level, latestMet: met, verifiedPrevious: previous) {
+                    advice(suggestion)
+                        .fontWeight(.medium)
+                        .privacySensitive()
+                        .accessibilityIdentifier("practice-goal-suggestion")
+                }
             }
         }
         .task(id: phase) {
@@ -75,6 +82,17 @@ private struct PracticeGoalFeedback: View {
         }
         .onChange(of: phase) { if phase != .active { reset() } }
         .onDisappear { reset() }
+    }
+
+    private func advice(_ suggestion: DirectionPracticeGoal.Suggestion) -> Text {
+        switch suggestion {
+        case .smaller(let next):
+            Text("Both rounds met your goal. Try a smaller interval of \(next) cents next time.",
+                 tableName: "DirectionPractice")
+        case .stay(let current):
+            Text("Both rounds met your goal. Keep practicing at \(current) cents, the smallest preset.",
+                 tableName: "DirectionPractice")
+        }
     }
 
     private func reset() {
