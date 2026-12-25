@@ -212,6 +212,16 @@ final class HistoryStore {
         return practiceDetails.load(entry)
     }
 
+    /// Local includes confirmed Apple backup imports. Never read shared exchange,
+    /// private account rows or a completion awaiting its identity decision.
+    func recentActivity(vocals: VocalHistory, sceneActive: Bool) -> RecentActivity? {
+        guard sceneActive, !storageError, !exchangeError, !vocals.failed,
+              status == .local || status == .reconciled,
+              !enabled || (usingCloudArchive && status == .reconciled),
+              operation == nil, checks.isEmpty else { return nil }
+        return RecentActivity(direction: local, vocals: vocals.visibleSummaries)
+    }
+
     private var manual: ManualArchive { ManualArchive(root: root) }
 
     /// A training completion awaiting an identity check still has a device file.

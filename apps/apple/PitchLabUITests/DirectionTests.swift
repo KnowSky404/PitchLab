@@ -238,12 +238,21 @@ final class DirectionTests: XCTestCase {
             let verdict = app.staticTexts["practice-goal-verdict"]
             for _ in 0..<5 where !verdict.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(verdict.isHittable)
-            XCTAssertEqual(latest.label, english ? "700 cents · 5 of 10 correct" : "700 音分 · 共 10 题，答对 5 题")
+            let expectedScore = english ? "700 cents · 5 of 10 correct" : "700 音分 · 共 10 题，答对 5 题"
+            XCTAssertEqual(latest.label, expectedScore)
             XCTAssertEqual(verdict.label, english ? "This round is below your current goal." : "这一轮未达到当前目标。")
             XCTAssertFalse(app.staticTexts["practice-goal-aim"].exists)
             XCTAssertFalse(app.staticTexts["practice-goal-previous"].exists)
             XCTAssertFalse(app.staticTexts["practice-goal-suggestion"].exists)
             capture("HomeGoal")
+            let recent = app.descendants(matching: .any)["recent-session"].firstMatch
+            for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(recent.isHittable)
+            XCTAssertTrue(recent.label.contains(english ? "Pitch Direction · Practice" : "音高辨别 · 练习"))
+            XCTAssertEqual(app.staticTexts["recent-count"].label, english ? "Saved sessions · 1" : "已保存 1 次训练")
+            XCTAssertTrue(recent.label.contains(expectedScore))
+            XCTAssertFalse(app.descendants(matching: .any)["recent-assessment"].firstMatch.exists)
+            capture("RecentTraining")
         }
         history(app, label: english ? "History" : "记录")
         let row = app.descendants(matching: .any)["history-practice"].firstMatch
@@ -398,5 +407,19 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("1200"))
         XCTAssertTrue(row.label.contains("10 / 20"))
         capture("HistoryAssessment")
+        if silent {
+            let session = try XCTUnwrap(app.launchEnvironment["PITCHLAB_TEST_HISTORY"])
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10))
+            let latest = app.descendants(matching: .any)["recent-assessment"].firstMatch
+            for _ in 0..<5 where !latest.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(latest.isHittable)
+            XCTAssertTrue(latest.label.contains("Latest assessment"))
+            XCTAssertTrue(latest.label.contains("Pitch Direction · Assessment"))
+            XCTAssertTrue(latest.label.contains("10 of 20 correct"))
+            XCTAssertFalse(app.descendants(matching: .any)["recent-session"].firstMatch.exists)
+            capture("RecentAssessment")
+        }
     }
 }
