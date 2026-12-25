@@ -29,9 +29,10 @@ extension ManualArchive {
     /// The app owns this directory and serializes all archive updates on MainActor.
     @MainActor
     func commitFileImport(
-        _ next: [ExchangeRow], replacing expected: [ExchangeRow], afterPublication: () throws -> Void
+        _ next: [ExchangeRow], replacing expected: [ExchangeRow],
+        archive: DirectionExchange.Archive = .exchange, afterPublication: () throws -> Void
     ) throws {
-        let newBytes = try DirectionExchange.encode(next)
+        let newBytes = try DirectionExchange.encode(next, archive: archive)
         var folder = root.appending(path: "manual")
         let manager = FileManager.default
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
@@ -45,7 +46,7 @@ extension ManualArchive {
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
 
-        let name = DirectionExchange.filename
+        let name = archive.filename
         let path = folder.appending(path: name)
         var prior = stat()
         let present = fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) == 0
@@ -53,7 +54,7 @@ extension ManualArchive {
         if present {
             let original = try DirectionFileInput.verifiedBytes(path)
             preimage = original
-            guard try DirectionExchange.decode(original) == expected else { throw ManualError.conflict }
+            guard try DirectionExchange.decode(original, archive: archive) == expected else { throw ManualError.conflict }
         } else {
             guard errno == ENOENT, expected.isEmpty else { throw ManualError.conflict }
             preimage = nil

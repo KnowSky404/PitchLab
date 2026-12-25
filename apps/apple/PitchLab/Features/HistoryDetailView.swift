@@ -7,12 +7,23 @@ struct HistoryDetailView: View {
     enum Source {
         case native(UUID)
         case shared(String)
+        case restored(String)
     }
 
     let source: Source
     @Environment(HistoryStore.self) private var history
     @Environment(\.locale) private var locale
     @State private var showingConditions = false
+
+    private var trialRecord: ExchangeRow? {
+        switch source {
+        case .shared(let id): return history.sharedHistory.first { $0.id == id }
+        case .restored(let id):
+            guard history.webRestoreToken != nil else { return nil }
+            return history.restoredWeb.first { $0.id == id }
+        case .native: return nil
+        }
+    }
 
     var body: some View {
         List {
@@ -58,8 +69,8 @@ struct HistoryDetailView: View {
                 } else {
                     unavailable
                 }
-            case .shared(let id):
-                if let row = history.sharedHistory.first(where: { $0.id == id }) {
+            case .shared, .restored:
+                if let row = trialRecord {
                     summary(mode: row.mode, level: row.level, completedAt: row.completedAt,
                             correct: row.correct, total: row.total,
                             provenance: row.isWeb ? "Web · Full trials" : "Apple · Summary only")

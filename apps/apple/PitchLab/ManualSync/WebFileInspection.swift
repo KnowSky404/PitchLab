@@ -32,6 +32,17 @@ struct WebFileInspection: Equatable, Sendable {
     }
 
     init(bytes: Data) throws {
+        self = try Self.parse(bytes).inspection
+    }
+
+    private init(format: Format, practices: Int, assessments: Int) {
+        self.format = format
+        self.practices = practices
+        self.assessments = assessments
+    }
+
+    static func parse(_ bytes: Data) throws -> (inspection: Self, rows: [ExchangeRow]) {
+        let format: Format
         guard bytes.count <= DirectionExchange.limit,
               let header = try? JSONDecoder().decode(Header.self, from: bytes),
               (1...2).contains(header.schemaVersion) else { throw ManualError.invalid }
@@ -73,6 +84,7 @@ struct WebFileInspection: Equatable, Sendable {
               source.count >= prefix.count + suffix.count else { throw ManualError.invalid }
         let records = source.dropFirst(prefix.count).dropLast(suffix.count)
         var ids = Set<String>()
+        var rows: [ExchangeRow] = []
         var count = 0
         if !records.isEmpty {
             // A canonical completed Web session starts with schemaVersion, and
@@ -81,12 +93,12 @@ struct WebFileInspection: Equatable, Sendable {
             guard records.hasPrefix(start) else { throw ManualError.invalid }
             for tail in records.dropFirst(start.count).components(separatedBy: "," + start) {
                 try Task.checkCancellation()
-                let web = try WebDirection(start + tail)
-                guard ids.insert(ExchangeRow.key(web.sessionID)).inserted else { throw ManualError.conflict }
+                let web = try ExchangeRow(webSource: start + tail)
+                guard ids.insert(web.id).inserted else { throw ManualError.conflict }
+                rows.append(web)
                 if web.mode == .practice { count += 1 }
             }
         }
-        practices = count
-        assessments = ids.count - count
+        return (Self(format: format, practices: count, assessments: rows.count - count), rows)
     }
 }
