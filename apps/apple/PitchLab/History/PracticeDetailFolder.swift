@@ -71,7 +71,30 @@ struct PracticeDetailFolder {
             summary = try fields.decode(HistoryEntry.self, forKey: .summary)
             trials = try fields.decode([Trial].self, forKey: .trials)
             // Legacy or unreadable evidence cannot invalidate otherwise sound trial detail.
-            conditions = try? fields.decode(PracticeConditions.self, forKey: .conditions)
+            if let evidence = try? fields.decode(PracticeConditions.self, forKey: .conditions),
+               Self.matchesGenerator(trials, level: summary.level) {
+                conditions = evidence
+            } else {
+                conditions = nil
+            }
+        }
+
+        /// A pair valid in isolation can still be impossible for the shared reference range.
+        /// Only comparison needs this stricter check. Legacy trial review still uses agrees.
+        private static func matchesGenerator(_ trials: [Trial], level: Int) -> Bool {
+            let ratio = exp2(Double(level) / 1200)
+            let low = 110 * ratio
+            let high = 880 / ratio
+            guard trials.count == 10, low < high else { return false }
+            // Allow a few binary rounding steps for division, pow and multiplication at the endpoints.
+            let range = (low - 4 * low.ulp)...(high + 4 * high.ulp)
+            return trials.allSatisfy { trial in
+                guard range.contains(trial.firstHz),
+                      let transposed = try? Pitch.transpose(trial.firstHz, byCents: Double(trial.cents))
+                else { return false }
+                let expected = min(880, max(110, transposed))
+                return abs(trial.secondHz - expected) <= 4 * expected.ulp
+            }
         }
 
         func agrees(with entry: HistoryEntry) -> Bool {

@@ -34,6 +34,8 @@ For new eligible device details, the optional `conditions` field records the nat
 
 `apple-pitch-direction-practice-v1` fixes ten balanced trials, a shared log-uniform reference range for both directions within 110–880 Hz, equal temperament at A4 = 440 Hz, immediate feedback and replay. Each pair uses 48 kHz mono 16-bit sine tones of 400 ms separated by 200 ms, with 12 ms attack and 25 ms release. Change the profile when these rules or gain policy change. The device summary supplies the actual interval.
 
+For both directions, the first tone must lie within `[110 × r, 880 / r]`, where `r = 2^(interval in cents / 1200)`. The second tone must match signed transposition clamped to 110–880 Hz. Comparison allows four units in the last place at each bound or expected frequency for floating-point rounding. A mismatch disqualifies the comparison without hiding otherwise valid trial details.
+
 Two distinct local practice rounds qualify only with validated details, the same interval and exactly matching known conditions. Missing, mixed or unsupported conditions stay unknown, even if both are missing. No backfill occurs. Older v1 readers ignore the optional field. Conditions follow the same retention, deletion and privacy boundaries as local trial details and never enter summary, sync, exchange or report formats.
 
 ## Offline report vs backup

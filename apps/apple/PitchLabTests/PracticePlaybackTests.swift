@@ -7,9 +7,9 @@ struct PracticePlaybackTests {
     /// Exercise the state machine only. No player, session, microphone or real data.
     static func completed(
         level: Int = 200, volume: Double = 0.25, replayVolume: Double? = nil,
-        omitFirst: Bool = false, mode: DirectionMode = .practice, minHz: Double = 110
+        omitFirst: Bool = false, mode: DirectionMode = .practice, minHz: Double = 110, draw: Double = 0.25
     ) throws -> (DirectionRound, PracticePlayback) {
-        var round = try DirectionRound(mode: mode, level: level, minHz: minHz) { 0.25 }
+        var round = try DirectionRound(mode: mode, level: level, minHz: minHz) { draw }
         var signal = PracticePlayback()
         for index in 1...mode.trialCount {
             let first = round.play()
@@ -94,6 +94,59 @@ struct PracticePlaybackTests {
         let after = try reopened.transferRows(.exchange)
         #expect(before == after)
         #expect(reopened.entries.count == 6)
+    }
+
+    @MainActor
+    @Test func generatedEndpointsMatchAtEveryLevel() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        for level in DirectionRound.levels {
+            let (low, a) = try Self.completed(level: level, draw: 0)
+            let (high, b) = try Self.completed(level: level, draw: Double(1).nextDown)
+            #expect(store.record(low, id: a.id, playback: a))
+            #expect(store.record(high, id: b.id, playback: b))
+            let first = try #require(store.entries.first { $0.id == a.id })
+            let second = try #require(store.entries.first { $0.id == b.id })
+            #expect(store.canCompareDevicePractices(first, second))
+        }
+    }
+
+    @MainActor
+    @Test func impossibleOctavePairsLoseComparisonOnly() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = HistoryStore(root: root)
+        let (round, a) = try Self.completed(level: 1200)
+        let (other, b) = try Self.completed(level: 1200)
+        #expect(store.record(round, id: a.id, playback: a))
+        #expect(store.record(other, id: b.id, playback: b))
+        let entries = store.entries
+        try #require(entries.count == 2)
+        let folder = PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
+        let file = folder.file(a.id)
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
+        var detail = try #require(object as? [String: Any])
+        let original = try #require(detail["trials"] as? [[String: Any]])
+        let cases: [(Double, Double, Bool)] = [
+            (110, 220, false), (880, 440, false),
+            (220, 440, true), (440, 220, true),
+            (Double(220).nextDown, 440, true), (Double(440).nextUp, 220, true),
+            (219.999, 439.998, false), (440.002, 220.001, false),
+            (300, 600.00001, false)
+        ]
+        for (first, second, expected) in cases {
+            var trials = original
+            let cents = first < second ? 1200 : -1200
+            let index = try #require(trials.firstIndex { ($0["cents"] as? Int) == cents })
+            trials[index]["firstHz"] = first
+            trials[index]["secondHz"] = second
+            detail["trials"] = trials
+            try JSONSerialization.data(withJSONObject: detail).write(to: file)
+            #expect(store.canCompareDevicePractices(entries[0], entries[1]) == expected)
+            let row = try #require(entries.first { $0.id == a.id })
+            #expect(store.devicePracticeTrials(row)?.count == 10)
+        }
     }
 
     @MainActor

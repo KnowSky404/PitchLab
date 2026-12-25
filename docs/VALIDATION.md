@@ -116,7 +116,7 @@ Require all six named tests to execute and pass with zero skips on each destinat
 
 ### Device practice conditions
 
-Run `PitchLabTests/PracticePlaybackTests`, `PitchLabTests/PracticeDetailFolderTests`, `PitchLabTests/HistorySyncTests`, `PitchLabTests/HistoryReportTests` and `PitchLabTests/DirectionExchangeTests` with synthetic data. Check matching conditions across relaunch, interrupted retries, missing attempts, adjacent volume values, invalid profiles, legacy detail readability, import isolation and clearing. Expect no conditions while iCloud is enabled or being configured, including failed setup. The synthetic PCM peak check exercises the renderer in memory. Silent UI runs supply no playback evidence and cannot validate hardware output.
+Run `PitchLabTests/PracticePlaybackTests`, `PitchLabTests/PracticeDetailFolderTests`, `PitchLabTests/HistorySyncTests`, `PitchLabTests/HistoryReportTests` and `PitchLabTests/DirectionExchangeTests` with synthetic data. Check matching conditions across relaunch, interrupted retries, missing attempts, adjacent volume values, invalid profiles, legacy detail readability, import isolation and clearing. Check generated reference endpoints at every difficulty. At 1200 cents, pairs of 110 → 220 Hz and 880 → 440 Hz retain readable details but must fail comparison. Expect no conditions while iCloud is enabled or being configured, including failed setup. The synthetic PCM peak check exercises the renderer in memory. Silent UI runs supply no playback evidence and cannot validate hardware output.
 
 ### Default practice difficulty
 
