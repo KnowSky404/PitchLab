@@ -16,6 +16,20 @@ struct DirectionPracticeGoal {
     var total: Int { DirectionMode.practice.trialCount }
     var minimumCorrect: Int { (total * percent + 99) / 100 }
 
+    enum Suggestion: Equatable {
+        case smaller(Int), stay(Int)
+    }
+
+    /// Use only the prior count accepted by the current comparison. A changed
+    /// target re-evaluates both scores without selecting or persisting a level.
+    func suggestion(level: Int, latestMet: Bool, verifiedPrevious: Int?) -> Suggestion? {
+        let levels = DirectionRound.levels
+        guard latestMet, let verifiedPrevious, (minimumCorrect...total).contains(verifiedPrevious),
+              let index = levels.firstIndex(of: level) else { return nil }
+        guard index + 1 < levels.count else { return .stay(level) }
+        return .smaller(levels[index + 1])
+    }
+
     enum Latest: Equatable {
         case unavailable, empty
         case practice(completed: Date, level: Int, correct: Int, met: Bool)

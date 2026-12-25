@@ -18,6 +18,21 @@ struct DirectionPracticeGoalTests {
         }
     }
 
+    @Test func offersExactlyOneSmallerPresetOrStaysAtTheFloor() {
+        let goal = DirectionPracticeGoal(90)
+        for (current, next) in [(1200, 700), (700, 400), (400, 200), (200, 100),
+                                (100, 50), (50, 25), (25, 10)] {
+            #expect(goal.suggestion(level: current, latestMet: true, verifiedPrevious: 9) == .smaller(next))
+        }
+        #expect(goal.suggestion(level: 10, latestMet: true, verifiedPrevious: 10) == .stay(10))
+        #expect(goal.suggestion(level: 10, latestMet: false, verifiedPrevious: 10) == nil)
+        #expect(goal.suggestion(level: 10, latestMet: true, verifiedPrevious: 8) == nil)
+        #expect(goal.suggestion(level: 15, latestMet: true, verifiedPrevious: 10) == nil)
+        for previous in [nil, -1, 0, 8, 11] as [Int?] {
+            #expect(goal.suggestion(level: 200, latestMet: true, verifiedPrevious: previous) == nil)
+        }
+    }
+
     @Test func usesOnlyTheLatestPracticeAndTheCurrentGoal() throws {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let assessment = try #require(HistoryEntry(

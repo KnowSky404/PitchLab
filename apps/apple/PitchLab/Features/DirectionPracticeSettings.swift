@@ -39,7 +39,7 @@ struct DirectionPracticeSettings: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Smaller intervals are harder to hear. Assessments start at 1,200 cents.", tableName: "DirectionPractice")
-                Text("Home compares one practice round with your current goal. Difficulty never changes automatically.",
+                Text("Meet your goal in two comparable practices on this device for a suggestion on Home. Difficulty never changes automatically.",
                      tableName: "DirectionPractice")
             }
         }
