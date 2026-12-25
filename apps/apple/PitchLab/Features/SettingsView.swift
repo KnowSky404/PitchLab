@@ -94,6 +94,17 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("web-file-check")
                 .pitchRow()
+                NavigationLink {
+                    WebRestoreView()
+                } label: {
+                    Label {
+                        Text("Restore Web rounds", tableName: "WebRestore")
+                    } icon: {
+                        Image(systemName: "tray.and.arrow.down")
+                    }
+                }
+                .accessibilityIdentifier("web-restore")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")

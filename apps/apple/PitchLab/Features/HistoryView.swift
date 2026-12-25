@@ -21,6 +21,7 @@ struct HistoryView: View {
         let localCalendar = displayCalendar
         let nativeEntries = history.entries
         let exchangeEntries = history.sharedHistory
+        let hasRestored = history.webRestoreToken != nil && !history.restoredWeb.isEmpty
         let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty
         let native = nativeEntries.filter {
             selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
@@ -42,6 +43,19 @@ struct HistoryView: View {
                 Label("Shared records could not be verified.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
+            }
+            if hasRestored && !selection.isActive {
+                NavigationLink {
+                    WebRestoreView()
+                } label: {
+                    Label {
+                        Text("Restored Web rounds on this device", tableName: "WebRestore")
+                    } icon: {
+                        Image(systemName: "internaldrive")
+                    }
+                }
+                .accessibilityIdentifier("restored-history")
+                .pitchRow()
             }
             if !vocals.summaries.isEmpty && !vocals.failed {
                 NavigationLink {
@@ -96,7 +110,7 @@ struct HistoryView: View {
                 }
             }
             if !selection.isActive { VocalHistorySection() }
-            if !hasRecords && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if !hasRecords && !hasRestored && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {

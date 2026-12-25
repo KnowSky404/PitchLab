@@ -1,0 +1,182 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Restore Web rounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复 Web 训练记录"
+          }
+        }
+      }
+    },
+    "Restored Web rounds on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机恢复的 Web 训练记录"
+          }
+        }
+      }
+    },
+    "Undo this restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销本次恢复"
+          }
+        }
+      }
+    },
+    "Choose a Web v1 or v2 sync backup containing only completed Pitch Direction rounds. History exports and vocal records are unsupported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择仅含已完成音高辨别训练的 Web v1 或 v2 同步备份。不支持历史导出文件和声乐记录。"
+          }
+        }
+      }
+    },
+    "Choose Web backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Web 备份"
+          }
+        }
+      }
+    },
+    "Restoring requires healthy local storage and iCloud sync to be off. No Web backup will be applied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复要求本机存储可用且 iCloud 同步已关闭。当前无法恢复 Web 备份。"
+          }
+        }
+      }
+    },
+    "Remove these local copies?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除这些本机副本？"
+          }
+        }
+      }
+    },
+    "Remove local copies": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除本机副本"
+          }
+        }
+      }
+    },
+    "Only the selected restored rounds will be removed. Your backup and other records stay unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅移除选中的恢复记录。备份和其他记录保持不变。"
+          }
+        }
+      }
+    },
+    "Save full trials on this device only. Settings, existing rounds and trends stay unchanged. These copies never enter iCloud or manual transfers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在本机保存逐题详情，不更改设置、已有记录和趋势。这些副本不会进入 iCloud 或手动传输。"
+          }
+        }
+      }
+    },
+    "Restore new rounds locally": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将新增记录恢复到本机"
+          }
+        }
+      }
+    },
+    "Remove copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除副本"
+          }
+        }
+      }
+    },
+    "Cannot restore this backup. Check its format, size, storage and conflicting IDs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法恢复此备份。请检查格式、大小、存储空间及记录标识是否冲突。"
+          }
+        }
+      }
+    },
+    "Saved to restored Web rounds in History. Swipe a round to remove its local copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存到「记录」中的本机恢复区。左滑记录可移除本机副本。"
+          }
+        }
+      }
+    },
+    "Could not verify this change. Check History before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证此次更改。请先查看「记录」，再决定是否重试。"
+          }
+        }
+      }
+    },
+    "Removed local copies.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除本机副本。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
