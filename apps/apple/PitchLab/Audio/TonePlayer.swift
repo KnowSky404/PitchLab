@@ -2,7 +2,7 @@ import AVFoundation
 import Observation
 
 /// Each player gets its own result stream. A late callback cannot complete a replacement.
-private final class PlaybackDelegate: NSObject, AVAudioPlayerDelegate {
+final class PlaybackDelegate: NSObject, AVAudioPlayerDelegate {
     nonisolated let result: AsyncStream<Bool>.Continuation
 
     nonisolated init(_ result: AsyncStream<Bool>.Continuation) {

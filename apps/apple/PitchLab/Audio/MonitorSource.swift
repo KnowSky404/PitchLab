@@ -110,6 +110,7 @@ private struct MonitorSessionConfiguration: Equatable {
     let mode: AVAudioSession.Mode
     let options: AVAudioSession.CategoryOptions
 
+    static let matching = Self(category: .playAndRecord, mode: .measurement, options: [])
     static let recording = Self(category: .record, mode: .measurement, options: [])
 
     init(category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions) {
@@ -184,11 +185,15 @@ final class MonitorSource {
     @ObservationIgnored private var mailbox: MonitorMailbox?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
+    @ObservationIgnored private var exercise: VocalPractice?
+    @ObservationIgnored private var reference: AVAudioPlayer?
+    @ObservationIgnored private var referenceTask: Task<Void, Never>?
+
     static var usesSyntheticFixture: Bool {
         #if DEBUG && targetEnvironment(simulator)
         let env = ProcessInfo.processInfo.environment
         return UUID(uuidString: env["PITCHLAB_TEST_HISTORY"] ?? "") != nil &&
-            ["tone", "deny"].contains(env["PITCHLAB_SYNTHETIC_MONITOR"] ?? "")
+            ["tone", "deny", "silence"].contains(env["PITCHLAB_SYNTHETIC_MONITOR"] ?? "")
         #else
         false
         #endif
@@ -208,10 +213,11 @@ final class MonitorSource {
         if !foreground { monitor = control.snapshot }
     }
 
-    func start(player: TonePlayer) {
+    func start(player: TonePlayer, exercise: VocalPractice? = nil) {
         guard Self.isAvailable, UIApplication.shared.applicationState == .active,
               case let .requestPermission(token)? = control.requestStart() else { return }
         monitor = control.snapshot
+        self.exercise = exercise
         permissionPaused = false
         self.token = token
         #if DEBUG && targetEnvironment(simulator)
@@ -223,6 +229,11 @@ final class MonitorSource {
             }
             let rate = 16_000.0
             _ = control.receive(.permission(token, granted: true))
+            if let exercise {
+                monitor = control.snapshot
+                advance(exercise.start(), token: token)
+                return
+            }
             guard let analysis = MonitorAnalysis(control, token: token, sampleRate: rate) else {
                 interrupt(token)
                 return
@@ -279,7 +290,7 @@ final class MonitorSource {
         let session = AVAudioSession.sharedInstance()
         restoration = MonitorAudioRestoration(original: MonitorSessionConfiguration(session))
         try restoration?.activate(
-            desired: .recording, read: { MonitorSessionConfiguration(session) },
+            desired: exercise?.isMatching == true ? .matching : .recording, read: { MonitorSessionConfiguration(session) },
             apply: { try $0.apply(to: session) }, activate: { try session.setActive(true) }
         )
         let engine = AVAudioEngine()
@@ -288,12 +299,36 @@ final class MonitorSource {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.commonFormat == .pcmFormatFloat32,
               !format.isInterleaved else { throw CaptureFailure.invalidFormat }
-        guard let analysis = MonitorAnalysis(control, token: token, sampleRate: format.sampleRate) else {
+        guard (16_000...96_000).contains(format.sampleRate) else { throw CaptureFailure.invalidFormat }
+        observeChanges(token, engine: engine)
+        if let exercise {
+            advance(exercise.start(), token: token)
+        } else {
+            try listen(token)
+        }
+    }
+
+    private func listen(_ token: PitchMonitor.Token) throws {
+        let mailbox = MonitorMailbox()
+        self.mailbox = mailbox
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.usesSyntheticFixture {
+            guard let analysis = MonitorAnalysis(control, token: token, sampleRate: 16_000) else {
+                throw CaptureFailure.invalidFormat
+            }
+            consume(mailbox, analysis: analysis, token: token)
+            return
+        }
+        #endif
+        guard let engine else { throw CaptureFailure.invalidFormat }
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.channelCount > 0, format.commonFormat == .pcmFormatFloat32,
+              !format.isInterleaved,
+              let analysis = MonitorAnalysis(control, token: token, sampleRate: format.sampleRate) else {
             throw CaptureFailure.invalidFormat
         }
 
-        let mailbox = MonitorMailbox()
-        self.mailbox = mailbox
         let sampleRate = format.sampleRate
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable buffer, time in
             guard time.isSampleTimeValid, buffer.format.sampleRate == sampleRate,
@@ -304,7 +339,6 @@ final class MonitorSource {
             mailbox.offer(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)), sampleTime: time.sampleTime)
         }
         tapInstalled = true
-        observeChanges(token, engine: engine)
         engine.prepare()
         try engine.start()
         consume(mailbox, analysis: analysis, token: token)
@@ -321,9 +355,24 @@ final class MonitorSource {
             self?.monitor = initial
             let clock = ContinuousClock()
             var lastInput = clock.now
+            #if DEBUG && targetEnvironment(simulator)
+            var fixtureIndex = 0
+            let fixtureStart = clock.now
+            #endif
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
                 guard !Task.isCancelled, let self, self.token == token else { return }
+                #if DEBUG && targetEnvironment(simulator)
+                if Self.usesSyntheticFixture, self.exercise != nil,
+                   fixtureStart.duration(to: clock.now) >= .milliseconds(100 * (fixtureIndex + 1)) {
+                    let silent = ProcessInfo.processInfo.environment["PITCHLAB_SYNTHETIC_MONITOR"] == "silence"
+                    let frame = (0..<1600).map { i in
+                        silent ? Float.zero : Float(0.35 * sin(2 * Double.pi * 440 * Double(i) / 16_000))
+                    }
+                    frame.withUnsafeBufferPointer { mailbox.offer($0, sampleTime: Int64(fixtureIndex * 1600)) }
+                    fixtureIndex += 1
+                }
+                #endif
                 let result = await analysis.drain(mailbox, token: token)
                 guard !Task.isCancelled, self.token == token else { return }
                 switch result {
@@ -342,10 +391,98 @@ final class MonitorSource {
                         self.interrupt(token)
                         return
                     }
-                    self.monitor = display
+                    if let exercise = self.exercise {
+                        if let effect = exercise.accept(display.trace) {
+                            self.advance(effect, token: token)
+                            return
+                        }
+                        if exercise.displayLive { self.monitor = display }
+                    } else {
+                        self.monitor = display
+                    }
                 }
             }
         }
+    }
+
+    func replay() {
+        guard let token, let effect = exercise?.replay() else { return }
+        advance(effect, token: token)
+    }
+
+    private func pauseInput() {
+        poll?.cancel()
+        poll = nil
+        mailbox?.invalidate()
+        mailbox = nil
+        if let engine, tapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        tapInstalled = false
+    }
+
+    private func advance(_ effect: VocalRound.Effect?, token: PitchMonitor.Token) {
+        guard self.token == token, let exercise else { return }
+        guard let effect, UIApplication.shared.applicationState == .active else {
+            interrupt(token)
+            return
+        }
+        switch effect {
+        case let .play(id, hz):
+            pauseInput()
+            monitor = control.snapshot
+            referenceTask = Task { [weak self] in
+                guard let self, self.token == token, !Task.isCancelled else { return }
+                let natural = await self.playReference(hz, volume: exercise.volume, token: token)
+                guard !Task.isCancelled, self.token == token, natural,
+                      case let .wait(_, milliseconds)? = exercise.playbackEnded(id) else {
+                    self.interrupt(token)
+                    return
+                }
+                do { try await Task.sleep(for: .milliseconds(milliseconds)) } catch { return }
+                guard !Task.isCancelled, self.token == token else { return }
+                self.advance(exercise.guardElapsed(id), token: token)
+            }
+        case .listen:
+            do { try listen(token) } catch { interrupt(token) }
+        case .close:
+            if exercise.completed != nil { stop() } else { interrupt(token) }
+        case .wait:
+            interrupt(token) // Only a natural playback callback may start the guard.
+        }
+    }
+
+    private func playReference(_ hz: Double, volume: Double, token: PitchMonitor.Token) async -> Bool {
+        guard let tone = ReferenceTone(matchingHz: hz, volume: volume) else { return false }
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.usesSyntheticFixture {
+            try? await Task.sleep(for: .milliseconds(VocalRound.referenceMs))
+            return !Task.isCancelled
+        }
+        #endif
+        let data = await Task.detached { tone.waveData() }.value
+        guard self.token == token, !Task.isCancelled, UIApplication.shared.applicationState == .active,
+              let player = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else {
+            return false
+        }
+        let (events, signal) = AsyncStream<Bool>.makeStream()
+        let delegate = PlaybackDelegate(signal)
+        player.delegate = delegate
+        reference = player
+        let timeout = Task {
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            signal.finish()
+        }
+        defer {
+            timeout.cancel()
+            withExtendedLifetime(delegate) { player.delegate = nil }
+            player.stop()
+            if reference === player { reference = nil }
+        }
+        guard player.play() else { return false }
+        for await success in events { return success }
+        return false
     }
 
     private func observeChanges(_ token: PitchMonitor.Token, engine: AVAudioEngine) {
@@ -380,18 +517,16 @@ final class MonitorSource {
         token = nil
         launch?.cancel()
         launch = nil
-        poll?.cancel()
-        poll = nil
+        referenceTask?.cancel()
+        referenceTask = nil
+        reference?.stop()
+        reference = nil
+        exercise?.cancel()
+        exercise = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
-        mailbox?.invalidate()
-        mailbox = nil
-        if let engine {
-            if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
-            engine.stop()
-        }
+        pauseInput()
         engine = nil
-        tapInstalled = false
         if let restoration {
             let session = AVAudioSession.sharedInstance()
             audioRestorationFailed = !restoration.restore(
