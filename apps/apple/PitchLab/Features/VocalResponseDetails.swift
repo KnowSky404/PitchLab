@@ -15,10 +15,10 @@ struct VocalResponseDetails: View {
                     metric("Starting pitch", score.startHz, unit: .hz)
                 case let .matching(_, _, score):
                     frames(score.frames)
-                    metric("Initial error", score.initialCents, unit: .cents("initial"))
+                    signedMetric("Initial error", score.initialCents, id: "initial")
                     metric("In tune during voiced time", score.inTuneFraction, unit: .fraction)
                     metric("Time to hold", score.qualifiedMs, unit: .milliseconds)
-                    metric("Error reduction", score.reductionCents, unit: .cents("reduction"))
+                    signedMetric("Error reduction", score.reductionCents, id: "reduction")
                     Text("Time to hold starts at the first reliable pitch. Negative reduction means the final error was larger.",
                          tableName: "VocalFeedback")
                         .font(.footnote)
@@ -61,7 +61,19 @@ struct VocalResponseDetails: View {
     }
 
     @Environment(\.locale) private var locale
-    private enum Unit { case hz, cents(String), milliseconds, fraction }
+
+    private func signedMetric(_ title: LocalizedStringKey, _ value: Double?, id: String) -> some View {
+        let name = Text(title, tableName: "VocalFeedback")
+        let reading = value.map { Text("\(Self.signedCents($0, locale: locale)) cents") }
+            ?? Text("Unavailable", tableName: "VocalFeedback")
+        return LabeledContent { reading } label: { name }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityValue(reading)
+            .accessibilityIdentifier("response-\(id)-\(number)")
+    }
+
+    private enum Unit { case hz, milliseconds, fraction }
 
     private func metric(_ title: LocalizedStringKey, _ value: Double?, unit: Unit) -> some View {
         LabeledContent {
@@ -69,9 +81,6 @@ struct VocalResponseDetails: View {
                 switch unit {
                 case .hz:
                     Text("\(value, format: .number.precision(.fractionLength(2))) Hz")
-                case let .cents(id):
-                    Text("\(Self.signedCents(value, locale: locale)) cents")
-                        .accessibilityIdentifier("response-\(id)-\(number)")
                 case .milliseconds:
                     Text("\(value, format: .number.precision(.fractionLength(0))) ms", tableName: "VocalFeedback")
                 case .fraction:
