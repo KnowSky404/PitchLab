@@ -15,6 +15,13 @@ final class PracticeGoalTests: XCTestCase {
         app.launchArguments = ["-language", english ? "en" : "zh-Hans", "--pitchlab-silent-direction=" + session]
         defer { app.terminate() }
 
+        func capture(_ name: String) {
+            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            image.name = name + (english ? "-en" : "-zh-Hans")
+            image.lifetime = .keepAlways
+            add(image)
+        }
+
         func openHome() -> Bool {
             app.launch()
             guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
@@ -40,17 +47,24 @@ final class PracticeGoalTests: XCTestCase {
 
         guard openHome() else { return }
         checkEmptyGoal(90, minimum: 9)
+        capture("GoalEmpty")
         let settings = pad ? app.buttons["settings"] : app.tabBars.buttons[english ? "Settings" : "设置"]
         settings.tap()
         let picker = app.buttons["practice-goal-picker"]
         for _ in 0..<5 where !picker.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(picker.isHittable)
         XCTAssertTrue(picker.label.contains(english ? "Practice goal" : "练习目标"))
+        XCTAssertTrue(picker.label.contains("90%"))
         picker.tap()
         let choice = app.buttons["80%"].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
         choice.tap()
         XCTAssertTrue(choice.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(picker.label.contains("80%"))
+        capture("GoalSetting")
+        let sync = app.buttons["manual-sync"]
+        for _ in 0..<5 where !sync.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(sync.isHittable)
         let home = pad ? app.buttons["home"] : app.tabBars.buttons[english ? "Home" : "首页"]
         home.tap()
         checkEmptyGoal(80, minimum: 8)
