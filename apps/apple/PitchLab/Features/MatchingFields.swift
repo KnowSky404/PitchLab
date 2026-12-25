@@ -47,6 +47,8 @@ struct MatchingSetup {
 struct MatchingFields: View {
     @Binding var setup: MatchingSetup
     let anchor: Double
+    enum Field { case frequency, low, high, list }
+    var editing: FocusState<Field?>.Binding
     private static let notes = (36...82).compactMap { try? Note(midi: $0) }
 
     var body: some View {
@@ -88,15 +90,19 @@ struct MatchingFields: View {
                     }
                 }
                 TextField("Target frequency (Hz)", text: $setup.frequency)
+                    .focused(editing, equals: .frequency)
                     .keyboardType(.decimalPad).accessibilityIdentifier("vocal-frequency")
             case .anchor:
                 Text("\(anchor, format: .number.precision(.fractionLength(2))) Hz")
             case .list, .region:
                 TextField("Minimum (Hz)", text: $setup.low).keyboardType(.decimalPad)
+                    .focused(editing, equals: .low)
                 TextField("Maximum (Hz)", text: $setup.high).keyboardType(.decimalPad)
+                    .focused(editing, equals: .high)
                 if setup.source == .list {
                     TextField("Pitches in Hz, comma-separated", text: $setup.list, axis: .vertical)
                         .lineLimit(1...4)
+                        .focused(editing, equals: .list)
                 }
             }
             LabeledContent("Tolerance (cents)") {

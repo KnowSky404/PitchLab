@@ -36,7 +36,7 @@ struct VocalView: View {
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
-    @FocusState private var editing: Bool
+    @FocusState private var editing: MatchingFields.Field?
 
     private var active: Bool {
         [.monitoring, .awaitingPermission, .ready].contains(source.monitor.phase)
@@ -101,10 +101,11 @@ struct VocalView: View {
                         .labelStyle(.iconOnly)
                         .accessibilityIdentifier("vocal-stop")
                 }
-            }
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { editing = false }
+            } else if editing != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { editing = nil }
+                        .accessibilityIdentifier("vocal-done")
+                }
             }
         }
         .onAppear {
@@ -119,7 +120,7 @@ struct VocalView: View {
     @ViewBuilder private var setupControls: some View {
         if matching {
             Text("Choose a comfortable pitch. Wear headphones, listen, then hum for five seconds.")
-            MatchingFields(setup: $setup, anchor: anchor).focused($editing)
+            MatchingFields(setup: $setup, anchor: anchor, editing: $editing)
             if exercise == nil {
                 Text("Use 65–1000 Hz, ordered bounds and up to 32 pitches inside the range.")
                     .foregroundStyle(Color.pitchNegative)
@@ -149,7 +150,7 @@ struct VocalView: View {
         }
         Button("Start exercise") {
             guard let exercise else { return }
-            editing = false
+            editing = nil
             let session = VocalPractice(exercise: exercise, volume: volume)
             practice = session
             source.start(player: player, exercise: session)
