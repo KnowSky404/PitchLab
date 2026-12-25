@@ -53,6 +53,13 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    private func leaveAndReturn() {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+    }
+
     func testOptInCannotSurviveSceneLoss() {
         open("control", chinese: pad)
         start()
@@ -65,10 +72,7 @@ final class VocalTests: XCTestCase {
         consent.switches.firstMatch.tap()
         XCTAssertEqual(consent.value as? String, "1")
         snapshot("OptedIn")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+        leaveAndReturn()
         XCTAssertTrue(app.staticTexts["vocal-synthetic"].waitForExistence(timeout: 8))
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         XCTAssertTrue(consent.waitForExistence(timeout: 5))
@@ -109,8 +113,7 @@ final class VocalTests: XCTestCase {
         let withTraces = app.buttons["vocal-save-traces"].firstMatch
         for _ in 0..<4 where !withTraces.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(withTraces.isHittable)
-        XCUIDevice.shared.press(.home)
-        app.activate()
+        leaveAndReturn()
         XCTAssertTrue(app.buttons["vocal-save"].waitForExistence(timeout: 8))
         XCTAssertFalse(withTraces.exists)
         tap("vocal-save")
