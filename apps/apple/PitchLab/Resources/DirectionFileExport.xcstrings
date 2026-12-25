@@ -23,13 +23,13 @@
         }
       }
     },
-    "Apple summaries · %lld\nWeb trial records · %lld\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.": {
+    "Apple summaries · %lld\nWeb sessions with full trials · %lld\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 摘要 %lld 条\n网页逐题记录 %lld 条\n含已导入记录和完成时间。不含 iCloud 成绩、Apple 逐题详情、人声训练和偏好设置。请另存为新的明文 pitchlab-direction.json 文件，目标位置可能同步此副本。"
+            "value": "Apple 摘要 %lld 条\n网页训练 %lld 轮（含每题详情）\n含已导入记录和完成时间。不含 iCloud 成绩、Apple 逐题详情、人声训练和偏好设置。请另存为新的明文 pitchlab-direction.json 文件，目标位置可能同步此副本。"
           }
         }
       }

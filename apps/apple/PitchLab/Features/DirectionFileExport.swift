@@ -55,7 +55,7 @@ struct DirectionFileExport: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { choice in
-            Text("Apple summaries · \(choice.appleCount)\nWeb trial records · \(choice.webCount)\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.",
+            Text("Apple summaries · \(choice.appleCount)\nWeb sessions with full trials · \(choice.webCount)\nIncludes previous imports and completion times. Excludes iCloud scores, Apple trial details, vocals and preferences. Save a new plaintext pitchlab-direction.json file. The destination may sync your copy.",
                  tableName: "DirectionFileExport")
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,

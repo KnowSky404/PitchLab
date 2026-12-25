@@ -42,9 +42,11 @@ final class DirectionFileTests: XCTestCase {
             let message = alert.staticTexts.matching(NSPredicate(
                 format: "label CONTAINS %@ AND label CONTAINS %@ AND label CONTAINS %@",
                 pad ? "Apple summaries · 1" : "Apple 摘要 1 条",
-                pad ? "Web trial records · 1" : "网页逐题记录 1 条", "pitchlab-direction.json"
+                pad ? "Web sessions with full trials · 1" : "网页训练 1 轮（含每题详情）", "pitchlab-direction.json"
             )).firstMatch
             XCTAssertTrue(message.exists)
+            XCTAssertTrue(message.label.contains(pad ? "plaintext" : "明文"))
+            XCTAssertTrue(message.label.contains(pad ? "destination may sync" : "目标位置可能同步"))
         }
         preview()
         let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -52,6 +54,10 @@ final class DirectionFileTests: XCTestCase {
         image.lifetime = .keepAlways
         add(image)
         alert.buttons[pad ? "Cancel" : "取消"].firstMatch.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        preview()
+        XCUIDevice.shared.press(.home)
+        app.activate()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
         preview()
         alert.buttons[pad ? "Continue to Files" : "继续选择文件位置"].firstMatch.tap()
