@@ -11,19 +11,26 @@ actor ManualFixture: ManualTransport {
         let headers = ["content-type": "application/json", "etag": "\"fixture\""]
         guard let url = request.url else { throw ManualError.destination }
         if url.host == "api.github.com", request.httpMethod == "GET" {
+            if url.path == "/gists", url.query == "page=1" {
+                let items = [("abcde", ManualBackup.filename), ("12345", ManualBackup.filename),
+                             ("fedcb", DirectionExchange.filename)].map { id, name -> [String: Any] in
+                    ["id": id, "owner": ["id": 42], "public": false, "files": [name: ["filename": name]]]
+                }
+                return ManualResponse(status: 200, headers: headers, data: try JSONSerialization.data(withJSONObject: items))
+            }
             if url.path == "/user" {
                 return ManualResponse(status: 200, headers: headers, data: Data(#"{"id":42}"#.utf8))
             }
             if url.path == "/gists/fedcb", let sample = ProcessInfo.processInfo.environment["PITCHLAB_EXCHANGE_SAMPLE"] {
                 return try gist("fedcb", file: DirectionExchange.filename, content: sample, headers: headers)
             }
-            guard url.path == "/gists/abcde",
+            guard ["/gists/abcde", "/gists/12345"].contains(url.path),
                   let row = HistoryEntry(id: UUID(uuidString: "692B5A66-BA12-4114-8104-06F928304EA9")!,
                                          completedAt: Date(timeIntervalSince1970: 1_800_000_000),
                                          mode: .practice, level: 700, correct: 8)
             else { throw ManualError.invalid }
             let content = String(decoding: try ManualBackup.encode([row]), as: UTF8.self)
-            return try gist("abcde", file: ManualBackup.filename, content: content, headers: headers)
+            return try gist(url.lastPathComponent, file: ManualBackup.filename, content: content, headers: headers)
         }
         let folder = "https://example.invalid/dav/"
         let exchange = url.absoluteString == folder + DirectionExchange.filename
