@@ -135,3 +135,7 @@ for automated acceptance.
 Before distribution, separately authorize physical checks of permission,
 headphones, volume, actual reference duration, natural completion, route loss,
 the post-playback guard, device latency and interruption during each phase.
+
+### Native vocal reports
+
+Run `PitchLabTests/VocalReportTests`, `PitchLabTests/VocalIntegrationTests` and the existing Direction history and exchange suites. On disposable iPhone and iPad simulators select `PitchLabUITests/VocalTests/testControlSaveAndRelaunch` and `PitchLabUITests/ManualSyncTests`. Verify the simulation marker, save two control sessions and relaunch. Open History → Vocal reports. Filter to Matching and check the empty state. Reset, choose Trial CSV, verify the two-session filename and cancel. Expand one row, request JSON, verify one session and open the system picker. Cancel without saving. No external Files provider, real microphone or user account is needed. Independently check the four encodings against synthetic data. Actual destination writes are outside automated acceptance.

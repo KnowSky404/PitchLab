@@ -43,6 +43,15 @@ struct HistoryView: View {
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
             }
+            if !vocals.summaries.isEmpty && !vocals.failed {
+                NavigationLink {
+                    VocalReportsView()
+                } label: {
+                    Label("Vocal reports", systemImage: "chart.bar.doc.horizontal")
+                }
+                .accessibilityIdentifier("vocal-reports")
+                .pitchRow()
+            }
             if hasRecords || selection.isActive {
                 HistoryFilters(selection: $selection)
             }
@@ -192,7 +201,6 @@ private struct HistoryRow: View {
 }
 
 struct HistorySettings: View {
-    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
     @State private var confirmingClear = false
     @State private var clearResult: PracticeDetailFolder.ClearResult?
@@ -257,7 +265,6 @@ struct HistorySettings: View {
 }
 
 private struct HistoryStatus: View {
-    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
 
     var body: some View {

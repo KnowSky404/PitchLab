@@ -53,7 +53,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
-    func testControlSaveAndRelaunch() {
+    func testControlSaveAndRelaunch() throws {
         open("control")
         tap("vocal-motion")
         app.buttons["Hold steady"].firstMatch.tap()
@@ -66,12 +66,74 @@ final class VocalTests: XCTestCase {
         snapshot("Result")
         tap("vocal-save")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        // A second ID makes the all-vs-single consent check meaningful.
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-respond"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
         app.terminate()
+        if pad { app.launchArguments = ["-language", "zh-Hans"] }
         app.launch()
         tab("history", "History")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["No sessions yet"].exists)
+        XCTAssertFalse(app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"].exists)
         snapshot("History")
+        tap("vocal-reports")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-session"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[pad ? "已保存的训练" : "Saved sessions"].exists)
+        snapshot("Reports")
+        tap("vocal-filters")
+        tap("vocal-module")
+        app.buttons[pad ? "单音匹配" : "Vocal Pitch Matching"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["vocal-empty"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["vocal-preview"].exists)
+        tap("vocal-reset")
+        tap("vocal-filters")
+        tap("vocal-format")
+        app.buttons[pad ? "逐题明细 CSV" : "Trial CSV"].firstMatch.tap()
+        tap("vocal-preview")
+        let consent = app.alerts[pad ? "导出已保存的人声训练成绩？" : "Export saved vocal results?"]
+        XCTAssertTrue(consent.waitForExistence(timeout: 4))
+        XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@", "pitchlab-vocal-trials.csv"
+        )).firstMatch.exists)
+        XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@", pad ? "共 2 次训练" : "Selected sessions · 2"
+        )).firstMatch.exists)
+        snapshot("Consent")
+        consent.buttons[pad ? "取消" : "Cancel"].tap()
+        XCTAssertTrue(consent.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["vocal-preview"].isEnabled)
+
+        let session = app.descendants(matching: .any)["vocal-session"].firstMatch
+        session.tap()
+        let single = app.buttons.matching(NSPredicate(
+            format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
+        )).firstMatch
+        for _ in 0..<3 where !single.isHittable { app.swipeUp() }
+        XCTAssertTrue(single.isHittable)
+        single.tap()
+        XCTAssertTrue(consent.waitForExistence(timeout: 5))
+        XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@",
+            "pitchlab-vocal-report.json", pad ? "共 1 次训练" : "Selected sessions · 1"
+        )).firstMatch.exists)
+        snapshot("SingleConsent")
+        consent.buttons[pad ? "继续选择文件位置" : "Continue to Files"].tap()
+        // Verify the real system picker but never select a destination or save.
+        let save = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR (elementType == %d AND label IN %@)",
+            "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, ["Save", "存储", "保存"] as NSArray
+        )).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        let cancel = try XCTUnwrap(app.buttons.matching(NSPredicate(
+            format: "label IN %@", ["Cancel", "取消"] as NSArray
+        )).allElementsBoundByIndex.first(where: { $0.isHittable && $0.frame.width >= 24 }))
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(session.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {

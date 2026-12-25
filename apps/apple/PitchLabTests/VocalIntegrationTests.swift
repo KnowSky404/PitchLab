@@ -123,6 +123,9 @@ struct VocalIntegrationTests {
         practice.cancel()
         let summary = try #require(VocalSummary(practice))
         #expect(summary.trials.first?.outcome == .unmeasurable)
+        #expect(summary.successRate == nil)
+        #expect(summary.measurable == 0)
+        #expect(try VocalReport([summary]).sessions.first?.successRate == nil)
         let store = VocalHistory(folder: root)
         #expect(!store.failed && store.summaries.isEmpty)
         store.save(summary)
@@ -130,7 +133,11 @@ struct VocalIntegrationTests {
         #expect(!store.failed)
         let reopened = VocalHistory(folder: root)
         #expect(reopened.summaries == [summary])
+        #expect(try store.verifiedRows() == [summary])
         reopened.delete(summary.id)
+        // Another writer committed a valid empty snapshot after review.
+        #expect(try reopened.verifiedRows().isEmpty)
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
         #expect(VocalHistory(folder: root).summaries.isEmpty)
         let file = root.appending(path: "vocal-summaries-v1.json")
         var oversized = Data("[]".utf8)
@@ -139,6 +146,7 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
         let malformed = Data("unreadable".utf8)
         try malformed.write(to: file)
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
         store.delete(summary.id)
         #expect(store.failed)
         let damaged = VocalHistory(folder: root)

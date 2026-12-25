@@ -28,6 +28,10 @@ struct HistorySelection: Equatable {
         guard !isInvalid(in: calendar), includes(source),
               self.mode.map({ $0 == mode }) ?? true,
               self.level.map({ $0 == level }) ?? true else { return false }
+        return includesDay(date, in: calendar)
+    }
+
+    func includesDay(_ date: Date, in calendar: Calendar) -> Bool {
         if let from, calendar.compare(date, to: from, toGranularity: .day) == .orderedAscending {
             return false
         }
