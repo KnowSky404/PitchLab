@@ -37,6 +37,27 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func canonicallyEquivalentNotesCannotOverwriteDifferentSourceBytes() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let row = try vocalRows()[0]
+        let first = row.replacingOccurrences(of: #""notes":"""#, with: #""notes":"é""#)
+        let other = first.replacingOccurrences(of: "é", with: "e\u{0301}")
+        try #require(first == other && !first.utf8.elementsEqual(other.utf8))
+        let review = try preview([first], store)
+        _ = try review.confirm(in: store)
+        let saved = try Data(contentsOf: mixedFile)
+        let relaunched = HistoryStore(root: root)
+        #expect(try preview([first], relaunched).duplicates == 1)
+        #expect(throws: ManualError.conflict) { try preview([other], relaunched) }
+        #expect(try Data(contentsOf: mixedFile) == saved)
+        let export = try WebExportReview(history: relaunched, vocals: vocalStore)
+        let bytes = try export.data(history: relaunched, vocals: vocalStore)
+        let result = try WebRestoreSource(bytes: bytes)
+        #expect(result.rows[0].source.utf8.elementsEqual(first.utf8))
+        #expect(try relaunched.manualRows().isEmpty)
+    }
+
     @Test func mixedRestoreRetainsOriginalTrialsAcrossRelaunchAndReexport() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)

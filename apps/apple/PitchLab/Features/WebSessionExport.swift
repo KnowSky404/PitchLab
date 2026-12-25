@@ -59,7 +59,7 @@ struct WebSessionExport: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { plan in
-            Text("All restored rounds · \(plan.count). Vocal rounds · \(plan.vocalCount). Includes trial results and capture metadata. No settings or audio. Anyone with access to the file can read it.", tableName: "WebRestore")
+            Text("All restored rounds · \(plan.count). Vocal rounds · \(plan.vocalCount). Includes trial results, capture details and any condition notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: "pitchlab-restored-history.json") { result in

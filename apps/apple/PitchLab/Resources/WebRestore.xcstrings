@@ -166,13 +166,13 @@
         }
       }
     },
-    "Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces, condition notes or partial sessions on Web.": {
+    "Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces or partial sessions on Web.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请选择包含已完成的音高辨别、音高控制或单音匹配训练的 Web 备份或历史导出文件。含轨迹、环境备注或未完成训练的文件请继续在 Web 使用。"
+            "value": "请选择包含已完成的音高辨别、音高控制或单音匹配训练的 Web 备份或历史导出文件。含轨迹或未完成训练的文件请继续在 Web 使用。"
           }
         }
       }
@@ -243,13 +243,35 @@
         }
       }
     },
-    "All restored rounds · %lld. Vocal rounds · %lld. Includes trial results and capture metadata. No settings or audio. Anyone with access to the file can read it.": {
+    "All restored rounds · %lld. Vocal rounds · %lld. Includes trial results, capture details and any condition notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。文件包含试次结果和采集参数，不含设置或音频。可访问文件的人均可阅读。"
+            "value": "共 %1$lld 轮，其中人声训练 %2$lld 轮。包含试次结果、采集参数和已有的训练条件备注，不含设置或音频。“文件”服务商可能同步这份明文副本，有访问权限的人均可阅读。"
+          }
+        }
+      }
+    },
+    "Includes training conditions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含训练条件"
+          }
+        }
+      }
+    },
+    "Rounds with training conditions · %lld. Restoring saves all fields, including device details and free-text notes that may identify you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含训练条件的记录共 %lld 轮。恢复后会保存所有字段，包括可能识别你身份的设备信息和自由填写的备注。"
           }
         }
       }

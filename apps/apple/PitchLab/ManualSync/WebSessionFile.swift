@@ -5,6 +5,16 @@ enum WebSession: Identifiable, Equatable, Sendable {
     case direction(ExchangeRow)
     case vocal(WebVocalInspection, String)
 
+    // Swift String equality folds canonically equivalent Unicode. Distinct
+    // original condition bytes under the same ID must conflict, not coalesce.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case let (.direction(a), .direction(b)): a == b
+        case let (.vocal(a, x), .vocal(b, y)): a == b && x.utf8.elementsEqual(y.utf8)
+        default: false
+        }
+    }
+
     var id: String {
         switch self {
         case .direction(let row): row.id
@@ -24,6 +34,11 @@ enum WebSession: Identifiable, Equatable, Sendable {
         case .direction(let row): row.completedAt
         case .vocal(let row, _): row.endedAt
         }
+    }
+
+    var hasConditions: Bool {
+        if case .vocal(let row, _) = self { return row.hasConditions }
+        return false
     }
 
     var isVocal: Bool {

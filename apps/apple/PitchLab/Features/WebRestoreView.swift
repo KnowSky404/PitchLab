@@ -38,7 +38,7 @@ struct WebRestoreView: View {
                         .pitchRow()
                     }
                     Section {
-                        Text("Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces, condition notes or partial sessions on Web.", tableName: "WebRestore")
+                        Text("Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces or partial sessions on Web.", tableName: "WebRestore")
                         Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                         Button {
                             clear()
@@ -111,6 +111,11 @@ struct WebRestoreView: View {
                 Text("Vocal Pitch Matching · \(plan.source.inspection.matches)", tableName: "WebInspection")
                 Text("Includes original Web trial results and capture metadata. No recordings or pitch traces.", tableName: "WebRestore")
                     .accessibilityIdentifier("restore-vocal-disclosure")
+                let count = plan.source.rows.count(where: \.hasConditions)
+                if count > 0 {
+                    Text("Rounds with training conditions · \(count). Restoring saves all fields, including device details and free-text notes that may identify you.", tableName: "WebRestore")
+                        .accessibilityIdentifier("restore-conditions")
+                }
             }
             if plan.additions > 0 {
                 Button { confirm(plan) } label: {
@@ -172,6 +177,9 @@ struct WebRestoreView: View {
                 Text("Successful · \(vocal.successes) of \(vocal.measurable) measurable", tableName: "WebRestore")
             }
             Text("Unmeasurable · \(vocal.trials - vocal.measurable)", tableName: "WebRestore")
+            if vocal.hasConditions {
+                Text("Includes training conditions", tableName: "WebRestore")
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("restored-vocal-row")
