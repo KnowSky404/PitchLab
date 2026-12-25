@@ -9,6 +9,10 @@ struct WebFileInspectionView: View {
     @State private var reading: Task<Void, Never>?
     @State private var result: WebFileInspection?
     @State private var failed = false
+    @State private var review: WebPreferenceReview?
+    @State private var confirming = false
+    @State private var receipt: WebPreferenceReview.Receipt?
+    @State private var stale = false
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
 
     private func resultTitle(_ format: WebFileInspection.Format) -> Text {
@@ -20,42 +24,117 @@ struct WebFileInspectionView: View {
         }
     }
 
+    private func name(_ field: WebPreferenceReview.Field) -> Text {
+        switch field {
+        case .theme: Text("Appearance")
+        case .volume: Text("Reference tone level")
+        case .difficulty: Text("Default practice difficulty", tableName: "DirectionPractice")
+        case .solfege: Text("Show solfège")
+        case .goal: Text("Practice goal", tableName: "DirectionPractice")
+        }
+    }
+
+    private func value(_ field: WebPreferenceReview.Field, in settings: WebFileInspection.Settings,
+                       current: WebPreferenceReview.Values? = nil) -> Text {
+        switch field {
+        case .theme:
+            if let current { return Text(current.theme.title) }
+            switch settings.theme {
+            case .system: return Text("Match system")
+            case .light: return Text("Light")
+            case .dark: return Text("Dark")
+            }
+        case .volume: return Text(current?.volume ?? (Double(settings.volume) / 100), format: .percent)
+        case .difficulty: return Text("\(current?.difficulty ?? settings.difficulty) cents")
+        case .solfege: return Text((current?.solfege ?? settings.solfege) ? "On" : "Off", tableName: "WebInspection")
+        case .goal: return Text(Double(current?.goal ?? settings.target) / 100, format: .percent)
+        }
+    }
+
     private func settingsPreview(_ settings: WebFileInspection.Settings) -> some View {
         Section {
-            LabeledContent("Appearance") {
-                switch settings.theme {
-                case .system: Text("Match system")
-                case .light: Text("Light")
-                case .dark: Text("Dark")
+            ForEach(WebPreferenceReview.Field.allCases, id: \.self) { field in
+                LabeledContent {
+                    value(field, in: settings)
+                } label: {
+                    if field == .volume { Text("Web volume", tableName: "WebInspection") }
+                    else { name(field) }
                 }
+                .accessibilityIdentifier("web-preview-\(field.rawValue)")
             }
-            .accessibilityIdentifier("web-preview-theme")
-            LabeledContent {
-                Text(Double(settings.volume) / 100, format: .percent)
-            } label: {
-                Text("Web volume", tableName: "WebInspection")
+            if let receipt {
+                Text("Selected settings applied to this device.", tableName: "WebInspection")
+                    .accessibilityIdentifier("web-settings-applied")
+                Button {
+                    guard phase == .active, self.receipt != nil else { return }
+                    stale = !receipt.undo(in: .device)
+                    self.receipt = nil
+                } label: {
+                    Text("Undo settings changes", tableName: "WebInspection")
+                }
+                .accessibilityIdentifier("web-settings-undo")
+            } else {
+                if stale {
+                    Text("Could not verify the changes. Check your device settings and review again.", tableName: "WebInspection")
+                }
+                Button {
+                    stale = false
+                    review = WebPreferenceReview(settings, in: .standard)
+                } label: {
+                    Text("Review changes to this device", tableName: "WebInspection")
+                }
+                .accessibilityIdentifier("web-settings-review")
             }
-            .accessibilityIdentifier("web-preview-volume")
-            LabeledContent {
-                Text("\(settings.difficulty) cents")
-            } label: {
-                Text("Default practice difficulty", tableName: "DirectionPractice")
-            }
-            .accessibilityIdentifier("web-preview-difficulty")
-            LabeledContent("Show solfège") {
-                Text(settings.solfege ? "On" : "Off", tableName: "WebInspection")
-            }
-            .accessibilityIdentifier("web-preview-solfege")
-            LabeledContent {
-                Text(Double(settings.target) / 100, format: .percent)
-            } label: {
-                Text("Practice goal", tableName: "DirectionPractice")
-            }
-            .accessibilityIdentifier("web-preview-goal")
         } header: {
             Text("Settings in this Web backup", tableName: "WebInspection")
         } footer: {
-            Text("These values stay in the preview. The same volume setting can sound different on another device.", tableName: "WebInspection")
+            Text("Only confirmed changes apply. The same volume setting can sound different on another device.", tableName: "WebInspection")
+        }
+        .pitchRow()
+    }
+
+    private func settingsReview(_ plan: WebPreferenceReview) -> some View {
+        Section {
+            if plan.available.isEmpty {
+                Text("All supported settings already match.", tableName: "WebInspection")
+            }
+            ForEach(plan.available, id: \.self) { field in
+                Toggle(isOn: Binding(
+                    get: { review?.selected.contains(field) == true },
+                    set: { enabled in
+                        guard review?.id == plan.id, !confirming else { return }
+                        if enabled { review?.selected.insert(field) }
+                        else { review?.selected.remove(field) }
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        name(field)
+                        Text("Current · \(value(field, in: plan.source, current: plan.current))", tableName: "WebInspection")
+                            .font(.subheadline).foregroundStyle(Color.pitchMuted)
+                        Text("Web · \(value(field, in: plan.source))", tableName: "WebInspection")
+                            .font(.subheadline)
+                    }
+                }
+                .accessibilityIdentifier("web-change-\(field.rawValue)")
+            }
+            if plan.available.contains(.volume) {
+                Text("Equal percentages can sound different. Start with low device volume.", tableName: "WebInspection")
+            }
+            if !plan.available.isEmpty {
+                Button {
+                    confirming = true
+                } label: {
+                    Text("Apply selected settings", tableName: "WebInspection")
+                }
+                .disabled(plan.selected.isEmpty)
+                .accessibilityIdentifier("web-settings-apply")
+            }
+            Button("Cancel", role: .cancel) { review = nil }
+                .accessibilityIdentifier("web-settings-cancel")
+        } header: {
+            Text("Choose changes for this device", tableName: "WebInspection")
+        } footer: {
+            Text("Only differences are shown. You can undo before leaving, backgrounding or choosing another file.", tableName: "WebInspection")
         }
         .pitchRow()
     }
@@ -64,7 +143,7 @@ struct WebFileInspectionView: View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Nothing is imported.", tableName: "WebInspection")
+            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions without traces or condition notes. Checking alone changes nothing.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
@@ -106,13 +185,29 @@ struct WebFileInspectionView: View {
                 .accessibilityIdentifier("web-check-open")
                 .pitchRow()
             }
-            if let preferences = result?.preferences {
+            if let review {
+                settingsReview(review)
+            } else if let preferences = result?.preferences {
                 settingsPreview(preferences)
             }
         }
         .pitchListPage()
         .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
+        .alert(Text("Apply selected settings to this device?", tableName: "WebInspection"),
+               isPresented: $confirming, presenting: review) { plan in
+            Button {
+                guard phase == .active, review == plan, result?.preferences == plan.source else { return }
+                receipt = plan.apply(in: .device)
+                stale = receipt == nil
+                review = nil
+            } label: {
+                Text("Apply changes", tableName: "WebInspection")
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This replaces only the selected preferences. History and sync settings stay unchanged.", tableName: "WebInspection")
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { selection in
             guard let ticket = request, phase == .active, reading == nil else { return }
             guard case let .success(url) = selection else { clear(); failed = true; return }
@@ -135,6 +230,10 @@ struct WebFileInspectionView: View {
         reading = nil
         picking = false
         failed = false
+        confirming = false
+        review = nil
+        receipt = nil
+        stale = false
         result = nil
     }
 }
