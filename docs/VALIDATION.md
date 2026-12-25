@@ -140,6 +140,12 @@ On disposable signed-out Debug iPhone and iPad simulators, run one at a time wit
 - `PitchLabUITests/PracticeGoalTests` checks the English and Chinese Home prompt for 9 of 10 at 90%. Change the goal to 80%, check 8 of 10 on Home and after relaunch. No round starts in these tests.
 - `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary` and `PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish` check the saved 700-cent, 5/10 practice against the default goal after relaunch. Check the completion date, readable score, localized single-round feedback and lack of an advancement suggestion. Confirm Home, Training, the default difficulty and lower Settings controls remain reachable.
 
+### Recent sessions on Home
+
+- Run `PitchLabTests/RecentActivityTests` with the history tests. Check cross-module ordering, equal completion times, a latest assessment outside the newest three, clear and deletion boundaries, and no stale rows when the scene or archive is unavailable. Count retained sessions, not displayed rows or trials. Unmeasurable vocal trials are distinct from misses.
+- On disposable Debug simulators run both silent practice replay tests above and `PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers`. Check the Home labels and score after relaunch. A completed assessment in the recent list should appear only once.
+- Run `PitchLabUITests/VocalTests/testControlSaveAndRelaunch` with its synthetic marker. Before moving to History, verify two saved sessions and a recent Control row with no assessment. Check both widths, languages, large text and dark appearance.
+
 ### Previous device practice on Home
 
 - Run `PitchLabTests/PracticeComparisonTests`, `PitchLabTests/PracticePlaybackTests` and `PitchLabTests/HistorySyncTests`. Verify that a 10/10 latest practice still meets the goal while its nearest verified match shows 7/10. Check different intervals, one-step volume differences, missing, truncated, oversized and linked files, manual and account rows, timestamp ties including the 50th row, relaunch and detail deletion.
