@@ -93,6 +93,28 @@ struct WebPreferenceReviewTests {
         }
     }
 
+    @Test func rollbackDoesNotOverwriteInterveningChanges() throws {
+        try isolated { defaults in
+            var plan = Plan(backup, in: defaults)
+            plan.selected = [.theme, .volume, .goal]
+            var writes = 0
+            let store = Plan.Store(defaults: defaults) { entries in
+                writes += 1
+                if writes == 1 {
+                    defaults.set(entries["volume"], forKey: "volume")
+                    defaults.set(78, forKey: DirectionPracticeGoal.preferenceKey)
+                } else {
+                    #expect(Set(entries.keys) == ["volume"])
+                    defaults.set(entries["volume"], forKey: "volume")
+                }
+            }
+            #expect(plan.apply(in: store) == nil)
+            let after = Plan.Values(defaults)
+            #expect(writes == 2)
+            #expect(after.theme == .system && after.goal == 78 && after.volume == 0.35)
+        }
+    }
+
     @Test func zeroSessionBackupCanRestoreExactPercentages() throws {
         try isolated { defaults in
             let store = Plan.Store(defaults: defaults) { entries in
