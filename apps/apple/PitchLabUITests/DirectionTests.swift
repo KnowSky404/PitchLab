@@ -98,6 +98,8 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
         XCTAssertFalse(trial.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-mean-time"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-median-time"].exists)
     }
     func testSilentAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: true) }
     func testSilentAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: true) }
@@ -154,6 +156,19 @@ final class DirectionTests: XCTestCase {
         let retried = retryRows.firstMatch
         XCTAssertEqual(retried.label, english ? "Pairs retried" : "重试题数")
         XCTAssertEqual(retried.value as? String, "1")
+        let mean = app.descendants(matching: .any)["practice-mean-time"].firstMatch
+        let median = app.descendants(matching: .any)["practice-median-time"].firstMatch
+        XCTAssertEqual(mean.label, english ? "Average response time" : "平均作答时间")
+        XCTAssertEqual(median.label, english ? "Median response time" : "作答时间中位数")
+        var displayed: [String] = []
+        for metric in [mean, median] {
+            let value = try XCTUnwrap(metric.value as? String)
+            displayed.append(value)
+            XCTAssertTrue(value.hasSuffix(" ms"))
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(Int(value.dropLast(3))), 0)
+        }
+        XCTAssertLessThan(mean.frame.midY, median.frame.midY)
+        XCTAssertLessThan(median.frame.midY, retried.frame.midY)
         let timing = app.staticTexts[english
             ? "Each response is timed from the end of the last playback of that pair."
             : "每题从最后一次播放结束时开始计时。"]
@@ -185,6 +200,13 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
         row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
+        for (index, metric) in [mean, median].enumerated() {
+            for _ in 0..<2 where !metric.exists { app.swipeUp() }
+            XCTAssertTrue(metric.waitForExistence(timeout: 5))
+            XCTAssertEqual(metric.value as? String, displayed[index])
+        }
+        capture("HistoryTiming")
         let localTrial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
         for _ in 0..<3 where !localTrial.exists { app.swipeUp() }
         XCTAssertTrue(localTrial.waitForExistence(timeout: 5))
@@ -209,6 +231,10 @@ final class DirectionTests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             for id in ["history-export-csv", "history-export-markdown", "history-export-json"] {
                 if id == "history-export-markdown" {
+                    // Large text can move the upstream picker out of the lazy
+                    // List while reaching the previous export button.
+                    for _ in 0..<3 where !filter.exists || !filter.isHittable { app.swipeDown() }
+                    XCTAssertTrue(filter.isHittable)
                     filter.tap()
                     app.buttons["Practice"].firstMatch.tap()
                     XCTAssertTrue(row.exists)
@@ -227,6 +253,7 @@ final class DirectionTests: XCTestCase {
                 let cancel = try XCTUnwrap(app.buttons.matching(identifier: "Cancel").allElementsBoundByIndex
                     .first(where: { $0.isHittable && $0.frame.width >= 24 }))
                 cancel.tap()
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5))
                 XCTAssertTrue(row.waitForExistence(timeout: 5))
                 XCTAssertTrue(row.label.contains("5 / 10"))
             }
@@ -289,6 +316,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-median-time"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
         XCTAssertFalse(app.buttons["practice-trial-review"].exists)
         capture("AssessmentSummary")
