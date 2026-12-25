@@ -47,11 +47,9 @@ struct ManualProvider: Sendable {
             guard id.wholeMatch(of: /[A-Fa-f0-9]{5,64}/) != nil,
                   let url = URL(string: "https://api.github.com/gists/\(id)")
             else { throw ManualError.destination }
-            guard !token.isEmpty, token.utf8.allSatisfy({ (33...126).contains($0) })
-            else { throw ManualError.credentials }
             endpoint = url
             gistID = id
-            authorization = "Bearer " + token
+            authorization = try Self.githubAuthorization(token)
         case let .webDAV(url, user, password):
             endpoint = try Self.webDAVEndpoint(url, filename: scope.filename)
             guard !user.isEmpty, !password.isEmpty, !user.contains(":"),
@@ -60,6 +58,12 @@ struct ManualProvider: Sendable {
             gistID = nil
             authorization = "Basic " + Data("\(user):\(password)".utf8).base64EncodedString()
         }
+    }
+
+    static func githubAuthorization(_ token: String) throws -> String {
+        guard !token.isEmpty, token.utf8.allSatisfy({ (33...126).contains($0) })
+        else { throw ManualError.credentials }
+        return "Bearer " + token
     }
 
     private static func validHost(_ host: String) -> Bool {
