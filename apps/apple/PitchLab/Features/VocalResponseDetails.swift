@@ -15,10 +15,10 @@ struct VocalResponseDetails: View {
                     metric("Starting pitch", score.startHz, unit: .hz)
                 case let .matching(_, _, score):
                     frames(score.frames)
-                    metric("Initial error", score.initialCents, unit: .cents)
+                    metric("Initial error", score.initialCents, unit: .cents("initial"))
                     metric("In tune during voiced time", score.inTuneFraction, unit: .fraction)
                     metric("Time to hold", score.qualifiedMs, unit: .milliseconds)
-                    metric("Error reduction", score.reductionCents, unit: .cents)
+                    metric("Error reduction", score.reductionCents, unit: .cents("reduction"))
                     Text("Time to hold starts at the first reliable pitch. Negative reduction means the final error was larger.",
                          tableName: "VocalFeedback")
                         .font(.footnote)
@@ -47,7 +47,21 @@ struct VocalResponseDetails: View {
         }
     }
 
-    private enum Unit { case hz, cents, milliseconds, fraction }
+    // Match Web signed() at one decimal place. Do not alter the stored score.
+    nonisolated static func signedCents(_ value: Double, locale: Locale) -> String {
+        // Web toFixed chooses the nearest tenth of the actual binary value,
+        // breaking exact ties away from zero. Compare with one fused operation
+        // so that 0.15 (just below its midpoint) does not become a tie.
+        let lower = (abs(value) * 10).rounded(.down)
+        let midpointDifference = (-(lower + 0.5)).addingProduct(abs(value), 10)
+        let tenths = midpointDifference < 0 ? lower : lower + 1
+        let display = (value < 0 && tenths != 0 ? -tenths : tenths) / 10
+        return display.formatted(.number.locale(locale).precision(.fractionLength(1))
+            .sign(strategy: .always(includingZero: false)))
+    }
+
+    @Environment(\.locale) private var locale
+    private enum Unit { case hz, cents(String), milliseconds, fraction }
 
     private func metric(_ title: LocalizedStringKey, _ value: Double?, unit: Unit) -> some View {
         LabeledContent {
@@ -55,8 +69,9 @@ struct VocalResponseDetails: View {
                 switch unit {
                 case .hz:
                     Text("\(value, format: .number.precision(.fractionLength(2))) Hz")
-                case .cents:
-                    Text("\(value, format: .number.precision(.fractionLength(1))) cents")
+                case let .cents(id):
+                    Text("\(Self.signedCents(value, locale: locale)) cents")
+                        .accessibilityIdentifier("response-\(id)-\(number)")
                 case .milliseconds:
                     Text("\(value, format: .number.precision(.fractionLength(0))) ms", tableName: "VocalFeedback")
                 case .fraction:
