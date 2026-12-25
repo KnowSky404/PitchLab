@@ -14,6 +14,9 @@ struct RecentActivityView: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("recent-training")
+                Text("Saved sessions · \(activity.savedCount)", tableName: "RecentActivity")
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityIdentifier("recent-count")
                 Text("Apple scores on this device, including imports, and saved vocal results. Excludes iCloud and shared history.",
                      tableName: "RecentActivity")
                     .font(.footnote)

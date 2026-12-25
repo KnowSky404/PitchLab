@@ -80,6 +80,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(recent.isHittable)
         XCTAssertTrue(recent.label.contains(pad ? "音高控制 · 练习" : "Pitch Control · Practice"))
         XCTAssertFalse(app.descendants(matching: .any)["recent-assessment"].firstMatch.exists)
+        XCTAssertEqual(app.staticTexts["recent-count"].label, pad ? "已保存 2 次训练" : "Saved sessions · 2")
         snapshot("RecentTraining")
         tab("history", "History")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))

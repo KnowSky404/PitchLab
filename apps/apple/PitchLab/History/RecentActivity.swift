@@ -47,11 +47,13 @@ struct RecentActivity {
         }
     }
 
+    let savedCount: Int
     private(set) var recent: [Item] = []
     private(set) var latestAssessment: Item?
     private var assessmentDate: Date?
 
     init(direction: [HistoryEntry], vocals: [VocalSummary]) {
+        savedCount = direction.count + vocals.count
         for row in direction { include(Item(row), assessment: row.mode == .assessment) }
         for row in vocals { include(Item(row), assessment: row.reportMode == .assessment) }
     }

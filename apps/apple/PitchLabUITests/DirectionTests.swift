@@ -247,6 +247,7 @@ final class DirectionTests: XCTestCase {
             for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(recent.isHittable)
             XCTAssertTrue(recent.label.contains(english ? "Pitch Direction · Practice" : "音高辨别 · 练习"))
+            XCTAssertEqual(app.staticTexts["recent-count"].label, english ? "Saved sessions · 1" : "已保存 1 次训练")
             XCTAssertTrue(recent.label.contains(expectedScore))
             XCTAssertFalse(app.descendants(matching: .any)["recent-assessment"].firstMatch.exists)
             capture("RecentTraining")
