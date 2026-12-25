@@ -169,9 +169,12 @@ private struct ExplorerKeyboardControl: UIViewRepresentable {
     }
 
     func updateUIView(_ button: KeyboardButton, context: Context) {
-        button.title = String(localized: "Focus note shortcuts", locale: locale)
-        button.focusedStatus = String(localized: "Note shortcuts focused", locale: locale)
-        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", locale: locale)
+        // UIKit otherwise selects strings using the system language, independently of SwiftUI.
+        let strings = Bundle.main.url(forResource: locale.identifier, withExtension: "lproj")
+            .flatMap(Bundle.init(url:)) ?? .main
+        button.title = String(localized: "Focus note shortcuts", bundle: strings)
+        button.focusedStatus = String(localized: "Note shortcuts focused", bundle: strings)
+        button.idleStatus = String(localized: "Select this control to play notes with the keyboard.", bundle: strings)
         button.play = play
         button.active = isActive
         if !isActive { button.leave() }

@@ -92,7 +92,11 @@ final class PracticeTests: XCTestCase {
                 XCTAssertEqual(sharp.value as? String, prefix + "W")
                 if !control.isHittable { app.swipeDown() }
                 XCTAssertTrue(control.isHittable)
+                XCTAssertEqual(control.label, language == "en" ? "Focus note shortcuts" : "聚焦音符快捷键")
+                XCTAssertEqual(control.value as? String, language == "en"
+                    ? "Select this control to play notes with the keyboard." : "选中此控件后可用键盘播放音符。")
                 control.tap()
+                XCTAssertEqual(control.value as? String, language == "en" ? "Note shortcuts focused" : "音符快捷键已聚焦")
                 app.typeKey("w", modifierFlags: [])
                 XCTAssertEqual(app.staticTexts["selected-note"].label, "C♯4")
                 XCTAssertTrue(sharp.isSelected)
