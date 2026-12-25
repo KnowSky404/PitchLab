@@ -47,6 +47,14 @@ struct VocalResponseDetails: View {
         }
     }
 
+    // Match Web signed() at one decimal place. Do not alter the stored score.
+    nonisolated static func signedCents(_ value: Double, locale: Locale) -> String {
+        let display = abs(value) < 0.05 ? 0.0 : value
+        return display.formatted(.number.locale(locale).precision(.fractionLength(1))
+            .sign(strategy: .always(includingZero: false)))
+    }
+
+    @Environment(\.locale) private var locale
     private enum Unit { case hz, cents, milliseconds, fraction }
 
     private func metric(_ title: LocalizedStringKey, _ value: Double?, unit: Unit) -> some View {
@@ -56,7 +64,7 @@ struct VocalResponseDetails: View {
                 case .hz:
                     Text("\(value, format: .number.precision(.fractionLength(2))) Hz")
                 case .cents:
-                    Text("\(value, format: .number.precision(.fractionLength(1))) cents")
+                    Text("\(Self.signedCents(value, locale: locale)) cents")
                 case .milliseconds:
                     Text("\(value, format: .number.precision(.fractionLength(0))) ms", tableName: "VocalFeedback")
                 case .fraction:

@@ -5,6 +5,17 @@ import Testing
 
 @MainActor
 struct VocalIntegrationTests {
+    @Test func signedFeedbackRoundsTinyErrorsToUnsignedZero() {
+        for language in ["en_US", "zh_Hans_CN"] {
+            let locale = Locale(identifier: language)
+            for value in [-0.04999, -0.0, 0.0, 0.04999] {
+                #expect(VocalResponseDetails.signedCents(value, locale: locale) == "0.0")
+            }
+            #expect(VocalResponseDetails.signedCents(0.0501, locale: locale) == "+0.1")
+            #expect(VocalResponseDetails.signedCents(-0.0501, locale: locale) == "-0.1")
+        }
+    }
+
     @Test func referenceUsesWebTimingWithSeparateExplorerBounds() throws {
         let ref = try #require(ReferenceTone(matchingHz: 440, volume: 0.35))
         let wave = ref.waveData()
