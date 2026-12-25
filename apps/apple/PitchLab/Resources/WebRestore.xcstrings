@@ -1,6 +1,149 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Same settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同设置"
+          }
+        }
+      }
+    },
+    "Web sessions with these settings · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同设置的 Web 训练共 %lld 次"
+          }
+        }
+      }
+    },
+    "Up to five recent sessions, oldest first. Older selections may fall outside this list. Protocol, volume, input settings, notes and replay counts match. The room and hardware may differ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按时间从早到晚列出最近最多五次训练。所选记录较早时可能不在列表内。训练方案、音量、采集设置、备注和重播次数相同，实际环境和设备仍可能不同。"
+          }
+        }
+      }
+    },
+    "Coverage includes every trial. Other values use measurable trials with that result. A dash means no value.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效发声时间占比按所有题目计算。其他指标仅统计可测且有该项结果的题目。横线表示无数据。"
+          }
+        }
+      }
+    },
+    "Couldn’t verify the local sessions. Reopen History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实本机记录，请重新打开历史记录。"
+          }
+        }
+      }
+    },
+    "Measurable trials · %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可测题数：%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Voiced time (%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效发声时间占比 (%)"
+          }
+        }
+      }
+    },
+    "Success (%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标率 (%)"
+          }
+        }
+      }
+    },
+    "Pitch SD (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高标准差（音分）"
+          }
+        }
+      }
+    },
+    "Direction or steady (%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向或保持正确率 (%)"
+          }
+        }
+      }
+    },
+    "Initial absolute error (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始绝对误差（音分）"
+          }
+        }
+      }
+    },
+    "Mean absolute error (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均绝对误差（音分）"
+          }
+        }
+      }
+    },
+    "Time to hold (ms)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标用时（毫秒）"
+          }
+        }
+      }
+    },
     "Restore Web rounds": {
       "extractionState": "manual",
       "localizations": {
