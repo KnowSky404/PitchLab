@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Immediate": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即时反馈"
+          }
+        }
+      }
+    },
+    "Final": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最终反馈"
+          }
+        }
+      }
+    },
+    "Level or motion": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "难度或动作"
+          }
+        }
+      }
+    },
+    "Any level or motion": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部难度和动作"
+          }
+        }
+      }
+    },
+    "Completed Web rounds only. Dates use local start time. Cents filter pitch difference or matching tolerance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅含已完成的 Web 训练。日期按当地开始时间计算。音分用于筛选音高差或匹配容差。"
+          }
+        }
+      }
+    },
+    "Matching rounds · %lld. Select rounds below to export. Comparisons still use all restored rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符合条件的训练共 %lld 次。请在下方选择要导出的训练。对比仍会使用全部已恢复的记录。"
+          }
+        }
+      }
+    },
     "Two restored Web rounds with the same settings are needed.": {
       "extractionState": "manual",
       "localizations": {
@@ -668,6 +734,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "要仅将所选的 Web 训练保存为 JSON 吗？"
+          }
+        }
+      }
+    },
+    "Saved to restored Web rounds. Clear filters to see all rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存到本机恢复区。清除筛选即可查看全部记录。"
           }
         }
       }

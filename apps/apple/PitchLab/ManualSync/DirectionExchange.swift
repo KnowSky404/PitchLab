@@ -6,6 +6,7 @@ struct ExchangeRow: Equatable, Sendable, Identifiable {
     let id: String
     let source: String
     let isWeb: Bool
+    let webStart: Date?
     let completedAt: Date
     let mode: DirectionMode
     let level: Int
@@ -16,6 +17,7 @@ struct ExchangeRow: Equatable, Sendable, Identifiable {
         id = apple.id.uuidString
         source = String(decoding: try DirectionExchange.json(apple), as: UTF8.self)
         isWeb = false
+        webStart = nil
         completedAt = apple.completedAt
         mode = apple.mode
         level = apple.level
@@ -41,6 +43,7 @@ struct ExchangeRow: Equatable, Sendable, Identifiable {
             let web = try WebDirection(source)
             self.source = source
             isWeb = true
+            webStart = web.startedAt
             id = Self.key(web.sessionID)
             completedAt = web.endedAt
             mode = web.mode

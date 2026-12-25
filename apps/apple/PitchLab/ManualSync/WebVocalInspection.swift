@@ -7,7 +7,8 @@ struct WebVocalInspection: Equatable, Sendable {
     let id: String
     let control: Bool
     let assessment: Bool
-    let endedAt: Date
+    let startedAt, endedAt: Date
+    let toleranceCents: Int?
     let motion: String?
     let feedback: String
     let successes: Int
@@ -174,6 +175,8 @@ struct WebVocalInspection: Equatable, Sendable {
             #""conditions":\#(conditions),"capture":\#(capture),"status":"completed","protocol":\#(spec),"# +
             #""trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(text.utf8) else { throw ManualError.invalid }
+        startedAt = start
+        toleranceCents = c.tolerance
         endedAt = end
         motion = c.motion
         feedback = c.feedback
