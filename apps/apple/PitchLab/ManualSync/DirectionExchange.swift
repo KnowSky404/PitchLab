@@ -22,6 +22,10 @@ struct ExchangeRow: Equatable, Sendable, Identifiable {
         correct = apple.correct
     }
 
+    init(webSource: String) throws {
+        try self.init(kind: "web-trials", source: webSource)
+    }
+
     fileprivate init(kind: String, source: String) throws {
         guard source.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }) else {
             throw ManualError.invalid
@@ -64,7 +68,15 @@ enum DirectionExchange {
     static let filename = "pitchlab-direction.json"
     static let limit = 950_000
     private static let maxRows = 5_000
-    private static let format = "pitchlab-direction"
+    // Local restores must never be mistaken for a portable exchange, even if renamed.
+    enum Archive: String {
+        case exchange = "pitchlab-direction"
+        case restored = "pitchlab-local-web"
+
+        var filename: String {
+            self == .exchange ? DirectionExchange.filename : "restored-web-v1.json"
+        }
+    }
 
     private struct Envelope: Codable {
         struct Entry: Codable {
@@ -84,25 +96,26 @@ enum DirectionExchange {
         return data
     }
 
-    static func decode(_ data: Data) throws -> [ExchangeRow] {
+    static func decode(_ data: Data, archive: Archive = .exchange) throws -> [ExchangeRow] {
         guard data.count <= limit else { throw ManualError.tooLarge }
         var bytes = data
         while bytes.last == 10 || bytes.last == 13 { bytes.removeLast() }
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: bytes),
-              envelope.format == format, envelope.version == 1 else { throw ManualError.invalid }
+              envelope.format == archive.rawValue, envelope.version == 1 else { throw ManualError.invalid }
         guard envelope.entries.count <= maxRows else { throw ManualError.tooLarge }
         let rows = try envelope.entries.map { try ExchangeRow(kind: $0.kind, source: $0.source) }
         // Enforce canonical order, escaping and field sets, including duplicate keys.
-        guard try encode(rows) == bytes else { throw ManualError.invalid }
+        guard try encode(rows, archive: archive) == bytes else { throw ManualError.invalid }
         return rows
     }
 
-    static func encode(_ rows: [ExchangeRow]) throws -> Data {
+    static func encode(_ rows: [ExchangeRow], archive: Archive = .exchange) throws -> Data {
         try validate(rows)
+        guard archive == .exchange || rows.allSatisfy(\.isWeb) else { throw ManualError.invalid }
         let entries = rows.sorted { $0.id < $1.id }.map {
             Envelope.Entry(kind: $0.isWeb ? "web-trials" : "apple-summary", source: $0.source)
         }
-        let data = try json(Envelope(entries: entries, format: format, version: 1))
+        let data = try json(Envelope(entries: entries, format: archive.rawValue, version: 1))
         guard data.count <= limit else { throw ManualError.tooLarge }
         return data
     }

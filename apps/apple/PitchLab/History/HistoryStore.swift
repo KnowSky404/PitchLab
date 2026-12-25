@@ -73,6 +73,8 @@ final class HistoryStore {
     private var verified: String?
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
+    private(set) var restoredWeb: [ExchangeRow] = []
+    private(set) var restoreError = false
     private(set) var exchangeError = false
     #if DEBUG && targetEnvironment(simulator)
     @ObservationIgnored var afterFilePublication: (() throws -> Void)?
@@ -148,6 +150,11 @@ final class HistoryStore {
             exchange = rows
         } catch {
             exchangeError = true
+        }
+        do {
+            restoredWeb = try manual.loadRestoredWeb()
+        } catch {
+            restoreError = true
         }
     }
 
@@ -523,5 +530,44 @@ final class HistoryStore {
 
     func waitForIdle() async {
         while let task = operation ?? checks.values.first { await task.value }
+    }
+}
+
+// This device-only store is not an input to transferRows, native summaries or cloud queues.
+extension HistoryStore {
+    var webRestoreToken: UUID? {
+        guard !enabled, status == .local, operation == nil, checks.isEmpty,
+              !storageError, !exchangeError, !restoreError else { return nil }
+        return generation
+    }
+
+    func checkRestore(_ rows: [ExchangeRow], token: UUID) throws -> [ExchangeRow] {
+        guard token == webRestoreToken, try manual.loadRestoredWeb() == restoredWeb else {
+            throw ManualError.conflict
+        }
+        try manual.rejectAccountKeys(rows.map(\.id))
+        let outside = try transferRows(.exchange)
+        let index = Dictionary(uniqueKeysWithValues: outside.map { ($0.id, $0) })
+        for row in rows {
+            if let existing = index[row.id], existing != row { throw ManualError.conflict }
+        }
+        return outside
+    }
+
+    func replaceRestoredWeb(_ next: [ExchangeRow], replacing prior: [ExchangeRow], token: UUID) throws {
+        try Task.checkCancellation()
+        guard token == webRestoreToken, prior == restoredWeb else { throw ManualError.conflict }
+        do {
+            try manual.commitFileImport(next, replacing: prior, archive: .restored) {
+                #if DEBUG && targetEnvironment(simulator)
+                try afterFilePublication?()
+                #endif
+            }
+        } catch ManualError.uncertain {
+            restoreError = true
+            restoredWeb = []
+            throw ManualError.uncertain
+        }
+        restoredWeb = next
     }
 }
