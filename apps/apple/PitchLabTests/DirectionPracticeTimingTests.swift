@@ -29,5 +29,18 @@ struct DirectionPracticeTimingTests {
         #expect(timing.mean == "248 ms")
         #expect(timing.median == "201 ms")
         #expect(DirectionPracticeTiming(mode: .assessment, result: result) == nil)
+        let detail = try #require(DirectionPracticeTiming(mode: .practice, responses: durations.map(Double.init)))
+        #expect(detail.mean == timing.mean)
+        #expect(detail.median == timing.median)
+    }
+
+    @Test func excludesMissingInvalidAndNonPracticeDetail() {
+        for invalid in [-1.0, .nan, .infinity, .greatestFiniteMagnitude] {
+            #expect(DirectionPracticeTiming(mode: .practice, responses: Array(repeating: invalid, count: 10)) == nil)
+        }
+        for count in [0, 9, 11] {
+            #expect(DirectionPracticeTiming(mode: .practice, responses: Array(repeating: 30, count: count)) == nil)
+        }
+        #expect(DirectionPracticeTiming(mode: .assessment, responses: Array(repeating: 30, count: 20)) == nil)
     }
 }

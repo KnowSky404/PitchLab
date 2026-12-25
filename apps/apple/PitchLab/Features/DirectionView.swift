@@ -242,18 +242,7 @@ struct DirectionView: View {
                     .foregroundStyle(Color.pitchInk)
             }
             if let timing = DirectionPracticeTiming(mode: session.mode, result: result) {
-                LabeledContent("Average response time", value: timing.mean)
-                    .foregroundStyle(Color.pitchInk)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Average response time"))
-                    .accessibilityValue(Text(verbatim: timing.mean))
-                    .accessibilityIdentifier("practice-mean-time")
-                LabeledContent("Median response time", value: timing.median)
-                    .foregroundStyle(Color.pitchInk)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Median response time"))
-                    .accessibilityValue(Text(verbatim: timing.median))
-                    .accessibilityIdentifier("practice-median-time")
+                PracticeTimingRows(timing: timing)
             } else {
                 LabeledContent("Average response time") {
                     Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
@@ -416,18 +405,5 @@ struct DirectionView: View {
         guard let session = round, session.phase != .completed, session.phase != .ended else { return }
         round?.end()
         if session.phase == .playing { player.stop() }
-    }
-}
-
-/// Match Web Math.round for nonnegative durations. Keep the original statistics unrounded.
-struct DirectionPracticeTiming {
-    let mean: String
-    let median: String
-
-    init?(mode: DirectionMode, result: DirectionRound.Result?) {
-        guard mode == .practice, let result else { return nil }
-        let format = FloatingPointFormatStyle<Double>().grouping(.never).precision(.fractionLength(0))
-        mean = result.meanMs.rounded().formatted(format) + " ms"
-        median = result.medianMs.rounded().formatted(format) + " ms"
     }
 }

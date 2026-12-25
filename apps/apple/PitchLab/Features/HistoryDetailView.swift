@@ -24,6 +24,9 @@ struct HistoryDetailView: View {
                             correct: entry.correct, total: entry.total,
                             provenance: details == nil ? "Apple · Summary only" : "Apple · This device")
                     if let trials = details {
+                        if let timing = DirectionPracticeTiming(mode: entry.mode, responses: trials.map(\.elapsedMs)) {
+                            PracticeTimingRows(timing: timing).pitchRow()
+                        }
                         Section("Individual answers") {
                             ForEach(trials) { trial in
                                 VStack(alignment: .leading, spacing: 6) {
@@ -38,7 +41,7 @@ struct HistoryDetailView: View {
                                         Text(trial.cents, format: .number.sign(strategy: .always()))
                                     }
                                     LabeledContent("Response time (ms)") {
-                                        Text(verbatim: number(trial.elapsedMs, places: 0))
+                                        Text(verbatim: number(trial.elapsedMs.rounded(), places: 0))
                                     }
                                     LabeledContent("Replays") {
                                         Text(trial.replays, format: .number)
@@ -61,6 +64,9 @@ struct HistoryDetailView: View {
                             correct: row.correct, total: row.total,
                             provenance: row.isWeb ? "Web · Full trials" : "Apple · Summary only")
                     if row.isWeb, let web = try? WebDirection(row.source) {
+                        if let timing = DirectionPracticeTiming(mode: web.mode, responses: web.detailTrials.map(\.responseTimeMs)) {
+                            PracticeTimingRows(timing: timing).pitchRow()
+                        }
                         conditions(web.detailConditions)
                         Section("Individual answers") {
                             ForEach(web.detailTrials) { trial in
@@ -80,7 +86,7 @@ struct HistoryDetailView: View {
                                         Text(trial.signedCents, format: .number.sign(strategy: .always()))
                                     }
                                     LabeledContent("Response time (ms)") {
-                                        Text(verbatim: number(trial.responseTimeMs, places: 0))
+                                        Text(verbatim: number(trial.responseTimeMs.rounded(), places: 0))
                                     }
                                     LabeledContent("Replays") {
                                         Text(trial.replayCount, format: .number)

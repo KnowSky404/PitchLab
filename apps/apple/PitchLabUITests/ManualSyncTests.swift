@@ -48,6 +48,15 @@ final class ManualSyncTests: XCTestCase {
             app.descendants(matching: .any)[id].firstMatch.tap()
             XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
             let conditions = app.buttons["history-detail-conditions"].firstMatch
+            for metric in ["practice-mean-time", "practice-median-time"] {
+                let timing = app.descendants(matching: .any)[metric].firstMatch
+                if showsTrials {
+                    XCTAssertTrue(timing.waitForExistence(timeout: 5))
+                    XCTAssertEqual(timing.value as? String, "130 ms")
+                } else {
+                    XCTAssertFalse(timing.exists)
+                }
+            }
             if showsTrials {
                 XCTAssertTrue(conditions.waitForExistence(timeout: 5))
                 conditions.tap()

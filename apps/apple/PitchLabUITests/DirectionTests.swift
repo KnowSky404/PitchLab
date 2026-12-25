@@ -98,6 +98,8 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.exists)
         XCTAssertFalse(trial.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-mean-time"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["practice-median-time"].exists)
     }
     func testSilentAssessmentEarlyExitAndInterruption() throws { try assessmentEarlyExitAndInterruption(silent: true) }
     func testSilentAssessmentSummaryWithoutIndividualAnswers() throws { try assessmentSummaryWithoutIndividualAnswers(silent: true) }
@@ -158,8 +160,10 @@ final class DirectionTests: XCTestCase {
         let median = app.descendants(matching: .any)["practice-median-time"].firstMatch
         XCTAssertEqual(mean.label, english ? "Average response time" : "平均作答时间")
         XCTAssertEqual(median.label, english ? "Median response time" : "作答时间中位数")
+        var displayed: [String] = []
         for metric in [mean, median] {
             let value = try XCTUnwrap(metric.value as? String)
+            displayed.append(value)
             XCTAssertTrue(value.hasSuffix(" ms"))
             XCTAssertGreaterThanOrEqual(try XCTUnwrap(Int(value.dropLast(3))), 0)
         }
@@ -196,6 +200,12 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
         row.tap()
+        for (index, metric) in [mean, median].enumerated() {
+            for _ in 0..<2 where !metric.exists { app.swipeUp() }
+            XCTAssertTrue(metric.waitForExistence(timeout: 5))
+            XCTAssertEqual(metric.value as? String, displayed[index])
+        }
+        capture("HistoryTiming")
         let localTrial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
         for _ in 0..<3 where !localTrial.exists { app.swipeUp() }
         XCTAssertTrue(localTrial.waitForExistence(timeout: 5))
