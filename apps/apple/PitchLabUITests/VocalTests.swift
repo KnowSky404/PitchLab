@@ -294,6 +294,16 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Time to hold"].exists)
         XCTAssertTrue(app.staticTexts["Error reduction"].exists)
         XCTAssertTrue(app.staticTexts["In tune during voiced time"].exists)
+        let negativeZero = app.staticTexts.matching(NSPredicate(
+            format: "label IN %@", ["-0.0 cents", "−0.0 cents"] as NSArray
+        ))
+        XCTAssertEqual(negativeZero.count, 0)
+        for id in ["response-initial-1", "response-reduction-1"] {
+            let value = app.staticTexts[id]
+            for _ in 0..<3 where !value.isHittable { app.swipeUp() }
+            XCTAssertTrue(value.isHittable)
+            XCTAssertEqual(value.label, "0.0 cents")
+        }
         snapshot("DelayedDetails")
     }
 
