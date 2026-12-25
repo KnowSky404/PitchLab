@@ -4,7 +4,8 @@ import PitchLabCore
 /// Read-only compatibility check for files written by Web with completed Direction v1
 /// sessions. Do not retain the selected bytes, settings, identities or trial details.
 struct WebFileInspection: Equatable, Sendable {
-    let includesSettings: Bool
+    enum Format: Sendable { case backupV1, backupV2, historyV1 }
+    let format: Format
     let practices: Int
     let assessments: Int
 
@@ -33,7 +34,7 @@ struct WebFileInspection: Equatable, Sendable {
     init(bytes: Data) throws {
         guard bytes.count <= DirectionExchange.limit,
               let header = try? JSONDecoder().decode(Header.self, from: bytes),
-              header.schemaVersion == 1 else { throw ManualError.invalid }
+              (1...2).contains(header.schemaVersion) else { throw ManualError.invalid }
         // The supported Web strings are identifiers, UTC timestamps and fixed
         // protocol constants. None require escapes or embedded whitespace.
         var quoted = false
@@ -48,14 +49,16 @@ struct WebFileInspection: Equatable, Sendable {
         let prefix: String
         let suffix: String
         if let s = header.settings {
-            guard header.syncVersion == 1, ["system", "light", "dark"].contains(s.theme),
+            // Web sync retains the higher envelope version even for a Direction-only union.
+            // Nested records must still pass the completed WebDirection v1 validator.
+            guard header.syncVersion == header.schemaVersion, ["system", "light", "dark"].contains(s.theme),
                   (1...100).contains(s.volume), DirectionRound.levels.contains(s.difficulty),
                   (60...100).contains(s.target) else { throw ManualError.invalid }
-            prefix = #"{"schemaVersion":1,"syncVersion":1,"sessions":["#
+            prefix = #"{"schemaVersion":\#(header.schemaVersion),"syncVersion":\#(header.schemaVersion),"sessions":["#
             suffix = #"],"settings":{"theme":"\#(s.theme)","volume":\#(s.volume),"difficulty":\#(s.difficulty),"solfege":\#(s.solfege),"target":\#(s.target)}}"#
-            includesSettings = true
+            format = header.schemaVersion == 2 ? .backupV2 : .backupV1
         } else {
-            guard header.exportVersion == 1, header.skipped == 0,
+            guard header.schemaVersion == 1, header.exportVersion == 1, header.skipped == 0,
                   let version = header.appVersion, version.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
                   let date = header.exportedAt else { throw ManualError.invalid }
             let formatter = ISO8601DateFormatter()
@@ -64,7 +67,7 @@ struct WebFileInspection: Equatable, Sendable {
             else { throw ManualError.invalid }
             prefix = #"{"exportVersion":1,"schemaVersion":1,"appVersion":"\#(version)","exportedAt":"\#(date)","skipped":0,"sessions":["#
             suffix = "]}"
-            includesSettings = false
+            format = .historyV1
         }
         guard source.hasPrefix(prefix), source.hasSuffix(suffix),
               source.count >= prefix.count + suffix.count else { throw ManualError.invalid }

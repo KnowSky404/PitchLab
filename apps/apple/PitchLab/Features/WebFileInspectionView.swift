@@ -11,17 +11,25 @@ struct WebFileInspectionView: View {
     @State private var failed = false
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
 
+    private func resultTitle(_ format: WebFileInspection.Format) -> Text {
+        switch format {
+        case .backupV1: Text("Web v1 backup with settings", tableName: "WebInspection")
+        case .backupV2: Text("Web v2 backup with settings", tableName: "WebInspection")
+        case .historyV1: Text("Web v1 history export", tableName: "WebInspection")
+        }
+    }
+
     var body: some View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web v1 backup or history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.", tableName: "WebInspection")
+            Text("Check a Web v1 or v2 sync backup or a v1 history export containing only completed Pitch Direction sessions. Nothing is imported and settings stay unchanged.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
             if let result {
                 Section {
-                    Text(result.includesSettings ? "Web v1 backup with settings" : "Web v1 history export", tableName: "WebInspection")
+                    resultTitle(result.format)
                         .font(.headline)
                     Text("Practice sessions · \(result.practices)", tableName: "WebInspection")
                         .accessibilityIdentifier("web-check-practice")
@@ -30,7 +38,7 @@ struct WebFileInspectionView: View {
                 }
                 .pitchRow()
             } else if failed {
-                Text("Cannot verify this file. Only standard Web v1 files up to 950,000 bytes with completed Direction sessions and no skipped records are supported. Vocal, partial and newer records require Web.", tableName: "WebInspection")
+                Text("Cannot verify this file. Choose a Web v1 or v2 sync backup or a v1 history export up to 950,000 bytes with only completed Direction sessions and no skipped records. Use Web for vocal and partial records.", tableName: "WebInspection")
                     .accessibilityIdentifier("web-check-failed")
                     .pitchRow()
             }
