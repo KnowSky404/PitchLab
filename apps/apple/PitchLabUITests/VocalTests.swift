@@ -128,7 +128,11 @@ final class VocalTests: XCTestCase {
         checkMode(pad ? "练习" : "Practice")
         snapshot("PracticeFilter")
         XCTAssertTrue(app.staticTexts["vocal-empty"].waitForNonExistence(timeout: 5))
-        tap("vocal-filters")
+        // At accessibility sizes the expanded filters can leave the header above the viewport.
+        let header = app.buttons["vocal-filters"]
+        for _ in 0..<3 where !header.isHittable { app.swipeDown() }
+        XCTAssertTrue(header.isHittable)
+        header.tap()
         tap("vocal-format")
         app.buttons[pad ? "逐题明细 CSV" : "Trial CSV"].firstMatch.tap()
         tap("vocal-preview")
