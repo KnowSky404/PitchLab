@@ -73,6 +73,16 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     let tolerance: Int?
     let holdMs: Int?
     let trials: [Trial]
+    private(set) var setupEvidence: VocalSetupEvidence?
+
+    @MainActor
+    func includingSetup(from session: VocalPractice) -> Self? {
+        guard VocalSummary(session) == self, let settings = VocalSetupEvidence(completed: session),
+              settings.fits(self) else { return nil }
+        var saved = self
+        saved.setupEvidence = settings
+        return saved
+    }
 
     @MainActor init?(_ session: VocalPractice) {
         guard let result = session.completed, let finished = session.completedAt else { return nil }
@@ -111,7 +121,7 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     var valid: Bool {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
-              trials.allSatisfy(\.plausible) else { return false }
+              setupEvidence?.fits(self) != false, trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
             return tolerance == nil && holdMs == nil && trials.allSatisfy { $0.fits(motion) }

@@ -147,7 +147,7 @@ struct VocalReportsView: View {
             .accessibilityIdentifier("vocal-preview")
             .pitchRow()
         } footer: {
-            Text("Completed vocal summaries only. Rates exclude unmeasurable trials. Volume and capture conditions are unavailable, so results are shown per session.")
+            Text("Completed vocal summaries only. Rates exclude unmeasurable trials. Reports omit volume and capture settings. Results are shown per session.")
                 .foregroundStyle(Color.pitchMuted)
         }
     }

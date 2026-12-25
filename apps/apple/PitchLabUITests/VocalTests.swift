@@ -53,6 +53,37 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    func testSetupConsentIsPerRoundAndSurvivesOnlyWithSavedSummary() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-setup-consent"].firstMatch
+        func finish() {
+            start()
+            XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+            for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(consent.isHittable)
+            XCTAssertEqual(consent.value as? String, "0")
+        }
+        finish()
+        let control = consent.switches.firstMatch
+        XCTAssertTrue(control.isHittable)
+        control.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        finish()
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let setup = app.staticTexts["vocal-setup-saved"]
+        for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(setup.isHittable)
+        snapshot("LocalSetup")
+    }
+
     func testControlSaveAndRelaunch() throws {
         open("control")
         tap("vocal-motion")

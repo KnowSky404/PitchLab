@@ -36,6 +36,7 @@ struct VocalView: View {
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
+    @State private var setupConsent: UUID?
     @State private var retrySaveID: UUID?
     @FocusState private var editing: MatchingFields.Field?
 
@@ -65,15 +66,31 @@ struct VocalView: View {
                         response(practice)
                     } else {
                         if let practice, let summary = VocalSummary(practice) {
+                            let configured = summary.includingSetup(from: practice)
                             VocalSummaryView(summary: summary, current: practice)
                             if history.failed {
                                 Text("Local history could not be read or saved.")
-                            } else if history.summaries.contains(summary) {
+                            } else if history.summaries.contains(where: { $0 == summary || $0 == configured }) {
                                 Label("Saved on this device", systemImage: "checkmark")
                                     .accessibilityIdentifier("vocal-saved")
                             } else {
+                                if configured != nil {
+                                    Toggle(isOn: Binding(
+                                        get: { setupConsent == summary.id },
+                                        set: { setupConsent = $0 ? summary.id : nil }
+                                    )) {
+                                        Text("Include this round’s setup", tableName: "VocalFeedback")
+                                    }
+                                    .accessibilityIdentifier("vocal-setup-consent")
+                                    Text("Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.", tableName: "VocalFeedback")
+                                        .font(.footnote).foregroundStyle(Color.pitchMuted)
+                                }
                                 Button("Save summary on this device") {
-                                    retrySaveID = history.save(summary) ? nil : summary.id
+                                    guard visible, scene == .active, self.practice?.id == summary.id else { return }
+                                    let include = setupConsent == summary.id
+                                    setupConsent = nil
+                                    let item = include ? summary.includingSetup(from: practice) : summary
+                                    retrySaveID = item.map { history.save($0) } == true ? nil : summary.id
                                 }
                                 .buttonStyle(PitchActionStyle(role: .secondary))
                                 .accessibilityIdentifier("vocal-save")
@@ -120,8 +137,15 @@ struct VocalView: View {
             visible = true
             source.setForeground(scene == .active)
         }
-        .onDisappear { visible = false; source.setForeground(false) }
-        .onChange(of: scene) { source.setForeground(visible && scene == .active) }
+        .onDisappear {
+            setupConsent = nil
+            visible = false
+            source.setForeground(false)
+        }
+        .onChange(of: scene) {
+            if scene != .active { setupConsent = nil }
+            source.setForeground(visible && scene == .active)
+        }
         .onChange(of: volume) { if active { source.stop() } }
     }
 
@@ -160,6 +184,7 @@ struct VocalView: View {
             guard let exercise else { return }
             editing = nil
             let session = VocalPractice(exercise: exercise, volume: volume)
+            setupConsent = nil
             practice = session
             source.start(player: player, exercise: session)
         }
