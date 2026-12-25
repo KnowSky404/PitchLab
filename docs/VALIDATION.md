@@ -111,7 +111,7 @@ on the Debug PitchLab scheme. Require actual passes with no skips. The UI
 tests require a visible synthetic marker before tapping Start. Synthetic
 denial stays off. Generated A4 passes through the bounded input queue and
 analyzer. Check the independent note value, anchor save/use/forget, target
-feedback, tab exit, explicit restart and stop. Do not use the full UI suite
+feedback, accessible plot range, switching to C2 and the sharp cue, tab exit, explicit restart and stop. Do not use the full UI suite
 for silent testing. It includes real reference playback.
 
 Hardware is a separate release gate. With explicit authorization verify the

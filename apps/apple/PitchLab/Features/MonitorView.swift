@@ -6,6 +6,7 @@ struct MonitorView: View {
     @Environment(\.scenePhase) private var scene
     @State private var capture = MonitorSource()
     @State private var visible = false
+    private static let notes = (36...82).compactMap { try? Note(midi: $0) }
     @State private var target = ""
     @State private var invalidTarget = false
     @State private var tolerance = 100
@@ -79,8 +80,6 @@ struct MonitorView: View {
                         Text("No reliable pitch yet").foregroundStyle(Color.pitchMuted)
                     }
                     MonitorTrace(points: capture.monitor.trace, target: capture.monitor.targetHz, tolerance: tolerance)
-                        .frame(height: 96)
-                        .accessibilityHidden(true)
                     Text("The trace shows the last five seconds. Gaps mean there is no reliable reading.")
                         .font(.caption)
                         .foregroundStyle(Color.pitchMuted)
@@ -98,6 +97,14 @@ struct MonitorView: View {
             }
 
             Section {
+                Picker("Choose a note", selection: noteSelection) {
+                    Text("Custom").tag("")
+                    ForEach(Self.notes, id: \.midi) { note in
+                        Text("\(note.name) · \(note.frequency, format: .number.precision(.fractionLength(2))) Hz")
+                            .tag(String(note.frequency))
+                    }
+                }
+                .accessibilityIdentifier("monitor-note-picker")
                 field
                 if invalidTarget { Text("Enter a target between 65 and 1000 Hz.").foregroundStyle(Color.pitchMuted) }
                 Picker("Tolerance (cents)", selection: $tolerance) {
@@ -117,7 +124,7 @@ struct MonitorView: View {
                         invalidTarget = false
                         capture.setTarget(nil)
                     }
-                        .accessibilityIdentifier("monitor-forget")
+                    .accessibilityIdentifier("monitor-forget")
                 }
             }
             .pitchRow()
@@ -150,6 +157,7 @@ struct MonitorView: View {
             }
         }
         .navigationTitle("Pitch Monitor")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             visible = true
             capture.setForeground(scene == .active)
@@ -161,12 +169,20 @@ struct MonitorView: View {
         .onChange(of: scene) { capture.setForeground(visible && scene == .active) }
     }
 
+    private var noteSelection: Binding<String> {
+        Binding(get: {
+            Self.notes.contains { String($0.frequency) == target } ? target : ""
+        }, set: { chosen in
+            editing = false
+            target = chosen
+        })
+    }
+
     private var field: some View {
         TextField("Optional target (Hz)", text: $target)
             .keyboardType(.decimalPad)
             .focused($editing)
             .accessibilityIdentifier("monitor-target")
-
     }
 
     @ViewBuilder private var guidance: some View {
@@ -196,12 +212,38 @@ private struct MonitorTrace: View {
     let tolerance: Int
 
     var body: some View {
+        let origin = max(0, (points.last?.elapsedMilliseconds ?? 0) - 5_000)
+        let voiced = points.compactMap(\.frequencyHz)
+        let reference = target ?? voiced.first
+        let span = reference.map { ref in
+            max(200, voiced.map { ceil(abs(12 * log2($0 / ref))) * 100 }.max() ?? 0)
+        } ?? 200
+        VStack(alignment: .leading, spacing: 6) {
+            if let reference {
+                Text("±\(Int(span)) cents · \(reference, format: .number.precision(.fractionLength(2))) Hz")
+            }
+            plot(reference: reference, span: span, origin: origin)
+                .frame(height: 96)
+            HStack {
+                Text("\(origin / 1000, format: .number.precision(.fractionLength(1))) s")
+                Spacer()
+                Text("\(origin / 1000 + 5, format: .number.precision(.fractionLength(1))) s")
+            }
+            .monospacedDigit()
+            if let low = voiced.min(), let high = voiced.max() {
+                Text("Range: \(low, format: .number.precision(.fractionLength(1)))–\(high, format: .number.precision(.fractionLength(1))) Hz")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(Color.pitchMuted)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("monitor-trace")
+    }
+
+    private func plot(reference: Double?, span: Double, origin: Double) -> some View {
         Canvas { context, size in
-            guard let end = points.last?.elapsedMilliseconds else { return }
-            guard let ref = target ?? points.lazy.compactMap(\.frequencyHz).first else { return }
-            let span = max(200, points.compactMap(\.frequencyHz).map {
-                ceil(abs(12 * log2($0 / ref))) * 100
-            }.max() ?? 0)
+            guard let ref = reference, size.width.isFinite, size.height.isFinite,
+                  size.width > 0, size.height > 0 else { return }
             let mid = size.height / 2
             if target != nil {
                 let dy = mid * Double(tolerance) / span
@@ -213,7 +255,6 @@ private struct MonitorTrace: View {
             axis.addLine(to: CGPoint(x: size.width, y: mid))
             context.stroke(axis, with: .color(.pitchMuted), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             var line = Path()
-            let origin = max(0, end - 5_000)
             var continuous = false
             for point in points {
                 guard let frequency = point.frequencyHz else {
@@ -223,12 +264,16 @@ private struct MonitorTrace: View {
                 let x = (point.elapsedMilliseconds - origin) / 5_000
                 let y = 1200 * log2(frequency / ref) / span
                 let place = CGPoint(x: x * size.width, y: (1 - y) * mid)
-                if continuous { line.addLine(to: place) } else { line.move(to: place) }
+                if continuous {
+                    line.addLine(to: place)
+                } else {
+                    line.move(to: place)
+                    line.addLine(to: CGPoint(x: place.x + 0.1, y: place.y))
+                }
                 continuous = true
             }
             context.stroke(line, with: .color(.pitch), lineWidth: 2)
         }
-        .padding(4)
         .background(Color.pitchSurface, in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.pitchRule, lineWidth: 1) }
     }

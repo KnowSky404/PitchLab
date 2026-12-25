@@ -2,9 +2,9 @@
 
 Open Training → Pitch Monitor on iPhone or iPad. Start requests foreground microphone access. If a system prompt interrupts setup, start again explicitly after returning. Denial leaves input off. Stop, navigating away, inactivity, audio interruption, input loss, route or format changes end monitoring. Hum at a comfortable pitch and rest if uncomfortable.
 
-The first channel enters a bounded 32,768-sample mailbox. The tap never waits for the analysis consumer. Gaps, overflow, contention and stalled input fail closed. A serial actor splits batches into at most 4,096 samples before YIN analysis. No PCM files, scores, history, trace export, sync or background input. No monitor signal is played back. The capture lease drains existing playback and restores the prior audio configuration on exit where possible.
+The first channel enters a bounded 32,768-sample mailbox. The tap never waits for the analysis consumer. Gaps, overflow, contention and stalled input fail closed. A serial actor splits batches into at most 4,096 samples before YIN analysis. Only the worker starts the assembler. It publishes bounded immutable readings and trace points. The foreground controller checks the grant token and applies the latest target to each snapshot. No PCM files, scores, history, trace export, sync or background input. No monitor signal is played back. The capture lease drains existing playback and restores the prior audio configuration on exit where possible.
 
-Use an optional 65–1000 Hz target with ±10, 25, 50 or 100 cents tolerance. The plot is relative to the target or the first voiced point in the last five seconds. Nearest-note deviation is independent. Saving a comfortable anchor stores only a local frequency preference. Forget clears it and the current target.
+Choose a note from C2 through B♭5 (MIDI 36–82, displayed using sharps) or enter an optional 65–1000 Hz target with ±10, 25, 50 or 100 cents tolerance. The plot is relative to the target or the first voiced point in the last five seconds. The accessible caption exposes the cents span, reference, time window and voiced range. Nearest-note deviation is independent. Saving a comfortable anchor stores only a local frequency preference. Forget clears it and the current target.
 
 ## Measurement contract
 
@@ -38,7 +38,6 @@ benchmarks and add explicit native malformed-input and buffer-reuse checks. The
 10-cent clean-frame and 30-cent moving-frame limits apply only to the stated
 synthetic fixtures; passing does not establish microphone accuracy, calibrated
 latency, streaming throughput or hardware acceptance.
-
 
 ## Session and hardware validation
 

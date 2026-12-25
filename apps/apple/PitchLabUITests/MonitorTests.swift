@@ -38,7 +38,21 @@ final class MonitorTests: XCTestCase {
         use.tap()
         for _ in 0..<4 where !reading.isHittable { app.swipeDown() }
         XCTAssertTrue(app.staticTexts["In range, hold steady"].waitForExistence(timeout: 5))
+        let trace = app.descendants(matching: .any)["monitor-trace"].firstMatch
+        XCTAssertTrue(trace.waitForExistence(timeout: 5))
+        XCTAssertTrue(trace.label.contains("Range"))
+        XCTAssertTrue(trace.label.contains("200"))
         capture("Target")
+        let picker = app.buttons["monitor-note-picker"]
+        for _ in 0..<3 where !picker.isHittable { app.swipeUp() }
+        XCTAssertTrue(picker.isHittable)
+        picker.tap()
+        let lowC = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "C2")).firstMatch
+        XCTAssertTrue(lowC.waitForExistence(timeout: 5))
+        lowC.tap()
+        let sharp = app.staticTexts["Sharp, ease down"]
+        for _ in 0..<3 where !sharp.exists { app.swipeDown() }
+        XCTAssertTrue(sharp.waitForExistence(timeout: 5))
         tab("home", label: "Home").tap()
         training.tap()
         if entry.isHittable { entry.tap() }
