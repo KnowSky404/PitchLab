@@ -184,6 +184,14 @@ struct VocalReportsView: View {
                 }
                 .accessibilityIdentifier("vocal-mode")
                 .pitchRow()
+                Picker("Measurable trials", selection: $selection.measurability) {
+                    Text("Any result").tag(nil as VocalSelection.Measurability?)
+                    Text("All measurable").tag(Optional(VocalSelection.Measurability.all))
+                    Text("Partly measurable").tag(Optional(VocalSelection.Measurability.partial))
+                    Text("None measurable").tag(Optional(VocalSelection.Measurability.unmeasurable))
+                }
+                .accessibilityIdentifier("vocal-measurability")
+                .pitchRow()
                 if selection.module == .control {
                     Picker("Motion", selection: $selection.motion) {
                         Text("All motions").tag(nil as VocalControl.Motion?)

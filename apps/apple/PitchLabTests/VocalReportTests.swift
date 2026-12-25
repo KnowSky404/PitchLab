@@ -50,17 +50,49 @@ struct VocalReportTests {
         #expect(filter.rows(all, calendar: calendar).isEmpty)
     }
 
+    private func quietMatch(_ mode: VocalSummary.Mode, date: Double) throws -> VocalSummary {
+        let trial: [String: Any] = [
+            "outcome": "unmeasurable", "coverage": 0, "targetHz": 440, "longestMs": 0, "replayed": false
+        ]
+        let values: [String: Any] = [
+            "id": UUID().uuidString, "date": date, "mode": mode.rawValue, "tolerance": 25, "holdMs": 1000,
+            "trials": Array(repeating: trial, count: mode == .unassisted ? 3 : 1)
+        ]
+        return try JSONDecoder().decode(VocalSummary.self, from: JSONSerialization.data(withJSONObject: values))
+    }
+
+    @Test func measurableTrialFilterPreservesWholeSessions() throws {
+        let full = try row(control: true)
+        let mixed = try row(date: 100)
+        let quiet = try quietMatch(.unassisted, date: 200)
+        let all = [full, mixed, quiet]
+        var filter = VocalSelection(measurability: .all)
+        #expect(filter.rows(all, calendar: .current) == [full])
+        filter.measurability = .partial
+        let selection = filter.rows(all, calendar: .current)
+        #expect(selection == [mixed])
+        #expect(mixed.measurable == 2 && mixed.successRate == 0.5)
+        let report = try VocalReport(selection)
+        #expect(report.sessions.first?.trials.count == 3)
+        let json = String(decoding: try report.data(.json), as: UTF8.self)
+        let sessions = String(decoding: try report.data(.sessions), as: UTF8.self)
+        let trials = String(decoding: try report.data(.trials), as: UTF8.self)
+        let markdown = String(decoding: try report.data(.markdown), as: UTF8.self)
+        #expect(json.contains("unmeasurable") && !json.contains("control"))
+        #expect(sessions.contains(#""3","1","2","0.5""#))
+        #expect(trials.contains("failure") && trials.contains("unmeasurable"))
+        #expect(markdown.contains("Successful / measurable / total: 1 / 2 / 3"))
+        filter.mode = .practice
+        #expect(filter.rows(all, calendar: .current).isEmpty)
+        filter.mode = .assessment
+        filter.measurability = .unmeasurable
+        #expect(filter.rows(all, calendar: .current) == [quiet])
+        #expect(quiet.successRate == nil)
+        filter.measurability = nil
+        #expect(filter.rows(all, calendar: .current) == [quiet, mixed])
+    }
+
     @Test func trainingModeIsIndependentOfFeedbackAndMeasurability() throws {
-        func quietMatch(_ mode: VocalSummary.Mode, date: Double) throws -> VocalSummary {
-            let trial: [String: Any] = [
-                "outcome": "unmeasurable", "coverage": 0, "targetHz": 440, "longestMs": 0, "replayed": false
-            ]
-            let values: [String: Any] = [
-                "id": UUID().uuidString, "date": date, "mode": mode.rawValue, "tolerance": 25, "holdMs": 1000,
-                "trials": Array(repeating: trial, count: mode == .unassisted ? 3 : 1)
-            ]
-            return try JSONDecoder().decode(VocalSummary.self, from: JSONSerialization.data(withJSONObject: values))
-        }
         let control = try row(control: true, date: 0)
         let guided = try quietMatch(.guided, date: 10)
         let delayed = try quietMatch(.delayed, date: 86_400)
