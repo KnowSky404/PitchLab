@@ -3,14 +3,15 @@ import PitchLabCore
 /// One setup screen. Explicit choices stay here and never change the saved preference.
 struct DirectionSetup {
     static let fallback = 1200
-    static let preferenceKey: String = {
-        let key = "directionPracticeCents"
+    static let preferenceKey = scopedKey("directionPracticeCents")
+
+    static func scopedKey(_ key: String) -> String {
         #if DEBUG && targetEnvironment(simulator)
         // A silent UI test can relaunch with its own preference without changing the app default.
         if let session = SilentDirectionPlayback.session { return key + "." + session }
         #endif
         return key
-    }()
+    }
 
     var mode = DirectionMode.practice {
         didSet { if mode != oldValue { selection = nil } }

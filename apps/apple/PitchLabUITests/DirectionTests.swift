@@ -192,6 +192,21 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
+        if silent {
+            let session = try XCTUnwrap(app.launchEnvironment["PITCHLAB_TEST_HISTORY"])
+            guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+                XCTFail("Expected the same synthetic history on relaunch.")
+                return
+            }
+            let latest = app.staticTexts["practice-goal-score"]
+            let verdict = app.staticTexts["practice-goal-verdict"]
+            for _ in 0..<5 where !verdict.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(verdict.isHittable)
+            XCTAssertEqual(latest.label, english ? "700 cents · 5 of 10 correct" : "700 音分 · 共 10 题，答对 5 题")
+            XCTAssertEqual(verdict.label, english ? "This round is below your current goal." : "这一轮未达到当前目标。")
+            XCTAssertFalse(app.staticTexts["practice-goal-aim"].exists)
+            capture("HomeGoal")
+        }
         history(app, label: english ? "History" : "记录")
         let row = app.descendants(matching: .any)["history-practice"].firstMatch
         XCTAssertTrue(app.buttons["history-export-csv"].waitForExistence(timeout: 5))
