@@ -200,6 +200,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("5 / 10"))
         capture("HistoryPractice")
         row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
         for (index, metric) in [mean, median].enumerated() {
             for _ in 0..<2 where !metric.exists { app.swipeUp() }
             XCTAssertTrue(metric.waitForExistence(timeout: 5))

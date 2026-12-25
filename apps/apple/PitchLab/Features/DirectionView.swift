@@ -331,7 +331,7 @@ struct DirectionView: View {
                         Text(answer.signedCents, format: .number.sign(strategy: .always()))
                     }
                     LabeledContent("Response time (ms)") {
-                        Text(answer.responseTimeMs, format: .number.precision(.fractionLength(0)))
+                        Text(answer.responseTimeMs.rounded(), format: .number.precision(.fractionLength(0)))
                     }
                     LabeledContent("Replays") {
                         Text(answer.replayCount, format: .number)
