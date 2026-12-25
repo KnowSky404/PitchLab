@@ -13,7 +13,13 @@ The private Build 8 development tree (`0a8eca6`, cached Web base `abc4b13`) was 
 - **Privacy.** Generate Xcode's privacy report from the exact distribution archive. Audit required-reason APIs, SDKs, foreground input, saved summaries, exports, private CloudKit and [manual transfers](MANUAL_SYNC.md). Check public support and privacy URLs, App Store Connect disclosures and export compliance against that binary. Keep credentials, signing material, identifiers, real records and exports out of evidence.
 - **Distribution.** Verify current Xcode and SDK requirements, app-specific distribution signing, target OS and devices, version and build uniqueness, archive integrity and rollback ownership. An internal-only export cannot serve as the external candidate.
 
-The [privacy manifest](../../apps/apple/PitchLab/Resources/PrivacyInfo.xcprivacy) lists `CA92.1` for the app's own UserDefaults and AppStorage preferences and consent bookkeeping. This does not authorize reading another app's defaults or settle the App Store Connect privacy questionnaire.
+The [privacy manifest](../../apps/apple/PitchLab/Resources/PrivacyInfo.xcprivacy) declares these [required reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
+
+- User defaults (`CA92.1`) cover the app’s own preferences and consent bookkeeping.
+- File timestamps (`C617.1`) cover file metadata checks inside the app container. Practice recovery and local archive operations use `fstat` and `fstatat` to check files and detect changes.
+- File timestamps (`3B52.1`) cover documents the user selects in Files. [DirectionFileInput](../../apps/apple/PitchLab/ManualSync/DirectionFileInput.swift) compares file identity, size and timestamps during import, inspection and restore. Those timestamps stay on the device.
+
+Check the packaged manifest against the [API list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) and the actual executable again after export. These declarations do not settle the App Store Connect privacy questionnaire.
 
 References: [Apple required-reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
 [Apple privacy manifest format](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
