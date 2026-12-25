@@ -17,6 +17,7 @@ struct ManualSyncView: View {
     @State private var username = ""
     @State private var secret = ""
     @State private var preview: ManualTransfer?
+    @State private var creation: GistCreationReview?
     @State private var notice: LocalizedStringKey?
     @State private var operation: Task<Void, Never>?
     @State private var generation = UUID()
@@ -53,7 +54,9 @@ struct ManualSyncView: View {
                     .accessibilityIdentifier("manual-notice")
                     .pitchRow()
             }
-            if let preview {
+            if let creation {
+                newGist(creation)
+            } else if let preview {
                 review(preview)
             } else if let matches {
                 Section {
@@ -153,6 +156,16 @@ struct ManualSyncView: View {
                     Text("Use your token to read your GitHub profile ID and Gist list. Only secret Gists with just the named file are shown. This does not create or change any files.", tableName: "GistSearch")
                 }
             }
+            if !shared && address.isEmpty {
+                Section {
+                    Button { checkCreation() } label: {
+                        Text("Preview a new secret Gist", tableName: "GistSearch")
+                    }
+                    .accessibilityIdentifier("gist-create-preview")
+                } footer: {
+                    Text("Checks your GitHub profile and Gist list for an existing Apple backup. Requires a token with Gist access.", tableName: "GistSearch")
+                }
+            }
             Section("First use") {
                 Text("Create a secret Gist with just the file named above. For an empty backup, copy this template.")
                 Text(verbatim: shared ? #"{"entries":[],"format":"pitchlab-direction","version":1}"# : #"{"entries":[],"format":"pitchlab-apple-history","version":1}"#)
@@ -200,8 +213,7 @@ struct ManualSyncView: View {
         }
     }
 
-    private func search() {
-        guard phase == .active, gist, address.isEmpty, operation == nil, preview == nil else { return }
+    private func gistAccess() -> (any ManualTransport, String) {
         let transport: any ManualTransport
         let token: String
         #if DEBUG && targetEnvironment(simulator)
@@ -216,6 +228,77 @@ struct ManualSyncView: View {
         transport = ManualHTTPS()
         token = secret
         #endif
+        return (transport, token)
+    }
+
+    @ViewBuilder
+    private func newGist(_ plan: GistCreationReview) -> some View {
+        Section {
+            Text("Create a secret Gist on GitHub?", tableName: "GistSearch").font(.headline)
+            LabeledContent {
+                Text(verbatim: String(plan.owner)).monospacedDigit()
+            } label: {
+                Text("GitHub account ID", tableName: "GistSearch")
+            }
+            .accessibilityIdentifier("gist-create-account")
+            Text(verbatim: ManualBackup.filename).font(.footnote.monospaced())
+            Text("Device Pitch Direction summaries · \(plan.count)", tableName: "GistSearch")
+                .accessibilityIdentifier("gist-create-count")
+            Text("Use only your own token. Anyone with the link can read the plaintext and its revision history. This excludes vocals, Web sessions, preferences and iCloud records.", tableName: "GistSearch")
+            Text("A second search checks for an existing file. Two simultaneous uploads can still create duplicate Gists. Use one writer.", tableName: "GistSearch")
+            if operation == nil {
+                Button { publishCreation(plan) } label: {
+                    Text("Create and upload once", tableName: "GistSearch")
+                }
+                .accessibilityIdentifier("gist-create-confirm")
+                Button("Cancel", role: .cancel) { cancel() }
+                    .accessibilityIdentifier("gist-create-cancel")
+            }
+        }
+        .pitchRow()
+    }
+
+    private func checkCreation() {
+        guard !shared, gist, address.isEmpty, operation == nil, phase == .active else { return }
+        let (transport, token) = gistAccess()
+        clear()
+        notice = nil
+        let ticket = generation
+        operation = Task {
+            do {
+                let plan = try await GistCreationReview.preview(history: history, token: token, transport: transport)
+                guard ticket == generation, phase == .active, !Task.isCancelled else { return }
+                operation = nil
+                creation = plan
+            } catch {
+                guard ticket == generation else { return }
+                clear()
+                lookupNotice = "Could not prepare a new Gist. Check local rounds and token access, then look for an existing Apple backup."
+            }
+        }
+    }
+
+    private func publishCreation(_ plan: GistCreationReview) {
+        guard creation === plan, phase == .active, operation == nil, gist, !shared else { return }
+        let ticket = generation
+        writing = true
+        operation = Task {
+            do {
+                let id = try await plan.confirm(history: history)
+                guard ticket == generation, phase == .active, !Task.isCancelled else { return }
+                clear()
+                address = id
+                lookupNotice = "New Gist verified. Keep this ID private and enter your token again for later transfers."
+            } catch {
+                guard ticket == generation else { return }
+                fail(error)
+            }
+        }
+    }
+
+    private func search() {
+        guard phase == .active, gist, address.isEmpty, operation == nil, preview == nil else { return }
+        let (transport, token) = gistAccess()
         clear()
         notice = nil
         let ticket = generation
@@ -292,6 +375,7 @@ struct ManualSyncView: View {
         generation = UUID()
         operation = nil
         preview = nil
+        creation = nil
         matches = nil
         lookupNotice = nil
         writing = false

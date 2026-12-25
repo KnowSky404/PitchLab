@@ -13,11 +13,19 @@ Training is offline-first. There is no automatic transfer. The app keeps credent
 
 ## Choose a destination
 
-**GitHub.** Use the ID of an existing secret Gist owned by the authenticated user and a token with appropriate Gist access. The only file must be `pitchlab-apple-history.json`. To initialize an empty file, use the template below. To look up a Gist instead, leave the ID blank and use the explicit search below. The app never creates a Gist. It checks the user and Gist at `https://api.github.com`, rejects public, truncated, multi-file and wrong-owner responses, and ignores raw content links. Before PATCH it repeats the ownership, visibility and byte checks. It verifies the response and reads the file back. GitHub offers no atomic compare-and-swap here. A concurrent edit or visibility change between checks can still lose or expose data. Do not change visibility or edit concurrently.
+**GitHub.** Use the ID of an existing secret Gist owned by the authenticated user and a token with appropriate Gist access. The only file must be `pitchlab-apple-history.json`. To initialize an empty file, use the template below. To look up a Gist instead, leave the ID blank and use the explicit search below. Only the separate [new backup flow](#create-an-apple-backup) can create a Gist. It checks the user and Gist at `https://api.github.com`, rejects public, truncated, multi-file and wrong-owner responses, and ignores raw content links. Before PATCH it repeats the ownership, visibility and byte checks. It verifies the response and reads the file back. GitHub offers no atomic compare-and-swap here. A concurrent edit or visibility change between checks can still lose or expose data. Do not change visibility or edit concurrently.
 
 **WebDAV.** Use the final trusted HTTPS folder URL, username and preferably an app password for Basic authentication. The app appends the fixed filename or accepts the exact file URL. Use an ASCII DNS name or canonical IPv4 address, optional port, and simple path segments containing letters, digits, `-`, `_`, `.` or `~`. Use a trailing slash for folders with dots. No credentials, queries, fragments, percent escapes, dot segments or other JSON names. The server must honor conditional PUTs. Existing files need a strong ETag for `If-Match`. An empty 404 allows creation with `If-None-Match: *`. For servers returning a login page or error document, check access and pre-provision the empty file separately. Conflicts (409/412) require a new preview. A successful PUT must return 200, 201 or 204 with an empty body or a matching representation where allowed, followed by an exact GET readback.
 
 Both paths use ephemeral HTTPS sessions, system server trust, no redirects, no cookie jar, credential storage or response cache, and no application retries. Request and resource timeouts are 20 and 45 seconds. An ambiguous write or mismatched readback is unverified. Inspect the remote copy and revisions before starting another preview. Never retry blindly.
+
+## Create an Apple backup
+
+With at least one eligible device score, choose Apple history and GitHub, leave the ID empty and use **Preview a new secret Gist**. This reads the authenticated profile ID and lists Gists within the lookup limits below. It sends no scores. An incomplete or malformed listing or the same filename even in a public or multi-file Gist blocks creation. Use lookup or an explicit ID for an existing backup.
+
+Check the GitHub account ID, file name, score count and visibility. Anyone with a link can read the plaintext and revisions. Cancel to discard the proposal. **Create and upload once** repeats the profile and listing checks and compares the device backup bytes to the preview. One POST requests a nonpublic Gist containing only `pitchlab-apple-history.json`. The app checks the response, account and a separate readback before showing a verified ID. Enter the token again for a later transfer. This path excludes the Direction exchange, Web restores, vocals, settings and account-only records.
+
+An interrupted or ambiguous write may have succeeded. Search again and inspect existing backups before considering another upload. Never repeat a write blindly. Listing and creation are separate operations. A concurrent writer, pagination changes or delayed visibility can still cause duplicates. Use one writer at a time.
 
 ## Optional Gist lookup
 
@@ -52,7 +60,7 @@ The [Web sync format](../SYNC.md) uses `pitchlab.json` by default. Web v1 carrie
 
 ## Verification
 
-Run the [simulator suite](DEVELOPMENT.md#command-line). The Settings UI test injects a synthetic provider in a Debug simulator with an isolated UUID history and a visible simulation label. It previews, cancels, imports a Gist row, uploads it to simulated WebDAV, verifies readback and opens History. Unit tests cover both write paths, malformed input, stale snapshots, interrupted transfers, account boundaries and recovery. These checks exercise no live provider. Actual provider permissions, ETag enforcement, TLS and cross-device acceptance need a separate authorized test with disposable resources and synthetic scores.
+Run the [simulator suite](DEVELOPMENT.md#command-line). The Settings UI test injects a synthetic provider in a Debug simulator with an isolated UUID history and a visible simulation label. It previews, cancels, imports a Gist row, uploads it to simulated WebDAV, verifies readback and opens History. GistCreationUITests separately uses an empty mock listing, cancels one proposal, confirms another and finds the resulting ID. Unit tests cover ambiguous POST outcomes, changed owners, stale device bytes, malformed input, stale snapshots, interrupted transfers, account boundaries and recovery. These checks exercise no live provider. Actual provider permissions, ETag enforcement, TLS and cross-device acceptance need a separate authorized test with disposable resources and synthetic scores.
 
 ## Save a Direction exchange file
 
