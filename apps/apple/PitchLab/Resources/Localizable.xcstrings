@@ -1519,6 +1519,17 @@
         }
       }
     },
+    "Median response time": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作答时间中位数"
+          }
+        }
+      }
+    },
     "Pairs retried": {
       "extractionState": "manual",
       "localizations": {

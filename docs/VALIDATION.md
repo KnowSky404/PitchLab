@@ -91,7 +91,7 @@ device-only selection, independent backup rejection and Files export without wri
 
 ### Silent Direction interaction tests (Debug simulator only)
 
-Use an isolated simulator and select **only** these four tests, one destination at a time. The full suite and the original Direction tests use real audio.
+Use an isolated simulator and select **only** these six tests, one destination at a time. The full suite and the original Direction tests use real audio.
 
 ```sh
 xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuration Debug \
@@ -101,10 +101,18 @@ xcodebuild -project apps/apple/PitchLab.xcodeproj -scheme PitchLab -configuratio
   -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummary \
   -only-testing:PitchLabUITests/DirectionTests/testSilentPracticeReplayAndSummaryEnglish \
   -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentEarlyExitAndInterruption \
-  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers test
+  -only-testing:PitchLabUITests/DirectionTests/testSilentAssessmentSummaryWithoutIndividualAnswers \
+  -only-testing:PitchLabUITests/DirectionTests/testCancelThenClearOnlySavedLocalPracticeDetails \
+  -only-testing:PitchLabUITests/ManualSyncTests/testExchangeShowsDistinctSourcesInHistory test
 ```
 
-Require all four named tests to execute and pass with zero skips on each destination. The runner requires a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. Repeat both practice tests with large accessibility text in dark mode. Expect one retry element with a localized name, a separate numeric value and a timing explanation below it. Check spoken order and repetition separately with VoiceOver. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.
+Require all six named tests to execute and pass with zero skips on each destination. The exchange test uses a simulated provider and the shared fixture. The five Direction tests require a fresh history UUID matched by an explicit launch argument and a matching Home marker within ten seconds before starting. A one-second cancellable wait replaces audio output, with completions at four seconds or later rejected. Repeat both practice tests with large accessibility text in dark mode. Verify localized practice mean and median in that order, each with a separate integer millisecond value before the retry count. Require no practice median in the assessment summary. Verify the same two values after relaunch in History and their absence after practice details are cleared. In the simulated Direction exchange, expect 130 ms for both Web practice values and no timing for the Apple score. Check final replay timing and half-millisecond rounding with `DirectionPracticeTimingTests`. Expect one retry element with a localized name, a separate numeric value and a timing explanation below it. Check spoken order and repetition separately with VoiceOver. It cannot establish audio fidelity, hardware interruption handling or actual playback timing.
+
+#### Interpreting practice timing results
+
+- In both Simplified Chinese and English, compare the summary with the **same** 700-cent, 5/10 practice record after relaunch. Compare each displayed value within that run. Simulator scheduling and automated taps vary between runs, so a fixed response time would be misleading.
+- In the English run, filter History to Assessment and check that the practice record disappears. Reset the filters and confirm the record returns. Cancel the CSV export in Files, scroll back to the mode filter if needed, then select Practice. Cancel filtered Markdown and JSON exports in turn. After each cancellation, wait for the picker to close and confirm the 5/10 record remains. This exercises cancellation without saving a file.
+- For a deterministic check, run `PitchLabTests/DirectionPracticeTimingTests`. The first response takes 900 ms from the final playback completion. Across all ten responses the unrounded mean is 247.5 ms and the median is 200.5 ms. Expect 248 ms and 201 ms on display. Reject incomplete, extra or invalid observations. These figures describe the synthetic fixture only.
 
 ### Foreground Pitch Monitor
 

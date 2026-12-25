@@ -241,9 +241,13 @@ struct DirectionView: View {
                 Text(result.accuracy, format: .percent.precision(.fractionLength(0)))
                     .foregroundStyle(Color.pitchInk)
             }
-            LabeledContent("Average response time") {
-                Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
-                    .foregroundStyle(Color.pitchInk)
+            if let timing = DirectionPracticeTiming(mode: session.mode, result: result) {
+                PracticeTimingRows(timing: timing)
+            } else {
+                LabeledContent("Average response time") {
+                    Text(verbatim: result.meanMs.formatted(.number.precision(.fractionLength(0))) + " ms")
+                        .foregroundStyle(Color.pitchInk)
+                }
             }
             if let count = session.retriedPairCount {
                 LabeledContent("Pairs retried", value: count.formatted())
@@ -327,7 +331,7 @@ struct DirectionView: View {
                         Text(answer.signedCents, format: .number.sign(strategy: .always()))
                     }
                     LabeledContent("Response time (ms)") {
-                        Text(answer.responseTimeMs, format: .number.precision(.fractionLength(0)))
+                        Text(answer.responseTimeMs.rounded(), format: .number.precision(.fractionLength(0)))
                     }
                     LabeledContent("Replays") {
                         Text(answer.replayCount, format: .number)
