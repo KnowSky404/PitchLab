@@ -2,7 +2,7 @@
 
 ## Apple milestones
 
-Native 0.1.0 includes unscored Tone Explorer, local preferences, shared numerical validation and Pitch Direction v1 practice and assessment with local History. [Manual Gist and WebDAV sync](apple/MANUAL_SYNC.md) uses dedicated Apple files. [Pitch Direction exchange](DIRECTION_EXCHANGE.md) supports completed Web sessions and native summaries. Live provider validation remains open. Private iCloud sync for new rounds is opt-in in configured developer builds, pending physical acceptance. Next, verify listening, interruption recovery and output routes on real devices. Pitch Monitor now needs physical acceptance. Control and matching remain offline scoring foundations. Validate capture and latency independently. macOS remains a future option.
+Native 0.1.0 includes unscored Tone Explorer, local preferences, shared numerical validation and Pitch Direction v1 practice and assessment with local History. [Manual Gist and WebDAV sync](apple/MANUAL_SYNC.md) uses dedicated Apple files. [Pitch Direction exchange](DIRECTION_EXCHANGE.md) supports completed Web sessions and native summaries. Live provider validation remains open. Private iCloud sync for new rounds is opt-in in configured developer builds, pending physical acceptance. Next, verify listening, interruption recovery and output routes on real devices. Pitch Monitor, Control and Matching need physical acceptance. Vocal summaries stay separate from direction analytics and sync. Validate capture and latency independently. macOS remains a future option.
 
 ## Web milestones
 

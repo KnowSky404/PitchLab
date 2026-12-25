@@ -56,23 +56,13 @@ Lifecycle requirements:
 | High-level rendering                                                            | Present separate idle/request/denied/interrupted/no-signal states with accessible text, not just color. Publish only bounded value snapshots, never raw PCM. Keep capture outside scoring, history, exports and sync.                         |
 | Validation                                                                      | Use a fake source to cover reducer commands and UI state before a separately authorized physical mic test. Verify permission failure, route loss, background and audio interruption stop the actual engine; measure input latency separately. |
 
-## Vocal Control v1 measurement foundation
+## Vocal exercises
 
-The native core can evaluate an already bounded foreground response trace
-against the Web Vocal Control v1 rules, with no input source or UI connection.
-It preserves voiced-time weighting, null gaps, endpoint and midpoint
-prerequisites, consistency thresholds and unmeasurable results. This is a
-synthetic-only numerical checkpoint, not a device exercise. The existing
-[Web measurement contract](../MEASUREMENT.md#vocal-control) is unchanged.
+Training → Pitch Control offers one guided five-second response, with no reference. Choose up, down, up then down, down then up or steady. Two-way glides reverse halfway. Training → Vocal Pitch Matching supports a single note or frequency, the saved anchor, a list of 1–32 frequencies or a log-uniform region. Choose only a comfortable range and wear headphones. The reference lasts 820 ms. After natural completion, wait 350 ms before installing a fresh input tap. A guard cannot guarantee acoustic isolation. A failed reference, interruption, navigation or volume change cancels the exercise.
 
-## Vocal Matching v1 measurement foundation
+Guided matching allows one replay of the same target and discards the partial response. Delayed feedback runs once. Unassisted assessment runs three independent draws and hides live feedback, replay and intermediate scores. All modes apply [vocal v1](../MEASUREMENT.md#vocal-protocols-v1) at rounded frame ends, excluding the first frame at or after 5000 ms. Low coverage is unmeasurable. Timing and acoustic performance still require physical-device checks.
 
-The native core also scores synthetic, completed Vocal Matching v1 response
-windows, including in-tune weight, stable hold boundaries, error/correction
-statistics and insufficient coverage. It excludes Web legacy import-only
-rounding behavior. No audible reference, target draw, replay, microphone,
-session persistence or assessment-feedback policy is added. See the
-[shared fixtures](../../shared/test-vectors/README.md#vocal-matching-v1).
+Only **Save summary on this device** persists a completed result. History shows the 50 most recently saved summaries when no Direction filters are active. Saving the same session twice is idempotent. Delete a single summary after confirmation. The separate versioned Application Support file is excluded from backup, Direction analytics, reports, shared archives and private CloudKit. The summary stores the motion or policy, completion information, scores and selected metrics including actual matching targets. It never contains audio, a trace, credentials or account metadata. No automatic Web history migration, incomplete marker, optional trace retention, metadata editor or vocal export is included.
 
 ## Synthetic PCM-to-score integration
 
