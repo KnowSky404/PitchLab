@@ -114,6 +114,12 @@ Require all six named tests to execute and pass with zero skips on each destinat
 - In the English run, filter History to Assessment and check that the practice record disappears. Reset the filters and confirm the record returns. Cancel the CSV export in Files, scroll back to the mode filter if needed, then select Practice. Cancel filtered Markdown and JSON exports in turn. After each cancellation, wait for the picker to close and confirm the 5/10 record remains. This exercises cancellation without saving a file.
 - For a deterministic check, run `PitchLabTests/DirectionPracticeTimingTests`. The first response takes 900 ms from the final playback completion. Across all ten responses the unrounded mean is 247.5 ms and the median is 200.5 ms. Expect 248 ms and 201 ms on display. Reject incomplete, extra or invalid observations. These figures describe the synthetic fixture only.
 
+### Default practice difficulty
+
+On a disposable Debug iPhone and iPad simulator, select `PitchLabTests/DirectionSetupTests` and `PitchLabUITests/DirectionDefaultTests` with one worker. Repeat the UI checks in dark appearance with large accessibility text. Each launch must show the matching silent marker. Never start a round in these checks.
+
+In English and Simplified Chinese, open Training → Pitch Direction. Verify the initial 1200 cents. Set 700 in Settings, return to Training and choose 25 manually. Switch to Assessment, check 1200 and select 400. Return to Practice and expect 700. Relaunch and open Pitch Direction from Home to confirm 700 remains selected. Check the picker label, value and selected interval on both screen sizes. Unit tests also cover invalid preferences and prepared rounds.
+
 ### Foreground Pitch Monitor
 
 Use a fresh simulator per family. Run the core package tests, then select

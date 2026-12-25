@@ -38,6 +38,13 @@ final class DirectionDefaultTests: XCTestCase {
             XCTAssertTrue(item.isHittable)
         }
 
+        func capture(_ name: String) {
+            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            image.name = name + (english ? "-en" : "-zh-Hans")
+            image.lifetime = .keepAlways
+            add(image)
+        }
+
         func selected(_ level: Int) {
             let button = app.buttons["interval-\(level)"]
             for _ in 0..<5 where !button.exists { app.swipeUp(velocity: .slow) }
@@ -47,16 +54,22 @@ final class DirectionDefaultTests: XCTestCase {
 
         guard launchIsolated() else { return }
         tab("training", english ? "Training" : "训练")
+        XCTAssertTrue(app.buttons["direction"].waitForExistence(timeout: 5))
         app.buttons["direction"].tap()
         selected(1200)
 
         tab("settings", english ? "Settings" : "设置")
         let picker = app.buttons["default-practice-difficulty"]
         reveal(picker)
+        XCTAssertEqual(picker.label, english ? "Default practice difficulty" : "默认练习难度")
         picker.tap()
         let choice = app.buttons[english ? "700 cents" : "700 音分"].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
         choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, english ? "700 cents" : "700 音分")
+        capture("DefaultSetting")
 
         tab("training", english ? "Training" : "训练")
         selected(700)
@@ -83,6 +96,8 @@ final class DirectionDefaultTests: XCTestCase {
         reveal(home)
         home.tap()
         selected(700)
+        reveal(app.buttons["interval-700"])
+        capture("DefaultPractice")
     }
 }
 #endif
