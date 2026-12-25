@@ -59,6 +59,14 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(trace.waitForExistence(timeout: 5))
         XCTAssertTrue(trace.label.contains("Range"))
         XCTAssertTrue(trace.label.contains("200"))
+        if pad {
+            // Restore the top after using the anchor so the measured rows,
+            // heading and persistent stop button are visible together.
+            app.swipeDown()
+            let title = app.staticTexts["monitor-heading"]
+            XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+            XCTAssertTrue(app.buttons["monitor-stop"].isHittable)
+        }
         capture("Target")
         for _ in 0..<3 where !trace.isHittable { app.swipeUp() }
         XCTAssertTrue(trace.isHittable)
