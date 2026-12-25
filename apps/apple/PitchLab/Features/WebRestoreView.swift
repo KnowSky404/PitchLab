@@ -1,7 +1,9 @@
+import PitchLabCore
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct WebRestoreView: View {
+    @Environment(VocalHistory.self) private var vocals
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
@@ -36,19 +38,22 @@ struct WebRestoreView: View {
                         .pitchRow()
                     }
                     Section {
-                        Text("Choose a Web v1 or v2 sync backup containing only completed Pitch Direction rounds. History exports and vocal records are unsupported.", tableName: "WebRestore")
+                        Text("Choose a Web backup or history export with completed Pitch Direction, Pitch Control or Vocal Pitch Matching sessions. Keep files with traces, condition notes or partial sessions on Web.", tableName: "WebRestore")
                         Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                         Button {
                             clear()
                             request = UUID()
                             picking = true
                         } label: {
-                            Text("Choose Web backup", tableName: "WebRestore")
+                            Text("Choose Web file", tableName: "WebRestore")
                         }
                         .accessibilityIdentifier("restore-open")
                     }
                     .pitchRow()
-                    if !history.restoredWeb.isEmpty { localRounds }
+                    if !history.restoredSessions.isEmpty {
+                        WebSessionExport()
+                        localRounds
+                    }
                 }
             } else if history.restoreError {
                 Text("Restored Web rounds could not be verified. Keep your backup and reopen the app.", tableName: "WebRestore")
@@ -81,9 +86,18 @@ struct WebRestoreView: View {
         .onDisappear { clear() }
     }
 
+    private func fileTitle(_ format: WebFileInspection.Format) -> Text {
+        switch format {
+        case .backupV1: Text("Web v1 backup with settings", tableName: "WebInspection")
+        case .backupV2: Text("Web v2 backup with settings", tableName: "WebInspection")
+        case .historyV1: Text("Web v1 history export", tableName: "WebInspection")
+        case .historyV2: Text("Web v2 history export", tableName: "WebInspection")
+        }
+    }
+
     private func preview(_ plan: WebRestoreReview) -> some View {
         Section {
-            Text(plan.source.inspection.format == .backupV1 ? "Web v1 backup with settings" : "Web v2 backup with settings", tableName: "WebInspection")
+            fileTitle(plan.source.inspection.format)
                 .font(.headline)
             Text("Practice sessions · \(plan.source.inspection.practices)", tableName: "WebInspection")
             Text("Assessments · \(plan.source.inspection.assessments)", tableName: "WebInspection")
@@ -92,6 +106,12 @@ struct WebRestoreView: View {
             Text("New rounds · \(plan.additions)", tableName: "DirectionImport")
                 .accessibilityIdentifier("restore-new")
             Text("Save full trials on this device only. Settings, existing rounds and trends stay unchanged. These copies never enter iCloud or manual transfers.", tableName: "WebRestore")
+            if plan.source.inspection.controls + plan.source.inspection.matches > 0 {
+                Text("Pitch Control · \(plan.source.inspection.controls)", tableName: "WebInspection")
+                Text("Vocal Pitch Matching · \(plan.source.inspection.matches)", tableName: "WebInspection")
+                Text("Includes original Web trial results and capture metadata. No recordings or pitch traces.", tableName: "WebRestore")
+                    .accessibilityIdentifier("restore-vocal-disclosure")
+            }
             if plan.additions > 0 {
                 Button { confirm(plan) } label: {
                     Text("Restore new rounds locally", tableName: "WebRestore")
@@ -106,21 +126,28 @@ struct WebRestoreView: View {
 
     private var localRounds: some View {
         Section {
-            ForEach(history.restoredWeb.sorted { $0.completedAt > $1.completedAt }) { row in
-                NavigationLink {
-                    HistoryDetailView(source: .restored(row.id))
-                } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(row.mode == .practice ? "Practice" : "Assessment").font(.headline)
-                        Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
-                        Text("\(row.level) cents")
-                        Text(verbatim: "\(row.correct) / \(row.total)").monospacedDigit()
+            ForEach(history.restoredSessions.sorted { $0.date > $1.date }) { session in
+                Group {
+                    switch session {
+                    case .direction(let row):
+                        NavigationLink {
+                            HistoryDetailView(source: .restored(row.id))
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(row.mode == .practice ? "Practice" : "Assessment").font(.headline)
+                                Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+                                Text("\(row.level) cents")
+                                Text(verbatim: "\(row.correct) / \(row.total)").monospacedDigit()
+                            }
+                        }
+                        .accessibilityIdentifier("restored-row")
+                    case .vocal(let vocal, _):
+                        vocalResult(vocal)
                     }
                 }
-                .accessibilityIdentifier("restored-row")
                 .swipeActions {
                     Button(role: .destructive) {
-                        removal = try? WebRestoreRemoval(row: row, history: history)
+                        removal = try? WebRestoreRemoval(session: session, history: history)
                     } label: {
                         Text("Remove copy", tableName: "WebRestore")
                     }
@@ -132,13 +159,31 @@ struct WebRestoreView: View {
         .pitchRow()
     }
 
+    private func vocalResult(_ vocal: WebVocalInspection) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(vocal.control ? "Pitch Control" : "Vocal Pitch Matching").font(.headline)
+            Text(vocal.endedAt, format: .dateTime.year().month().day().hour().minute())
+            if let motion = vocal.motion.flatMap(VocalControl.Motion.init(rawValue:)) {
+                Text(motion.title)
+            } else {
+                Text(vocal.assessment ? "Unassisted assessment" : (vocal.feedback == "guided" ? "Guided" : "Delayed feedback"))
+            }
+            if vocal.measurable > 0 {
+                Text("Successful · \(vocal.successes) of \(vocal.measurable) measurable", tableName: "WebRestore")
+            }
+            Text("Unmeasurable · \(vocal.trials - vocal.measurable)", tableName: "WebRestore")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("restored-vocal-row")
+    }
+
     private func prepare(_ url: URL, ticket: UUID, token: UUID) {
         reading = Task {
             defer { if request == ticket { reading = nil; request = nil } }
             do {
                 let source = try await WebRestoreSource.read(url)
                 guard request == ticket, phase == .active, !Task.isCancelled else { return }
-                review = try WebRestoreReview(source: source, history: history, token: token)
+                review = try WebRestoreReview(source: source, history: history, token: token, vocals: vocals)
             } catch {
                 guard request == ticket, phase == .active, !Task.isCancelled else { return }
                 message = "Cannot restore this backup. Check its format, size, storage and conflicting IDs."

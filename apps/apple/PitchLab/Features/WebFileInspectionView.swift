@@ -161,7 +161,7 @@ struct WebFileInspectionView: View {
                             .accessibilityIdentifier("web-check-control")
                         Text("Vocal Pitch Matching · \(result.matches)", tableName: "WebInspection")
                             .accessibilityIdentifier("web-check-matching")
-                        Text("Vocal records are counted only. Use Web to view results.", tableName: "WebInspection")
+                        Text("This check only counts vocal rounds. Use Restore Web rounds to save and review them.", tableName: "WebInspection")
                     }
                     Text("The separate exchange only transfers completed Pitch Direction rounds.", tableName: "WebInspection")
                 }

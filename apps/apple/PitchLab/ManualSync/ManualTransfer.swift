@@ -36,7 +36,7 @@ struct ManualTransfer {
         guard try history.transferRows(provider.scope) == local else { throw ManualError.conflict }
         if action == .download && snapshot.data == nil { throw ManualError.missing }
         let remote = try snapshot.data.map(provider.scope.decode) ?? []
-        try history.validateTransfer(remote)
+        try history.validateTransfer(remote, incoming: action == .download)
         let merged: [ExchangeRow]
         switch provider.scope {
         case .exchange:
@@ -56,7 +56,7 @@ struct ManualTransfer {
     func confirm(history: HistoryStore) async throws {
         try Task.checkCancellation()
         guard try history.transferRows(provider.scope) == local else { throw ManualError.conflict }
-        try history.validateTransfer(remote)
+        try history.validateTransfer(remote, incoming: action == .download)
         guard additions > 0 else { return }
         if let upload {
             // The provider checks the original version and verifies the write.

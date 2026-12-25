@@ -73,7 +73,8 @@ final class HistoryStore {
     private var verified: String?
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
-    private(set) var restoredWeb: [ExchangeRow] = []
+    private var restoredDirections: [ExchangeRow] = []
+    private var restoredMixed: [WebSession] = []
     private(set) var restoreRevision = UUID()
     private(set) var restoreError = false
     private(set) var exchangeError = false
@@ -153,7 +154,11 @@ final class HistoryStore {
             exchangeError = true
         }
         do {
-            restoredWeb = try manual.loadRestoredWeb()
+            let original = try manual.loadRestoredWeb()
+            let mixed = try manual.loadWebSessions()
+            guard Set(original.map(\.id)).isDisjoint(with: mixed.map(\.id)) else { throw ManualError.conflict }
+            restoredDirections = original
+            restoredMixed = mixed
         } catch {
             restoreError = true
         }
@@ -268,9 +273,20 @@ final class HistoryStore {
         return try DirectionExchange.merge(deviceRows, exchange)
     }
 
-    func validateTransfer(_ rows: [ExchangeRow]) throws {
+    func validateTransfer(_ rows: [ExchangeRow], incoming: Bool = true) throws {
         try manual.rejectAccountKeys(rows.map(\.id))
         try checkOverlap(rows)
+        // Check both import orders without ever adding a restored row to a transfer.
+        if incoming && !rows.isEmpty {
+            guard !restoreError else { throw ManualError.conflict }
+            try verifyRestoredWeb()
+            let imported = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+            for session in restoredSessions {
+                if let row = imported[session.id], WebSession.direction(row) != session {
+                    throw ManualError.conflict
+                }
+            }
+        }
         let existing = Dictionary(uniqueKeysWithValues: exchange.map { ($0.id, $0) })
         for row in rows {
             if let prior = existing[row.id], prior != row { throw ManualError.conflict }
@@ -544,52 +560,90 @@ extension HistoryStore {
 
     private func invalidateRestoredWeb() {
         restoreError = true
-        restoredWeb = []
+        restoredDirections = []
+        restoredMixed = []
     }
 
     private func verifyRestoredWeb() throws {
         do {
-            guard try manual.loadRestoredWeb() == restoredWeb else { throw ManualError.conflict }
+            guard try manual.loadRestoredWeb() == restoredDirections, try manual.loadWebSessions() == restoredMixed
+            else { throw ManualError.conflict }
         } catch {
             invalidateRestoredWeb()
             throw error
         }
     }
 
-    func checkRestore(_ rows: [ExchangeRow], token: UUID) throws -> [ExchangeRow] {
+    var restoredWeb: [ExchangeRow] {
+        restoredDirections + restoredMixed.compactMap {
+            if case .direction(let row) = $0 { return row }
+            return nil
+        }
+    }
+
+    var restoredSessions: [WebSession] { sessions(in: .direction) + restoredMixed }
+
+    func sessions(in archive: WebRestoreArchive) -> [WebSession] {
+        switch archive {
+        case .direction: restoredDirections.map(WebSession.direction)
+        case .sessions: restoredMixed
+        }
+    }
+
+    func checkRestore(_ rows: [WebSession], token: UUID, vocals: VocalHistory) throws -> [ExchangeRow] {
         guard token == webRestoreToken else { throw ManualError.conflict }
         try verifyRestoredWeb()
         try manual.rejectAccountKeys(rows.map(\.id))
+        let native = try vocals.verifiedRows().map { $0.id.uuidString }
+        guard Set(native).isDisjoint(with: rows.map(\.id)) else { throw ManualError.conflict }
         let outside = try transferRows(.exchange)
         let index = Dictionary(uniqueKeysWithValues: outside.map { ($0.id, $0) })
         for row in rows {
-            if let existing = index[row.id], existing != row { throw ManualError.conflict }
+            if let existing = index[row.id], WebSession.direction(existing) != row { throw ManualError.conflict }
         }
         return outside
     }
 
     func replaceRestoredWeb(
-        _ next: [ExchangeRow], replacing prior: [ExchangeRow], token: UUID, revision: UUID
+        _ next: [WebSession], replacing prior: [WebSession], in archive: WebRestoreArchive,
+        token: UUID, revision: UUID
     ) throws {
         try Task.checkCancellation()
-        guard token == webRestoreToken, revision == restoreRevision, prior == restoredWeb else {
+        guard token == webRestoreToken, revision == restoreRevision, prior == sessions(in: archive) else {
             throw ManualError.conflict
         }
+        try verifyRestoredWeb()
+        func published() throws {
+            #if DEBUG && targetEnvironment(simulator)
+            try afterFilePublication?()
+            #endif
+            // The atomic swap only verifies its own target. A concurrent change
+            // to the other store must abort publication before updating the UI.
+            switch archive {
+            case .direction:
+                guard try manual.loadWebSessions() == restoredMixed else { throw ManualError.conflict }
+            case .sessions:
+                guard try manual.loadRestoredWeb() == restoredDirections else { throw ManualError.conflict }
+            }
+        }
         do {
-            try manual.commitFileImport(next, replacing: prior, archive: .restored) {
-                #if DEBUG && targetEnvironment(simulator)
-                try afterFilePublication?()
-                #endif
+            switch archive {
+            case .direction:
+                let rows = try archive.directions(next)
+                try manual.commitFileImport(rows, replacing: restoredDirections, archive: .restored,
+                                            afterPublication: published)
+                restoredDirections = rows
+            case .sessions:
+                try manual.commitSessions(next, replacing: prior, afterPublication: published)
+                restoredMixed = next
             }
         } catch ManualError.uncertain {
             invalidateRestoredWeb()
             throw ManualError.uncertain
         } catch {
-            // A rejected preimage may mean an external change. A verified rollback is still readable.
             try verifyRestoredWeb()
             throw error
         }
         restoreRevision = UUID()
-        restoredWeb = next
     }
 }

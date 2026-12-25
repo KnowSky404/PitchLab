@@ -28,9 +28,167 @@ struct WebRestoreTests {
         Data(#"{"schemaVersion":\#(version),"syncVersion":\#(version),"sessions":[\#(rows.joined(separator: ","))],"settings":{"theme":"dark","volume":44,"difficulty":1200,"solfege":false,"target":80}}"#.utf8)
     }
 
+    private var vocalStore: VocalHistory { VocalHistory(folder: root.appending(path: "vocals")) }
+    private var mixedFile: URL { root.appending(path: "manual").appending(path: WebSessionFile.name) }
+
+    private func vocalRows() throws -> [String] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-vocal-v2.txt")
+        return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
+    }
+
+    @Test func mixedRestoreRetainsOriginalTrialsAcrossRelaunchAndReexport() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let first = try fixture()
+        let original = try preview([first], store)
+        _ = try original.confirm(in: store)
+        let prior = try Data(contentsOf: file)
+        let second = first.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let rows = try [first, second] + vocalRows()
+        let review = try preview(rows, store)
+        #expect(review.duplicates == 1 && review.additions == rows.count - 1)
+        #expect(!FileManager.default.fileExists(atPath: mixedFile.path))
+        _ = try review.confirm(in: store)
+        let mixed = try Data(contentsOf: mixedFile)
+        #expect(try Data(contentsOf: file) == prior)
+        #expect(throws: ManualError.self) { try DirectionExchange.decode(mixed) }
+        #expect(throws: ManualError.self) { try WebRestoreSource(bytes: mixed) }
+        let rebooted = HistoryStore(root: root)
+        #expect(try preview(rows, rebooted).additions == 0)
+        #expect(rebooted.entries.isEmpty && rebooted.sharedHistory.isEmpty && vocalStore.summaries.isEmpty)
+        #expect(try rebooted.transferRows(.exchange).isEmpty)
+        #expect(try rebooted.transferRows(.apple).isEmpty)
+        let export = try WebExportReview(history: rebooted, vocals: vocalStore)
+        let payload = try export.data(history: rebooted, vocals: vocalStore)
+        let roundTrip = try WebRestoreSource(bytes: payload)
+        #expect(roundTrip.inspection.preferences == nil && roundTrip.inspection.format == .historyV2)
+        #expect(roundTrip.rows.map(\.source).sorted() == rows.sorted())
+        let firstVocal = rebooted.restoredSessions.first(where: \.isVocal)
+        let vocal = try #require(firstVocal)
+        try WebRestoreRemoval(session: vocal, history: rebooted).confirm(in: rebooted)
+        #expect(throws: ManualError.conflict) { try export.data(history: rebooted, vocals: vocalStore) }
+        #expect(try preview(rows, rebooted).additions == 1)
+        let direction = try #require(rebooted.restoredWeb.first { $0.source == second })
+        try WebRestoreRemoval(row: direction, history: rebooted).confirm(in: rebooted)
+        #expect(try Data(contentsOf: file) == prior)
+        #expect(try preview(rows, HistoryStore(root: root)).additions == 2)
+    }
+
+    @Test func restoredVocalsRejectConflictingIncomingDirectionAndNativeAliases() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let direction = try ExchangeRow(webSource: fixture())
+        let id = try #require(UUID(uuidString: direction.id))
+        let entry = try #require(HistoryEntry(id: id, completedAt: direction.completedAt,
+                                             mode: .practice, level: 100, correct: 6))
+        let pending = try DirectionImportReview(rows: [direction], history: store)
+        let alias = id.uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        let records = try vocalRows()
+        let first = try #require(records.first)
+        let source = first.replacingOccurrences(of: "test-vocal-1", with: alias)
+        _ = try preview([source], store).confirm(in: store)
+        let prior = try Data(contentsOf: mixedFile)
+        #expect(throws: ManualError.conflict) { try pending.confirm(history: store) }
+        #expect(throws: ManualError.conflict) { try DirectionImportReview(rows: [direction], history: store) }
+        #expect(throws: ManualError.conflict) { try store.importManual([entry], expected: []) }
+        #expect(store.sharedHistory.isEmpty && store.entries.isEmpty)
+        #expect(try store.transferRows(.exchange).isEmpty)
+        #expect(try Data(contentsOf: mixedFile) == prior)
+    }
+
+    @Test func rollbackToOlderBuildCannotHideAnOverlappingSourceByOverwritingIt() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let first = try fixture()
+        _ = try preview([first] + vocalRows(), store).confirm(in: store)
+        let mixed = try Data(contentsOf: mixedFile)
+        let legacy = try DirectionExchange.encode([ExchangeRow(webSource: first)], archive: .restored)
+        try legacy.write(to: file, options: .atomic)
+        let restarted = HistoryStore(root: root)
+        #expect(restarted.restoreError && restarted.webRestoreToken == nil)
+        #expect(restarted.restoredSessions.isEmpty)
+        #expect(try Data(contentsOf: file) == legacy)
+        #expect(try Data(contentsOf: mixedFile) == mixed)
+        let row = try ExchangeRow(webSource: first)
+        try restarted.validateTransfer([row], incoming: false)
+        #expect(throws: ManualError.conflict) { try restarted.validateTransfer([row]) }
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    @Test func changedMixedArchiveRollsBackDirectionPublication() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let first = try fixture()
+        _ = try preview([first], store).confirm(in: store)
+        _ = try preview(vocalRows(), store).confirm(in: store)
+        let prior = try Data(contentsOf: file)
+        let second = first.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let plan = try preview([second], store)
+        let replacement = try WebSessionFile.encode([])
+        let other = mixedFile
+        store.afterFilePublication = { try replacement.write(to: other, options: .atomic) }
+        #expect(throws: ManualError.conflict) { try plan.confirm(in: store) }
+        #expect(store.restoreError && store.webRestoreToken == nil && store.restoredSessions.isEmpty)
+        #expect(try Data(contentsOf: mixedFile) == replacement)
+        #expect(try Data(contentsOf: file) == prior)
+    }
+
+    @Test(arguments: [true, false])
+    func changeToOtherArchiveRollsBackMixedPublication(damaged: Bool) throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let first = try fixture()
+        _ = try preview([first], store).confirm(in: store)
+        let vocals = try vocalRows()
+        _ = try preview([try #require(vocals.first)], store).confirm(in: store)
+        let prior = try Data(contentsOf: mixedFile)
+        let plan = try preview(vocals, store)
+        let alternate = try DirectionExchange.encode([], archive: .restored)
+        let replacement = damaged ? Data("bad".utf8) : alternate
+        let other = file
+        store.afterFilePublication = { try replacement.write(to: other, options: .atomic) }
+        #expect(throws: (any Error).self) { try plan.confirm(in: store) }
+        #expect(store.restoreError && store.webRestoreToken == nil && store.restoredSessions.isEmpty)
+        #expect(try Data(contentsOf: file) == replacement)
+        #expect(try Data(contentsOf: mixedFile) == prior)
+    }
+    #endif
+
+    @Test func mixedRestoreConflictsRollbackUndoAndDiskInvalidation() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = try vocalRows()
+        let first = try #require(vocals.first)
+        let undo = try preview([first], store).confirm(in: store)
+        let original = try Data(contentsOf: mixedFile)
+        let altered = first.replacingOccurrences(of: "test-vocal-1", with: "test-vocal-2")
+        #expect(throws: ManualError.conflict) { try preview([altered] + vocals.dropFirst(), store) }
+        let incoming = try preview(vocals, store)
+        store.afterFilePublication = { throw ManualError.invalid }
+        #expect(throws: ManualError.invalid) { try incoming.confirm(in: store) }
+        #expect(try Data(contentsOf: mixedFile) == original)
+        #expect(store.restoredSessions.count == 1 && !store.restoreError)
+        store.afterFilePublication = nil
+        try undo.confirm(in: store)
+        #expect(HistoryStore(root: root).restoredSessions.isEmpty)
+        #expect(throws: ManualError.conflict) { try incoming.confirm(in: store) }
+        _ = try preview(vocals, store).confirm(in: store)
+        let review = try WebExportReview(history: store, vocals: vocalStore)
+        try original.write(to: mixedFile, options: .atomic)
+        #expect(throws: ManualError.conflict) { try review.data(history: store, vocals: vocalStore) }
+        #expect(store.restoredSessions.isEmpty && store.webRestoreToken == nil && store.restoreError)
+        #expect(try Data(contentsOf: mixedFile) == original)
+        let damaged = Data("{}".utf8)
+        try damaged.write(to: mixedFile, options: .atomic)
+        let broken = HistoryStore(root: root)
+        #expect(broken.restoreError && broken.webRestoreToken == nil)
+        #expect(try Data(contentsOf: mixedFile) == damaged)
+    }
+
     private func preview(_ rows: [String], _ history: HistoryStore) throws -> WebRestoreReview {
         try WebRestoreReview(source: WebRestoreSource(bytes: backup(rows)), history: history,
-                             token: #require(history.webRestoreToken))
+                             token: #require(history.webRestoreToken), vocals: vocalStore)
     }
 
     @Test func reviewedCopySurvivesRestartWithoutJoiningAnyTransferOrApplyingPreferences() async throws {
@@ -46,7 +204,7 @@ struct WebRestoreTests {
         defer { preferences.removePersistentDomain(forName: suite) }
         preferences.set(0.2, forKey: "volume")
         let history = HistoryStore(root: root, defaults: preferences)
-        let review = try WebRestoreReview(source: source, history: history, token: #require(history.webRestoreToken))
+        let review = try WebRestoreReview(source: source, history: history, token: #require(history.webRestoreToken), vocals: vocalStore)
         #expect(review.additions == 1 && review.duplicates == 0)
         #expect(!FileManager.default.fileExists(atPath: file.path))
         _ = try review.confirm(in: history)
@@ -134,10 +292,13 @@ struct WebRestoreTests {
         let prior = try Data(contentsOf: file)
         #expect(throws: ManualError.conflict) { try preview([second, alias], store) }
         let export = #"{"exportVersion":1,"schemaVersion":1,"appVersion":"1","exportedAt":"2026-12-25T12:00:00.123Z","skipped":0,"sessions":[\#(first)]}"#
+        let portable = try WebRestoreSource(bytes: Data(export.utf8))
+        #expect(portable.rows.map(\.source) == [first])
+        #expect(portable.inspection.preferences == nil)
         for data in [
             backup([]), backup([first, first]), backup([first, alias]), backup([second, #"{"schemaVersion":2}"#]),
             backup([second, first.replacingOccurrences(of: "completed", with: "incomplete")]),
-            backup([first], version: 3), Data(export.utf8), Data(repeating: 32, count: 950_001)
+            backup([first], version: 3), Data(export.replacingOccurrences(of: "skipped\":0", with: "skipped\":1").utf8), Data(repeating: 32, count: 950_001)
         ] {
             #expect(throws: ManualError.self) { try WebRestoreSource(bytes: data) }
         }
