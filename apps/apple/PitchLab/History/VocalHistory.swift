@@ -74,6 +74,24 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     let holdMs: Int?
     let trials: [Trial]
     private(set) var setupEvidence: VocalSetupEvidence?
+    private(set) var traceEvidence: VocalTraceEvidence?
+
+    /// Bind both independent choices to this confirmed round. Keep optional
+    /// traces out of the default summary initializer and report projections.
+    @MainActor func includingTraces(from session: VocalPractice) -> Self? {
+        guard let plain = VocalSummary(session),
+              self == plain || self == plain.includingSetup(from: session),
+              let windows = session.takeConfirmedTraces() else { return nil }
+        var saved = self
+        saved.traceEvidence = VocalTraceEvidence(windows)
+        return saved.valid ? saved : nil
+    }
+
+    var withoutTraces: Self {
+        var copy = self
+        copy.traceEvidence = nil
+        return copy
+    }
 
     @MainActor
     func includingSetup(from session: VocalPractice) -> Self? {
@@ -104,24 +122,27 @@ struct VocalSummary: Codable, Equatable, Identifiable {
             tolerance = band.rawValue
             holdMs = hold.rawValue
         }
-        trials = result.map { item in
-            switch item {
-            case let .control(score):
-                return Trial(outcome: Outcome(rawValue: score.outcome.rawValue) ?? .unmeasurable,
-                             coverage: score.coverage, changeCents: score.changeCents, turnCents: score.turnCents,
-                             consistency: score.consistency, sdCents: score.sdCents)
-            case let .matching(hz, replayed, score):
-                return Trial(outcome: Outcome(rawValue: score.outcome.rawValue) ?? .unmeasurable,
-                             coverage: score.coverage, targetHz: hz, replayed: replayed, sdCents: score.sdCents,
-                             finalCents: score.finalCents, meanAbsoluteCents: score.maeCents, longestMs: score.longestMs)
-            }
+        trials = result.map(Self.project)
+    }
+
+    static func project(_ item: VocalRound.Result) -> Trial {
+        switch item {
+        case let .control(score):
+            return Trial(outcome: Outcome(rawValue: score.outcome.rawValue) ?? .unmeasurable,
+                         coverage: score.coverage, changeCents: score.changeCents, turnCents: score.turnCents,
+                         consistency: score.consistency, sdCents: score.sdCents)
+        case let .matching(hz, replayed, score):
+            return Trial(outcome: Outcome(rawValue: score.outcome.rawValue) ?? .unmeasurable,
+                         coverage: score.coverage, targetHz: hz, replayed: replayed, sdCents: score.sdCents,
+                         finalCents: score.finalCents, meanAbsoluteCents: score.maeCents, longestMs: score.longestMs)
         }
     }
 
     var valid: Bool {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
-              setupEvidence?.fits(self) != false, trials.allSatisfy(\.plausible) else { return false }
+              setupEvidence?.fits(self) != false, traceEvidence?.fits(self) != false,
+              trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
             return tolerance == nil && holdMs == nil && trials.allSatisfy { $0.fits(motion) }
@@ -149,6 +170,21 @@ final class VocalHistory {
     private let folder: URL
     private var file: URL { folder.appending(path: "vocal-summaries-v1.json") }
     private let limit = 50
+
+    // The extra allowance is specific to the encoded, bounded trace fields.
+    // Do not accept a large summary-only file or pad a tiny trace to the hard cap.
+    private func fitsBudget(_ data: Data, _ rows: [VocalSummary]) throws -> Bool {
+        guard data.count <= 1_310_720 else { return false }
+        if data.count <= 262_144 { return true }
+        var budget = 262_144
+        for row in rows {
+            if let traces = row.traceEvidence {
+                budget += try JSONEncoder().encode(traces).count
+            }
+        }
+        return data.count <= budget
+    }
+
     private enum Failure: Error { case invalid }
 
     static func live() -> VocalHistory {
@@ -166,7 +202,7 @@ final class VocalHistory {
             guard let data = try readSource() else { return }
             let saved = try JSONDecoder().decode([VocalSummary].self, from: data)
             guard saved.count <= limit, Set(saved.map(\.id)).count == saved.count,
-                  saved.allSatisfy(\.valid) else { throw Failure.invalid }
+                  saved.allSatisfy(\.valid), try fitsBudget(data, saved) else { throw Failure.invalid }
             summaries = saved
             source = data
         } catch { failed = true }
@@ -186,7 +222,7 @@ final class VocalHistory {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         let length = try handle.seekToEnd()
-        guard length > 0, length <= 262_144 else { throw Failure.invalid }
+        guard length > 0, length <= 1_310_720 else { throw Failure.invalid }
         try handle.seek(toOffset: 0)
         guard let data = try handle.read(upToCount: Int(length) + 1),
               data.count == Int(length) else { throw Failure.invalid }
@@ -250,7 +286,7 @@ final class VocalHistory {
             properties.isExcludedFromBackup = true
             try directory.setResourceValues(properties)
             let data = try JSONEncoder().encode(items)
-            guard data.count <= 262_144 else { throw Failure.invalid }
+            guard try fitsBudget(data, items) else { throw Failure.invalid }
             // All app writes are serialized on the main actor. Do not suspend
             // between checking the last committed source and replacing it.
             _ = try verifiedRows()

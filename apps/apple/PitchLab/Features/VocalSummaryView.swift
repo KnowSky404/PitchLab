@@ -128,6 +128,29 @@ private struct SavedVocalSetup: View {
     }
 }
 
+private struct SavedVocalTraces: View {
+    let summary: VocalSummary
+    let traces: VocalTraceEvidence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Saved pitch traces", tableName: "VocalFeedback")
+                .font(.headline).accessibilityIdentifier("vocal-local-traces")
+            ForEach(traces.windows.indices, id: \.self) { index in
+                let points = traces.windows[index].map(\.observation)
+                Text("Trial \(index + 1) of \(summary.trials.count)")
+                if points.contains(where: { $0.frequencyHz != nil }) {
+                    MonitorTrace(points: points, target: summary.trials[index].targetHz,
+                                 tolerance: summary.tolerance ?? 0)
+                } else {
+                    Text("No reliable pitch in this trace.", tableName: "WebRestore")
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
 struct VocalHistorySection: View {
     @Environment(VocalHistory.self) private var store
 
@@ -144,6 +167,9 @@ struct VocalHistorySection: View {
                         VocalSummaryView(summary: item)
                         if let evidence = item.setupEvidence {
                             SavedVocalSetup(settings: evidence)
+                        }
+                        if let traces = item.traceEvidence {
+                            SavedVocalTraces(summary: item, traces: traces)
                         }
                         DeleteVocalSummaryButton(summary: item)
                     } label: {
@@ -189,6 +215,9 @@ struct DeleteVocalSummaryButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { review in
+            if review.item.traceEvidence != nil {
+                Text("This also removes the saved pitch traces.", tableName: "VocalFeedback")
+            }
             let date = Text(review.item.date, format: .dateTime.year().month().day().hour().minute().second())
             Text("\(Text(review.item.title)) · \(date)\n\nOnly this saved summary will be deleted from this device. Exported files are unchanged. This cannot be undone.")
         }
