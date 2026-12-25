@@ -36,8 +36,23 @@ struct VocalSummary: Codable, Equatable, Identifiable {
             guard targetHz == nil, !replayed, longestMs == nil,
                   finalCents == nil, meanAbsoluteCents == nil, turn || turnCents == nil,
                   consistency.map({ coverage > 0 && (0...1).contains($0) }) ?? true else { return false }
-            return outcome == .unmeasurable ||
-                (changeCents != nil && consistency != nil && (!turn || turnCents != nil))
+            guard outcome != .unmeasurable else { return true }
+            guard let changeCents, let consistency, let sdCents, !turn || turnCents != nil else { return false }
+            // For turns the original end-to-pivot offset can differ by
+            // floating-point roundoff when recovered from two deltas.
+            let margin: Double
+            switch motion {
+            case .up: margin = changeCents - 80
+            case .down: margin = -changeCents - 80
+            case .steady: margin = 35 - sdCents
+            case .arch, .dip:
+                guard let turnCents else { return false }
+                let sign: Double = motion == .arch ? 1 : -1
+                margin = min(sign * turnCents, sign * (turnCents - changeCents)) - 80
+            }
+            if consistency < 0.65 { return outcome == .failure }
+            if turn && abs(margin) <= 1e-8 { return true }
+            return (outcome == .success) == (margin >= 0)
         }
 
         func fits(_ hold: VocalMatching.Hold, guided: Bool) -> Bool {
@@ -94,7 +109,8 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     }
 
     var valid: Bool {
-        guard trials.count == (mode == .unassisted ? 3 : 1),
+        guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
+              trials.count == (mode == .unassisted ? 3 : 1),
               trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
@@ -152,6 +168,12 @@ final class VocalHistory {
         return saved
     }
 
+    /// Check the exact source again before the user opens the Files picker.
+    func verifiedRows() throws -> [VocalSummary] {
+        guard !failed, try read() == summaries else { throw Failure.invalid }
+        return summaries
+    }
+
     func save(_ item: VocalSummary) {
         guard item.valid, !summaries.contains(where: { $0.id == item.id }) else { return }
         write(Array(([item] + summaries).prefix(limit)))
@@ -162,7 +184,7 @@ final class VocalHistory {
     private func write(_ items: [VocalSummary]) {
         guard !failed else { return }
         do {
-            guard try read() == summaries else { throw Failure.invalid }
+            _ = try verifiedRows()
             var directory = folder
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             var properties = URLResourceValues()
