@@ -60,6 +60,70 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    func testSilentExplorerOctaveSteps() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        for language in ["en", "zh-Hans"] {
+            let session = UUID().uuidString
+            app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+            app.launchArguments = ["-language", language, "--pitchlab-silent-direction=" + session,
+                                   "--pitchlab-wait-for-stop=" + session]
+            app.launch()
+            guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+                app.terminate()
+                return XCTFail("Missing silent playback marker")
+            }
+            let open = app.buttons["daily"]
+            for _ in 0..<3 where !open.isHittable { app.swipeUp() }
+            XCTAssertTrue(open.isHittable)
+            open.tap()
+            let note = app.staticTexts["selected-note"]
+            XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 5))
+            let lower = app.buttons["octave-down"]
+            let raise = app.buttons["octave-up"]
+            for _ in 0..<3 where !lower.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(lower.isHittable && raise.isHittable)
+            XCTAssertEqual(lower.label, language == "en" ? "Lower one octave" : "降低一个八度")
+            XCTAssertEqual(raise.label, language == "en" ? "Raise one octave" : "升高一个八度")
+            for (step, octave) in [(lower, 3), (lower, 2), (raise, 3), (raise, 4), (raise, 5), (raise, 6)] {
+                step.tap()
+                XCTAssertTrue(note.wait(for: \.label, toEqual: "A\(octave)", timeout: 4))
+                XCTAssertEqual(step.value as? String, "C\(octave) – B\(octave)")
+                XCTAssertEqual(lower.isEnabled, octave > 2)
+                XCTAssertEqual(raise.isEnabled, octave < 6)
+                XCTAssertFalse(app.buttons["stop"].exists)
+            }
+            capture("OctaveSteps-" + language)
+            let menu = app.buttons["octave"]
+            for _ in 0..<2 where !menu.isHittable { app.swipeDown() }
+            XCTAssertTrue(menu.isHittable)
+            menu.tap()
+            let fourth = app.buttons["C4 – B4"]
+            XCTAssertTrue(fourth.waitForExistence(timeout: 4))
+            fourth.tap()
+            XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 4))
+            XCTAssertTrue(app.staticTexts["frequency"].label.contains("440"))
+
+            // Outlast normal silent completion, then require a stop before the fixture deadline.
+            let play = app.buttons["play"]
+            let stop = app.buttons["stop"]
+            XCTAssertTrue(play.isHittable && raise.isHittable)
+            let started = ContinuousClock.now
+            play.tap()
+            XCTAssertTrue(stop.waitForExistence(timeout: 3))
+            XCTAssertFalse(play.waitForExistence(timeout: 1.3))
+            XCTAssertTrue(stop.exists)
+            raise.tap()
+            XCTAssertTrue(play.waitForExistence(timeout: 4))
+            XCTAssertFalse(stop.exists)
+            XCTAssertFalse(app.descendants(matching: .any)["playback-error"].exists)
+            XCTAssertLessThan(started.duration(to: .now), .seconds(20))
+            XCTAssertEqual(note.label, "A5")
+            XCTAssertTrue(app.staticTexts["frequency"].label.contains("880"))
+            app.terminate()
+        }
+    }
+
     func testSilentExplorerShortcutLabels() {
         continueAfterFailure = false
         let pad = UIDevice.current.userInterfaceIdiom == .pad
