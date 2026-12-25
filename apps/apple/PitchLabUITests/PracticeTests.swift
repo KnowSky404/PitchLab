@@ -66,7 +66,8 @@ final class PracticeTests: XCTestCase {
         for language in ["en", "zh-Hans"] {
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "--pitchlab-silent-direction=" + session]
+            app.launchArguments = ["-language", language, "--pitchlab-silent-direction=" + session,
+                                   "--pitchlab-wait-for-stop=" + session]
             app.launch()
             guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
                 app.terminate()
@@ -93,6 +94,32 @@ final class PracticeTests: XCTestCase {
                 XCTAssertFalse(app.buttons["stop"].exists)
             }
             capture("OctaveSteps-" + language)
+            let menu = app.buttons["octave"]
+            for _ in 0..<2 where !menu.isHittable { app.swipeDown() }
+            XCTAssertTrue(menu.isHittable)
+            menu.tap()
+            let fourth = app.buttons["C4 – B4"]
+            XCTAssertTrue(fourth.waitForExistence(timeout: 4))
+            fourth.tap()
+            XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 4))
+            XCTAssertTrue(app.staticTexts["frequency"].label.contains("440"))
+
+            // Outlast normal silent completion, then require a stop before the fixture deadline.
+            let play = app.buttons["play"]
+            let stop = app.buttons["stop"]
+            XCTAssertTrue(play.isHittable && raise.isHittable)
+            let started = ContinuousClock.now
+            play.tap()
+            XCTAssertTrue(stop.waitForExistence(timeout: 3))
+            XCTAssertFalse(play.waitForExistence(timeout: 1.3))
+            XCTAssertTrue(stop.exists)
+            raise.tap()
+            XCTAssertTrue(play.waitForExistence(timeout: 4))
+            XCTAssertFalse(stop.exists)
+            XCTAssertFalse(app.descendants(matching: .any)["playback-error"].exists)
+            XCTAssertLessThan(started.duration(to: .now), .seconds(20))
+            XCTAssertEqual(note.label, "A5")
+            XCTAssertTrue(app.staticTexts["frequency"].label.contains("880"))
             app.terminate()
         }
     }
