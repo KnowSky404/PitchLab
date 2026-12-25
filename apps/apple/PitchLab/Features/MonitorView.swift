@@ -247,8 +247,27 @@ struct MonitorView: View {
     }
 }
 
-struct MonitorTrace: View {
-    let points: [PitchMonitor.Point]
+protocol PitchPlotSample {
+    var elapsedMilliseconds: Double { get }
+    var frequencyHz: Double? { get }
+}
+
+extension PitchPlotSample {
+    // Web PitchPlot breaks the path at unvoiced samples and gaps over 60 ms.
+    func connects(to previous: Self?) -> Bool {
+        guard let previous, previous.frequencyHz != nil, frequencyHz != nil else { return false }
+        return elapsedMilliseconds > previous.elapsedMilliseconds &&
+            elapsedMilliseconds - previous.elapsedMilliseconds <= 60
+    }
+}
+
+extension PitchMonitor.Point: PitchPlotSample {}
+extension VocalResponseTrace.Observation: PitchPlotSample {
+    var elapsedMilliseconds: Double { elapsedMs }
+}
+
+struct MonitorTrace<Sample: PitchPlotSample>: View {
+    let points: [Sample]
     let target: Double?
     let tolerance: Int
 
@@ -296,22 +315,22 @@ struct MonitorTrace: View {
             axis.addLine(to: CGPoint(x: size.width, y: mid))
             context.stroke(axis, with: .color(.pitchMuted), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             var line = Path()
-            var continuous = false
+            var previous: Sample?
             for point in points {
                 guard let frequency = point.frequencyHz else {
-                    continuous = false
+                    previous = nil
                     continue
                 }
                 let x = (point.elapsedMilliseconds - origin) / 5_000
                 let y = 1200 * log2(frequency / ref) / span
                 let place = CGPoint(x: x * size.width, y: (1 - y) * mid)
-                if continuous {
+                if point.connects(to: previous) {
                     line.addLine(to: place)
                 } else {
                     line.move(to: place)
                     line.addLine(to: CGPoint(x: place.x + 0.1, y: place.y))
                 }
-                continuous = true
+                previous = point
             }
             context.stroke(line, with: .color(.pitch), lineWidth: 2)
         }

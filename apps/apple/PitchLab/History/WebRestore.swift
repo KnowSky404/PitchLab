@@ -138,3 +138,30 @@ struct WebRestoreRemoval {
         try history.replaceRestoredWeb(after, replacing: before, in: archive, token: token, revision: revision)
     }
 }
+
+/// Project one verified row on demand. Discard the projection when its source changes.
+struct RestoredVocalDetails: Identifiable {
+    let id: String
+    let tolerance: Int?
+    let holdMs: Int?
+    let trials: [WebVocalInspection.Response]
+    private let token: UUID
+    private let revision: UUID
+
+    @MainActor
+    init(id: String, history: HistoryStore, vocals: VocalHistory) throws {
+        guard let current = history.webRestoreToken,
+              let row = history.restoredSessions.first(where: { $0.id == id }),
+              case .vocal(let info, let source) = row else { throw ManualError.conflict }
+        _ = try history.checkRestore([row], token: current, vocals: vocals)
+        self.id = id
+        token = current
+        revision = history.restoreRevision
+        (tolerance, holdMs, trials) = try info.responses(from: source)
+    }
+
+    @MainActor
+    func isCurrent(in history: HistoryStore) -> Bool {
+        token == history.webRestoreToken && revision == history.restoreRevision
+    }
+}

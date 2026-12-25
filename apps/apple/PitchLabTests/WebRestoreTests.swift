@@ -37,6 +37,64 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func neverConnectAcrossMissingPitchOrAnExtendedGap() {
+        typealias Point = VocalResponseTrace.Observation
+        let first = Point(elapsedMs: 0, frequencyHz: 440)
+        let missing = Point(elapsedMs: 40, frequencyHz: nil)
+        let next = Point(elapsedMs: 60, frequencyHz: 438)
+        #expect(!first.connects(to: nil))
+        #expect(next.connects(to: first))
+        #expect(!next.connects(to: missing))
+        #expect(!missing.connects(to: first))
+        #expect(!Point(elapsedMs: 60.1, frequencyHz: 438).connects(to: first))
+    }
+
+    @Test func displayOnlyVerifiedResponsesAndRevokeOnRemoval() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let rows = try vocalRows()
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let quiet = (0..<125).map { "[\($0 * 40),null]" }.joined(separator: ",")
+        let control = rows[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let silent = rows[3].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(quiet)]"#)
+        let review = try preview([control, rows[1], silent], store)
+        let undo = try review.confirm(in: store, allowingTracesFor: review.id)
+        let disk = try Data(contentsOf: mixedFile)
+        let vocals = vocalStore
+        let ids = review.source.rows.map(\.id)
+        let first = try RestoredVocalDetails(id: ids[0], history: store, vocals: vocals)
+        #expect(first.isCurrent(in: store) && first.trials.count == 1)
+        #expect(first.trials[0].trace?.count == 125 && first.trials[0].startHz == 440)
+        #expect(first.trials[0].trace?.last?.elapsedMs == 4960 && first.trials[0].coverage == 1)
+        let second = try RestoredVocalDetails(id: ids[1], history: store, vocals: vocals)
+        #expect(second.trials[0].trace == nil && second.trials[0].targetHz != nil)
+        let last = try RestoredVocalDetails(id: ids[2], history: store, vocals: vocals)
+        #expect(last.trials.count == 3)
+        #expect(last.trials.allSatisfy {
+            $0.trace?.count == 125 && $0.frames == 0 && $0.outcome == .unmeasurable
+                && $0.trace?.allSatisfy { $0.frequencyHz == nil } == true
+        })
+        #expect(try Data(contentsOf: mixedFile) == disk)
+        try undo.confirm(in: store)
+        #expect(!first.isCurrent(in: store) && !last.isCurrent(in: store))
+        #expect(throws: ManualError.conflict) { try RestoredVocalDetails(id: ids[0], history: store, vocals: vocals) }
+    }
+
+    @Test func damagedVocalFileCannotOpenCachedDetails() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let review = try preview([vocalRows()[0]], store)
+        _ = try review.confirm(in: store)
+        let id = review.source.rows[0].id
+        let vocals = vocalStore
+        let details = try RestoredVocalDetails(id: id, history: store, vocals: vocals)
+        let broken = Data("invalid".utf8)
+        try broken.write(to: mixedFile)
+        #expect(throws: ManualError.self) { try RestoredVocalDetails(id: id, history: store, vocals: vocals) }
+        #expect(store.restoreError && !details.isCurrent(in: store))
+        #expect(try Data(contentsOf: mixedFile) == broken)
+    }
+
     @Test func cancelledVerificationDoesNotInvalidateIntactTraces() async throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
