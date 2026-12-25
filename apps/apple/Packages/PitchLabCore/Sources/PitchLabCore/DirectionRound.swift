@@ -16,6 +16,11 @@ public struct DirectionRound: Sendable {
         case ready, playing, waiting, answered, completed, interrupted, ended
     }
 
+    /// Current in-memory status only. Only a completed round exposes a result.
+    public enum Status: Sendable {
+        case incomplete, completed, abandoned, invalid
+    }
+
     public enum GenerationError: Error {
         case invalidLevel, invalidRange, invalidDraw
     }
@@ -58,6 +63,8 @@ public struct DirectionRound: Sendable {
     public let maxHz: Double
     public private(set) var phase = Phase.ready
     public private(set) var replayCount = 0
+    public private(set) var status = Status.incomplete
+    public private(set) var attempted = 0
 
     private let pairs: [Pair]
     private var responses: [Feedback] = []
@@ -67,6 +74,10 @@ public struct DirectionRound: Sendable {
     public var trialCount: Int { pairs.count }
     public var answered: Int { responses.count }
     public var omissions: Int { trialCount - answered }
+    // A heard pair is valid while awaiting an answer. An interrupted or
+    // abandoned unanswered pair is invalid. Replaying does not add a trial.
+    public var validPairs: Int { answered + (phase == .waiting ? 1 : 0) }
+    public var invalidPairs: Int { attempted - validPairs }
     public private(set) var index = 1
     public var current: Pair { pairs[index - 1] }
     public var canPlay: Bool {
@@ -158,6 +169,7 @@ public struct DirectionRound: Sendable {
         guard canPlay else { return nil }
         if phase != .ready { replayCount += 1 }
         let token = UUID()
+        attempted = index
         activeToken = token
         waitingSince = nil
         phase = .playing
@@ -183,6 +195,7 @@ public struct DirectionRound: Sendable {
         ))
         waitingSince = nil
         phase = answered == trialCount ? .completed : .answered
+        if phase == .completed { status = .completed }
     }
 
     public mutating func next() {
@@ -192,15 +205,19 @@ public struct DirectionRound: Sendable {
         phase = .ready
     }
 
-    public mutating func interrupt() {
+    public mutating func interrupt(leavingForeground: Bool = false) {
         guard phase == .playing || phase == .waiting else { return }
         activeToken = nil
         waitingSince = nil
         phase = .interrupted
+        if mode == .assessment { status = leavingForeground ? .abandoned : .invalid }
     }
 
-    public mutating func end() {
-        guard phase != .completed else { return }
+    public mutating func end(cancellingPlayback: Bool = false) {
+        guard phase != .completed, phase != .ended else { return }
+        if status == .incomplete {
+            status = cancellingPlayback && phase == .playing ? .invalid : .abandoned
+        }
         activeToken = nil
         waitingSince = nil
         phase = .ended

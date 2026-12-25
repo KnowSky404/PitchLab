@@ -340,8 +340,25 @@ final class DirectionTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
         app.buttons["end-round"].tap()
         XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["round-status"].label, "Abandoned round")
+        XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 1 · Invalid pairs: 0")
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
         XCTAssertFalse(app.buttons["practice-trial-review"].exists)
+
+        if silent {
+            app.buttons["reset-round"].tap()
+            app.buttons["start-round"].tap()
+            XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+            app.buttons["higher"].tap()
+            XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 5))
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["round-status"].label, "Abandoned round")
+            XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 1 · Invalid pairs: 0")
+            XCTAssertFalse(app.buttons["next-pair"].exists)
+            XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        }
 
         app.buttons["reset-round"].tap()
         app.buttons["start-round"].tap()
@@ -351,6 +368,8 @@ final class DirectionTests: XCTestCase {
         let ended = app.staticTexts["round-ended"]
         XCTAssertTrue(ended.waitForExistence(timeout: 5))
         XCTAssertEqual(ended.label, "Assessment interrupted")
+        XCTAssertEqual(app.staticTexts["round-status"].label, "Abandoned round")
+        XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 0 · Invalid pairs: 1")
         XCTAssertFalse(app.buttons["replay-pair"].exists)
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
         history(app)
