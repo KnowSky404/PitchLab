@@ -126,6 +126,8 @@ struct VocalSummary: Codable, Equatable, Identifiable {
 final class VocalHistory {
     private(set) var summaries: [VocalSummary] = []
     private(set) var failed = false
+    // Preserve the last snapshot for integrity checks, never as current history after failure.
+    var visibleSummaries: [VocalSummary] { failed ? [] : summaries }
     private(set) var revision = UUID()
     @ObservationIgnored private var source: Data?
 

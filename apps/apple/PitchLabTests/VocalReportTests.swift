@@ -132,6 +132,7 @@ struct VocalReportTests {
         let revision = store.revision
         let file = root.appending(path: "vocal-summaries-v1.json")
         let original = try Data(contentsOf: file)
+        #expect(store.visibleSummaries == [selected])
         // An equivalent decoded file is still a different source.
         try (original + Data([10])).write(to: file, options: .atomic)
         #expect(throws: (any Error).self) { try store.verifiedRows() }
@@ -141,6 +142,7 @@ struct VocalReportTests {
         let replacement = try Data(contentsOf: file)
         #expect(!store.delete(selected, reviewedAt: revision))
         #expect(store.failed && store.summaries == [selected])
+        #expect(store.visibleSummaries.isEmpty)
         #expect(try Data(contentsOf: file) == replacement)
         #expect(try VocalHistory(folder: root).verifiedRows() == [hidden, selected])
     }

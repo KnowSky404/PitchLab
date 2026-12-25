@@ -78,9 +78,10 @@ struct VocalHistorySection: View {
             Text("Vocal summaries are unavailable. No records were replaced.")
                 .foregroundStyle(Color.pitchNegative)
         }
-        if !store.summaries.isEmpty {
+        let visible = store.visibleSummaries
+        if !visible.isEmpty {
             Section("Vocal summaries on this device") {
-                ForEach(store.summaries) { item in
+                ForEach(visible) { item in
                     DisclosureGroup {
                         VocalSummaryView(summary: item)
                         DeleteVocalSummaryButton(summary: item)
