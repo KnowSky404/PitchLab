@@ -266,6 +266,18 @@ extension VocalResponseTrace.Observation: PitchPlotSample {
     var elapsedMilliseconds: Double { elapsedMs }
 }
 
+enum PitchPlotScale {
+    // Match the Web plot's vertical headroom. Keep isolated samples clear of the border.
+    static func offset(cents: Double, span: Double, height: Double) -> Double {
+        cents / span * height * 75 / 160
+    }
+
+    static func x(milliseconds: Double, width: Double) -> Double {
+        let inset = min(6, width / 2)
+        return inset + milliseconds / 5_000 * (width - 2 * inset)
+    }
+}
+
 struct MonitorTrace<Sample: PitchPlotSample>: View {
     let points: [Sample]
     let target: Double?
@@ -306,7 +318,7 @@ struct MonitorTrace<Sample: PitchPlotSample>: View {
                   size.width > 0, size.height > 0 else { return }
             let mid = size.height / 2
             if target != nil {
-                let dy = mid * Double(tolerance) / span
+                let dy = PitchPlotScale.offset(cents: Double(tolerance), span: span, height: size.height)
                 context.fill(Path(CGRect(x: 0, y: mid - dy, width: size.width, height: 2 * dy)),
                              with: .color(.pitch.opacity(0.14)))
             }
@@ -321,9 +333,9 @@ struct MonitorTrace<Sample: PitchPlotSample>: View {
                     previous = nil
                     continue
                 }
-                let x = (point.elapsedMilliseconds - origin) / 5_000
-                let y = 1200 * log2(frequency / ref) / span
-                let place = CGPoint(x: x * size.width, y: (1 - y) * mid)
+                let x = PitchPlotScale.x(milliseconds: point.elapsedMilliseconds - origin, width: size.width)
+                let y = PitchPlotScale.offset(cents: 1200 * log2(frequency / ref), span: span, height: size.height)
+                let place = CGPoint(x: x, y: mid - y)
                 if point.connects(to: previous) {
                     line.addLine(to: place)
                 } else {
@@ -332,7 +344,8 @@ struct MonitorTrace<Sample: PitchPlotSample>: View {
                 }
                 previous = point
             }
-            context.stroke(line, with: .color(.pitch), lineWidth: 2)
+            context.stroke(line, with: .color(.pitch),
+                           style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         .background(Color.pitchSurface, in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.pitchRule, lineWidth: 1) }

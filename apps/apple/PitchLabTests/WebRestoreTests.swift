@@ -37,6 +37,16 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func isolatedOctaveSamplesRemainInsideThePlotBorder() {
+        let octave = 1200 * log2(880.0 / 440)
+        #expect(PitchPlotScale.offset(cents: octave, span: 1200, height: 96) == 45)
+        #expect(PitchPlotScale.offset(cents: -octave, span: 1200, height: 96) == -45)
+        #expect(PitchPlotScale.offset(cents: 0, span: 1200, height: 96) == 0)
+        #expect(PitchPlotScale.x(milliseconds: 0, width: 300) == 6)
+        #expect(PitchPlotScale.x(milliseconds: 2500, width: 300) == 150)
+        #expect(PitchPlotScale.x(milliseconds: 4999, width: 300) < 294)
+    }
+
     @Test func neverConnectAcrossMissingPitchOrAnExtendedGap() {
         typealias Point = VocalResponseTrace.Observation
         let first = Point(elapsedMs: 0, frequencyHz: 440)
