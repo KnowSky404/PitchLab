@@ -24,13 +24,13 @@ actor ManualFixture: ManualTransport {
             if url.path == "/gists/fedcb", let sample = ProcessInfo.processInfo.environment["PITCHLAB_EXCHANGE_SAMPLE"] {
                 return try gist("fedcb", file: DirectionExchange.filename, content: sample, headers: headers)
             }
-            guard url.path == "/gists/abcde",
+            guard ["/gists/abcde", "/gists/12345"].contains(url.path),
                   let row = HistoryEntry(id: UUID(uuidString: "692B5A66-BA12-4114-8104-06F928304EA9")!,
                                          completedAt: Date(timeIntervalSince1970: 1_800_000_000),
                                          mode: .practice, level: 700, correct: 8)
             else { throw ManualError.invalid }
             let content = String(decoding: try ManualBackup.encode([row]), as: UTF8.self)
-            return try gist("abcde", file: ManualBackup.filename, content: content, headers: headers)
+            return try gist(url.lastPathComponent, file: ManualBackup.filename, content: content, headers: headers)
         }
         let folder = "https://example.invalid/dav/"
         let exchange = url.absoluteString == folder + DirectionExchange.filename

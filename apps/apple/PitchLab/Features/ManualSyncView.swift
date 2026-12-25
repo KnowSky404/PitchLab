@@ -236,7 +236,7 @@ struct ManualSyncView: View {
     private func provider() throws -> ManualProvider {
         #if DEBUG && targetEnvironment(simulator)
         if let mock = Self.fixture {
-            return try ManualProvider(target: gist ? .gist(id: shared ? "fedcb" : "abcde", token: "fixture")
+            return try ManualProvider(target: gist ? .gist(id: address.isEmpty ? (shared ? "fedcb" : "abcde") : address, token: "fixture")
                                       : .webDAV(url: "https://example.invalid/dav/", user: "demo", password: "fixture"),
                                       transport: mock, scope: scope)
         }

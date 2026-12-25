@@ -42,18 +42,23 @@ final class GistSearchUITests: XCTestCase {
         XCTAssertNotEqual(token.value as? String, empty)
         tap(find)
         XCTAssertTrue(first.waitForExistence(timeout: 6))
-        first.tap()
+        app.buttons.matching(identifier: "gist-result").element(boundBy: 1).tap()
         let address = app.textFields["manual-address"]
         for _ in 0..<4 where !address.isHittable { app.swipeDown() }
         XCTAssertTrue(token.exists)
         XCTAssertEqual(token.value as? String, empty)
-        XCTAssertEqual(address.value as? String, "abcde")
+        XCTAssertEqual(address.value as? String, "12345")
         XCTAssertFalse(app.buttons["manual-confirm"].exists)
         XCTAssertFalse(first.exists)
         XCTAssertTrue(app.staticTexts["gist-search-notice"].exists)
+        tap(token)
+        token.typeText("fixture\n")
+        tap(app.buttons["manual-download"])
+        let destination = app.staticTexts["https://api.github.com/gists/12345"]
+        XCTAssertTrue(destination.waitForExistence(timeout: 8))
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.staticTexts["gist-search-notice"].waitForNonExistence(timeout: 5))
-        XCTAssertNotEqual(address.value as? String, "abcde")
+        XCTAssertTrue(destination.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(address.value as? String, "12345")
     }
 }

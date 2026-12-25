@@ -103,6 +103,23 @@ struct GistSearchTests {
         #expect(await source.urls.count == 11)
     }
 
+    @Test func cancelledLookupDiscardsLatePageWithoutAnotherRequest() async throws {
+        struct LatePage: ManualTransport {
+            func send(_ request: URLRequest, limit: Int) throws -> ManualResponse {
+                let headers = ["content-type": "application/json"]
+                if request.url?.path == "/user" {
+                    return ManualResponse(status: 200, headers: headers, data: Data(#"{"id":42}"#.utf8))
+                }
+                withUnsafeCurrentTask { $0?.cancel() }
+                return ManualResponse(status: 200, headers: headers, data: Data("[]".utf8))
+            }
+        }
+        let task = Task {
+            try await GistSearch(scope: .apple, transport: LatePage()).candidates(token: "synthetic")
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test func queryAllowanceIsRestrictedToFixedGitHubReads() throws {
         let valid = "https://api.github.com/gists?page=1"
         for endpoint in [valid, valid+"1", valid+"&x=y", "https://other.invalid/gists?page=1",
