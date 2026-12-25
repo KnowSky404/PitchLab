@@ -29,9 +29,14 @@ final class DirectionFileTests: XCTestCase {
         tap("direction-exchange")
         XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
         tap("manual-download")
-        XCTAssertTrue(app.buttons["manual-confirm"].waitForExistence(timeout: 8))
+        // A large-text Form materializes its last section only after scrolling.
+        let confirm = app.buttons["manual-confirm"]
+        for _ in 0..<3 where !confirm.exists { app.swipeUp() }
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8))
         tap("manual-confirm")
-        XCTAssertTrue(app.staticTexts["manual-notice"].waitForExistence(timeout: 8))
+        let notice = app.staticTexts["manual-notice"]
+        for _ in 0..<3 where !notice.exists { app.swipeDown() }
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
         app.terminate()
         app.launch()
         settings()
