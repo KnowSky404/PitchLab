@@ -2,7 +2,7 @@
 
 **Pending acceptance.** The [project](../../apps/apple/PitchLab.xcodeproj/project.pbxproj) targets iPhone and iPad on iOS or iPadOS 18 or newer. Both configurations still specify 0.1.0 (12). **Build 12 has already been used.** Before any new upload, verify the latest assigned number in App Store Connect with authorization, choose a fresh higher number and check it in the signed artifact. The next number is unverified.
 
-The Build 6 playback-only handoff below and the [Build 8 reference](APP_STORE_READINESS.md) describe earlier work. The [Build 12 baseline](WEB_PARITY.md) predates current foreground microphone features. Earlier device checks cannot establish acceptance of this revision.
+The Build 6 offline handoff below and the [Build 8 reference](APP_STORE_READINESS.md) describe earlier work. The [Build 12 baseline](WEB_PARITY.md) predates current foreground microphone features. Earlier device checks cannot establish acceptance of this revision.
 
 ## Prepare the candidate
 
@@ -30,7 +30,7 @@ Obtain explicit authorization for the devices, install route and any microphone 
 
 - [ ] Cold-launch and upgrade on iPhone and iPad without losing existing synthetic history. Exercise all four tabs in compact and regular layouts, portrait and landscape, English and Simplified Chinese, light and dark appearances, Dynamic Type and VoiceOver.
 - [ ] At low volume, test Settings A4 and Explorer A4/A5 on speaker and headphones. Check stop, replacement, interruption, route loss and background cleanup. Launch, listening, Direction, History and Settings must never request microphone access.
-- [ ] Complete two ten-pair Direction practices at the same interval and app volume, then a twenty-pair assessment. Check replay, concealed assessment answers, interrupted assessment exclusion, offline relaunch, verified practice comparisons and clearing local details without losing scores.
+- [ ] Use an isolated test archive with iCloud sync off and no active account check. Complete two ten-pair Direction practices at the same interval and app volume, then a twenty-pair assessment. Check replay, concealed assessment answers, interrupted assessment exclusion, offline relaunch, verified practice comparisons and clearing local details without losing scores.
 - [ ] With specific consent, check [foreground input](PITCH_MONITOR.md#session-and-hardware-validation) on each device. Verify both localized system prompts, first grant, denial and revocation. Only Start may request access. Stop, leave, interrupt, change route or background during setup and active input. Require cleanup, no automatic resume and working reference playback afterwards.
 - [ ] Test Monitor against a known reference and silence. Check Control, guided replay, delayed feedback and three-trial unassisted Matching at comfortable pitches with headphones. Check low coverage, latency and cancellation. Verify no raw audio file, audio transmission or background capture. Check explicit anchor save and forget. Vocal results should survive relaunch only after an explicit summary save. Verify separate local reports and deletion.
 - [ ] For an iCloud candidate, run the [signed checks](ICLOUD.md#signed-two-device-acceptance) in Development before upload and in Production after authorized internal delivery. A standard offline build provides no iCloud evidence. Keep live providers and personal accounts out of the offline checks.
