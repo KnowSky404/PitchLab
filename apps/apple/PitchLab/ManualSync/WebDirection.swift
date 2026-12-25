@@ -5,7 +5,7 @@ import PitchLabCore
 /// completed Web Direction v1 session. Never synthesize trials from an Apple score.
 struct WebDirection {
     let sessionID: String
-    let endedAt: Date
+    let startedAt, endedAt: Date
     let mode: DirectionMode
     let level: Int
     let correct: Int
@@ -23,7 +23,7 @@ struct WebDirection {
         let replayCount: Int
     }
 
-    struct DetailConditions {
+    struct DetailConditions: Equatable {
         let minHz, maxHz: Double
         let volumePercent: Int
         let gain: Double
@@ -69,7 +69,7 @@ struct WebDirection {
                   formatter.string(from: date) == text else { throw ManualError.invalid }
             return date
         }
-        _ = try timestamp(session.startedAt)
+        startedAt = try timestamp(session.startedAt)
         endedAt = try timestamp(session.endedAt)
         sessionID = session.sessionId
         self.mode = mode
@@ -162,5 +162,34 @@ struct WebDirection {
         let n = exponent + 1
         if n < digits.count { return digits.prefix(n) + "." + digits.dropFirst(n) }
         return digits + String(repeating: "0", count: n - digits.count)
+    }
+}
+
+extension WebDirection {
+    struct Accuracy: Sendable, Identifiable {
+        let id: String
+        let startedAt: Date
+        let correct, total: Int
+    }
+
+    actor TrendReader {
+        func read(_ rows: [ExchangeRow], selected: String) throws -> [Accuracy] {
+            try Task.checkCancellation()
+            guard let row = rows.first(where: { $0.id == selected }), row.isWeb else { throw ManualError.conflict }
+            let reference = try WebDirection(row.source)
+            var points: [Accuracy] = []
+            var seen = Set<String>()
+            for item in rows {
+                try Task.checkCancellation()
+                guard item.isWeb, seen.insert(item.id).inserted else { throw ManualError.conflict }
+                guard item.mode == reference.mode, item.level == reference.level else { continue }
+                let web = try WebDirection(item.source)
+                // The canonical v1 decoder fixes the remaining protocol fields, including tuning and timing.
+                guard web.detailConditions == reference.detailConditions else { continue }
+                points.append(Accuracy(id: item.id, startedAt: web.startedAt, correct: web.correct, total: item.total))
+            }
+            guard points.count >= 2 else { return [] }
+            return Array(points.sorted { $0.startedAt > $1.startedAt }.prefix(5).reversed())
+        }
     }
 }

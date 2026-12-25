@@ -14,6 +14,7 @@ struct HistoryDetailView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.locale) private var locale
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var phase
     @State private var showingConditions = false
 
     private var trialRecord: ExchangeRow? {
@@ -88,6 +89,11 @@ struct HistoryDetailView: View {
                             PracticeTimingRows(timing: timing).pitchRow()
                         }
                         conditions(web.detailConditions)
+                        if case .restored(let id) = source, phase == .active,
+                           let token = history.webRestoreToken, history.restoredWeb.count >= 2 {
+                            let scope = RestoredAccuracy.Scope(id: id, token: token, revision: history.restoreRevision)
+                            RestoredAccuracy(scope: scope, level: row.level).id(scope).pitchRow()
+                        }
                         Section("Individual answers") {
                             ForEach(web.detailTrials) { trial in
                                 VStack(alignment: .leading, spacing: 6) {
@@ -219,5 +225,82 @@ struct HistoryDetailView: View {
             .foregroundStyle(Color.pitchMuted)
             .accessibilityIdentifier("history-detail-unavailable")
             .pitchRow()
+    }
+}
+
+private struct RestoredAccuracy: View {
+    struct Scope: Hashable {
+        let id: String
+        let token, revision: UUID
+    }
+
+    let scope: Scope
+    let level: Int
+    @Environment(HistoryStore.self) private var history
+    @Environment(VocalHistory.self) private var vocals
+    @Environment(\.scenePhase) private var phase
+    @State private var expanded = false
+    @State private var points: [WebDirection.Accuracy]?
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            DisclosureGroup(isExpanded: $expanded) {
+                if let points {
+                    if points.isEmpty {
+                        Text("Two restored Web rounds with the same settings are needed.", tableName: "WebRestore")
+                    } else {
+                        Text("Up to five recent Web rounds by start time, oldest first. Earlier selections may be outside this list. Protocol, volume and gain match. Devices and rooms may differ.", tableName: "WebRestore")
+                            .font(.footnote).foregroundStyle(Color.pitchMuted)
+                        ForEach(points) { point in
+                            let accuracy = Double(point.correct) / Double(point.total)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(point.startedAt, format: .dateTime.year().month().day().hour().minute().second())
+                                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+                                Text("\(accuracy, format: .percent) · \(point.correct) of \(point.total) correct",
+                                     tableName: "DirectionPractice")
+                                    .monospacedDigit()
+                                ProgressView(value: accuracy).accessibilityHidden(true)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("restored-direction-point")
+                        }
+                    }
+                } else if failed {
+                    Text("Couldn’t verify the local sessions. Reopen History.", tableName: "WebRestore")
+                } else {
+                    ProgressView()
+                }
+            } label: {
+                Text("Recent accuracy · \(level) cents", tableName: "DirectionPractice")
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("restored-direction-accuracy")
+            }
+        }
+        .privacySensitive()
+        .task(id: expanded) {
+            guard !Task.isCancelled else { return }
+            points = nil
+            failed = false
+            guard expanded else { return }
+            do {
+                let rows = try verifiedRows()
+                let result = try await WebDirection.TrendReader().read(rows, selected: scope.id)
+                guard try verifiedRows() == rows else { throw ManualError.conflict }
+                points = result
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+        .onDisappear { points = nil; expanded = false }
+    }
+
+    private func verifiedRows() throws -> [ExchangeRow] {
+        try Task.checkCancellation()
+        guard expanded, phase == .active, history.webRestoreToken == scope.token,
+              history.restoreRevision == scope.revision else { throw ManualError.conflict }
+        let rows = history.restoredWeb
+        _ = try history.checkRestore(rows.map(WebSession.direction), token: scope.token, vocals: vocals)
+        return rows
     }
 }

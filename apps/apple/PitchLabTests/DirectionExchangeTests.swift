@@ -65,6 +65,34 @@ struct DirectionExchangeTests {
         #expect(throws: ManualError.invalid) { try WebDirection(web.source + " ") }
     }
 
+    @Test func restoredAccuracyUsesWebStartTimeAndOnlyTheSelectedSettings() async throws {
+        let fixtures = try fixtureRows()
+        let source = fixtures[1].source
+        let id = try WebDirection(source).sessionID
+        func copy(_ index: Int) -> String {
+            source.replacingOccurrences(of: id, with: "round\(index)")
+                .replacingOccurrences(of: "08:00:00.000Z", with: "08:00:0\(index).000Z")
+        }
+        // All end times match, but Web orders the rounds by start time.
+        let rows = try [3, 0, 6, 2, 5, 4, 1].map { try ExchangeRow(webSource: copy($0)) }
+        let louder = try ExchangeRow(webSource: copy(7)
+            .replacingOccurrences(of: #""volume":35,"gain":0.05600000000000001"#, with: #""volume":50,"gain":0.08"#))
+        let wider = try ExchangeRow(webSource: copy(8)
+            .replacingOccurrences(of: #""minHz":110"#, with: #""minHz":109"#))
+        let reader = WebDirection.TrendReader()
+        let group = rows + [louder, wider]
+        let points = try await reader.read(group, selected: rows[1].id)
+        #expect(points.map(\.id) == ["round2", "round3", "round4", "round5", "round6"])
+        #expect(points.allSatisfy { $0.correct == 6 && $0.total == 10 })
+        let single = try await reader.read(group, selected: wider.id)
+        #expect(single.isEmpty)
+        let pair = try await reader.read(Array(rows.prefix(2)), selected: rows[0].id)
+        #expect(pair.map(\.id) == ["round0", "round3"])
+        await #expect(throws: ManualError.conflict) { try await reader.read(group, selected: "unknown") }
+        await #expect(throws: ManualError.conflict) { try await reader.read(group + [rows[0]], selected: rows[0].id) }
+        await #expect(throws: ManualError.conflict) { try await reader.read(fixtures, selected: fixtures[1].id) }
+    }
+
     private func wire(_ source: String, kind: String = "web-trials") throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
