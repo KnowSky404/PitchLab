@@ -121,6 +121,61 @@
           }
         }
       }
+    },
+    "Include this round’s setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时保存本轮设置"
+          }
+        }
+      }
+    },
+    "Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在本机保留应用音量、输入采样率和目标设置（含音高列表），不写入报告或同步。"
+          }
+        }
+      }
+    },
+    "Saved setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的设置"
+          }
+        }
+      }
+    },
+    "Input sample rate by trial": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题输入采样率"
+          }
+        }
+      }
+    },
+    "Target bounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标范围上下限"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

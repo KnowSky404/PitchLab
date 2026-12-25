@@ -73,6 +73,16 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     let tolerance: Int?
     let holdMs: Int?
     let trials: [Trial]
+    private(set) var setupEvidence: VocalSetupEvidence?
+
+    @MainActor
+    func includingSetup(from session: VocalPractice) -> Self? {
+        guard VocalSummary(session) == self, let settings = VocalSetupEvidence(completed: session),
+              settings.fits(self) else { return nil }
+        var saved = self
+        saved.setupEvidence = settings
+        return saved
+    }
 
     @MainActor init?(_ session: VocalPractice) {
         guard let result = session.completed, let finished = session.completedAt else { return nil }
@@ -111,7 +121,7 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     var valid: Bool {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
-              trials.allSatisfy(\.plausible) else { return false }
+              setupEvidence?.fits(self) != false, trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
             return tolerance == nil && holdMs == nil && trials.allSatisfy { $0.fits(motion) }
@@ -185,8 +195,15 @@ final class VocalHistory {
 
     /// Compare the complete bounded source, including rows outside the filter.
     func verifiedRows() throws -> [VocalSummary] {
-        guard !failed, try readSource() == source else { throw Failure.invalid }
-        return summaries
+        guard !failed else { throw Failure.invalid }
+        do {
+            guard try readSource() == source else { throw Failure.invalid }
+            return summaries
+        } catch {
+            // Stop exposing cached rows after a replacement, deletion or read failure.
+            failed = true
+            throw error
+        }
     }
 
     func beginExport(reviewedAt version: UUID, rows: [VocalSummary]) throws -> ExportLease {

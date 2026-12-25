@@ -34,6 +34,22 @@ final class VocalPractice {
     var displayedTarget: Double? { displayLive ? round.displayedTarget : nil }
     var count: Int { round.trialCount }
 
+    // A guided replay replaces the discarded attempt's rate for the same trial.
+    @ObservationIgnored private var responseRates: [Int: Double] = [:]
+
+    func noteInputRate(_ rate: Double) {
+        guard phase == .responding, responseID != nil, completed == nil else { return }
+        responseRates[trial] = rate
+    }
+
+    var completedInputRates: [Double]? {
+        guard let completed, !completed.isEmpty else { return nil }
+        let rates = (1...completed.count).compactMap { responseRates[$0] }
+        guard rates.count == completed.count,
+              rates.allSatisfy({ (16_000...96_000).contains($0) }) else { return nil }
+        return rates
+    }
+
     private static func draw() -> Double { Double.random(in: 0..<1) }
 
     func start() -> VocalRound.Effect? {
@@ -86,7 +102,10 @@ final class VocalPractice {
     private func publish(_ effect: VocalRound.Effect?) -> VocalRound.Effect? {
         guard let effect else { return nil }
         responseID = nil
-        if case let .listen(id) = effect { responseID = id }
+        if case let .listen(id) = effect {
+            responseID = id
+            responseRates[trial] = nil
+        }
         phase = round.phase
         canReplay = round.canReplay
         elapsedMs = 0

@@ -111,6 +111,87 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
     }
 
+    @Test func setupIsOptionalAndExcludedFromEveryReport() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let exercise = VocalRound.Exercise.matching(.list([440, 440, 442], low: 400, high: 500),
+                                                     .twentyFive, .oneSecond, .guided)
+        let session = VocalPractice(exercise: exercise, volume: 0.37)
+        func listen(_ command: VocalRound.Effect?) throws {
+            guard case let .play(id, _)? = command,
+                  case let .wait(delay, _)? = session.playbackEnded(id),
+                  case .listen? = session.guardElapsed(delay) else {
+                throw ManualError.invalid
+            }
+        }
+        try listen(session.start())
+        session.noteInputRate(44_100)
+        #expect(VocalSetupEvidence(completed: session) == nil)
+        try listen(session.replay())
+        session.noteInputRate(16_000)
+        var detector = PitchMonitor()
+        _ = detector.setForeground(true)
+        guard case let .requestPermission(token)? = detector.requestStart() else { throw ManualError.invalid }
+        _ = detector.receive(.permission(token, granted: true))
+        _ = detector.receive(.started(token, sampleRate: 16_000))
+        let silent = Array(repeating: Float.zero, count: 1600)
+        for _ in 0..<51 {
+            _ = detector.receive(.samples(token, silent))
+            _ = session.accept(detector.trace)
+        }
+        #expect(session.confirmCompletion())
+        session.noteInputRate(48_000)
+        let plain = try #require(VocalSummary(session))
+        #expect(plain.setupEvidence == nil)
+        let saved = try #require(plain.includingSetup(from: session))
+        let evidence = try #require(saved.setupEvidence)
+        #expect(evidence.inputRates == [16_000] && evidence.appVolume == 0.37)
+        #expect(evidence.targets == [440, 440, 442] && evidence.source == .list)
+        #expect(saved.valid && saved.trials[0].replayed)
+        for format in VocalReport.Format.allCases {
+            let withSetup = try VocalReport([saved]).data(format)
+            #expect(try VocalReport([plain]).data(format) == withSetup)
+        }
+        let store = VocalHistory(folder: folder)
+        #expect(store.save(saved))
+        #expect(store.save(saved))
+        #expect(!store.save(plain))
+        #expect(!store.delete(saved, reviewedAt: UUID()))
+        let lease = try store.beginExport(reviewedAt: store.revision, rows: [saved])
+        withExtendedLifetime(lease) {
+            #expect(!store.delete(saved, reviewedAt: store.revision))
+            #expect(!store.failed && store.visibleSummaries == [saved])
+        }
+        let reopened = VocalHistory(folder: folder)
+        #expect(reopened.visibleSummaries == [saved])
+        #expect(reopened.delete(saved, reviewedAt: reopened.revision))
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
+        #expect(store.failed && store.visibleSummaries.isEmpty && store.summaries == [saved])
+        #expect(try VocalHistory(folder: folder).verifiedRows().isEmpty)
+
+        #expect(reopened.save(saved))
+        let file = folder.appending(path: "vocal-summaries-v1.json")
+        let corrupt = Data("invalid".utf8)
+        try corrupt.write(to: file, options: .atomic)
+        #expect(throws: (any Error).self) { try reopened.verifiedRows() }
+        #expect(reopened.failed && reopened.visibleSummaries.isEmpty)
+        #expect(try Data(contentsOf: file) == corrupt)
+
+        let data = try JSONEncoder().encode(saved)
+        let raw = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let changes: [String: Any] = ["version": 2, "targets": [400], "source": "anchor",
+                                     "appVolume": -1, "inputRates": [8_000], "lowHz": 499]
+        for (field, value) in changes {
+            var object = raw
+            var setup = try #require(raw["setupEvidence"] as? [String: Any])
+            setup[field] = value
+            object["setupEvidence"] = setup
+            let altered = try JSONSerialization.data(withJSONObject: [object])
+            try altered.write(to: folder.appending(path: "vocal-summaries-v1.json"))
+            #expect(VocalHistory(folder: folder).failed)
+        }
+    }
+
     @Test func completedResponseDetailsStayOutOfSummariesAndReports() throws {
         let practice = VocalPractice(
             exercise: .matching(.fixed(440), .twentyFive, .oneSecond, .delayed), volume: 0.35

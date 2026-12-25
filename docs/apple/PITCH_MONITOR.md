@@ -64,6 +64,14 @@ Guided matching allows one replay of the same target and discards the partial re
 
 Only **Save summary on this device** persists a completed result. History shows the 50 most recently saved summaries when no Direction filters are active. Saving the same session twice is idempotent. Delete a single summary after confirmation. The separate versioned Application Support file is excluded from backup, Direction analytics, reports, shared archives and private CloudKit. The summary stores the motion or policy, completion information, scores and selected metrics including actual matching targets. It never contains audio, a trace, credentials or account metadata. [Vocal reports](WEB_PARITY.md#saved-vocal-reports) require a separate explicit export. No automatic Web history migration, incomplete marker, optional trace retention or metadata editor is included.
 
+## Local setup evidence
+
+After a completed response, **Include this round’s setup** is off by default. Enable it before saving to include the app volume, final input sample rate for each response, target source and the configured list or bounds when applicable. The app volume is a signal setting. It does not measure loudness or the device output level. Control has no target source or reference sound. Replaying a guided trial replaces the discarded input rate. There are no device names, environmental notes, raw samples or traces in this addition.
+
+The choice is limited to one completed session and expires after a save attempt, scene loss, departure or another round. It never changes the current settings or collects data from prior rounds. The optional versioned field lives with the local summary and is deleted or evicted with it. Reports use a separate allowlist. No provider, CloudKit, account or Web archive fields change. Trials without a saved setup stay unknown. These fields alone cannot establish comparable training conditions.
+
+Earlier readers can display the old portion of these summaries but refuse to rewrite unknown fields. Keep the local file and return to a compatible reader for edits. Malformed or mismatched evidence blocks writes. No automatic migration is required.
+
 ## Synthetic PCM-to-score integration
 
 The offline Core test harness drives actual window assembly and pitch detection

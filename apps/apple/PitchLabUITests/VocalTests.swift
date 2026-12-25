@@ -53,6 +53,60 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    func testSetupConsentIsPerRoundAndSurvivesOnlyWithSavedSummary() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-setup-consent"].firstMatch
+        func finish() {
+            start()
+            XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+            for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(consent.isHittable)
+            XCTAssertEqual(consent.value as? String, "0")
+        }
+        finish()
+        let control = consent.switches.firstMatch
+        XCTAssertTrue(control.isHittable)
+        control.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        finish()
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        snapshot("ExpandedHistory")
+        let setup = app.staticTexts[pad ? "已保存的设置" : "Saved setup"].firstMatch
+        for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
+        if !setup.isHittable { print(app.debugDescription) }
+        XCTAssertTrue(setup.isHittable)
+        let rates = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " Hz")).firstMatch
+        for _ in 0..<3 where !rates.isHittable { app.swipeUp(velocity: .slow) }
+        if !rates.isHittable { print(app.debugDescription) }
+        XCTAssertTrue(rates.isHittable)
+        XCTAssertEqual(rates.label.filter { $0.isNumber }, "16000")
+        snapshot("LocalSetup")
+        for _ in 0..<5 where !app.buttons["vocal-reports"].isHittable { app.swipeDown() }
+        tap("vocal-reports")
+        let report = app.descendants(matching: .any)["vocal-session"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !report.isHittable { app.swipeUp() }
+        report.tap()
+        let single = app.buttons.matching(NSPredicate(
+            format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
+        )).firstMatch
+        for _ in 0..<4 where !single.isHittable {
+            XCTAssertFalse(setup.exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(single.isHittable)
+        XCTAssertFalse(setup.exists)
+        snapshot("NoSetupInReports")
+    }
+
     func testControlSaveAndRelaunch() throws {
         open("control")
         tap("vocal-motion")

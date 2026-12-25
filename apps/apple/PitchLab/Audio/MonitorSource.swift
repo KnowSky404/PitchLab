@@ -335,6 +335,7 @@ final class MonitorSource {
             guard let analysis = MonitorAnalysis(control, token: token, sampleRate: 16_000) else {
                 throw CaptureFailure.invalidFormat
             }
+            exercise?.noteInputRate(16_000)
             consume(mailbox, analysis: analysis, token: token)
             return
         }
@@ -354,6 +355,7 @@ final class MonitorSource {
             tapInstalled = false
         }
         let sampleRate = format.sampleRate
+        exercise?.noteInputRate(sampleRate)
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable buffer, time in
             guard time.isSampleTimeValid, buffer.format.sampleRate == sampleRate,
                   let channel = buffer.floatChannelData?[0], !buffer.format.isInterleaved else {

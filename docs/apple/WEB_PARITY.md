@@ -74,7 +74,7 @@ Settings → Training history → Clear local practice details removes this devi
 
 The local vocal history store checks the reviewed revision, complete selected summary and full file bytes before an atomic replacement. If storage has changed or cannot be safely rewritten, preserve the app data and reopen History after restarting the app. Keep any original files intact. The check assumes app-private storage and one main-actor writer. It does not coordinate with external file writers.
 
-The app shows success divided by measurable trials per session. When none were measurable the rate is absent. Capture settings, conditions, volume, target selection policy, initial error and time to qualify are missing. Longest hold is a different quantity. Without a full Web comparison key, do not pool sessions or infer improvement.
+The app shows success divided by measurable trials per session. When none were measurable the rate is absent. Reports omit capture settings, conditions, volume, target selection policy, initial error and time to qualify. A separately approved [saved setup](PITCH_MONITOR.md#local-setup-evidence) stays on the device. Longest hold is a different quantity. Without a full Web comparison key, do not pool sessions or infer improvement.
 
 All formats use the same newest-first selection. Review the count and filename before continuing to Files. A chosen destination may sync the copy independently. The app rechecks the source before handing off the file. Cancel to leave the original summaries unchanged. There is no automatic export, import, provider transfer, account identifier, raw audio or trace.
 

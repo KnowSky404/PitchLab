@@ -175,6 +175,8 @@ audio, recording or user records belong in test fixtures.
 
 ### Native vocal practice
 
+Use the marked synthetic input in `VocalTests/testSetupConsentIsPerRoundAndSurvivesOnlyWithSavedSummary` to check the initially off switch, opt-in, saving, a fresh round with no consent and the saved input rate after relaunch. Check replay rate replacement, absence from all four reports, malformed settings, deletion and legacy rows in `VocalIntegrationTests`. Older summaries must remain unchanged.
+
 Use the foreground Monitor procedure plus `PitchLabTests/VocalIntegrationTests`
 and `PitchLabUITests/VocalTests`. Run on fresh iPhone and iPad simulators.
 Require the explicit Debug simulator marker before any Start tap. Generated

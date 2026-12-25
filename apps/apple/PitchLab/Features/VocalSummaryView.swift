@@ -89,6 +89,45 @@ struct VocalSummaryView: View {
     }
 }
 
+private struct SavedVocalSetup: View {
+    let settings: VocalSetupEvidence
+
+    private var source: LocalizedStringKey {
+        switch settings.source {
+        case .anchor: "Saved anchor"
+        case .list: "Pitch list"
+        case .fixed: "Single pitch"
+        case .region: "Random range"
+        case .control: "Pitch Control"
+        }
+    }
+
+    private func frequencies(_ values: [Double]) -> Text {
+        Text(verbatim: values.map { $0.formatted(.number.precision(.fractionLength(0...2))) + " Hz" }
+            .joined(separator: " · "))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Saved setup", tableName: "VocalFeedback").font(.headline)
+                .accessibilityIdentifier("vocal-setup-saved")
+            LabeledContent("Training volume", value: settings.appVolume, format: .percent)
+            Text("Input sample rate by trial", tableName: "VocalFeedback")
+            frequencies(settings.inputRates)
+                .accessibilityIdentifier("vocal-setup-rates")
+            if settings.source != .control {
+                LabeledContent("Target source") { Text(source) }
+                if let low = settings.lowHz, let high = settings.highHz {
+                    Text("Target bounds", tableName: "VocalFeedback")
+                    frequencies([low, high])
+                }
+                if settings.source == .list { frequencies(settings.targets) }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
 struct VocalHistorySection: View {
     @Environment(VocalHistory.self) private var store
 
@@ -103,6 +142,9 @@ struct VocalHistorySection: View {
                 ForEach(visible) { item in
                     DisclosureGroup {
                         VocalSummaryView(summary: item)
+                        if let evidence = item.setupEvidence {
+                            SavedVocalSetup(settings: evidence)
+                        }
                         DeleteVocalSummaryButton(summary: item)
                     } label: {
                         VStack(alignment: .leading) {
