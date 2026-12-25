@@ -132,7 +132,7 @@ For synthetic acceptance, restore both Direction and Matching records. Choose as
 
 ### CSV for restored Web rounds
 
-In **History → Restored Web rounds**, use the CSV menu to save a session or trial report. To limit either report, first choose **Select rounds to export** and check the desired rounds. With filters active this individual selection is required. The confirmation applies once to the chosen format and records. Verify the count before using Files. The chosen Files service may synchronize a plaintext copy.
+In **History → Restored Web rounds**, choose **Select rounds to export**, check each desired round, then open **Selected rounds as CSV**. Choose a session or trial report. CSV always requires a nonempty selection from the visible results, even without filters. The confirmation applies once to the chosen format and records. Verify the count before using Files. The chosen Files service may synchronize a plaintext copy.
 
 Session CSV includes identifiers, start and end times, the protocol and results. It includes Web capture metadata and any condition notes for vocal sessions. Trial CSV includes identifiers, responses and trial measurements but omits notes and capture details. Both omit pitch traces, recordings and preferences. Neither includes native, exchange or private cloud history. Keep JSON for round trips.
 

@@ -41,6 +41,7 @@ struct WebExportReview {
 
     init(history: HistoryStore, vocals: VocalHistory, selection: WebExportSelection? = nil,
          format: Format = .json) throws {
+        guard format == .json || selection?.visible != nil else { throw ManualError.conflict }
         self.format = format
         let all = history.restoredSessions
         guard let current = history.webRestoreToken, !all.isEmpty else { throw ManualError.invalid }
@@ -163,17 +164,21 @@ struct WebSessionExport: View {
                 }
             }
             .accessibilityIdentifier("web-sessions-export")
-            Menu {
-                Button("Session CSV") { prepare(.sessions, owner: owner) }
-                Button("Trial CSV") { prepare(.trials, owner: owner) }
-            } label: {
-                if let selection {
+            if let selection {
+                Menu {
+                    Button("Session CSV") {
+                        guard selection == intent.selection else { return }
+                        prepare(.sessions, owner: owner)
+                    }
+                    Button("Trial CSV") {
+                        guard selection == intent.selection else { return }
+                        prepare(.trials, owner: owner)
+                    }
+                } label: {
                     Text("Selected rounds as CSV · \(selection.ids.count)", tableName: "WebRestore")
-                } else {
-                    Text("Restored rounds as CSV", tableName: "WebRestore")
                 }
+                .accessibilityIdentifier("web-csv-export")
             }
-            .accessibilityIdentifier("web-csv-export")
         }
         .disabled(exporting || selection?.ids.isEmpty == true)
         .pitchRow()

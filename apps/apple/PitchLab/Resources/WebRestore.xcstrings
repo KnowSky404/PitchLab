@@ -34,17 +34,7 @@
         }
       }
     },
-    "Restored rounds as CSV": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出已恢复轮次的 CSV"
-          }
-        }
-      }
-    },
+
     "Rounds · %lld. Includes IDs, results, protocols, capture details and any notes. No pitch traces, settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
       "extractionState": "manual",
       "localizations": {

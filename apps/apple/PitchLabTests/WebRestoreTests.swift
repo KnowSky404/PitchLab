@@ -211,8 +211,13 @@ struct WebRestoreTests {
             .replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
         let plan = try preview([fixture()] + records, store)
         _ = try plan.confirm(in: store, allowingTracesFor: plan.id)
-        let sessions = try WebExportReview(history: store, vocals: vocals, format: .sessions)
-        let trials = try WebExportReview(history: store, vocals: vocals, format: .trials)
+        let intent = WebExportIntent()
+        let ids = Set(store.restoredSessions.map(\.id))
+        intent.begin(from: intent.scope, history: store, visible: ids)
+        for id in ids { intent.set(id, enabled: true, in: intent.scope, history: store) }
+        let selection = try #require(intent.selection)
+        let sessions = try WebExportReview(history: store, vocals: vocals, selection: selection, format: .sessions)
+        let trials = try WebExportReview(history: store, vocals: vocals, selection: selection, format: .trials)
         let report = try String(decoding: sessions.data(history: store, vocals: vocals), as: UTF8.self)
         let detail = try String(decoding: trials.data(history: store, vocals: vocals), as: UTF8.self)
         let common = "sessionId,module,startedAt,status,protocolId,protocolVersion,mode,feedback,volume,"
@@ -237,8 +242,21 @@ struct WebRestoreTests {
         let vocals = vocalStore
         let undo = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
         let intent = WebExportIntent()
+        #expect(throws: ManualError.conflict) {
+            try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .sessions)
+        }
         let row = try #require(store.restoredSessions.first { !$0.isVocal })
+        intent.begin(from: intent.scope, history: store)
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        #expect(throws: ManualError.conflict) {
+            try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .trials)
+        }
+        intent.reset()
         intent.begin(from: intent.scope, history: store, visible: [row.id])
+        #expect(throws: ManualError.conflict) {
+            try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .trials)
+        }
+        #expect(intent.review == nil)
         intent.set(row.id, enabled: true, in: intent.scope, history: store)
         try intent.prepare(in: intent.scope, history: store, vocals: vocals, format: .sessions)
         let first = try #require(intent.review)
