@@ -87,6 +87,21 @@ final class VocalTests: XCTestCase {
         snapshot("Silence")
     }
 
+    func testDelayedFeedbackAppearsOnlyAtCompletion() {
+        open("matching")
+        tap("vocal-feedback")
+        app.buttons["Delayed feedback"].firstMatch.tap()
+        target()
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-respond"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["vocal-replay"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
+        XCTAssertTrue(app.staticTexts["Goal reached"].exists)
+        XCTAssertFalse(app.staticTexts["Reference replayed"].exists)
+    }
+
     func testSlowInputInterruptsWithoutPublishingDelayedFeedback() {
         open("matching", fixture: "trickle")
         tap("vocal-feedback")
