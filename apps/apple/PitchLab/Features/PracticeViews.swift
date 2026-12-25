@@ -150,13 +150,19 @@ struct TrainingView: View {
                     Label("Pitch Monitor", systemImage: "waveform")
                 }
                 .accessibilityIdentifier("monitor")
+                NavigationLink {
+                    VocalView(matching: false)
+                } label: {
+                    Label("Pitch Control", systemImage: "slider.horizontal.3")
+                }
+                .accessibilityIdentifier("vocal-control")
+                NavigationLink {
+                    VocalView(matching: true)
+                } label: {
+                    Label("Vocal Pitch Matching", systemImage: "mic")
+                }
+                .accessibilityIdentifier("vocal-matching")
             }
-            .pitchRow()
-            Section("Planned for Apple") {
-                Label("Pitch Control", systemImage: "slider.horizontal.3")
-                Label("Vocal Pitch Matching", systemImage: "mic")
-            }
-            .foregroundStyle(Color.pitchMuted)
             .pitchRow()
         }
         .pitchListPage()

@@ -247,7 +247,7 @@ struct MonitorView: View {
     }
 }
 
-private struct MonitorTrace: View {
+struct MonitorTrace: View {
     let points: [PitchMonitor.Point]
     let target: Double?
     let tolerance: Int

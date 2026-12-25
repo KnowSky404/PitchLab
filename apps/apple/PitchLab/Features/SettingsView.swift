@@ -83,7 +83,7 @@ struct SettingsView: View {
             } header: {
                 Text("About PitchLab")
             } footer: {
-                Text("Pitch Monitor uses the microphone only when started. Audio is never saved or sent.")
+                Text("Pitch Monitor and vocal exercises use the microphone only after Start. Audio is never saved or sent.")
             }
         }
         .pitchListPage()
