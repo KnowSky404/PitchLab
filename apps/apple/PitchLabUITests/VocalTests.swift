@@ -85,6 +85,7 @@ final class VocalTests: XCTestCase {
         tab("history", "History")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-history"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         snapshot("History")
         tap("vocal-reports")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-session"].firstMatch.waitForExistence(timeout: 5))
@@ -176,6 +177,7 @@ final class VocalTests: XCTestCase {
         )).firstMatch
         for _ in 0..<3 where !single.isHittable { app.swipeUp() }
         XCTAssertTrue(single.isHittable)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         single.tap()
         XCTAssertTrue(consent.waitForExistence(timeout: 5))
         XCTAssertTrue(consent.staticTexts.containing(NSPredicate(
@@ -264,9 +266,12 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 4))
         stop.tap()
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         start()
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["有效音高不足，无法判定"].exists)
+        tap("response-details-1")
+        XCTAssertTrue(app.staticTexts["暂无数据"].firstMatch.exists)
         snapshot("Silence")
     }
 
@@ -280,9 +285,30 @@ final class VocalTests: XCTestCase {
         XCTAssertFalse(app.buttons["vocal-replay"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 9))
         XCTAssertTrue(app.staticTexts["Goal reached"].exists)
         XCTAssertFalse(app.staticTexts["Reference replayed"].exists)
+        tap("response-details-1")
+        XCTAssertTrue(app.staticTexts["Time to hold"].exists)
+        XCTAssertTrue(app.staticTexts["In tune during voiced time"].exists)
+        let negativeZero = app.staticTexts.matching(NSPredicate(
+            format: "label IN %@", ["-0.0 cents", "−0.0 cents"] as NSArray
+        ))
+        XCTAssertEqual(negativeZero.count, 0)
+        // DisclosureGroup can propagate its own identifier to expanded content.
+        // Resolve each unique spoken label, then require its own value.
+        for title in ["Initial error", "Error reduction"] {
+            let matches = app.otherElements.matching(NSPredicate(format: "label == %@", title))
+            let row = matches.firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            for _ in 0..<3 where !row.isHittable || row.frame.maxY > app.frame.maxY - 90 { app.swipeUp() }
+            XCTAssertTrue(row.isHittable)
+            XCTAssertEqual(matches.count, 1)
+            XCTAssertEqual(row.label, title)
+            XCTAssertEqual(row.value as? String, "0.0 cents")
+        }
+        snapshot("DelayedDetails")
     }
 
     func testSlowInputInterruptsWithoutPublishingDelayedFeedback() {
@@ -297,6 +323,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Microphone stopped. Tap Start to try again."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["vocal-stop"].exists)
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["response-details-1"].exists)
         XCTAssertFalse(app.buttons["vocal-save"].exists)
     }
 
@@ -332,10 +359,12 @@ final class VocalTests: XCTestCase {
             XCTAssertFalse(app.buttons["vocal-replay"].exists)
             XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
             XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+            XCTAssertFalse(app.buttons["response-details-1"].exists)
         }
         snapshot("Assessment")
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Goal reached").count, 3)
+        for index in 1...3 { XCTAssertTrue(app.buttons["response-details-\(index)"].exists) }
     }
 }
 #endif

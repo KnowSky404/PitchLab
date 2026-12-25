@@ -5,6 +5,21 @@ import Testing
 
 @MainActor
 struct VocalIntegrationTests {
+    @Test func signedFeedbackRoundsTinyErrorsToUnsignedZero() {
+        for language in ["en_US", "zh_Hans_CN"] {
+            let locale = Locale(identifier: language)
+            for value in [-0.04999, -0.0, 0.0, 0.04999] {
+                #expect(VocalResponseDetails.signedCents(value, locale: locale) == "0.0")
+            }
+            for (input, output) in [(0.05, "0.1"), (0.15, "0.1"), (0.25, "0.3"), (0.35, "0.3"), (1.75, "1.8")] {
+                #expect(VocalResponseDetails.signedCents(input, locale: locale) == "+" + output)
+                #expect(VocalResponseDetails.signedCents(-input, locale: locale) == "-" + output)
+            }
+            #expect(VocalResponseDetails.signedCents(0.0501, locale: locale) == "+0.1")
+            #expect(VocalResponseDetails.signedCents(-0.0501, locale: locale) == "-0.1")
+        }
+    }
+
     @Test func referenceUsesWebTimingWithSeparateExplorerBounds() throws {
         let ref = try #require(ReferenceTone(matchingHz: 440, volume: 0.35))
         let wave = ref.waveData()
@@ -96,6 +111,60 @@ struct VocalIntegrationTests {
         #expect(VocalHistory(folder: root).failed)
     }
 
+    @Test func completedResponseDetailsStayOutOfSummariesAndReports() throws {
+        let practice = VocalPractice(
+            exercise: .matching(.fixed(440), .twentyFive, .oneSecond, .delayed), volume: 0.35
+        )
+        guard case let .play(reference, _)? = practice.start(),
+              case let .wait(delay, _)? = practice.playbackEnded(reference),
+              case .listen? = practice.guardElapsed(delay) else {
+            Issue.record("Expected synthetic playback and guard before responding")
+            return
+        }
+        let control = VocalPractice(exercise: .control(.steady), volume: 0.35)
+        _ = control.start()
+        var monitor = PitchMonitor()
+        _ = monitor.setForeground(true)
+        guard case let .requestPermission(token)? = monitor.requestStart() else {
+            Issue.record("Expected synthetic input token")
+            return
+        }
+        _ = monitor.receive(.permission(token, granted: true))
+        _ = monitor.receive(.started(token, sampleRate: 16_000))
+        // 44 complete cycles in 100 ms. No device input or playback.
+        let block = (0..<1_600).map { Float(0.15 * sin(2 * Double.pi * 440 * Double($0) / 16_000)) }
+        for _ in 0..<51 {
+            _ = monitor.receive(.samples(token, block))
+            _ = practice.accept(monitor.trace)
+            _ = control.accept(monitor.trace)
+        }
+        #expect(practice.completed == nil)
+        #expect(practice.confirmCompletion())
+        guard case let .matching(_, _, score)? = practice.completed?.first else {
+            Issue.record("Expected a completed matching response")
+            return
+        }
+        #expect(score.initialCents != nil && score.reductionCents != nil)
+        #expect(score.inTuneFraction != nil && score.qualifiedMs != nil)
+        #expect(control.confirmCompletion())
+        guard case let .control(metrics)? = control.completed?.first else {
+            Issue.record("Expected a completed control response")
+            return
+        }
+        #expect(metrics.startHz != nil)
+        let steady = try #require(VocalSummary(control))
+        let summary = try #require(VocalSummary(practice))
+        let stored = try JSONEncoder().encode([summary, steady])
+        let report = try VocalReport([summary, steady]).data(.json)
+        for bytes in [stored, report] {
+            let json = String(decoding: bytes, as: UTF8.self)
+            #expect(json.contains("finalCents"))
+            for key in ["initialCents", "inTuneFraction", "qualifiedMs", "reductionCents", "frames", "startHz"] {
+                #expect(!json.contains(key))
+            }
+        }
+    }
+
     @Test func completedSummariesStayLocalAndMalformedStorageFailsClosed() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -129,6 +198,12 @@ struct VocalIntegrationTests {
         let summary = try #require(VocalSummary(practice))
         #expect(summary.trials.first?.outcome == .unmeasurable)
         #expect(summary.successRate == nil)
+        let encoded = try JSONEncoder().encode(summary)
+        let payload = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let trials = try #require(payload["trials"] as? [[String: Any]])
+        let trial = try #require(trials.first)
+        #expect(Set(trial.keys) == ["outcome", "coverage", "replayed"])
+
         #expect(summary.measurable == 0)
         #expect(try VocalReport([summary]).sessions.first?.successRate == nil)
         let store = VocalHistory(folder: root)

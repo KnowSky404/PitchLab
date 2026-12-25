@@ -1,0 +1,127 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Response details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次发声详情"
+          }
+        }
+      }
+    },
+    "Reliable frames": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效帧数"
+          }
+        }
+      }
+    },
+    "Starting pitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起始音高"
+          }
+        }
+      }
+    },
+    "Initial error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始偏差"
+          }
+        }
+      }
+    },
+    "In tune during voiced time": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效发声中音准达标的时间占比"
+          }
+        }
+      }
+    },
+    "Time to hold": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标用时"
+          }
+        }
+      }
+    },
+    "Error reduction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "误差减少量"
+          }
+        }
+      }
+    },
+    "Time to hold starts at the first reliable pitch. Negative reduction means the final error was larger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标用时从首次测得有效音高算起。误差减少量为负，表示结束时的偏差更大。"
+          }
+        }
+      }
+    },
+    "These details are only shown here and are not saved with the summary.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些详情仅在此处显示，不会随摘要保存。"
+          }
+        }
+      }
+    },
+    "%@ ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 毫秒"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无数据"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

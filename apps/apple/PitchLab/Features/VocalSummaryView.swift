@@ -14,6 +14,18 @@ extension VocalSummary {
 
 struct VocalSummaryView: View {
     let summary: VocalSummary
+    @Environment(\.locale) private var locale
+    private let responses: [VocalRound.Result]?
+
+    init(summary: VocalSummary, current: VocalPractice? = nil) {
+        self.summary = summary
+        if let current, current.id == summary.id, let completed = current.completed,
+           completed.count == summary.trials.count {
+            responses = completed
+        } else {
+            responses = nil
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -54,7 +66,14 @@ struct VocalSummaryView: View {
                 cents("Change at turn", item.turnCents)
                 cents("Pitch deviation (SD)", item.sdCents)
                 cents("Mean absolute error", item.meanAbsoluteCents)
-                cents("Final error", item.finalCents)
+                if let final = item.finalCents {
+                    LabeledContent("Final error") {
+                        Text("\(VocalResponseDetails.signedCents(final, locale: locale)) cents")
+                    }
+                }
+                if let responses {
+                    VocalResponseDetails(result: responses[index], number: index + 1)
+                }
             }
         }
         .padding()
