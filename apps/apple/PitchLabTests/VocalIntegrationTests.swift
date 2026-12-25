@@ -156,10 +156,26 @@ struct VocalIntegrationTests {
         #expect(store.save(saved))
         #expect(store.save(saved))
         #expect(!store.save(plain))
+        #expect(!store.delete(saved, reviewedAt: UUID()))
+        let lease = try store.beginExport(reviewedAt: store.revision, rows: [saved])
+        withExtendedLifetime(lease) {
+            #expect(!store.delete(saved, reviewedAt: store.revision))
+            #expect(!store.failed && store.visibleSummaries == [saved])
+        }
         let reopened = VocalHistory(folder: folder)
         #expect(reopened.visibleSummaries == [saved])
         #expect(reopened.delete(saved, reviewedAt: reopened.revision))
+        #expect(throws: (any Error).self) { try store.verifiedRows() }
+        #expect(store.failed && store.visibleSummaries.isEmpty && store.summaries == [saved])
         #expect(try VocalHistory(folder: folder).verifiedRows().isEmpty)
+
+        #expect(reopened.save(saved))
+        let file = folder.appending(path: "vocal-summaries-v1.json")
+        let corrupt = Data("invalid".utf8)
+        try corrupt.write(to: file, options: .atomic)
+        #expect(throws: (any Error).self) { try reopened.verifiedRows() }
+        #expect(reopened.failed && reopened.visibleSummaries.isEmpty)
+        #expect(try Data(contentsOf: file) == corrupt)
 
         let data = try JSONEncoder().encode(saved)
         let raw = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])

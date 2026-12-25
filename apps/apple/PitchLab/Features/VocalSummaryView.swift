@@ -114,6 +114,7 @@ private struct SavedVocalSetup: View {
             LabeledContent("Training volume", value: settings.appVolume, format: .percent)
             Text("Input sample rate by trial", tableName: "VocalFeedback")
             frequencies(settings.inputRates)
+                .accessibilityIdentifier("vocal-setup-rates")
             if settings.source != .control {
                 LabeledContent("Target source") { Text(source) }
                 if let low = settings.lowHz, let high = settings.highHz {

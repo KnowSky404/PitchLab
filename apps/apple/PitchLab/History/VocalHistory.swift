@@ -195,8 +195,15 @@ final class VocalHistory {
 
     /// Compare the complete bounded source, including rows outside the filter.
     func verifiedRows() throws -> [VocalSummary] {
-        guard !failed, try readSource() == source else { throw Failure.invalid }
-        return summaries
+        guard !failed else { throw Failure.invalid }
+        do {
+            guard try readSource() == source else { throw Failure.invalid }
+            return summaries
+        } catch {
+            // Stop exposing cached rows after a replacement, deletion or read failure.
+            failed = true
+            throw error
+        }
     }
 
     func beginExport(reviewedAt version: UUID, rows: [VocalSummary]) throws -> ExportLease {

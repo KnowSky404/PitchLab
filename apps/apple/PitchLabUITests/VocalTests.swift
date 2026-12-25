@@ -81,6 +81,10 @@ final class VocalTests: XCTestCase {
         let setup = app.staticTexts["vocal-setup-saved"]
         for _ in 0..<4 where !setup.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(setup.isHittable)
+        let rates = app.staticTexts["vocal-setup-rates"]
+        for _ in 0..<3 where !rates.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(rates.isHittable)
+        XCTAssertEqual(rates.label.filter { $0.isNumber }, "16000")
         snapshot("LocalSetup")
         for _ in 0..<5 where !app.buttons["vocal-reports"].isHittable { app.swipeDown() }
         tap("vocal-reports")
@@ -88,7 +92,9 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(report.waitForExistence(timeout: 6))
         for _ in 0..<4 where !report.isHittable { app.swipeUp() }
         report.tap()
-        let single = app.buttons["vocal-single"].firstMatch
+        let single = app.buttons.matching(NSPredicate(
+            format: "label == %@", pad ? "将本次训练导出为 JSON" : "Export this session as JSON"
+        )).firstMatch
         for _ in 0..<4 where !single.isHittable {
             XCTAssertFalse(setup.exists)
             app.swipeUp(velocity: .slow)
