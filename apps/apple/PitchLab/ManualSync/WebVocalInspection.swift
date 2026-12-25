@@ -141,7 +141,8 @@ struct WebVocalInspection: Equatable, Sendable {
             let fields = control ? try Self.glide(trial, c) : try Self.match(trial, c)
             let serialized: String
             if let points = trial.trace {
-                try Task.checkCancellation()
+                // The same decoder verifies local archives and rollback. Only
+                // check cancellation in the caller handling an external selection.
                 guard points.count <= 126 else { throw ManualError.invalid }
                 let samples = try points.map { pair -> VocalResponseTrace.Observation in
                     guard pair.count == 2, let ms = pair[0] else { throw ManualError.invalid }

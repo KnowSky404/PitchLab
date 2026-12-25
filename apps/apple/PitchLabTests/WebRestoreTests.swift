@@ -37,6 +37,27 @@ struct WebRestoreTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
+    @Test func cancelledVerificationDoesNotInvalidateIntactTraces() async throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let row = try vocalRows()[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let review = try preview([row], store)
+        _ = try review.confirm(in: store, allowingTracesFor: review.id)
+        let disk = try Data(contentsOf: mixedFile)
+        let token = try #require(store.webRestoreToken)
+        let vocals = vocalStore
+        let check = Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try WebExportReview(history: store, vocals: vocals).traceCount
+        }
+        let count = try await check.value
+        #expect(count == 1)
+        #expect(!store.restoreError && store.webRestoreToken == token)
+        #expect(store.restoredSessions.map(\.source) == [row])
+        #expect(try Data(contentsOf: mixedFile) == disk)
+    }
+
     @Test func traceConsentIsSpecificToOnePreviewAndToExport() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
