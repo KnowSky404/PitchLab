@@ -176,6 +176,17 @@
           }
         }
       }
+    },
+    "Restored Web rounds could not be verified. Keep your backup and reopen the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证本机恢复的 Web 记录。请保留备份并重新打开应用。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -44,6 +44,11 @@ struct HistoryView: View {
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
             }
+            if history.restoreError {
+                Text("Restored Web rounds could not be verified. Keep your backup and reopen the app.", tableName: "WebRestore")
+                    .foregroundStyle(Color.pitchNegative)
+                    .pitchRow()
+            }
             if hasRestored && !selection.isActive {
                 NavigationLink {
                     WebRestoreView()
@@ -110,7 +115,7 @@ struct HistoryView: View {
                 }
             }
             if !selection.isActive { VocalHistorySection() }
-            if !hasRecords && !hasRestored && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {

@@ -85,6 +85,43 @@ struct WebRestoreTests {
         #expect(HistoryStore(root: root).restoredWeb.isEmpty)
     }
 
+    @Test func oldUndoAndPreviewStayStaleEvenAfterIdenticalContentReturns() throws {
+        defer { cleanup() }
+        let row = try fixture()
+        let other = row.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let store = HistoryStore(root: root)
+        let undo = try preview([row], store).confirm(in: store)
+        let oldPlan = try preview([other], store)
+        let original = try #require(store.restoredWeb.first)
+        try WebRestoreRemoval(row: original, history: store).confirm(in: store)
+        _ = try preview([row], store).confirm(in: store)
+        #expect(throws: ManualError.conflict) { try undo.confirm(in: store) }
+        #expect(throws: ManualError.conflict) { try oldPlan.confirm(in: store) }
+        #expect(HistoryStore(root: root).restoredWeb == [original])
+    }
+
+    @Test func sharedDuplicatesDoNotConsumeTheLocalArchiveBudget() throws {
+        defer { cleanup() }
+        let source = try fixture()
+        func row(_ i: Int) -> String {
+            source.replacingOccurrences(of: "c6ab3821", with: String(format: "%08x", i))
+        }
+        let store = HistoryStore(root: root)
+        let sample = try ExchangeRow(webSource: source)
+        let perEntry = try DirectionExchange.encode([sample]).count
+        let half = DirectionExchange.limit / (perEntry * 2) + 12
+        let first = (0..<half).map(row)
+        let shared = (half..<(2 * half)).map(row)
+        _ = try preview(first, store).confirm(in: store)
+        let rows = try shared.map { try ExchangeRow(webSource: $0) }
+        try DirectionImportReview(rows: rows, history: store).confirm(history: store)
+        #expect(throws: ManualError.tooLarge) { try DirectionExchange.encode(store.restoredWeb + rows) }
+        let plan = try preview(shared + [row(2 * half)], store)
+        #expect(plan.duplicates == half && plan.additions == 1)
+        _ = try plan.confirm(in: store)
+        #expect(store.restoredWeb.count == half + 1)
+    }
+
     @Test func rejectConflictsAndMixedOrMalformedDocumentsAsAUnit() throws {
         defer { cleanup() }
         let first = try fixture()
@@ -149,6 +186,30 @@ struct WebRestoreTests {
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(store.sharedHistory == [web])
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    @Test func independentReplacementKeepsRecoveryBytesWithoutDisablingTransfers() throws {
+        defer { cleanup() }
+        let row = try fixture()
+        let next = row.replacingOccurrences(of: "c6ab3821", with: "d6ab3821")
+        let store = HistoryStore(root: root)
+        _ = try preview([row], store).confirm(in: store)
+        let original = try Data(contentsOf: file)
+        let destination = file
+        let independent = Data("changed".utf8)
+        let plan = try preview([next], store)
+        store.afterFilePublication = { try independent.write(to: destination, options: .atomic) }
+        #expect(throws: ManualError.uncertain) { try plan.confirm(in: store) }
+        #expect(store.restoreError && store.restoredWeb.isEmpty && store.webRestoreToken == nil)
+        #expect(!store.exchangeError)
+        #expect(try store.transferRows(.exchange).isEmpty)
+        #expect(try Data(contentsOf: file) == independent)
+        let folder = file.deletingLastPathComponent()
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let recovery = try #require(names.first { $0.hasPrefix(".direction-") })
+        #expect(try Data(contentsOf: folder.appending(path: recovery)) == original)
+    }
+    #endif
 
     @Test func failedReadbackRestoresPriorBytesAndExternalDamageIsNeverReplaced() throws {
         defer { cleanup() }

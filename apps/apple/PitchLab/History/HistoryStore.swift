@@ -74,6 +74,7 @@ final class HistoryStore {
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
     private(set) var restoredWeb: [ExchangeRow] = []
+    private(set) var restoreRevision = UUID()
     private(set) var restoreError = false
     private(set) var exchangeError = false
     #if DEBUG && targetEnvironment(simulator)
@@ -554,9 +555,13 @@ extension HistoryStore {
         return outside
     }
 
-    func replaceRestoredWeb(_ next: [ExchangeRow], replacing prior: [ExchangeRow], token: UUID) throws {
+    func replaceRestoredWeb(
+        _ next: [ExchangeRow], replacing prior: [ExchangeRow], token: UUID, revision: UUID
+    ) throws {
         try Task.checkCancellation()
-        guard token == webRestoreToken, prior == restoredWeb else { throw ManualError.conflict }
+        guard token == webRestoreToken, revision == restoreRevision, prior == restoredWeb else {
+            throw ManualError.conflict
+        }
         do {
             try manual.commitFileImport(next, replacing: prior, archive: .restored) {
                 #if DEBUG && targetEnvironment(simulator)
@@ -568,6 +573,7 @@ extension HistoryStore {
             restoredWeb = []
             throw ManualError.uncertain
         }
+        restoreRevision = UUID()
         restoredWeb = next
     }
 }

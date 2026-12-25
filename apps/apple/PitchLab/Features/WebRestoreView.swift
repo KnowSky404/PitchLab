@@ -50,6 +50,9 @@ struct WebRestoreView: View {
                     .pitchRow()
                     if !history.restoredWeb.isEmpty { localRounds }
                 }
+            } else if history.restoreError {
+                Text("Restored Web rounds could not be verified. Keep your backup and reopen the app.", tableName: "WebRestore")
+                    .pitchRow()
             } else {
                 Text("Restoring requires healthy local storage and iCloud sync to be off. No Web backup will be applied.", tableName: "WebRestore")
                     .pitchRow()
