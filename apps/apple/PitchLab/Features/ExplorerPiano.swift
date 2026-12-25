@@ -3,7 +3,10 @@ import SwiftUI
 /// A single octave, ordered by pitch. Sharps occupy the gaps between natural
 /// notes except E–F and B–C. Only the lower, exposed parts carry white-key text.
 struct ExplorerPiano {
-    static func minimumWidth(scale: CGFloat) -> CGFloat { 7 * (44 * max(1, scale) + 4) }
+    // Leave a point above the 44 pt target for layout and accessibility frame rounding.
+    private static func minimumSharpWidth(scale: CGFloat) -> CGFloat { 45 * max(1, scale) }
+
+    static func minimumWidth(scale: CGFloat) -> CGFloat { 7 * (minimumSharpWidth(scale: scale) + 4) }
 
     struct Key: Identifiable {
         let id: Int
@@ -37,7 +40,7 @@ struct ExplorerPiano {
     static func keys(in size: CGSize, scale: CGFloat) -> [Key] {
         let naturals = [0, 2, 4, 5, 7, 9, 11]
         let step = size.width / 7
-        let width = max(44 * max(1, scale), size.width * 0.09)
+        let width = max(minimumSharpWidth(scale: scale), size.width * 0.09)
         let depth = size.height * 0.58
         var keys: [Key] = []
         for (i, pitch) in naturals.enumerated() {
