@@ -67,14 +67,16 @@ final class PracticeTests: XCTestCase {
             let app = XCUIApplication()
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session]
+            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session,
+                                   "--pitchlab-wait-for-stop=" + session]
             app.launch()
             defer { app.terminate() }
             guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
                 return XCTFail("Missing silent playback marker")
             }
             func open(_ tab: String, _ label: String, _ id: String) {
-                let section = pad ? app.buttons[tab] : app.tabBars.buttons[label]
+                let topTabs = pad && !app.tabBars.firstMatch.exists
+                let section = topTabs ? app.buttons[tab] : app.tabBars.buttons[label]
                 XCTAssertTrue(section.waitForExistence(timeout: 5))
                 section.tap()
                 let button = app.buttons[id]
@@ -86,16 +88,16 @@ final class PracticeTests: XCTestCase {
             open("training", language == "en" ? "Training" : "训练", "explorer")
             XCTAssertTrue(note.wait(for: \.label, toEqual: "C4", timeout: 5))
             XCTAssertEqual(app.staticTexts["selected-solfege"].label, "Do")
-            XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
+            XCTAssertEqual(app.staticTexts["frequency"].label.replacingOccurrences(of: ",", with: "."), "261.63 Hz")
             XCTAssertTrue(app.buttons["play"].exists)
-            XCTAssertFalse(app.buttons["stop"].exists)
+            XCTAssertFalse(app.buttons["stop"].waitForExistence(timeout: 1))
             capture("FreeExplorer-" + language)
             open("home", language == "en" ? "Home" : "首页", "daily")
             XCTAssertTrue(note.wait(for: \.label, toEqual: "A4", timeout: 5))
             XCTAssertEqual(app.staticTexts["selected-solfege"].label, "La")
-            XCTAssertTrue(app.staticTexts["frequency"].label.contains("440"))
+            XCTAssertEqual(app.staticTexts["frequency"].label.replacingOccurrences(of: ",", with: "."), "440.00 Hz")
             XCTAssertTrue(app.buttons["play"].exists)
-            XCTAssertFalse(app.buttons["stop"].exists)
+            XCTAssertFalse(app.buttons["stop"].waitForExistence(timeout: 1))
         }
     }
 
@@ -361,6 +363,8 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(app.buttons["stop"].exists)
         app.buttons["stop"].tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 2))
+        app.buttons["note-62"].tap()
+        XCTAssertEqual(app.staticTexts["selected-note"].label, "D4")
         app.buttons["note-60"].tap()
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")
         XCTAssertTrue(app.staticTexts["frequency"].label.contains("261"))
