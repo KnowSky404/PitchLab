@@ -410,6 +410,11 @@ struct DirectionView: View {
     }
 
     private func interrupt(leavingForeground: Bool = false) {
+        if leavingForeground, round?.mode == .assessment, round?.phase == .answered {
+            // Waiting for Next is still a live assessment, even though no pair is playing.
+            endRound()
+            return
+        }
         guard round?.phase == .playing || round?.phase == .waiting else { return }
         round?.interrupt(leavingForeground: leavingForeground)
         player.stop()
