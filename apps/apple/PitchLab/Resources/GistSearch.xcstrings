@@ -66,6 +66,116 @@
           }
         }
       }
+    },
+    "Preview a new secret Gist": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览新建非公开 Gist"
+          }
+        }
+      }
+    },
+    "Checks your GitHub profile and Gist list for an existing Apple backup. Requires a token with Gist access.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询你的 GitHub 个人资料和 Gist 列表，检查已有的 Apple 备份。需要具有 Gist 访问权限的令牌。"
+          }
+        }
+      }
+    },
+    "Create a secret Gist on GitHub?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 上创建非公开 Gist？"
+          }
+        }
+      }
+    },
+    "Device Pitch Direction summaries · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机音高辨别摘要 · %lld"
+          }
+        }
+      }
+    },
+    "Use only your own token. Anyone with the link can read the plaintext and its revision history. This excludes vocals, Web sessions, preferences and iCloud records.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请仅使用自己的令牌。持有链接的任何人均可阅读明文内容及其历史版本。此次不包含人声记录、Web 训练、偏好设置或 iCloud 记录。"
+          }
+        }
+      }
+    },
+    "A second search checks for an existing file. Two simultaneous uploads can still create duplicate Gists. Use one writer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传前会再次查找现有文件。同时上传仍可能产生重复的 Gist。请每次只从一台设备上传。"
+          }
+        }
+      }
+    },
+    "Create and upload once": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建并上传一次"
+          }
+        }
+      }
+    },
+    "Could not prepare a new Gist. Check local rounds and token access, then look for an existing Apple backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法准备新的 Gist。请检查本机训练记录和令牌权限，并查找已有的 Apple 备份。"
+          }
+        }
+      }
+    },
+    "New Gist verified. Keep this ID private and enter your token again for later transfers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新 Gist 已验证。请妥善保管这个 ID，下次传输时需重新输入令牌。"
+          }
+        }
+      }
+    },
+    "GitHub account ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 账户 ID"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
