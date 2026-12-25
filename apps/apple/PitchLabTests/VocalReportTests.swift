@@ -50,6 +50,58 @@ struct VocalReportTests {
         #expect(filter.rows(all, calendar: calendar).isEmpty)
     }
 
+    @Test func trainingModeIsIndependentOfFeedbackAndMeasurability() throws {
+        func quietMatch(_ mode: VocalSummary.Mode, date: Double) throws -> VocalSummary {
+            let trial: [String: Any] = [
+                "outcome": "unmeasurable", "coverage": 0, "targetHz": 440, "longestMs": 0, "replayed": false
+            ]
+            let values: [String: Any] = [
+                "id": UUID().uuidString, "date": date, "mode": mode.rawValue, "tolerance": 25, "holdMs": 1000,
+                "trials": Array(repeating: trial, count: mode == .unassisted ? 3 : 1)
+            ]
+            return try JSONDecoder().decode(VocalSummary.self, from: JSONSerialization.data(withJSONObject: values))
+        }
+        let control = try row(control: true, date: 0)
+        let guided = try quietMatch(.guided, date: 10)
+        let delayed = try quietMatch(.delayed, date: 86_400)
+        let assessment = try quietMatch(.unassisted, date: 86_401)
+        let all = [delayed, control, assessment, guided]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        var filter = VocalSelection(mode: .practice)
+        let practice = filter.rows(all, calendar: calendar)
+        #expect(practice == [delayed, guided, control])
+        filter.module = .matching
+        filter.tolerance = .twentyFive
+        filter.hold = .oneSecond
+        #expect(filter.rows(all, calendar: calendar) == [delayed, guided])
+        filter.from = delayed.date
+        #expect(filter.rows(all, calendar: calendar) == [delayed])
+        filter.feedback = .unassisted
+        #expect(filter.rows(all, calendar: calendar).isEmpty)
+        filter.mode = .assessment
+        let assessed = filter.rows(all, calendar: calendar)
+        #expect(assessed == [assessment])
+        #expect(assessment.successRate == nil)
+        filter = VocalSelection(module: .control, mode: .assessment)
+        #expect(filter.rows(all, calendar: calendar).isEmpty)
+        #expect(VocalSelection().rows(all, calendar: calendar) == [assessment, delayed, guided, control])
+
+        let practiceReport = try VocalReport(practice)
+        let assessmentReport = try VocalReport(assessed)
+        #expect(practiceReport.sessions.map(\.feedback) == ["delayed", "guided", "guided"])
+        #expect(practiceReport.sessions.map(\.mode) == ["practice", "practice", "practice"])
+        #expect(assessmentReport.sessions.map(\.mode) == ["assessment"])
+        for format in VocalReport.Format.allCases {
+            let training = String(decoding: try practiceReport.data(format), as: UTF8.self)
+            let test = String(decoding: try assessmentReport.data(format), as: UTF8.self)
+            #expect(training.contains("practice") && training.contains("delayed"))
+            #expect(!training.contains("assessment") && !training.contains("unassisted"))
+            #expect(test.contains("assessment") && test.contains("unassisted"))
+            #expect(!test.contains("practice") && !test.contains("guided"))
+        }
+    }
+
     @MainActor @Test func deleteOneFilteredSummaryAndReopen() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -82,6 +134,7 @@ struct VocalReportTests {
         let reopened = VocalHistory(folder: root)
         #expect(try reopened.verifiedRows() == [hidden, twin])
         #expect(filter.rows(reopened.summaries, calendar: .current) == [twin])
+        #expect(VocalSelection(mode: .assessment).rows(reopened.summaries, calendar: .current) == [hidden])
         #expect(try VocalReport(reopened.summaries).sessions.count == 2)
         let stale = reopened.revision
         reopened.save(try row(control: true, date: 10))

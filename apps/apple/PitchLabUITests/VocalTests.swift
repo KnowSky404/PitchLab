@@ -88,15 +88,51 @@ final class VocalTests: XCTestCase {
         app.buttons[pad ? "单音匹配" : "Vocal Pitch Matching"].firstMatch.tap()
         // Matching adds tolerance and hold rows. At accessibility sizes
         // the empty state can be below the lazy list's loaded range.
-        let emptyResults = app.staticTexts["vocal-empty"]
-        for _ in 0..<3 where !emptyResults.isHittable { app.swipeUp() }
-        XCTAssertTrue(emptyResults.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["vocal-preview"].exists)
+        func checkEmptySelection() {
+            let emptyResults = app.staticTexts["vocal-empty"]
+            for _ in 0..<3 where !emptyResults.isHittable { app.swipeUp() }
+            XCTAssertTrue(emptyResults.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["vocal-preview"].exists)
+        }
+        func revealModule() {
+            for _ in 0..<3 where !app.buttons["vocal-module"].isHittable { app.swipeDown() }
+            XCTAssertTrue(app.buttons["vocal-module"].isHittable)
+        }
+        checkEmptySelection()
         tap("vocal-reset")
-        for _ in 0..<3 where !app.buttons["vocal-module"].isHittable { app.swipeDown() }
+        revealModule()
+        func checkMode(_ expected: String) {
+            let picker = app.buttons["vocal-mode"]
+            XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(picker.label.contains(pad ? "模式" : "Mode"))
+            XCTAssertTrue(picker.label.contains(expected) || picker.value as? String == expected)
+        }
+        checkMode(pad ? "所有模式" : "All modes")
+        tap("vocal-mode")
+        let assessment = pad ? "测评" : "Assessment"
+        app.buttons[assessment].firstMatch.tap()
+        checkEmptySelection()
+        revealModule()
         tap("vocal-module")
         app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
-        tap("vocal-filters")
+        checkMode(assessment)
+        snapshot("AssessmentFilter")
+        checkEmptySelection()
+        tap("vocal-reset")
+        revealModule()
+        checkMode(pad ? "所有模式" : "All modes")
+        tap("vocal-module")
+        app.buttons[pad ? "音高控制" : "Pitch Control"].firstMatch.tap()
+        tap("vocal-mode")
+        app.buttons[pad ? "练习" : "Practice"].firstMatch.tap()
+        checkMode(pad ? "练习" : "Practice")
+        snapshot("PracticeFilter")
+        XCTAssertTrue(app.staticTexts["vocal-empty"].waitForNonExistence(timeout: 5))
+        // At accessibility sizes the expanded filters can leave the header above the viewport.
+        let header = app.buttons["vocal-filters"]
+        for _ in 0..<3 where !header.isHittable { app.swipeDown() }
+        XCTAssertTrue(header.isHittable)
+        header.tap()
         tap("vocal-format")
         app.buttons[pad ? "逐题明细 CSV" : "Trial CSV"].firstMatch.tap()
         tap("vocal-preview")

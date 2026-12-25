@@ -177,6 +177,13 @@ struct VocalReportsView: View {
                 }
                 .accessibilityIdentifier("vocal-module")
                 .pitchRow()
+                Picker("Mode", selection: $selection.mode) {
+                    Text("All modes").tag(nil as VocalSelection.Mode?)
+                    Text("Practice").tag(VocalSelection.Mode.practice as VocalSelection.Mode?)
+                    Text("Assessment").tag(VocalSelection.Mode.assessment as VocalSelection.Mode?)
+                }
+                .accessibilityIdentifier("vocal-mode")
+                .pitchRow()
                 if selection.module == .control {
                     Picker("Motion", selection: $selection.motion) {
                         Text("All motions").tag(nil as VocalControl.Motion?)
