@@ -184,6 +184,8 @@ struct WebRestoreView: View {
                                 vocalResult(vocal)
                                 Text("Response details", tableName: "VocalFeedback").foregroundStyle(Color.pitch)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("restored-vocal-row")
