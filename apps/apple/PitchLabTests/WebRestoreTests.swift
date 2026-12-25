@@ -200,6 +200,80 @@ struct WebRestoreTests {
         #expect(try relaunched.manualRows().isEmpty)
     }
 
+    @Test func restoredFiltersUseWebConditionsAndLocalStartDays() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let source = try WebRestoreSource(bytes: backup([fixture()] + vocalRows()))
+        let rows = source.rows
+        func ids(_ filters: RestoredFilters) -> [String] {
+            filters.rows(rows, calendar: calendar).map(\.id).sorted()
+        }
+        #expect(ids(.init()).count == 6)
+        #expect(ids(.init(mode: .practice)).count == 5)
+        #expect(ids(.init(mode: .assessment, feedback: "guided")).isEmpty)
+        #expect(ids(.init(exercise: .matching, mode: .assessment, difficulty: "25")) == ["test-vocal-4"])
+        #expect(ids(.init(feedback: "guided", difficulty: "25")) == ["test-vocal-2"])
+        #expect(ids(.init(exercise: .control, difficulty: "steady")) == ["test-vocal-1"])
+        #expect(ids(.init(exercise: .direction, feedback: "immediate", difficulty: "100")).count == 1)
+        #expect(ids(.init(feedback: "delayed", difficulty: "steady")).isEmpty)
+
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 1)))
+        let next = start.addingTimeInterval(86400)
+        #expect(ids(.init(from: start, through: start)).count == 5)
+        #expect(ids(.init(from: next)).count == 1)
+        let invalid = RestoredFilters(from: next, through: start)
+        #expect(invalid.dates.isInvalid(in: calendar) && ids(invalid).isEmpty)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: -11 * 3600))
+        #expect(ids(.init(through: start)).count == 5)
+
+        let crossing = try fixture().replacingOccurrences(of: "2027-01-15T08:00:00.000Z",
+                                                         with: "2026-01-01T10:00:00.000Z")
+        let direction = try ExchangeRow(webSource: crossing)
+        #expect(RestoredFilters(through: start).rows([.direction(direction)], calendar: calendar).count == 1)
+    }
+
+    @Test func filteredSelectionNeverIncludesHiddenSessions() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = vocalStore
+        _ = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let direction = try #require(store.restoredSessions.first { !$0.isVocal })
+        let voice = try #require(store.restoredSessions.first { $0.isVocal })
+        let intent = WebExportIntent()
+        let owner = intent.scope
+        try intent.prepare(in: owner, history: store, vocals: vocals)
+        let all = try #require(intent.review)
+        let editor = intent.filterScope
+        #expect(intent.changeFilters(in: editor))
+        let second = intent.scope
+        #expect(second != owner && intent.review == nil)
+        #expect(intent.changeFilters(in: editor))
+        #expect(intent.scope != second)
+        intent.begin(from: owner, history: store)
+        #expect(intent.selection == nil)
+        intent.begin(from: intent.scope, history: store, visible: [direction.id])
+        let current = intent.scope
+        #expect(!intent.changeFilters(in: editor))
+        intent.set(voice.id, enabled: true, in: current, history: store)
+        #expect(intent.selection?.ids.isEmpty == true)
+        intent.set(direction.id, enabled: true, in: current, history: store)
+        try intent.prepare(in: current, history: store, vocals: vocals)
+        let plan = try #require(intent.review)
+        #expect(plan.count == 1 && plan.vocalCount == 0)
+        #expect(try intent.confirm(all, history: store, vocals: vocals) == nil)
+        let exported = try intent.confirm(plan, history: store, vocals: vocals)
+        let bytes = try #require(exported)
+        let restored = try WebRestoreSource(bytes: bytes)
+        #expect(restored.rows == [direction])
+        var forged = try #require(intent.selection)
+        intent.reset()
+        #expect(!intent.changeFilters(in: editor))
+        forged.ids.insert(voice.id)
+        #expect(throws: ManualError.conflict) {
+            try WebExportReview(history: store, vocals: vocals, selection: forged)
+        }
+    }
+
     @Test func reselectingIdenticalRowsCannotReviveOldBindingsOrConfirmations() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)

@@ -6,9 +6,12 @@ struct WebExportSelection: Equatable {
     let token: UUID
     let revision: UUID
     var ids: Set<String> = []
+    // Freeze the visible IDs at selection entry, including across a time-zone change.
+    var visible: Set<String>?
 
     @MainActor func isCurrent(in history: HistoryStore) -> Bool {
         token == history.webRestoreToken && revision == history.restoreRevision
+            && (visible.map { ids.isSubset(of: $0) } ?? true)
     }
 }
 
@@ -55,24 +58,37 @@ struct WebExportReview {
 @MainActor @Observable
 final class WebExportIntent {
     private var allID = UUID()
+    private(set) var filterScope = UUID()
     private(set) var selection: WebExportSelection?
     private(set) var review: WebExportReview?
     var scope: UUID { selection?.id ?? allID }
 
-    func begin(from owner: UUID, history: HistoryStore) {
+    // One open picker can publish multiple edits. Revoke earlier exports
+    // on every edit without invalidating the picker's subsequent changes.
+    func changeFilters(in owner: UUID) -> Bool {
+        guard filterScope == owner, selection == nil else { return false }
+        review = nil
+        allID = UUID()
+        return true
+    }
+
+    func begin(from owner: UUID, history: HistoryStore, visible: Set<String>? = nil) {
         guard scope == owner, selection == nil, let token = history.webRestoreToken else { return }
         review = nil
-        selection = WebExportSelection(token: token, revision: history.restoreRevision)
+        filterScope = UUID()
+        selection = WebExportSelection(token: token, revision: history.restoreRevision, visible: visible)
     }
 
     func set(_ id: String, enabled: Bool, in owner: UUID, history: HistoryStore) {
-        guard selection?.id == owner, selection?.isCurrent(in: history) == true else { return }
+        guard selection?.id == owner, selection?.isCurrent(in: history) == true,
+              selection?.visible?.contains(id) != false else { return }
         review = nil
         if enabled { selection?.ids.insert(id) }
         else { selection?.ids.remove(id) }
     }
 
     func reset() {
+        filterScope = UUID()
         review = nil
         selection = nil
         allID = UUID()

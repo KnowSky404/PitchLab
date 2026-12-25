@@ -7,6 +7,9 @@ struct WebRestoreView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var zone
+    @State private var filters = RestoredFilters()
     @State private var exportIntent = WebExportIntent()
     @State private var details: RestoredVocalDetails?
     @State private var cannotOpen = false
@@ -33,7 +36,7 @@ struct WebRestoreView: View {
                     }
                         .accessibilityIdentifier("cancel-web-selection")
                         .pitchRow()
-                    localRounds
+                    localRounds(history.restoredSessions.filter { exportIntent.selection?.visible?.contains($0.id) != false })
                 } else if let review {
                     preview(review)
                 } else if reading != nil {
@@ -64,16 +67,7 @@ struct WebRestoreView: View {
                     }
                     .pitchRow()
                     if !history.restoredSessions.isEmpty {
-                        WebSessionExport(intent: exportIntent)
-                        Button {
-                            guard phase == .active else { return }
-                            exportIntent.begin(from: owner, history: history)
-                        } label: {
-                            Text("Select rounds to export", tableName: "WebRestore")
-                        }
-                        .accessibilityIdentifier("choose-web-rounds")
-                        .pitchRow()
-                        localRounds
+                        browse(owner: owner)
                     }
                 }
             } else if history.restoreError {
@@ -114,7 +108,7 @@ struct WebRestoreView: View {
                isPresented: $cannotOpen) { Button("OK", role: .cancel) {} }
         .onChange(of: history.restoreRevision) { details = nil; exportIntent.reset() }
         .onChange(of: phase) { if phase != .active { clear() } }
-        .onChange(of: history.webRestoreToken) { clear() }
+        .onChange(of: history.webRestoreToken) { filters = RestoredFilters(); clear() }
         .onDisappear { clear() }
     }
 
@@ -174,9 +168,53 @@ struct WebRestoreView: View {
         .pitchRow()
     }
 
-    private var localRounds: some View {
+    private var localCalendar: Calendar {
+        var value = calendar
+        value.timeZone = zone
+        return value
+    }
+
+    @ViewBuilder
+    private func browse(owner: UUID) -> some View {
+        let current = filters
+        let editor = exportIntent.filterScope
+        let rows = current.rows(history.restoredSessions, calendar: localCalendar)
+        RestoredHistoryFilters(filters: Binding(
+            get: { filters },
+            set: { value in
+                guard phase == .active, history.webRestoreToken != nil, value != filters,
+                      exportIntent.changeFilters(in: editor) else { return }
+                filters = value
+            }
+        ))
+        if current.dates.isInvalid(in: localCalendar) {
+            Text("The start date must be on or before the end date.").pitchRow()
+        } else if rows.isEmpty {
+            Text("No records match these filters.").pitchRow()
+        } else {
+            if current.active {
+                Text("Matching rounds · \(rows.count). Select rounds below to export. Comparisons still use all restored rounds.", tableName: "WebRestore")
+                    .accessibilityIdentifier("restored-match-count")
+                    .pitchRow()
+            } else {
+                WebSessionExport(intent: exportIntent)
+            }
+            Button {
+                guard phase == .active, filters == current,
+                      current.rows(history.restoredSessions, calendar: localCalendar) == rows else { return }
+                exportIntent.begin(from: owner, history: history, visible: Set(rows.map(\.id)))
+            } label: {
+                Text("Select rounds to export", tableName: "WebRestore")
+            }
+            .accessibilityIdentifier("choose-web-rounds")
+            .pitchRow()
+            localRounds(rows)
+        }
+    }
+
+    private func localRounds(_ rows: [WebSession]) -> some View {
         Section {
-            ForEach(history.restoredSessions.sorted { $0.date > $1.date }) { session in
+            ForEach(rows.sorted { $0.start > $1.start }) { session in
                 if let selection = exportIntent.selection {
                     Toggle(isOn: Binding(
                         get: {
@@ -240,7 +278,7 @@ struct WebRestoreView: View {
     private func directionResult(_ row: ExchangeRow) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(row.mode == .practice ? "Practice" : "Assessment").font(.headline)
-            Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+            Text(row.webStart ?? row.completedAt, format: .dateTime.year().month().day().hour().minute())
             Text("\(row.level) cents")
             Text(verbatim: "\(row.correct) / \(row.total)").monospacedDigit()
         }
@@ -249,7 +287,7 @@ struct WebRestoreView: View {
     private func vocalResult(_ vocal: WebVocalInspection) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(vocal.control ? "Pitch Control" : "Vocal Pitch Matching").font(.headline)
-            Text(vocal.endedAt, format: .dateTime.year().month().day().hour().minute())
+            Text(vocal.startedAt, format: .dateTime.year().month().day().hour().minute())
             if let motion = vocal.motion.flatMap(VocalControl.Motion.init(rawValue:)) {
                 Text(motion.title)
             } else {
@@ -290,7 +328,9 @@ struct WebRestoreView: View {
         review = nil
         do {
             undo = try plan.confirm(in: history, allowingTracesFor: consent)
-            message = "Saved to restored Web rounds in History. Swipe a round to remove its local copy."
+            message = filters.active
+                ? "Saved to restored Web rounds. Clear filters to see all rounds."
+                : "Saved to restored Web rounds in History. Swipe a round to remove its local copy."
         } catch {
             message = "Could not verify this change. Check History before trying again."
         }
@@ -320,5 +360,91 @@ struct WebRestoreView: View {
         removal = nil
         undo = nil
         message = nil
+    }
+}
+
+private extension WebSession {
+    var start: Date {
+        switch self {
+        case .direction(let row): row.webStart ?? row.completedAt
+        case .vocal(let info, _): info.startedAt
+        }
+    }
+}
+
+private struct RestoredHistoryFilters: View {
+    @Binding var filters: RestoredFilters
+    @State private var expanded = false
+
+    var body: some View {
+        Section {
+            Button { expanded.toggle() } label: {
+                Label(filters.active ? "History filters active" : "History filters",
+                      systemImage: "line.3.horizontal.decrease.circle")
+            }
+            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityIdentifier("restored-filters")
+            if expanded {
+                Text("Completed Web rounds only. Dates use local start time. Cents filter pitch difference or matching tolerance.", tableName: "WebRestore")
+                Picker("Exercise", selection: $filters.exercise) {
+                    Text("All exercises").tag(nil as RestoredFilters.Exercise?)
+                    Text("Pitch Direction").tag(Optional(RestoredFilters.Exercise.direction))
+                    Text("Pitch Control").tag(Optional(RestoredFilters.Exercise.control))
+                    Text("Vocal Pitch Matching").tag(Optional(RestoredFilters.Exercise.matching))
+                }
+                .accessibilityIdentifier("restored-exercise")
+                if let exercise = filters.exercise {
+                    LabeledContent("Protocol", value: exercise.rawValue + " v1")
+                }
+                Picker("Mode", selection: $filters.mode) {
+                    Text("All modes").tag(nil as DirectionMode?)
+                    Text("Practice").tag(Optional(DirectionMode.practice))
+                    Text("Assessment").tag(Optional(DirectionMode.assessment))
+                }
+                .accessibilityIdentifier("restored-mode")
+                Picker("Feedback", selection: $filters.feedback) {
+                    Text("All feedback").tag(nil as String?)
+                    Text("Immediate", tableName: "WebRestore").tag(Optional("immediate"))
+                    Text("Final", tableName: "WebRestore").tag(Optional("final"))
+                    Text("Guided").tag(Optional("guided"))
+                    Text("Delayed feedback").tag(Optional("delayed"))
+                    Text("Unassisted assessment").tag(Optional("unassisted"))
+                }
+                .accessibilityIdentifier("restored-feedback")
+                Picker(selection: $filters.difficulty) {
+                    Text("Any level or motion", tableName: "WebRestore").tag(nil as String?)
+                    ForEach(VocalControl.Motion.allCases, id: \.self) { value in
+                        Text(value.title).tag(Optional(value.rawValue))
+                    }
+                    ForEach(DirectionRound.levels, id: \.self) { cents in
+                        Text("\(cents) cents").tag(Optional(String(cents)))
+                    }
+                } label: {
+                    Text("Level or motion", tableName: "WebRestore")
+                }
+                .accessibilityIdentifier("restored-level")
+                date("From date", $filters.from)
+                date("To date", $filters.through)
+            }
+            if filters.active {
+                Button("Clear filters") { filters = RestoredFilters() }
+                    .accessibilityIdentifier("restored-clear-filters")
+            }
+        }
+        .pitchRow()
+    }
+
+    @ViewBuilder
+    private func date(_ title: LocalizedStringKey, _ value: Binding<Date?>) -> some View {
+        if value.wrappedValue != nil {
+            DatePicker(title, selection: Binding(
+                get: { value.wrappedValue ?? .now },
+                set: { if value.wrappedValue != nil { value.wrappedValue = $0 } }
+            ), displayedComponents: .date)
+            Button("Remove date filter") { value.wrappedValue = nil }
+                .accessibilityLabel(Text("Remove date filter") + Text(": ") + Text(title))
+        } else {
+            Button(title) { value.wrappedValue = .now }
+        }
     }
 }
