@@ -61,14 +61,18 @@ final class DirectionDefaultTests: XCTestCase {
         tab("settings", english ? "Settings" : "设置")
         let picker = app.buttons["default-practice-difficulty"]
         reveal(picker)
-        XCTAssertEqual(picker.label, english ? "Default practice difficulty" : "默认练习难度")
+        // The native menu exposes its title and selected option in a single label.
+        let title = english ? "Default practice difficulty, " : "默认练习难度、"
+        let unit = english ? " cents" : " 音分"
+        XCTAssertTrue([title + "1,200" + unit, title + "1200" + unit].contains(picker.label),
+                      "Unexpected initial interval: \(picker.label)")
         picker.tap()
         let choice = app.buttons[english ? "700 cents" : "700 音分"].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5))
         choice.tap()
         XCTAssertTrue(choice.waitForNonExistence(timeout: 5))
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        XCTAssertEqual(picker.value as? String, english ? "700 cents" : "700 音分")
+        XCTAssertEqual(picker.label, title + "700" + unit)
         capture("DefaultSetting")
 
         tab("training", english ? "Training" : "训练")
