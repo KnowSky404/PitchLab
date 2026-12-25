@@ -195,14 +195,19 @@ final class PracticeTests: XCTestCase {
             open.tap()
             XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
             let heading = app.staticTexts["explorer-heading"]
-            if pad {
+            let title = language == "en" ? "Tone Explorer" : "音符探索"
+            let inline = app.navigationBars[title]
+            // Compact iPad windows retain keyboard support but show the system tab bar.
+            if pad && !app.tabBars.firstMatch.exists {
                 let home = app.buttons["home"]
                 XCTAssertTrue(home.waitForExistence(timeout: 5))
                 XCTAssertTrue(heading.waitForExistence(timeout: 5))
-                XCTAssertEqual(heading.label, language == "en" ? "Tone Explorer" : "音符探索")
+                XCTAssertEqual(heading.label, title)
+                XCTAssertFalse(inline.exists)
                 XCTAssertGreaterThanOrEqual(heading.frame.minY, home.frame.maxY)
                 capture("ExplorerHeading-" + language)
             } else {
+                XCTAssertTrue(inline.waitForExistence(timeout: 5))
                 XCTAssertFalse(heading.exists)
             }
             let control = app.descendants(matching: .any)["explorer-note-shortcuts"].firstMatch
