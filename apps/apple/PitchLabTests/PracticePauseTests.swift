@@ -9,7 +9,8 @@ struct PracticePauseTests {
         var round = try DirectionRound(mode: mode, level: 700, random: { 0.5 })
         for _ in 0..<count {
             if round.phase == .answered { round.next() }
-            let token = try #require(round.play())
+            let pending = round.play()
+            let token = try #require(pending)
             round.finish(token: token, success: true, now: 0)
             round.answer(.higher, now: 123)
         }
