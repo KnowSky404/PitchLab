@@ -102,7 +102,7 @@ final class DirectionTests: XCTestCase {
                 XCTAssertTrue(row.label.contains("5 / 10"))
                 row.tap()
             }
-            XCTAssertTrue(app.navigationBars["Round details"].waitForExistence(timeout: 5))
+            assertRoundTitle(app, expected: "Round details")
         }
 
         settings()
@@ -263,6 +263,8 @@ final class DirectionTests: XCTestCase {
         capture("HistoryPractice")
         row.tap()
         XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
+        assertRoundTitle(app, expected: english ? "Round details" : "训练详情")
+        capture("HistoryTitle")
         for (index, metric) in [mean, median].enumerated() {
             for _ in 0..<2 where !metric.exists { app.swipeUp() }
             XCTAssertTrue(metric.waitForExistence(timeout: 5))
@@ -275,9 +277,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(localTrial.label.contains("700"))
         XCTAssertFalse(app.staticTexts["history-detail-summary-only"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
-        let detail = app.navigationBars[english ? "Round details" : "训练详情"]
-        XCTAssertTrue(detail.exists)
-        detail.buttons.firstMatch.tap()
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         if english {
             let disclosure = app.buttons["history-filters"]

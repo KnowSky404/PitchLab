@@ -13,6 +13,7 @@ struct HistoryDetailView: View {
     let source: Source
     @Environment(HistoryStore.self) private var history
     @Environment(\.locale) private var locale
+    @Environment(\.horizontalSizeClass) private var width
     @State private var showingConditions = false
 
     private var trialRecord: ExchangeRow? {
@@ -26,7 +27,15 @@ struct HistoryDetailView: View {
     }
 
     var body: some View {
+        let topTabs = UIDevice.current.userInterfaceIdiom == .pad && width == .regular
+        let title = Text("Round details")
         List {
+            if topTabs {
+                title.font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("history-detail-heading")
+                    .pitchRow()
+            }
             switch source {
             case .native(let id):
                 if let entry = history.entries.first(where: { $0.id == id }) {
@@ -119,7 +128,7 @@ struct HistoryDetailView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle("Round details")
+        .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
     }
 

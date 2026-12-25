@@ -47,6 +47,8 @@ final class ManualSyncTests: XCTestCase {
         for (id, showsTrials) in [("exchange-web", true), ("exchange-apple", false)] {
             app.descendants(matching: .any)[id].firstMatch.tap()
             XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
+            assertRoundTitle(app, expected: pad ? "Round details" : "训练详情")
+            capture(showsTrials ? "WebTitle" : "AppleTitle")
             let conditions = app.buttons["history-detail-conditions"].firstMatch
             for metric in ["practice-mean-time", "practice-median-time"] {
                 let timing = app.descendants(matching: .any)[metric].firstMatch
@@ -77,7 +79,7 @@ final class ManualSyncTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["history-detail-summary-only"].exists)
                 XCTAssertFalse(app.descendants(matching: .any)["history-detail-trial-1"].firstMatch.exists)
             }
-            app.navigationBars[pad ? "Round details" : "训练详情"].buttons.firstMatch.tap()
+            app.navigationBars.firstMatch.buttons.firstMatch.tap()
         }
 
         app.buttons["history-filters"].tap()
