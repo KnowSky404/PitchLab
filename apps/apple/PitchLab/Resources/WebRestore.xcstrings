@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Two restored Web rounds with the same settings are needed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要至少两次设置相同的已恢复 Web 训练。"
+          }
+        }
+      }
+    },
+    "Up to five recent Web rounds by start time, oldest first. Earlier selections may be outside this list. Protocol, volume and gain match. Devices and rooms may differ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按开始时间从早到晚列出最近最多五次 Web 训练。所选记录较早时可能不在列表内。训练方案、音量和增益相同，设备和环境仍可能不同。"
+          }
+        }
+      }
+    },
     "All trials with these settings": {
       "extractionState": "manual",
       "localizations": {
