@@ -7,7 +7,7 @@ struct WebRestoreView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
-    @State private var selection: WebExportSelection?
+    @State private var exportIntent = WebExportIntent()
     @State private var details: RestoredVocalDetails?
     @State private var cannotOpen = false
     @State private var picking = false
@@ -22,12 +22,15 @@ struct WebRestoreView: View {
     var body: some View {
         let topTabs = UIDevice.current.userInterfaceIdiom == .pad && width == .regular
         let title = Text("Restore Web rounds", tableName: "WebRestore")
+        let owner = exportIntent.scope
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
             if history.webRestoreToken != nil {
-                if let selection {
-                    WebSessionExport(selection: selection)
-                    Button("Cancel", role: .cancel) { self.selection = nil }
+                if exportIntent.selection != nil {
+                    WebSessionExport(intent: exportIntent)
+                    Button("Cancel", role: .cancel) {
+                        if exportIntent.scope == owner { exportIntent.reset() }
+                    }
                         .accessibilityIdentifier("cancel-web-selection")
                         .pitchRow()
                     localRounds
@@ -61,10 +64,10 @@ struct WebRestoreView: View {
                     }
                     .pitchRow()
                     if !history.restoredSessions.isEmpty {
-                        WebSessionExport()
+                        WebSessionExport(intent: exportIntent)
                         Button {
-                            guard phase == .active, let token = history.webRestoreToken else { return }
-                            selection = WebExportSelection(token: token, revision: history.restoreRevision)
+                            guard phase == .active else { return }
+                            exportIntent.begin(from: owner, history: history)
                         } label: {
                             Text("Select rounds to export", tableName: "WebRestore")
                         }
@@ -109,7 +112,7 @@ struct WebRestoreView: View {
         }
         .alert(Text("Cannot verify this round. Check local history.", tableName: "WebRestore"),
                isPresented: $cannotOpen) { Button("OK", role: .cancel) {} }
-        .onChange(of: history.restoreRevision) { details = nil; selection = nil }
+        .onChange(of: history.restoreRevision) { details = nil; exportIntent.reset() }
         .onChange(of: phase) { if phase != .active { clear() } }
         .onChange(of: history.webRestoreToken) { clear() }
         .onDisappear { clear() }
@@ -174,13 +177,15 @@ struct WebRestoreView: View {
     private var localRounds: some View {
         Section {
             ForEach(history.restoredSessions.sorted { $0.date > $1.date }) { session in
-                if selection != nil {
+                if let selection = exportIntent.selection {
                     Toggle(isOn: Binding(
-                        get: { selection?.ids.contains(session.id) == true },
+                        get: {
+                            exportIntent.selection?.id == selection.id &&
+                                exportIntent.selection?.ids.contains(session.id) == true
+                        },
                         set: { enabled in
-                            guard phase == .active, selection?.isCurrent(in: history) == true else { return }
-                            if enabled { selection?.ids.insert(session.id) }
-                            else { selection?.ids.remove(session.id) }
+                            guard phase == .active else { return }
+                            exportIntent.set(session.id, enabled: enabled, in: selection.id, history: history)
                         }
                     )) {
                         switch session {
@@ -303,7 +308,7 @@ struct WebRestoreView: View {
     }
 
     private func clear() {
-        selection = nil
+        exportIntent.reset()
         details = nil
         cannotOpen = false
         request = nil

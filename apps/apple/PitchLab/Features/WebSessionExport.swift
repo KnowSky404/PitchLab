@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct WebExportSelection: Equatable {
+    let id = UUID()
     let token: UUID
     let revision: UUID
     var ids: Set<String> = []
@@ -13,6 +14,7 @@ struct WebExportSelection: Equatable {
 
 @MainActor
 struct WebExportReview {
+    let id = UUID()
     private let archive: [WebSession]
     private let rows: [WebSession]
     let selection: WebExportSelection?
@@ -48,31 +50,73 @@ struct WebExportReview {
     }
 }
 
-struct WebSessionExport: View {
-    let selection: WebExportSelection?
+/// One live authority for the parent and any retained SwiftUI callbacks.
+/// Returning to the same rows never restores an earlier confirmation.
+@MainActor @Observable
+final class WebExportIntent {
+    private var allID = UUID()
+    private(set) var selection: WebExportSelection?
+    private(set) var review: WebExportReview?
+    var scope: UUID { selection?.id ?? allID }
 
-    init(selection: WebExportSelection? = nil) {
-        self.selection = selection
+    func begin(from owner: UUID, history: HistoryStore) {
+        guard scope == owner, selection == nil, let token = history.webRestoreToken else { return }
+        review = nil
+        selection = WebExportSelection(token: token, revision: history.restoreRevision)
     }
+
+    func set(_ id: String, enabled: Bool, in owner: UUID, history: HistoryStore) {
+        guard selection?.id == owner, selection?.isCurrent(in: history) == true else { return }
+        review = nil
+        if enabled { selection?.ids.insert(id) }
+        else { selection?.ids.remove(id) }
+    }
+
+    func reset() {
+        review = nil
+        selection = nil
+        allID = UUID()
+    }
+
+    func prepare(in owner: UUID, history: HistoryStore, vocals: VocalHistory) throws {
+        guard scope == owner, review == nil else { return }
+        review = try WebExportReview(history: history, vocals: vocals, selection: selection)
+    }
+
+    func dismiss(_ id: UUID) {
+        if review?.id == id { review = nil }
+    }
+
+    func confirm(_ plan: WebExportReview, history: HistoryStore, vocals: VocalHistory) throws -> Data? {
+        guard review?.id == plan.id, selection == plan.selection else { return nil }
+        review = nil
+        return try plan.data(history: history, vocals: vocals, includingTraces: plan.traceCount > 0)
+    }
+}
+
+struct WebSessionExport: View {
+    let intent: WebExportIntent
 
     @Environment(HistoryStore.self) private var history
     @Environment(VocalHistory.self) private var vocals
     @Environment(\.scenePhase) private var phase
-    @State private var review: WebExportReview?
     @State private var exporting = false
     @State private var document: HistoryReportDocument?
     @State private var failed = false
 
     private var prompt: Text {
-        selection == nil
+        intent.selection == nil
             ? Text("Save all restored Web rounds as JSON?", tableName: "WebRestore")
             : Text("Save only selected Web rounds as JSON?", tableName: "WebRestore")
     }
 
     var body: some View {
+        let owner = intent.scope
+        let selection = intent.selection
+        let review = intent.review
         Button {
             guard phase == .active, !exporting else { return }
-            do { review = try WebExportReview(history: history, vocals: vocals, selection: selection) }
+            do { try intent.prepare(in: owner, history: history, vocals: vocals) }
             catch { failed = true }
         } label: {
             if let selection {
@@ -85,12 +129,13 @@ struct WebSessionExport: View {
         .accessibilityIdentifier("web-sessions-export")
         .pitchRow()
         .alert(prompt, isPresented: Binding(
-            get: { review != nil }, set: { if !$0 { review = nil } }
+            get: { review != nil && intent.review?.id == review?.id },
+            set: { if !$0, let review { intent.dismiss(review.id) } }
         ), presenting: review) { plan in
             Button {
-                guard phase == .active, !exporting, plan.selection == selection else { return }
+                guard phase == .active, !exporting else { return }
                 do {
-                    let data = try plan.data(history: history, vocals: vocals, includingTraces: plan.traceCount > 0)
+                    guard let data = try intent.confirm(plan, history: history, vocals: vocals) else { return }
                     document = HistoryReportDocument(content: data, format: .json)
                     exporting = true
                 } catch { failed = true }
@@ -98,7 +143,7 @@ struct WebSessionExport: View {
                 if plan.traceCount > 0 { Text("Export with traces", tableName: "WebRestore") }
                 else { Text("Continue to Files") }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { intent.dismiss(plan.id) }
         } message: { plan in
             Text("Rounds to export · \(plan.count). Vocal rounds · \(plan.vocalCount). Pitch traces · \(plan.traceCount). Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
         }
@@ -108,11 +153,7 @@ struct WebSessionExport: View {
         }
         .alert(Text("Cannot export restored rounds. Check the source, size and destination.", tableName: "WebRestore"),
                isPresented: $failed) { Button("OK", role: .cancel) {} }
-        .onChange(of: selection) { review = nil }
-        .onChange(of: history.webRestoreToken) { review = nil }
-        .onChange(of: history.restoreRevision) { review = nil }
         .onChange(of: exporting) { if !exporting { document = nil } }
-        .onChange(of: phase) { if phase != .active { review = nil } }
-        .onDisappear { review = nil }
+        .onDisappear { if let review { intent.dismiss(review.id) } }
     }
 }

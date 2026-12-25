@@ -200,6 +200,71 @@ struct WebRestoreTests {
         #expect(try relaunched.manualRows().isEmpty)
     }
 
+    @Test func reselectingIdenticalRowsCannotReviveOldBindingsOrConfirmations() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        _ = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let direction = try #require(store.restoredSessions.first { !$0.isVocal })
+        let voice = try #require(store.restoredSessions.first { $0.isVocal })
+        let intent = WebExportIntent()
+        func selectDirection() throws -> WebExportReview {
+            intent.begin(from: intent.scope, history: store)
+            intent.set(direction.id, enabled: true, in: intent.scope, history: store)
+            try intent.prepare(in: intent.scope, history: store, vocals: local)
+            return try #require(intent.review)
+        }
+
+        let old = try selectDirection()
+        let prior = try #require(old.selection)
+        intent.reset() // Cancel or leave the active scene.
+        #expect(try intent.confirm(old, history: store, vocals: local) == nil)
+        let current = try selectDirection()
+        #expect(prior.ids == current.selection?.ids && prior.id != current.selection?.id)
+        intent.set(voice.id, enabled: true, in: prior.id, history: store)
+        intent.set(direction.id, enabled: false, in: prior.id, history: store)
+        intent.dismiss(old.id)
+        #expect(try intent.confirm(old, history: store, vocals: local) == nil)
+        #expect(intent.selection == current.selection && intent.review?.id == current.id)
+        let bytes = try #require(intent.confirm(current, history: store, vocals: local))
+        #expect(try WebRestoreSource(bytes: bytes).rows == [direction])
+        #expect(try intent.confirm(current, history: store, vocals: local) == nil)
+    }
+
+    @Test func changingScopeOrDismissingInvalidatesOnlyThatExport() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        _ = try preview([fixture(), vocalRows()[0]], store).confirm(in: store)
+        let row = try #require(store.restoredSessions.first)
+        let intent = WebExportIntent()
+        func prepare() throws -> WebExportReview {
+            try intent.prepare(in: intent.scope, history: store, vocals: local)
+            return try #require(intent.review)
+        }
+        let start = intent.scope
+        let all = try prepare()
+        intent.begin(from: start, history: store)
+        #expect(try intent.confirm(all, history: store, vocals: local) == nil)
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        let selected = try prepare()
+        intent.set(row.id, enabled: false, in: intent.scope, history: store)
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        #expect(try intent.confirm(selected, history: store, vocals: local) == nil)
+        let cancelled = try prepare()
+        intent.dismiss(cancelled.id)
+        let retry = try prepare()
+        #expect(try intent.confirm(cancelled, history: store, vocals: local) == nil)
+        intent.reset()
+        intent.begin(from: start, history: store)
+        try intent.prepare(in: start, history: store, vocals: local)
+        #expect(intent.selection == nil && intent.review == nil)
+        let again = try prepare()
+        #expect(try intent.confirm(retry, history: store, vocals: local) == nil)
+        #expect(try intent.confirm(all, history: store, vocals: local) == nil)
+        #expect(try intent.confirm(again, history: store, vocals: local) != nil)
+    }
+
     @Test func selectionNeverExpandsAndRechecksEvenExcludedRows() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
