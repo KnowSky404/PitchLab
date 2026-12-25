@@ -264,14 +264,22 @@ final class HistoryStore {
         }
     }
 
-    func importExchange(_ rows: [ExchangeRow], expected: [ExchangeRow]) throws {
+    func importExchange(_ rows: [ExchangeRow], expected: [ExchangeRow], fromFile: Bool = false) throws {
         guard try transferRows(.exchange) == expected else { throw ManualError.conflict }
         try validateTransfer(rows)
         let union = try DirectionExchange.merge(expected, rows)
         let additions = union.dropFirst(expected.count)
         guard !additions.isEmpty else { return }
         let next = (exchange + additions).sorted { $0.id < $1.id }
-        try manual.replaceExchange(next)
+        if fromFile {
+            do { try manual.commitFileImport(next, replacing: exchange) }
+            catch ManualError.uncertain {
+                exchangeError = true
+                throw ManualError.uncertain
+            }
+        } else {
+            try manual.replaceExchange(next)
+        }
         exchange = next
     }
 

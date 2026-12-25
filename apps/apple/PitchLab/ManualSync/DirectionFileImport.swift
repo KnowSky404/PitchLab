@@ -1,0 +1,85 @@
+import Darwin
+import Foundation
+
+/// Import the reviewed rows, never a second read of a user-controlled path.
+@MainActor
+struct DirectionImportReview {
+    private let local: [ExchangeRow]
+    private let incoming: [ExchangeRow]
+    let additions: Int
+    var duplicates: Int { incoming.count - additions }
+    var webCount: Int { incoming.count(where: \.isWeb) }
+    var appleCount: Int { incoming.count - webCount }
+
+    init(rows: [ExchangeRow], history: HistoryStore) throws {
+        guard !rows.isEmpty else { throw ManualError.invalid }
+        local = try history.transferRows(.exchange)
+        try history.validateTransfer(rows)
+        additions = try DirectionExchange.merge(local, rows).count - local.count
+        incoming = rows
+    }
+
+    func confirm(history: HistoryStore) throws {
+        try history.importExchange(incoming, expected: local, fromFile: true)
+    }
+}
+
+extension ManualArchive {
+    /// File import only. Original device history and both provider paths remain untouched.
+    /// The app owns this directory and serializes all archive updates on MainActor.
+    @MainActor
+    func commitFileImport(_ next: [ExchangeRow], replacing expected: [ExchangeRow]) throws {
+        let newBytes = try DirectionExchange.encode(next)
+        var folder = root.appending(path: "manual")
+        let manager = FileManager.default
+        try manager.createDirectory(at: root, withIntermediateDirectories: true)
+        let rootFD = try DirectionFileInput.descriptor(for: root, flags: O_DIRECTORY | O_RDONLY)
+        defer { close(rootFD) }
+        guard mkdirat(rootFD, "manual", 0o700) == 0 || errno == EEXIST else { throw ManualError.invalid }
+        let dir = openat(rootFD, "manual", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard dir >= 0 else { throw ManualError.invalid }
+        defer { close(dir) }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+
+        let name = DirectionExchange.filename
+        let path = folder.appending(path: name)
+        var prior = stat()
+        let present = fstatat(dir, name, &prior, AT_SYMLINK_NOFOLLOW) == 0
+        if present {
+            let original = try DirectionFileInput.verifiedBytes(path)
+            guard try DirectionExchange.decode(original) == expected else { throw ManualError.conflict }
+        } else {
+            guard errno == ENOENT, expected.isEmpty else { throw ManualError.conflict }
+        }
+
+        let stagingName = ".direction-" + UUID().uuidString
+        let stage = folder.appending(path: stagingName)
+        try newBytes.write(to: stage, options: [.withoutOverwriting, .completeFileProtection])
+        var removeStage = true
+        defer { if removeStage { unlinkat(dir, stagingName, 0) } }
+        guard try DirectionFileInput.verifiedBytes(stage) == newBytes else { throw ManualError.invalid }
+        try Task.checkCancellation()
+        let flags = UInt32(present ? RENAME_SWAP : RENAME_EXCL)
+        guard renameatx_np(dir, stagingName, dir, name, flags) == 0 else { throw ManualError.conflict }
+        // Keep the previous file until both sides of the swap have been verified.
+        do {
+            if present {
+                guard try DirectionExchange.decode(DirectionFileInput.verifiedBytes(stage)) == expected else {
+                    throw ManualError.conflict
+                }
+            }
+            guard try DirectionFileInput.verifiedBytes(path) == newBytes else { throw ManualError.invalid }
+        } catch {
+            let rolledBack = present
+                ? renameatx_np(dir, stagingName, dir, name, UInt32(RENAME_SWAP))
+                : renameatx_np(dir, name, dir, stagingName, UInt32(RENAME_EXCL))
+            if rolledBack != 0 {
+                removeStage = false
+                throw ManualError.uncertain
+            }
+            throw error
+        }
+    }
+}

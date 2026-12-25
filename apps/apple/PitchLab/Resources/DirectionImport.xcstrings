@@ -1,0 +1,171 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Choose one pitchlab-direction.json exchange file. Training reports and ordinary Apple or Web backups cannot be imported here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择一个 pitchlab-direction.json 交换文件。此处不支持训练报表、常规 Apple 备份或网页备份。"
+          }
+        }
+      }
+    },
+    "Only confirmed new rounds enter Shared Pitch Direction. They stay out of iCloud history and native trends. Future manual exchange uploads can include them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅将确认的新记录添加到共享音高辨别记录。不计入 iCloud 历史或本机趋势。以后手动上传交换文件时可包含这些记录。"
+          }
+        }
+      }
+    },
+    "Apple summaries · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 摘要 %lld 条"
+          }
+        }
+      }
+    },
+    "Web sessions with full trials · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网页训练 %lld 轮（含每题详情）"
+          }
+        }
+      }
+    },
+    "Already present · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在 %lld 轮"
+          }
+        }
+      }
+    },
+    "New rounds · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增 %lld 轮"
+          }
+        }
+      }
+    },
+    "Import this reviewed copy? Existing rounds will not be replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入已预览的副本吗？已有训练不会被替换。"
+          }
+        }
+      }
+    },
+    "Add new rounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加新记录"
+          }
+        }
+      }
+    },
+    "Choose exchange file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择交换文件"
+          }
+        }
+      }
+    },
+    "Import Pitch Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入音高辨别记录"
+          }
+        }
+      }
+    },
+    "Couldn’t read this selection. Choose a valid exchange file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取失败。请选择有效的交换文件。"
+          }
+        }
+      }
+    },
+    "Check the exchange format, size and conflicting IDs. No rounds were imported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查文件格式、大小和编号冲突。未导入训练。"
+          }
+        }
+      }
+    },
+    "Added to Shared Pitch Direction in History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加到历史中的共享音高辨别记录。"
+          }
+        }
+      }
+    },
+    "Couldn’t verify the saved copy. Reopen the app and check History before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证已保存的副本。请重新打开应用并检查历史记录后再试。"
+          }
+        }
+      }
+    },
+    "Couldn’t add these rounds. Check local storage and preview again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加训练。请检查本机存储并重新预览。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
