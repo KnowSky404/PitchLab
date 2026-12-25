@@ -7,6 +7,7 @@ struct WebRestoreView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
+    @State private var selection: WebExportSelection?
     @State private var details: RestoredVocalDetails?
     @State private var cannotOpen = false
     @State private var picking = false
@@ -24,7 +25,13 @@ struct WebRestoreView: View {
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
             if history.webRestoreToken != nil {
-                if let review {
+                if let selection {
+                    WebSessionExport(selection: selection)
+                    Button("Cancel", role: .cancel) { self.selection = nil }
+                        .accessibilityIdentifier("cancel-web-selection")
+                        .pitchRow()
+                    localRounds
+                } else if let review {
                     preview(review)
                 } else if reading != nil {
                     ProgressView().pitchRow()
@@ -55,6 +62,14 @@ struct WebRestoreView: View {
                     .pitchRow()
                     if !history.restoredSessions.isEmpty {
                         WebSessionExport()
+                        Button {
+                            guard phase == .active, let token = history.webRestoreToken else { return }
+                            selection = WebExportSelection(token: token, revision: history.restoreRevision)
+                        } label: {
+                            Text("Select rounds to export", tableName: "WebRestore")
+                        }
+                        .accessibilityIdentifier("choose-web-rounds")
+                        .pitchRow()
                         localRounds
                     }
                 }
@@ -94,7 +109,7 @@ struct WebRestoreView: View {
         }
         .alert(Text("Cannot verify this round. Check local history.", tableName: "WebRestore"),
                isPresented: $cannotOpen) { Button("OK", role: .cancel) {} }
-        .onChange(of: history.restoreRevision) { details = nil }
+        .onChange(of: history.restoreRevision) { details = nil; selection = nil }
         .onChange(of: phase) { if phase != .active { clear() } }
         .onChange(of: history.webRestoreToken) { clear() }
         .onDisappear { clear() }
@@ -159,43 +174,55 @@ struct WebRestoreView: View {
     private var localRounds: some View {
         Section {
             ForEach(history.restoredSessions.sorted { $0.date > $1.date }) { session in
-                Group {
-                    switch session {
-                    case .direction(let row):
-                        NavigationLink {
-                            HistoryDetailView(source: .restored(row.id))
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(row.mode == .practice ? "Practice" : "Assessment").font(.headline)
-                                Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
-                                Text("\(row.level) cents")
-                                Text(verbatim: "\(row.correct) / \(row.total)").monospacedDigit()
-                            }
+                if selection != nil {
+                    Toggle(isOn: Binding(
+                        get: { selection?.ids.contains(session.id) == true },
+                        set: { enabled in
+                            guard phase == .active, selection?.isCurrent(in: history) == true else { return }
+                            if enabled { selection?.ids.insert(session.id) }
+                            else { selection?.ids.remove(session.id) }
                         }
-                        .accessibilityIdentifier("restored-row")
-                    case .vocal(let vocal, _):
-                        Button {
-                            guard phase == .active else { return }
-                            do {
-                                details = try RestoredVocalDetails(id: vocal.id, history: history, vocals: vocals)
-                            } catch { cannotOpen = true }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                vocalResult(vocal)
-                                Text("Response details", tableName: "VocalFeedback").foregroundStyle(Color.pitch)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                    )) {
+                        switch session {
+                        case .direction(let row): directionResult(row)
+                        case .vocal(let vocal, _): vocalResult(vocal)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("restored-vocal-row")
                     }
-                }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        removal = try? WebRestoreRemoval(session: session, history: history)
-                    } label: {
-                        Text("Remove copy", tableName: "WebRestore")
+                    .accessibilityIdentifier(session.isVocal ? "select-web-vocal" : "select-web-direction")
+                } else {
+                    Group {
+                        switch session {
+                        case .direction(let row):
+                            NavigationLink {
+                                HistoryDetailView(source: .restored(row.id))
+                            } label: {
+                                directionResult(row)
+                            }
+                            .accessibilityIdentifier("restored-row")
+                        case .vocal(let vocal, _):
+                            Button {
+                                guard phase == .active else { return }
+                                do {
+                                    details = try RestoredVocalDetails(id: vocal.id, history: history, vocals: vocals)
+                                } catch { cannotOpen = true }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    vocalResult(vocal)
+                                    Text("Response details", tableName: "VocalFeedback").foregroundStyle(Color.pitch)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("restored-vocal-row")
+                        }
+                    }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            removal = try? WebRestoreRemoval(session: session, history: history)
+                        } label: {
+                            Text("Remove copy", tableName: "WebRestore")
+                        }
                     }
                 }
             }
@@ -203,6 +230,15 @@ struct WebRestoreView: View {
             Text("Restored Web rounds on this device", tableName: "WebRestore")
         }
         .pitchRow()
+    }
+
+    private func directionResult(_ row: ExchangeRow) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(row.mode == .practice ? "Practice" : "Assessment").font(.headline)
+            Text(row.completedAt, format: .dateTime.year().month().day().hour().minute())
+            Text("\(row.level) cents")
+            Text(verbatim: "\(row.correct) / \(row.total)").monospacedDigit()
+        }
     }
 
     private func vocalResult(_ vocal: WebVocalInspection) -> some View {
@@ -267,6 +303,7 @@ struct WebRestoreView: View {
     }
 
     private func clear() {
+        selection = nil
         details = nil
         cannotOpen = false
         request = nil
