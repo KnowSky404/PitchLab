@@ -30,14 +30,23 @@ struct ExplorerView: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Octave").font(.headline)
-                    Picker("Octave", selection: $octave) {
-                        ForEach(2...6, id: \.self) { value in
-                            Text(verbatim: "C\(value) – B\(value)").tag(value)
+                    let layout = type.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    layout {
+                        Picker("Octave", selection: $octave) {
+                            ForEach(2...6, id: \.self) { value in
+                                Text(verbatim: "C\(value) – B\(value)").tag(value)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .accessibilityIdentifier("octave")
+                        .onChange(of: octave) { player.stop() }
+                        HStack(spacing: 12) {
+                            octaveButton(up: false)
+                            octaveButton(up: true)
                         }
                     }
-                    .pickerStyle(.menu)
-                    .accessibilityIdentifier("octave")
-                    .onChange(of: octave) { player.stop() }
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tap a note to listen").font(.headline)
@@ -73,6 +82,24 @@ struct ExplorerView: View {
         }
         .onChange(of: phase) { if phase != .active { player.stop() } }
         .onChange(of: volume) { player.stop() }
+    }
+
+    private func octaveButton(up: Bool) -> some View {
+        Button {
+            octave = min(6, max(2, octave + (up ? 1 : -1)))
+        } label: {
+            Image(systemName: up ? "plus" : "minus")
+                .font(.headline)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .disabled(octave == (up ? 6 : 2))
+        .accessibilityLabel(up ? Text("Raise one octave", tableName: "Explorer")
+                               : Text("Lower one octave", tableName: "Explorer"))
+        .accessibilityValue(Text(verbatim: "C\(octave) – B\(octave)"))
+        .accessibilityIdentifier(up ? "octave-up" : "octave-down")
     }
 
     private func selectAndPlay(_ note: Note) {
