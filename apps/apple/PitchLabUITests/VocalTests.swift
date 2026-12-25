@@ -53,6 +53,40 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
     }
 
+    func testSceneLossDiscardsOfferedTracesButKeepsTheSummary() {
+        open("control", chinese: pad)
+        let consent = app.switches["vocal-trace-consent"].firstMatch
+        for _ in 0..<4 where !consent.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(consent.isHittable)
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        let withTraces = app.buttons["vocal-save-traces"].firstMatch
+        for _ in 0..<4 where !withTraces.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(withTraces.isHittable)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["vocal-save"].waitForExistence(timeout: 8))
+        XCTAssertFalse(withTraces.exists)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.descendants(matching: .any)["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let remove = app.buttons["vocal-delete"].firstMatch
+        for _ in 0..<4 where !remove.isHittable {
+            XCTAssertFalse(app.staticTexts["vocal-local-traces"].exists)
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(remove.isHittable)
+        XCTAssertFalse(app.staticTexts["vocal-local-traces"].exists)
+    }
+
     func testTraceChoiceIsSeparateAndExpiresAfterOneRound() {
         open("control", chinese: pad)
         let consent = app.switches["vocal-trace-consent"].firstMatch

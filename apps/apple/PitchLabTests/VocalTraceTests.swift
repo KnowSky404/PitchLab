@@ -66,6 +66,47 @@ struct VocalTraceTests {
         #expect(try VocalHistory(folder: root).verifiedRows().isEmpty)
     }
 
+    @Test func boundedLargeHistoryAndOlderReaderProtection() throws {
+        let session = try round(.matching(.fixed(440), .twentyFive, .oneSecond, .unassisted))
+        let saved = try #require(VocalSummary(session)?.includingTraces(from: session))
+        let encoded = try JSONEncoder().encode(saved)
+        let row = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let many = (0..<50).map { _ in
+            var copy = row
+            copy["id"] = UUID().uuidString
+            return copy
+        }
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appending(path: "vocal-summaries-v1.json")
+        let bytes = try JSONSerialization.data(withJSONObject: many)
+        try #require(bytes.count > 262_144 && bytes.count < 1_310_720)
+        try bytes.write(to: file, options: .atomic)
+        let store = VocalHistory(folder: root)
+        let last = try #require(store.visibleSummaries.last)
+        #expect(store.save(saved))
+        let reopened = VocalHistory(folder: root)
+        #expect(reopened.visibleSummaries.count == 50)
+        #expect(reopened.visibleSummaries.first == saved)
+        #expect(!reopened.visibleSummaries.contains(last))
+
+        var future = row
+        future["futureField"] = true
+        let newer = try JSONSerialization.data(withJSONObject: [future])
+        try newer.write(to: file, options: .atomic)
+        let olderReader = VocalHistory(folder: root)
+        #expect(olderReader.visibleSummaries == [saved])
+        #expect(!olderReader.delete(saved, reviewedAt: olderReader.revision))
+        #expect(try Data(contentsOf: file) == newer)
+
+        let beyondLimit = bytes + Data(repeating: 32, count: 1_310_721 - bytes.count)
+        try beyondLimit.write(to: file, options: .atomic)
+        let oversized = VocalHistory(folder: root)
+        #expect(oversized.failed && !oversized.save(saved))
+        #expect(try Data(contentsOf: file) == beyondLimit)
+    }
+
     @Test func wrongVersionBrokenTimingAndChangedPitchBlockMutation() throws {
         let session = try round(.control(.steady))
         let saved = try #require(VocalSummary(session)?.includingTraces(from: session))
