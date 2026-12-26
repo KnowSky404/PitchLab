@@ -14,6 +14,12 @@ The suite exercises Web Audio scheduling and completion events, real browser Ind
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
 
+## Exercise record isolation
+
+Run `bun test tests/exercise-store.test.ts tests/exercise-isolation.test.ts tests/storage.test.ts tests/vocal-compat.test.ts tests/exchange.test.ts`. Use synthetic fixtures. Verify the [format limits](EXERCISE_RECORDS.md), closed protocol list, completed-only records, recomputed summaries, conflicting IDs, quota rollback, deliberate retry, stale reviews, future versions and complete export at capacity. Reopen legacy v1 and mixed v2 stores and compare settings, synthetic traces and original exchange bytes. Confirm the legacy operations cannot clear exercise records and exercise operations never open the legacy database.
+
+Run `bun run test:e2e e2e/exercise-store.spec.ts e2e/history-assessment.spec.ts e2e/assessment-evidence.spec.ts` in Chromium, Firefox and WebKit. The exercise fixture loads a separate test-only bundle on a disposable local History page. Check native IndexedDB rollback after a second insert fails, concurrent changes, selected and complete exports, repeated restore, deletion, confirmed clear and survival across an app reload. Verify the production app does not open the new database or include the fixture. Compare the entire Web build with the previous accepted bundle before any production integration.
+
 ## Bounded Web playback
 
 Run `bun test tests/tone-schedule.test.ts tests/audio-engine.test.ts tests/explorer-playback.test.ts` and `bun run test:e2e e2e/tone-schedule.spec.ts` alongside the full suite. Use synthetic events and a silent output. The isolated browser fixture bundles the engine source for a gesture-driven button and intercepts gain automation to send zeros to native audio nodes. Require no allocations for an invalid tail, then two starts 600 ms apart, 400 ms durations, independent peaks scaled once and a single successful result. The Settings test uses the app bundle and holds resume pending through a volume change, page exit, hiding and navigation. Releasing the old promise must allocate zero oscillators.
