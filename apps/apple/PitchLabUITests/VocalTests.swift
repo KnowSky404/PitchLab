@@ -210,8 +210,20 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    private func selectTrends() {
+        let segmented = app.segmentedControls.buttons.element(boundBy: 1)
+        let menu = app.buttons["performance-mode"].firstMatch
+        for _ in 0..<3 where !segmented.isHittable && !menu.isHittable { app.swipeDown() }
+        if segmented.isHittable {
+            segmented.tap()
+        } else {
+            tap("performance-mode")
+            app.buttons[pad ? "趋势" : "Trends"].firstMatch.tap()
+        }
+    }
+
     private func showTrends() {
-        app.segmentedControls.buttons.element(boundBy: 1).tap()
+        selectTrends()
         let group = app.descendants(matching: .any)["performance-series-0"].firstMatch
         XCTAssertTrue(group.waitForExistence(timeout: 5))
         reveal(group)
@@ -276,9 +288,7 @@ final class VocalTests: XCTestCase {
         reveal(gap)
         XCTAssertFalse(app.descendants(matching: .any)["performance-pair-0"].firstMatch.exists)
         snapshot("MissingSetup")
-        for _ in 0..<3 where !app.buttons["performance-mode"].isHittable { app.swipeDown() }
-        tap("performance-mode")
-        app.buttons[pad ? "趋势" : "Trends"].firstMatch.tap()
+        selectTrends()
         XCTAssertTrue(app.staticTexts["performance-no-series"].waitForExistence(timeout: 5))
         XCTAssertTrue(gap.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["performance-series-0"].firstMatch.exists)
