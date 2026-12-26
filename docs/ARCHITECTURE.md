@@ -74,3 +74,7 @@ YIN uses a cumulative normalized difference over equal sample counts, box decima
 ## Delivery
 
 Verify Web changes locally in Codex Cloud before merge under [the review policy](WORKFLOW.md). GitHub Actions runs the frozen Web checks on pushes to main only. Vite emits static assets served by Cloudflare Workers with SPA fallback. [Deployment](DEPLOYMENT.md) remains manual. No production resources are created by CI.
+
+## Web route cleanup
+
+The Web router opts out of deferred transitions. A link activation and immediate Back can otherwise coalesce into a single render of the original route. Its cleanup would never run, allowing an old audio gesture or one-time confirmation to survive. Keep route changes immediate so existing layout-effect cleanup retires each owner. Lazy exercises have a localized loading state while the new module loads.
