@@ -179,6 +179,23 @@ struct VocalTraceTests {
         }
     }
 
+    @Test func qualificationAtResponseBoundaryConstrainsFinalPitch() throws {
+        func valid(final: Double, longest: Int) throws -> Bool {
+            let trial: [String: Any] = ["outcome": "success", "coverage": 0.8, "replayed": false,
+                "sdCents": 40, "meanAbsoluteCents": 30, "finalCents": final,
+                "targetHz": 440, "longestMs": longest]
+            let evidence: [String: Any] = ["version": 1,
+                "readings": [["initialCents": 70, "qualifiedMs": 4_000]]]
+            let row: [String: Any] = ["id": UUID().uuidString, "date": 0, "mode": "guided",
+                "holdMs": 1_000, "tolerance": 25, "trials": [trial], "retainedIndicators": evidence]
+            return try JSONDecoder().decode(VocalSummary.self,
+                from: JSONSerialization.data(withJSONObject: row)).valid
+        }
+        #expect(try valid(final: 25, longest: 2_000))
+        #expect(try !valid(final: 200, longest: 2_000))
+        #expect(try valid(final: 200, longest: 1_500))
+    }
+
     @Test func stableWindowsAndTurnBoundariesRespectObservedEvidence() throws {
         let trial: [String: Any] = ["coverage": 0.8, "sdCents": 30, "targetHz": 440, "replayed": false,
                                     "outcome": "failure", "meanAbsoluteCents": 32, "longestMs": 400]

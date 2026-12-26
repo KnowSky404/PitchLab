@@ -52,10 +52,15 @@ struct VocalIndicators: Codable, Equatable {
                 let limit = Double(tolerance) + 1e-8
                 // At onset the first stable window must be in the qualifying span.
                 if start == 0, abs(initialCents) > limit { return false }
+                // At the opposite boundary there is no room left for a later
+                // stable window outside the qualifying span.
+                if start + longest == VocalResponseTrace.responseMs, abs(final) > limit { return false }
                 if longest == (trial.coverage * VocalResponseTrace.responseMs).rounded() {
                     // Every voiced sample belongs to this single stable span.
                     guard start == 0, abs(final) <= limit,
-                          abs(initialCents - final) <= 45 + 1e-12 else { return false }
+                          abs(initialCents - final) <= 45 + 1e-12,
+                          let mae = trial.meanAbsoluteCents, mae <= limit + 1e-8,
+                          let sd = trial.sdCents, sd <= min(22.5, limit) + 1e-8 else { return false }
                 }
             }
             return true
