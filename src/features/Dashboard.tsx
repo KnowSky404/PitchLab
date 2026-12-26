@@ -119,6 +119,9 @@ export function Dashboard() {
         <Button variant="outline" asChild>
           <Link to="/distance">{t("音高跨度练习")}</Link>
         </Button>
+        <Button variant="outline" asChild>
+          <Link to="/beat">{t("节拍练习")}</Link>
+        </Button>
       </div>
       <h2 className="section-title">{t("训练数据")}</h2>
       <section className="stats panel">
