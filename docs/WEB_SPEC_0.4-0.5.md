@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) with synthetic test registrations only. D adds two in-memory comparisons at `/compare`. Saving and E–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. Adaptive E and F–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -19,7 +19,7 @@ Each row identifies one exclusive writer scope per draft. Integration owns route
 | A · v0.4 evidence                | Existing Direction v1, History reader                    | Exact strata, 10/20 Wilson check, no hidden-score leakage, unchanged backup and practice behavior                                                   |
 | B · controlled stimuli           | Audio writer, independent of A                           | Preflight whole event list. Zero nodes scheduled for invalid input. Exact v1 frequencies, timing and gain, one completion after replay/cancel races |
 | C · local records                | Storage writer, independent of B, R3 before any new save | Separate database and export round trip. Legacy fixtures survive import, clear, conflict, quota and rollback unchanged                              |
-| D · pitch and level              | B for playback, C only for a future Save                 | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control                               |
+| D · pitch and level              | B for playback, C for optional local records             | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control                               |
 | E · adaptive estimates           | B + C + D validation, threshold writer                   | Frozen procedure, simulation report, repeat and independent fixed confirmation. Suppress unsupported estimates                                      |
 | F · v0.5 guided identification   | B + C, note exercise writer                              | Known notes preview, fixed reference, balanced answer sets, hidden target, exact replay and distinct chance strata                                  |
 | G · relative pitch and intervals | B + C, one writer per exercise                           | Transposition checks, exact signed ratios and category balance, no shared scores                                                                    |
@@ -70,7 +70,7 @@ Practice gives immediate text feedback and up to 32 exact replays before answeri
 
 Report completed blocks separately by task, mode, volume and difference. Show correct count, n, accuracy and descriptive 95% Wilson limits overall and by true choice. For pitch also split by gain order and sign, equal versus unequal, and aligned versus opposing directions. Independence and constant accuracy are approximations. Uniform guesses give 50% for both tasks. Other strategies may do better. No causal, clinical, isolated relative-pitch, improvement or threshold claim.
 
-No exercise store access, Save, sync, export or History entries. Before persistence separately review the actual protocol validator and [recovery controls](EXERCISE_RECORDS.md). Require one-use confirmation intents revoked on dismissal, exit, scope, file, selection or observed data changes. Ignore stale async completions. Comparing snapshots cannot detect a change followed by an identical restoration. Keep separate selected and full export, confirmed restore, individual delete and confirmed clear independent of legacy operations.
+A completed comparison can be saved explicitly after [validation and preview](EXERCISE_RECORDS.md). No automatic storage, legacy History entries, exchange or sync. Require one-use confirmation intents revoked on dismissal, exit, scope, file, selection or observed data changes. Ignore stale async completions. Comparing snapshots cannot detect a change followed by an identical restoration. Keep separate selected and full export, confirmed restore, individual delete and confirmed clear independent of legacy operations.
 
 ## E · Proposed adaptive experiment
 

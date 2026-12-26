@@ -1,3 +1,4 @@
+import { local } from "../i18n/localResults";
 import { Sync } from "./Sync";
 import { t, tr, locale } from "../i18n/locale";
 import { useState } from "react";
@@ -132,6 +133,7 @@ export function Settings() {
       </section>
       <section className="panel stack">
         <h2>{t("本机数据")}</h2>
+        <small>{local.scope}</small>
         <p>
           {t(
             "记录仅保存在当前浏览器中，仅在手动操作时同步。清除浏览器存储可能导致数据丢失，请定期导出备份。",

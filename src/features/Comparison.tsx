@@ -1,3 +1,4 @@
+import { LocalSave, LocalLink } from "./LocalResults";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
@@ -129,8 +130,7 @@ export function Comparison() {
               <Report round={r} />
               <p>{hint}</p>
               <p>{c.limits}</p>
-              <p>{c.ephemeral}</p>
-              <Button onClick={reset}>{c.reset}</Button>
+              <LocalSave key={volume} snapshot={state.snapshot} reset={reset} />
             </>
           ) : (
             <>
@@ -176,6 +176,7 @@ export function Comparison() {
         {c.title}
       </h1>
       <p>{c.notice}</p>
+      <LocalLink />
       {state.kind === "setup" && (state.error || state.missing !== undefined) && (
         <div role="alert">
           {state.error && <p>{c.failed}</p>}

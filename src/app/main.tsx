@@ -1,3 +1,5 @@
+import { LocalResults } from "../features/LocalResults";
+import { local } from "../i18n/localResults";
 import { t } from "../i18n/locale";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -43,7 +45,7 @@ function App() {
   useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
-    document.title = `${pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
+    document.title = `${pathname === "/comparisons" ? local.title : pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
     toggle(false);
     window.scrollTo(0, 0);
     return () => audio.stop();
@@ -93,6 +95,7 @@ function App() {
           {pages.map(([path, , , Page]) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
+          <Route path="/comparisons" element={<LocalResults />} />
           <Route path="/compare" element={<Comparison />} />
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
