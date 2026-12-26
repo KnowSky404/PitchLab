@@ -14,6 +14,12 @@ The suite exercises Web Audio scheduling and completion events, real browser Ind
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
 
+## Bounded Web playback
+
+Run `bun test tests/tone-schedule.test.ts tests/audio-engine.test.ts tests/explorer-playback.test.ts` and `bun run test:e2e e2e/tone-schedule.spec.ts` alongside the full suite. Use synthetic events and a silent output. The isolated browser fixture bundles the engine source for a gesture-driven button and intercepts gain automation to send zeros to native audio nodes. Require no allocations for an invalid tail, then two starts 600 ms apart, 400 ms durations, independent peaks scaled once and a single successful result. The Settings test uses the app bundle and holds resume pending through a volume change, page exit, hiding and navigation. Releasing the old promise must allocate zero oscillators.
+
+Use the fake clock and node tests for late resumes, duplicate callbacks, cancellation between starts, an expired lead, interrupted contexts, setup failures and both timeouts. Require disconnection of partial graphs and an explicit gesture to retry. Compare the original Direction frequencies, ramps and fixed gain and check Explorer notes outside the explicit band. These tests establish scheduled values and lifecycle behavior only. Physical output, timing and audibility still require device checks.
+
 ## Fixed-level assessment evidence
 
 Run `bun test tests/assessment-evidence.test.ts tests/assessment-history.test.ts` and `bun run test:e2e e2e/assessment-evidence.spec.ts e2e/history-assessment.spec.ts` in addition to the full gates. Import a synthetic completed 10/20 Direction assessment and an abandoned assessment under the same conditions. Check the [expected limits and exclusions](WEB_SPEC_0.4-0.5.md), progress counts and unchanged selected JSON. Filter to abandoned only and verify there is no interval or score. Reload in English at 320 CSS px. Inspect larger text, dark appearance and keyboard navigation separately. No microphone or live provider is needed.

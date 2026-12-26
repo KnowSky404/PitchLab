@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-Status: staged proposal. Only A is in the first implementation slice. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C–I remain proposals. Scored level roving needs a separate review of single-tone frequency cues before implementation. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -8,7 +8,7 @@ Read [Product](PRODUCT.md), [Roadmap](ROADMAP.md), [Measurement](MEASUREMENT.md)
 
 - [Training](../src/domain/training/session.ts) already scores valid answers and keeps missing counts. [Trends](../src/domain/training/analytics.ts) require two completed rows and show recent results. The practice recommendation is a goal rule. A single 20-pair assessment cannot establish a discrimination threshold.
 - [History](../src/features/History.tsx) applies local filters, hides unfinished assessment feedback and separates exchange. [Reports](../src/storage/analysis.ts) already group completed rows and compare matched vocal conditions. Preserve them. A adds a read-only view of all selected fixed-level assessment evidence, including single sessions, without changing those exports.
-- [Storage](../src/storage/index.ts), [schema](../src/storage/schema.ts) and [sync](../src/storage/sync.ts) accept Direction v1 and vocal v2. Unknown rows can be skipped on read and block snapshots. A new exercise must never masquerade as either. [Audio](../src/audio/engine.ts) schedules equally spaced tones with one gain. Future variable-gain and rhythm tasks need explicit event schedules.
+- [Storage](../src/storage/index.ts), [schema](../src/storage/schema.ts) and [sync](../src/storage/sync.ts) accept Direction v1 and vocal v2. Unknown rows can be skipped on read and block snapshots. A new exercise must never masquerade as either. [Audio](../src/audio/engine.ts) keeps fixed-gain references and accepts [explicit event schedules](../src/audio/toneSchedule.ts) through the same playback owner. No new exercise is exposed.
 
 ## Requirement, design and dependency matrix
 

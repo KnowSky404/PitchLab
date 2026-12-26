@@ -1,82 +1,160 @@
-type Sound = {
-  durationMs: number;
-  gapMs: number;
-  attackMs: number;
-  releaseMs: number;
-  peakGain: number;
-};
+import { leadMs, prepareLegacy, prepareTones, type Sound, type ToneEvent } from "./toneSchedule";
+
 const reference: Sound = { durationMs: 820, gapMs: 0, attackMs: 12, releaseMs: 35, peakGain: 0.16 };
 type Outcome = "ended" | "cancelled" | "error";
-class Engine {
+type Plan = ReturnType<typeof prepareTones>;
+type Voice = { osc: OscillatorNode; gain?: GainNode };
+const graceMs = 4000;
+function watchdog(fail: () => void, ms: number) {
+  const timer = setTimeout(fail, ms);
+  return () => clearTimeout(timer);
+}
+
+function dispose({ osc, gain }: Voice) {
+  try {
+    osc.stop();
+  } catch {
+    // An oscillator can fail before start. Still disconnect both nodes.
+  }
+  try {
+    osc.disconnect();
+  } catch {
+    // One failed disconnect must not strand the rest of the graph.
+  }
+  try {
+    gain?.disconnect();
+  } catch {
+    // Continue retiring the other voices.
+  }
+}
+
+function configureVoice(ctx: AudioContext, tone: ReturnType<Plan["scheduleAt"]>[number]) {
+  const { frequencyHz, peak, at, attackEnd, releaseStart, end } = tone;
+  const osc = ctx.createOscillator();
+  const voice: Voice = { osc };
+  try {
+    const gain = ctx.createGain();
+    voice.gain = gain;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(frequencyHz, at);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(peak, attackEnd);
+    gain.gain.setValueAtTime(peak, releaseStart);
+    gain.gain.linearRampToValueAtTime(0, end);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    return voice;
+  } catch (error) {
+    dispose(voice);
+    throw error;
+  }
+}
+
+export class Engine {
   private context?: AudioContext;
-  private cancel?: () => void;
+  private active?: { explicit: boolean; volume: number; cancel: () => void };
+
+  constructor(
+    private createContext = () => new AudioContext(),
+    private watch = watchdog,
+  ) {}
+
   async unlock() {
-    if (!this.context || this.context.state === "closed") this.context = new AudioContext();
+    if (!this.context || this.context.state === "closed") this.context = this.createContext();
     const ctx = this.context;
     if (ctx.state !== "running") await ctx.resume();
-    if (ctx.state !== "running") throw Error("audio");
+    if (ctx !== this.context || ctx.state !== "running") throw Error("audio");
     return ctx;
   }
+
   stop() {
-    this.cancel?.();
+    this.active?.cancel();
   }
-  play(frequencies: number[], volume: number, sound = reference): Promise<Outcome> {
+
+  checkVolume(volume: number) {
+    if (this.active && this.active.volume !== volume) this.stop();
+  }
+
+  play(frequencies: readonly number[], volume: number, sound = reference) {
+    return this.run(false, volume, () => prepareLegacy(frequencies, volume, sound));
+  }
+
+  // Explicit schedules never replace another in-flight schedule on a duplicate gesture.
+  playSchedule(events: readonly ToneEvent[], volume: number): Promise<Outcome> {
+    if (this.active?.explicit) return Promise.resolve("cancelled");
+    return this.run(true, volume, () => prepareTones(events, volume));
+  }
+
+  private run(explicit: boolean, volume: number, prepare: () => Plan): Promise<Outcome> {
     this.stop();
     return new Promise((resolve) => {
-      const nodes: { osc: OscillatorNode; gain: GainNode }[] = [];
-      let done = false;
+      const voices: Voice[] = [];
+      let context: AudioContext | undefined;
+      let disarm: (() => void) | undefined;
+      const owner = { explicit, volume, cancel: () => finish("cancelled") };
+      this.active = owner;
+      const current = () => this.active === owner;
       const finish = (result: Outcome) => {
-        if (done) return;
-        done = true;
-        this.cancel = undefined;
-        clearTimeout(timeout);
-        this.context?.removeEventListener("statechange", check);
-        for (const { osc, gain } of nodes) {
-          osc.onended = null;
-          osc.stop();
-          osc.disconnect();
-          gain.disconnect();
-        }
+        if (!current()) return;
+        this.active = undefined;
+        disarm?.();
+        context?.removeEventListener("statechange", check);
+        for (const { osc } of voices) osc.onended = null;
+        for (const voice of voices) dispose(voice);
         resolve(result);
       };
+      const fail = () => finish("error");
       const check = () => {
-        if (this.context?.state !== "running") finish("error");
+        if (!current()) return;
+        if (globalThis.document?.hidden) owner.cancel();
+        else if (context !== this.context || context?.state !== "running") fail();
       };
-      const timeout = setTimeout(
-        () => finish("error"),
-        4000 + frequencies.length * (sound.durationMs + sound.gapMs),
-      );
-      this.cancel = () => finish("cancelled");
+
       const start = async () => {
+        if (globalThis.document?.hidden) return owner.cancel();
+        const plan = prepare();
+        if (!current()) return;
+        disarm = this.watch(() => {
+          if (!context) fail();
+        }, graceMs);
         const ctx = await this.unlock();
-        if (done) return;
-        check();
-        if (done) return;
+        if (!current()) return;
+        context = ctx;
+        disarm();
+        disarm = this.watch(fail, graceMs + leadMs + plan.durationMs);
         ctx.addEventListener("statechange", check);
-        const startTime = ctx.currentTime + 0.035;
-        if (!frequencies.length || volume < 1 || volume > 100 || !Number.isFinite(volume))
-          throw new RangeError();
-        frequencies.forEach((freq, i) => {
-          if (!(freq > 0 && freq < ctx.sampleRate / 2)) throw new RangeError();
-          const osc = ctx.createOscillator(),
-            gain = ctx.createGain();
-          const at = startTime + (i * (sound.durationMs + sound.gapMs)) / 1000;
-          const end = at + sound.durationMs / 1000;
-          const peak = (sound.peakGain * volume) / 100;
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, at);
-          gain.gain.setValueAtTime(0, at);
-          gain.gain.linearRampToValueAtTime(peak, at + sound.attackMs / 1000);
-          gain.gain.setValueAtTime(peak, end - sound.releaseMs / 1000);
-          gain.gain.linearRampToValueAtTime(0, end);
-          osc.connect(gain).connect(ctx.destination);
-          if (i === frequencies.length - 1) osc.onended = () => finish("ended");
+        check();
+        if (!current()) return;
+        const now = ctx.currentTime;
+        const tones = plan.scheduleAt(now, ctx.sampleRate);
+        for (const tone of tones) {
+          const voice = configureVoice(ctx, tone);
+          if (!current()) return dispose(voice);
+          voices.push(voice);
+        }
+        let remaining = voices.length;
+        for (const { osc } of voices) {
+          osc.onended = () => {
+            if (!current() || !osc.onended) return;
+            osc.onended = null;
+            check();
+            if (--remaining === 0) finish("ended");
+          };
+        }
+        // Never let Web Audio silently clamp an expired start to "now".
+        for (const [i, { at, end }] of tones.entries()) {
+          check();
+          if (!current()) return;
+          const clock = ctx.currentTime;
+          if (!current()) return;
+          if (!(clock >= now && clock < now + leadMs / 1000)) return fail();
+          const { osc } = voices[i];
           osc.start(at);
-          nodes.push({ osc, gain });
+          if (!current()) return;
           osc.stop(end);
-        });
+        }
       };
-      void start().catch(() => finish("error"));
+      void start().catch(fail);
     });
   }
 }

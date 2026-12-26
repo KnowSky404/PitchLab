@@ -18,8 +18,9 @@ import { Direction } from "../features/Direction";
 import { Explorer } from "../features/Explorer";
 import { History } from "../features/History";
 import { Settings, Volume } from "../features/Settings";
-import { Provider } from "./data";
+import { Provider, useData } from "./data";
 import { audio } from "../audio/engine";
+import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import "../styles/app.css";
 import { Monitor, Control, Matching } from "../features/Vocal";
 import { modules } from "../i18n/vocal";
@@ -35,6 +36,9 @@ const pages = [
 ] as const;
 function App() {
   const { pathname } = useLocation();
+  const { settings } = useData();
+  useEffect(() => stopPlaybackWhenLeaving(document, window, () => audio.stop()), []);
+  useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
     document.title = `${pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室")} · PitchLab`;
