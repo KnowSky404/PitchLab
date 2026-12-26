@@ -32,6 +32,12 @@ struct VocalAttempt: Identifiable, Equatable {
         "\(id.uuidString):\(started):\(kind.rawValue):\(status.rawValue):\(stage.rawValue):\(finished):\(elapsed)"
     }
 
+    // Web VocalRun clamps duration to the finished response windows, even
+    // when buffered frames are processed faster than the wall clock.
+    static func minimumSeconds(_ finished: Int) -> Int64 {
+        Int64(Double(finished) * VocalResponseTrace.responseMs / 1_000)
+    }
+
     static func parse(_ line: String) throws -> Self {
         let fields = line.components(separatedBy: ":")
         guard fields.count == 7, let id = UUID(uuidString: fields[0]),
@@ -39,7 +45,7 @@ struct VocalAttempt: Identifiable, Equatable {
               let kind = Kind(rawValue: fields[2]), let status = Status(rawValue: fields[3]),
               let stage = Stage(rawValue: fields[4]),
               let count = Int(fields[5]), (0..<kind.planned).contains(count),
-              let seconds = Int64(fields[6]), (0...253402300799).contains(seconds),
+              let seconds = Int64(fields[6]), (minimumSeconds(count)...253402300799).contains(seconds),
               (status == .incomplete) == (stage == .opened),
               status != .incomplete || (count == 0 && seconds == 0),
               kind != .control || ![.reference, .guarding].contains(stage)

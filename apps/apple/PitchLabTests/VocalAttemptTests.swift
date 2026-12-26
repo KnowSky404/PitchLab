@@ -75,11 +75,21 @@ struct VocalAttemptTests {
         session.cancel()
         let row = try #require(log.load().first)
         #expect(row.status == .abandoned && row.finished == 1 && row.stage == .responding)
+        #expect(row.elapsed >= 5)
         #expect(row.line == "\(started.id.uuidString):\(started.started):unassisted:abandoned:responding:1:\(row.elapsed)")
         #expect(VocalSummary(session) == nil && session.takeConfirmedTraces() == nil)
         #expect(try VocalHistory(folder: root).verifiedRows().isEmpty)
         #expect(throws: ManualError.conflict) { try log.replace(started, with: nil) }
         #expect(try log.load() == [row])
+    }
+
+    @Test func rejectDurationsShorterThanFinishedWindows() throws {
+        for finished in [1, 2] {
+            let prefix = "\(UUID().uuidString):1800000000:unassisted:abandoned:responding:\(finished):"
+            let seconds = 5 * finished
+            #expect(throws: ManualError.invalid) { try VocalAttempt.parse(prefix + String(seconds - 1)) }
+            #expect(try VocalAttempt.parse(prefix + String(seconds)).finished == finished)
+        }
     }
 
     @Test func replayAndDelayedInterruptionDoNotScoreOrInsertTwice() throws {

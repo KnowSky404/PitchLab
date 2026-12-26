@@ -73,7 +73,8 @@ final class VocalPractice {
         let final = completed == nil ? VocalAttempt(
             id: id, started: marker.started, kind: marker.kind,
             status: interrupted && foreground ? .invalid : .abandoned, stage: stage,
-            finished: trial - 1, elapsed: opened.duration(to: .now).components.seconds
+            finished: trial - 1,
+            elapsed: max(VocalAttempt.minimumSeconds(trial - 1), opened.duration(to: .now).components.seconds)
         ) : nil
         do { try log.replace(marker, with: final) }
         catch { checkpointFailed = true }
