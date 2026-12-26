@@ -43,6 +43,8 @@ struct VocalReportsView: View {
                         .accessibilityIdentifier("vocal-empty")
                         .pitchRow()
                 } else {
+                    VocalPerformanceEntry(selection: $selection, calendar: localCalendar)
+                        .disabled(preview != nil || exporting)
                     reportOptions(rows)
                     Section("Saved sessions") {
                         ForEach(rows) { row in

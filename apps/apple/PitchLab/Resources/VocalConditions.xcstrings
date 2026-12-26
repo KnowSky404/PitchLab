@@ -352,6 +352,237 @@
           }
         }
       }
+    },
+    "Compare filtered sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较筛选出的训练"
+          }
+        }
+      }
+    },
+    "Couldn’t verify all saved fields. No comparison is available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证全部已保存字段，暂不能比较。"
+          }
+        }
+      }
+    },
+    "Feedback pairs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈方式对比"
+          }
+        }
+      }
+    },
+    "Trends": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "趋势"
+          }
+        }
+      }
+    },
+    "Vocal performance": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人声训练表现"
+          }
+        }
+      }
+    },
+    "Up to five recent sessions per group, oldest first. Settings, feedback, replay and conditions must match.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每组按时间顺序展示最近五次训练。设置、反馈方式、重播情况与训练条件须一致。"
+          }
+        }
+      }
+    },
+    "Goals reached / measurable responses at the same target, settings and conditions. Excludes replays and delayed feedback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一目标音、相同设置和训练条件下的达标题数 / 可测题数。排除重播和结束后反馈。"
+          }
+        }
+      }
+    },
+    "Filtered sessions: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选出的训练：%lld"
+          }
+        }
+      }
+    },
+    "No saved setup: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存设置：%lld"
+          }
+        }
+      }
+    },
+    "Incomplete environment: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境描述不完整：%lld"
+          }
+        }
+      }
+    },
+    "Input rate changed: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入采样率发生变化：%lld"
+          }
+        }
+      }
+    },
+    "Only saved device summaries with setup, full environment descriptions and a consistent input rate qualify. Matching records cannot establish acoustic equivalence or improvement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅纳入已保存设置、完整环境描述且输入采样率一致的本机摘要。条件匹配不能证明实际声学环境相同，也无法据此判断进步。"
+          }
+        }
+      }
+    },
+    "Matched group %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匹配组 %lld"
+          }
+        }
+      }
+    },
+    "No sessions have enough matching evidence. Check the exclusions below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可用于比较的训练，请查看下方的排除原因。"
+          }
+        }
+      }
+    },
+    "Feedback pairs require Vocal Pitch Matching. Check Trends for other exercises.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈方式对比仅适用于单音匹配。其他练习请查看「趋势」。"
+          }
+        }
+      }
+    },
+    "Include both guided practice and unassisted assessment. Check the filters and saved settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需同时包含实时指导练习与无辅助测评。请检查筛选条件和已保存的设置。"
+          }
+        }
+      }
+    },
+    "Both feedback modes need measurable responses without replay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两种反馈方式都需要未重播且可测的作答。"
+          }
+        }
+      }
+    },
+    "No shared target with the same settings, input rate and environment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相同设置、输入采样率和环境下，没有匹配的目标音。"
+          }
+        }
+      }
+    },
+    "One observation only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅一次观测"
+          }
+        }
+      }
+    },
+    "Group %lld · n=%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 组 · n=%lld"
+          }
+        }
+      }
+    },
+    "±%lld cents · %lld ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "±%lld 音分 · %lld 毫秒"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
