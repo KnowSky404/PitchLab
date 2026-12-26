@@ -228,3 +228,44 @@ test("immediate Back revokes a pending clear and its one-time permission", async
   await open(page, 2);
   expect((await download(page, "all")).attempts).toEqual([pitch, gain]);
 });
+
+test("mixed writer versions round-trip exactly and invalid additions leave them intact", async ({
+  page,
+}) => {
+  const versions = [
+    "00.05.0",
+    "0.3.0-dev.01",
+    "0.5.0-alpha.0",
+    "0.5.0-beta.1",
+    "0.5.0-rc.12",
+    "0.5.0",
+  ];
+  const rows = versions.flatMap((appVersion, index) =>
+    [pitch, gain].map((row, offset) => ({
+      ...row,
+      attemptId: row.attemptId.slice(0, -2) + String(10 + index * 2 + offset),
+      appVersion,
+    })),
+  );
+  await open(page, 0);
+  await upload(page).setInputFiles(file(...rows));
+  await button(page, "Confirm restore").click();
+  await expect(page.locator("main")).toContainText("Change committed.");
+  await page.reload();
+  await open(page, rows.length);
+  const saved = await download(page, "all");
+  expect(saved.attempts).toEqual(rows);
+  await upload(page).setInputFiles(file(...saved.attempts));
+  await expect(page.locator("main")).toContainText(`Additions 0 · Identical ${rows.length}`);
+  for (const bad of [
+    { ...gain, appVersion: "0.5.0-beta.01" },
+    { ...rows[0], appVersion: "0.5.0" },
+  ]) {
+    await upload(page).setInputFiles(file(pitch, bad));
+    await expect(page.getByRole("alert")).toContainText("Could not verify");
+    await expect(button(page, "Confirm restore")).toHaveCount(0);
+    await page.reload();
+    await open(page, rows.length);
+    expect((await download(page, "all")).attempts).toEqual(rows);
+  }
+});

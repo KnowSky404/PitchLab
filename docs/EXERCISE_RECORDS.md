@@ -32,9 +32,20 @@ The envelope is `{format:"pitchlab-exercises",version:1,exportedAt,attempts}`. A
 | One trial                           | 1–32 events under the [bounded schedule](WEB_SPEC_0.4-0.5.md) and at most 32 practice replays    |
 | Duration                            | At most 24 hours of monotonic elapsed time per attempt                                           |
 | Protocol                            | Up to 40 characters from a–z, 0–9 and hyphens, starting with a letter. Integer version 1–65,535. |
-| Application version                 | Three numeric components with optional `-dev.N`, up to four digits per component                 |
+| Application version                 | Three numeric components and an optional [writer suffix](#writer-versions).                      |
 
 All limits apply together. The reader checks file size before reading, then bounds structure and array lengths before parsing. Every accepted write leaves room for one complete backup within the format limits. Browser quota may be lower. No automatic pruning takes place.
+
+## Writer versions
+
+Both comparison protocols preserve `appVersion` exactly, including legacy zero padding. Every numeric component has one to four ASCII digits. The wire limit remains 40 ASCII characters.
+
+- Legacy `X.Y.Z` and `X.Y.Z-dev.N` accept leading zeros for compatibility.
+- For `X.Y.Z-alpha.N`, `X.Y.Z-beta.N` and `X.Y.Z-rc.N`, each of X, Y, Z and N must be zero or 1–9999 without leading zeros. Only these lowercase channels are added. Reject build metadata, whitespace and other suffixes.
+
+The version identifies the writer. It does not change the schema, scoring rules or protocol. Two records with the same attempt ID and different writer strings conflict, even if those strings differ only in padding.
+
+**Roll out the compatible reader first.** Keep a verified bundle with this reader available for rollback before enabling a prerelease writer or importing a file containing the new forms. Refresh older tabs. A single confirmed import or save of such a row prevents older readers from opening or exporting the entire comparison store. If that happens, reopen the same origin with the compatible reader and check the records again. Never clear, convert or relabel records to regain access.
 
 ## Completed attempts
 
@@ -50,6 +61,6 @@ A trusted protocol registration must check the exact version's supported conditi
 2. Review a validated snapshot. Export all or an explicit nonempty selection. Reject duplicate and absent selections. A damaged row, mismatched key, unrecognized layout or future database version blocks use without deleting or rewriting anything.
 3. Validate the entire incoming file. Reject repeated IDs within it and conflicting records under an existing ID. Preview addition and exact-repeat counts without adding records. Reimporting an identical backup adds zero records.
 4. Confirmation rechecks the exact stored snapshot in the same read-write transaction as the inserts. A changed snapshot requires fresh review. Delete and clear also require the reviewed snapshot. Abort on any enqueue, constraint, quota or transaction failure. Report success only after commit.
-5. Rollback restores the prior Web bundle and leaves the separate database in place. Never clear browser storage as part of rollback. Reopen with a compatible version to recover exercise records.
+5. Roll back only to a bundle that accepts all [stored writer versions](#writer-versions). Leave the separate database intact.
 
 See the [validation procedure](VALIDATION.md#exercise-record-isolation).
