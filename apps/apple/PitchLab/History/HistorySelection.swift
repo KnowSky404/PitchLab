@@ -1,6 +1,22 @@
 import Foundation
 import PitchLabCore
 
+/// The Web readers check the complete canonical v1 protocol, not just the exercise.
+/// Apple storage versions and playback profiles are not Web protocol IDs.
+enum HistoryProtocol: String, CaseIterable {
+    case direction = "pitch-direction"
+    case control = "vocal-control"
+    case matching = "vocal-matching"
+    case noWebID
+
+    init(_ session: WebSession) {
+        switch session {
+        case .direction(let row): self = row.isWeb ? .direction : .noWebID
+        case .vocal(let info, _): self = info.control ? .control : .matching
+        }
+    }
+}
+
 /// Display-time selection. The persisted summary remains unchanged.
 struct HistorySelection: Equatable {
     enum Source: Hashable {
@@ -13,6 +29,7 @@ struct HistorySelection: Equatable {
     enum Difficulty: Hashable { case cents(Int), motion(VocalControl.Motion) }
 
     var source: Source?
+    var webProtocol: HistoryProtocol?
     var mode: DirectionMode?
     var exercise: Exercise?
     var status: Status?
@@ -70,7 +87,9 @@ struct HistorySelection: Equatable {
 
     private func matches(_ origin: Source, _ module: Exercise, _ training: DirectionMode, _ state: Status,
                          _ policy: Feedback, _ value: Difficulty?, _ date: Date, _ calendar: Calendar) -> Bool {
-        !isInvalid(in: calendar) && includes(origin) &&
+        let recorded: HistoryProtocol = origin == .webExchange ? .direction : .noWebID
+        return !isInvalid(in: calendar) && includes(origin) &&
+            (webProtocol == nil || webProtocol == recorded) &&
             (mode == nil || mode == training) && (exercise == nil || exercise == module) &&
             (status == nil || status == state) && (feedback == nil || feedback == policy) &&
             (difficulty == nil || difficulty == value) && includesDay(date, in: calendar)
@@ -89,11 +108,10 @@ struct HistorySelection: Equatable {
 
 /// The restored Web reader only accepts completed sessions of the three v1 protocols.
 struct RestoredFilters: Equatable {
-    enum Exercise: String, CaseIterable {
-        case direction = "pitch-direction", control = "vocal-control", matching = "vocal-matching"
-    }
+    typealias Exercise = HistorySelection.Exercise
 
     var exercise: Exercise?
+    var webProtocol: HistoryProtocol?
     var mode: DirectionMode?
     var feedback: String?
     var difficulty: String?
@@ -125,6 +143,7 @@ struct RestoredFilters: Equatable {
                 policy = info.feedback
                 level = info.control ? info.motion : info.toleranceCents.map { String($0) }
             }
+            if let webProtocol, webProtocol != HistoryProtocol(row) { return false }
             if let exercise, exercise != kind { return false }
             if let mode, (mode == .assessment) != assessment { return false }
             if let feedback, feedback != policy { return false }

@@ -27,8 +27,9 @@ struct HistoryView: View {
         let exchangeEntries = history.sharedHistory
         let hasRestored = history.webRestoreToken != nil && !history.restoredSessions.isEmpty
         let saved = vocals.visibleSummaries
-        let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty || !saved.isEmpty ||
-            vocalAttempts?.isEmpty == false || attempts?.rows.isEmpty == false || assessmentAttempts?.rows.isEmpty == false
+        let hasApple = !nativeEntries.isEmpty || !saved.isEmpty || vocalAttempts?.isEmpty == false ||
+            attempts?.rows.isEmpty == false || assessmentAttempts?.rows.isEmpty == false
+        let hasRecords = hasApple || !exchangeEntries.isEmpty
         let voice = saved.filter { selection.matches($0, in: localCalendar) }
         let unfinishedVoice = vocalAttempts?.filter { selection.matches($0, in: localCalendar) }
         let practices = attempts?.rows.filter { selection.matches($0, in: localCalendar) }
@@ -82,7 +83,7 @@ struct HistoryView: View {
                 .pitchRow()
             }
             if hasRecords || selection.isActive {
-                HistoryFilters(selection: $selection)
+                HistoryFilters(selection: $selection, protocols: availableProtocols(exchangeEntries, hasApple: hasApple))
             }
             if selection.isInvalid(in: localCalendar) {
                 Label("The start date must be on or before the end date.", systemImage: "exclamationmark.circle")
@@ -200,6 +201,12 @@ struct HistoryView: View {
         } message: {
             Text("No records were changed. Check the filters and completed device rounds before retrying.")
         }
+    }
+
+    private func availableProtocols(_ shared: [ExchangeRow], hasApple: Bool) -> Set<HistoryProtocol> {
+        var options: Set<HistoryProtocol> = hasApple ? [.noWebID] : []
+        for row in shared { options.insert(row.isWeb ? .direction : .noWebID) }
+        return options
     }
 
     private func refreshAttempts() {

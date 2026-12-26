@@ -77,6 +77,39 @@
           }
         }
       }
+    },
+    "Web protocol": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web 协议"
+          }
+        }
+      }
+    },
+    "All protocols": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部协议"
+          }
+        }
+      }
+    },
+    "No Web protocol ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无 Web 协议 ID"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
