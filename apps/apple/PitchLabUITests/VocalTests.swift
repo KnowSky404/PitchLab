@@ -272,6 +272,45 @@ final class VocalTests: XCTestCase {
         tap("performance-close")
     }
 
+    private func showHomeVocal() {
+        let toggle = app.buttons["home-vocal"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        for _ in 0..<14 where !toggle.isHittable || toggle.frame.maxY > app.frame.maxY - 100 {
+            if toggle.frame.maxY > 0 && toggle.frame.minY < 80 { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(toggle.isHittable)
+        toggle.tap()
+    }
+
+    func testHomeVocalOverviewAndBackgroundRevocation() {
+        open("control", chinese: pad)
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        saveWithConditions(reusing: false)
+        app.terminate()
+        app.launch()
+        let group = app.descendants(matching: .any)["home-vocal-group-0"].firstMatch
+        XCTAssertFalse(group.exists)
+        showHomeVocal()
+        XCTAssertTrue(group.waitForExistence(timeout: 7))
+        reveal(group)
+        XCTAssertTrue(group.label.contains("n=1"), group.label)
+        XCTAssertFalse(group.label.contains("101") || group.label.contains("Hz"))
+        snapshot("HomeGroup")
+        let direction = app.staticTexts[pad ? "音高走向或平稳保持是否正确" : "Direction or steady correct"].firstMatch
+        reveal(direction)
+        snapshot("HomePoint")
+        leaveAndReturn()
+        XCTAssertTrue(group.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(direction.exists)
+        showHomeVocal()
+        XCTAssertTrue(group.waitForExistence(timeout: 5))
+        tab("history", "History")
+        tab("home", "Home")
+        XCTAssertTrue(group.waitForNonExistence(timeout: 5))
+    }
+
     func testPerformanceMissingSetup() {
         open("control", chinese: pad)
         start()
@@ -279,6 +318,12 @@ final class VocalTests: XCTestCase {
         reveal(app.buttons["vocal-save"].firstMatch)
         tap("vocal-save")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        showHomeVocal()
+        XCTAssertTrue(app.staticTexts["home-vocal-ineligible"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.descendants(matching: .any)["home-vocal-group-0"].exists)
+        snapshot("HomeExcluded")
         reopenHistory(chinese: pad)
         reveal(app.buttons["vocal-reports"].firstMatch)
         tap("vocal-reports")

@@ -260,13 +260,18 @@ final class HistoryStore {
         return practiceDetails.load(entry)
     }
 
-    /// Local includes confirmed Apple backup imports. Never read shared exchange,
-    /// private account rows or a completion awaiting its identity decision.
-    func recentActivity(vocals: VocalHistory, sceneActive: Bool) -> RecentActivity? {
+    func activityScope(vocals: VocalHistory, sceneActive: Bool) -> UUID? {
         guard sceneActive, !storageError, !exchangeError, !vocals.failed,
               status == .local || status == .reconciled,
               !enabled || (usingCloudArchive && status == .reconciled),
               operation == nil, checks.isEmpty else { return nil }
+        return generation
+    }
+
+    /// Local includes confirmed Apple backup imports. Never read shared exchange,
+    /// private account rows or a completion awaiting its identity decision.
+    func recentActivity(vocals: VocalHistory, sceneActive: Bool) -> RecentActivity? {
+        guard activityScope(vocals: vocals, sceneActive: sceneActive) != nil else { return nil }
         return RecentActivity(direction: local, vocals: vocals.visibleSummaries)
     }
 
