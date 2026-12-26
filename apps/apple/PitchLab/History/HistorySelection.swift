@@ -7,13 +7,21 @@ struct HistorySelection: Equatable {
         case native, webExchange, appleExchange
     }
 
+    enum Exercise { case direction, control, matching }
+    enum Status: String { case completed, incomplete, abandoned, invalid }
+    enum Feedback { case immediate, final, guided, delayed, unassisted }
+    enum Difficulty: Hashable { case cents(Int), motion(VocalControl.Motion) }
+
     var source: Source?
     var mode: DirectionMode?
-    var level: Int?
+    var exercise: Exercise?
+    var status: Status?
+    var feedback: Feedback?
+    var difficulty: Difficulty?
     var from: Date?
     var through: Date?
 
-    var isActive: Bool { source != nil || mode != nil || level != nil || from != nil || through != nil }
+    var isActive: Bool { self != Self() }
 
     func includes(_ candidate: Source) -> Bool { source == nil || source == candidate }
 
@@ -25,10 +33,47 @@ struct HistorySelection: Equatable {
     func matches(
         source: Source = .native, mode: DirectionMode, level: Int, date: Date, in calendar: Calendar
     ) -> Bool {
-        guard !isInvalid(in: calendar), includes(source),
-              self.mode.map({ $0 == mode }) ?? true,
-              self.level.map({ $0 == level }) ?? true else { return false }
-        return includesDay(date, in: calendar)
+        matches(source, .direction, mode, .completed, mode == .practice ? .immediate : .final,
+                .cents(level), date, calendar)
+    }
+
+    func matches(_ row: DirectionAttempt, in calendar: Calendar) -> Bool {
+        guard let state = Status(rawValue: row.status.rawValue) else { return false }
+        return matches(.native, .direction, row.mode, state, row.mode == .practice ? .immediate : .final,
+                       .cents(row.level), Date(timeIntervalSince1970: Double(row.started)), calendar)
+    }
+
+    func matches(_ row: VocalSummary, in calendar: Calendar) -> Bool {
+        let value = row.motion.flatMap(VocalControl.Motion.init(rawValue:)).map(Difficulty.motion)
+            ?? row.tolerance.map(Difficulty.cents)
+        return matchesVocal(row.mode, status: .completed, difficulty: value, date: row.date, in: calendar)
+    }
+
+    func matches(_ row: VocalAttempt, in calendar: Calendar) -> Bool {
+        guard let state = Status(rawValue: row.status.rawValue),
+              let kind = VocalSummary.Mode(rawValue: row.kind.rawValue) else { return false }
+        // Checkpoints deliberately retain no motion or tolerance.
+        return matchesVocal(kind, status: state, difficulty: nil,
+                            date: Date(timeIntervalSince1970: Double(row.started)), in: calendar)
+    }
+
+    private func matchesVocal(_ kind: VocalSummary.Mode, status: Status, difficulty: Difficulty?,
+                              date: Date, in calendar: Calendar) -> Bool {
+        let policy: Feedback = switch kind {
+        case .control, .guided: .guided
+        case .delayed: .delayed
+        case .unassisted: .unassisted
+        }
+        return matches(.native, kind == .control ? .control : .matching,
+                       kind == .unassisted ? .assessment : .practice, status, policy, difficulty, date, calendar)
+    }
+
+    private func matches(_ origin: Source, _ module: Exercise, _ training: DirectionMode, _ state: Status,
+                         _ policy: Feedback, _ value: Difficulty?, _ date: Date, _ calendar: Calendar) -> Bool {
+        !isInvalid(in: calendar) && includes(origin) &&
+            (mode == nil || mode == training) && (exercise == nil || exercise == module) &&
+            (status == nil || status == state) && (feedback == nil || feedback == policy) &&
+            (difficulty == nil || difficulty == value) && includesDay(date, in: calendar)
     }
 
     func includesDay(_ date: Date, in calendar: Calendar) -> Bool {

@@ -159,25 +159,29 @@ private struct SavedVocalTraces: View {
 struct VocalHistorySection: View {
     @Environment(VocalHistory.self) private var store
 
+    let filtered: [VocalSummary]?
+
     var body: some View {
         if store.failed {
             Text("Vocal summaries are unavailable. No records were replaced.")
                 .foregroundStyle(Color.pitchNegative)
         }
-        let visible = store.visibleSummaries
+        let visible = store.failed ? [] : (filtered ?? store.visibleSummaries)
         if !visible.isEmpty {
             Section("Vocal summaries on this device") {
                 ForEach(visible) { item in
                     DisclosureGroup {
-                        VocalSummaryView(summary: item, showIndicators: true)
-                        if let evidence = item.setupEvidence {
-                            SavedVocalSetup(settings: evidence)
+                        VocalSummaryView(summary: item, showIndicators: filtered == nil)
+                        if filtered == nil {
+                            if let evidence = item.setupEvidence {
+                                SavedVocalSetup(settings: evidence)
+                            }
+                            SavedVocalConditions(summary: item)
+                            if let traces = item.traceEvidence {
+                                SavedVocalTraces(summary: item, traces: traces)
+                            }
+                            DeleteVocalSummaryButton(summary: item)
                         }
-                        SavedVocalConditions(summary: item)
-                        if let traces = item.traceEvidence {
-                            SavedVocalTraces(summary: item, traces: traces)
-                        }
-                        DeleteVocalSummaryButton(summary: item)
                     } label: {
                         VStack(alignment: .leading) {
                             Text(item.mode == .control ? "Pitch Control" : "Vocal Pitch Matching")

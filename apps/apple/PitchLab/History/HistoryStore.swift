@@ -126,6 +126,14 @@ final class HistoryStore {
     }
 
     var practicePause: PracticePauseFile { PracticePauseFile(root: root) }
+    // Filtered lists may also contain account, exchange, vocal and unfinished rows.
+    // The report continues to cover only completed Direction scores on this device.
+    func hasReportScores(_ selection: HistorySelection, in calendar: Calendar) -> Bool {
+        !storageError && local.contains {
+            selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
+        }
+    }
+
     var hasDeviceHistory: Bool { !local.isEmpty }
     var supported: Bool { cloud != nil }
     var enabled: Bool { binding != nil }
