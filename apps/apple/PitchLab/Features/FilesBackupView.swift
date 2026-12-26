@@ -26,7 +26,10 @@ struct FilesBackupView: View {
         let top = UIDevice.current.userInterfaceIdiom == .pad && width == .regular
         Form {
             if top { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            if history.fileScope == nil {
+            if history.filesRecoveryRequired {
+                Text("Could not verify rollback. Keep your file and check History and Settings before retrying.", tableName: "FilesBackup")
+                    .foregroundStyle(Color.pitchNegative).accessibilityIdentifier("files-recovery").pitchRow()
+            } else if history.fileScope == nil {
                 Text("Requires local history with iCloud sync off and verified storage. Reopen the app if storage is unavailable.", tableName: "AppleBackupFiles").pitchRow()
             } else if let review {
                 preview(review)
@@ -204,7 +207,7 @@ struct FilesBackupView: View {
         switch error {
         case ManualError.tooLarge: notice = "Limit exceeded. Use at most 950,000 bytes, 5,000 rounds and 50 Apple answer sets per mode."
         case ManualError.conflict: notice = "Conflicting IDs or changed local data. Check History and review again."
-        case ManualError.uncertain: notice = "Could not verify rollback. Keep your file and check History and Settings before retrying."
+        case ManualError.uncertain: history.requireFilesRecovery()
         case ManualError.missing: notice = "No restored Web sessions. Turn off trial details for a settings-only file."
         case FilesIssue.interrupted: notice = "This backup includes unfinished records. Only complete sessions are supported."
         case FilesIssue.traces: notice = "This backup contains vocal traces. No records were transferred."

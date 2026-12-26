@@ -67,6 +67,40 @@ struct HistorySyncTests {
         return round
     }
 
+    @Test func laterAccountCollisionKeepsOriginalsAndHidesImportedAnswersUntilResolved() async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let pad = try device("pad")
+        let (practice, signal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
+        #expect(phone.record(practice, id: signal.id, at: completed, playback: signal))
+        let score = try #require(phone.entries.first)
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + "pad"))
+        let settings = WebPreferenceReview.Store(defaults: defaults) { _ in Issue.record("Unexpected edit") }
+        let vocals = VocalHistory(folder: root.appending(path: "voice"))
+        let export = try FilesReview(history: phone, vocals: vocals, store: settings, details: true)
+        let bytes = try #require(try export.confirm(allowingDetails: export.id))
+        let restore = try FilesReview(history: pad, vocals: vocals, store: settings, restoring: bytes)
+        _ = try restore.confirm(allowingDetails: restore.id)
+        #expect(pad.checkedFileRow(score.id)?.answers != nil)
+        let original = root.appending(path: "pad/manual").appending(path: FilesLibrary.filename)
+        let preimage = try Data(contentsOf: original)
+        cloud.rows["A"] = [score]
+        pad.enable()
+        await pad.waitForIdle()
+        #expect(pad.entries == [score])
+        #expect(pad.checkedFileRow(score.id) == nil)
+        pad.disable()
+        for history in [pad, try device("pad")] {
+            #expect(history.filesError && history.importedFileRows.isEmpty)
+            #expect(history.checkedFileRow(score.id) == nil)
+            #expect(throws: ManualError.conflict) {
+                try FilesReview(history: history, vocals: vocals, store: settings, details: true)
+            }
+        }
+        #expect(try Data(contentsOf: original) == preimage)
+        #expect(cloud.rows["A"] == [score] && cloud.uploadAttempts == 0)
+    }
+
     @Test func offlineDetailsStayOnOriginDeviceAndNeverEnterCloudArchive() async throws {
         defer { cleanup() }
         let phone = try device("phone")

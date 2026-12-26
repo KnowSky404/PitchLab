@@ -105,8 +105,12 @@ final class FilesBackupUITests: XCTestCase {
     private func authorize() {
         let grant = app.switches["files-authorize"].firstMatch
         reach(grant)
+        // At accessibility sizes the switch can enter the visible part of
+        // the lazy Form while the next row has not yet been instantiated.
+        for _ in 0..<3 where !confirm.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(confirm.exists)
         XCTAssertFalse(confirm.isEnabled)
+        reach(grant)
         let control = grant.switches.firstMatch
         (control.exists ? control : grant).tap()
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 5))
@@ -141,6 +145,7 @@ final class FilesBackupUITests: XCTestCase {
         tap("files-cancel")
         pick("PitchLabMixed")
         XCTAssertTrue(app.staticTexts["files-new"].label.contains("0"))
+        reach(app.buttons["files-cancel"].firstMatch)
         XCTAssertFalse(confirm.exists)
     }
 

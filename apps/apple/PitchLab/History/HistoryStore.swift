@@ -75,6 +75,9 @@ final class HistoryStore {
     private var exchange: [ExchangeRow] = []
     private var importedFiles = FilesLibrary(rows: [])
     private(set) var filesError = false
+    private(set) var filesRecoveryRequired = false
+
+    func requireFilesRecovery() { filesRecoveryRequired = true }
     private var restoredDirections: [ExchangeRow] = []
     private var restoredMixed: [WebSession] = []
     private(set) var restoreRevision = UUID()
@@ -471,6 +474,12 @@ final class HistoryStore {
         invalidate()
         defaults.removeObject(forKey: consentKey)
         binding = nil
+        // Account cache entries may have arrived while local files were
+        // hidden. Apply the same conflict policy here and on cold launch.
+        if !importedFiles.rows.isEmpty {
+            do { try manual.rejectAccountKeys(importedFiles.rows.map { $0.id.uuidString }) }
+            catch { filesError = true }
+        }
         status = .local
     }
 
@@ -840,7 +849,7 @@ extension HistoryStore {
 }
 
 extension HistoryStore {
-    var fileScope: UUID? { webRestoreToken != nil && !filesError ? answerScope : nil }
+    var fileScope: UUID? { webRestoreToken != nil && !filesError && !filesRecoveryRequired ? answerScope : nil }
     var importedFileRows: [FilesLibrary.Row] { fileScope == nil ? [] : importedFiles.rows }
 
     private func checkedLibrary() throws -> FilesLibrary {

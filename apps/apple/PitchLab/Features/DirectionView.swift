@@ -215,7 +215,7 @@ struct DirectionView: View {
         }
         .id("answers-" + mode.rawValue)
         .accessibilityIdentifier("keep-answers")
-        Text("Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio, sync or export.", tableName: "DirectionAnswers")
+        Text("Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio or automatic sync. Plaintext export to Files requires separate permission later.", tableName: "DirectionAnswers")
             .font(.footnote).foregroundStyle(Color.pitchMuted)
     }
 

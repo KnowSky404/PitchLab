@@ -319,7 +319,11 @@ final class FilesReview: Identifiable {
                 _ = try web.confirm(in: history, validatePublication: publishSettings)
             } else { throw ManualError.invalid }
         } catch {
-            if let receipt, !receipt.undo(in: store) { throw ManualError.uncertain }
+            let failedUndo = receipt.map { !$0.undo(in: store) } ?? false
+            if failedUndo || (error as? ManualError) == .uncertain {
+                history.requireFilesRecovery()
+                throw ManualError.uncertain
+            }
             throw error
         }
         return nil

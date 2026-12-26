@@ -159,6 +159,22 @@ struct FilesBackupTests {
         #expect(HistoryStore(root: root).importedFileRows == [one])
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    @Test func uncertainPublicationKeepsANonsensitiveRecoveryWarningBeyondRevocation() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        let plan = try importing([row()], history)
+        let bytes = Data("unverified".utf8)
+        let prior = values
+        history.afterFilePublication = { try bytes.write(to: archive) }
+        #expect(throws: ManualError.uncertain) { try plan.confirm() }
+        history.suspend()
+        #expect(history.filesRecoveryRequired && history.fileScope == nil)
+        #expect(history.importedFileRows.isEmpty && values == prior)
+        #expect(try Data(contentsOf: archive) == bytes)
+    }
+    #endif
+
     @Test func outsideMutationAndLinksNeverRedirectRestore() throws {
         defer { cleanup() }
         let history = HistoryStore(root: root)
