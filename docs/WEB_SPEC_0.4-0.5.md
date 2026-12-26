@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. H1 adds beat practice at `/beat`. H2 adds rhythm pattern comparison at `/patterns`. Adaptive estimation, relative-pitch assessment, G2 and I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. G2 adds interval practice at `/intervals`. H1 adds beat practice at `/beat`. H2 adds rhythm pattern comparison at `/patterns`. Adaptive estimation and relative-pitch assessment remain proposals. I covers integrated acceptance. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -117,6 +117,22 @@ Practice consists of eight questions. Allow two exact replays per question befor
 
 The 300-cent pair always stays in one group and the 700-cent pair always crosses. Because one is always paired with the other, recognizing just one interval is sufficient even with transposition. Before any assessment, separately review a design that does not let either pair alone determine the answer. Check rank, direction, endpoint and single-pair strategies again. Do not infer general relative-pitch ability.
 
+### G2 · Interval practice
+
+Open `/intervals` from Overview. The in-memory `interval-identification` v1 practice asks how far a single pair rises. A semitone is 100 cents. Use the musical names as learning labels for these distances in twelve-tone equal temperament. No notation or knowledge of enharmonic spelling is required.
+
+| Choice  | Musical name   | Semitones | Cents |
+| ------- | -------------- | --------- | ----- |
+| Smaller | Minor third    | 3         | 300   |
+| Middle  | Perfect fourth | 5         | 500   |
+| Larger  | Perfect fifth  | 7         | 700   |
+
+Choose smaller and larger for eight questions or all three for twelve. Fix the selected set for the block. Generate four presentations per choice. For each presentation draw a fresh first MIDI note uniformly from 48 through 71 (C3 through B4), independently with replacement. Add the selected positive number of semitones. Use the rejection sampling and whole-block shuffle from F. Both tones are original 400 ms sines, 200 ms apart from first release end to second onset. Use A4 = 440 Hz, 12 ms attack, 25 ms release and peak 0.12 scaled by master volume. Every pair ends 1,000 ms after its first onset.
+
+Validate both scheduled frequencies against the unrounded MIDI conversions. Require a positive MIDI step count in the selected set and a signed 1,200 × log₂(second Hz / first Hz) within 10⁻⁹ cent of that interval. Reveal the answer, distance and diagram only after a response. Two exact replays per question are available before answering. Each play requires a gesture. Stop, volume change, navigation, background, timeout and audio interruption discard the unfinished block. No total score, assessment, storage or sync.
+
+**Shortcut check.** At a fixed position before earlier answers are known, the 24 starts are equally likely for each interval. A uniform guess averages 50% or 33⅓% depending on the set. Across the 48 or 72 equally likely cells, any single first note is compatible with all choices. The second note spans MIDI 51–78. For each of those 28 endings, an ideal rule using just that pitch can identify one cell correctly. This gives 28/48 or 28/72, respectively. Extreme endings can identify the interval uniquely. Counting previous answers can help because each interval occurs four times. These are theoretical properties of the exercise. Do not infer general relative pitch or hearing ability.
+
 ### H1 · Beat practice
 
 Open `/beat` from Overview. The in-memory `beat` v1 exercise asks whether the fifth pulse is early or late. At 90 BPM calculate each onset in milliseconds as beat index × 60,000 / 90. Play four steady pulses at beat indices 0, 1, 2 and 3. The expected fifth beat is at index 4. Use identical isolated 440 Hz sine pulses lasting 60 ms with 12 ms attack, 25 ms release and nominal digital gain 0.12 scaled by master volume. No other sounds, microphone, recording or tap input.
@@ -129,10 +145,6 @@ Open `/beat` from Overview. The in-memory `beat` v1 exercise asks whether the fi
 Derive feedback from the signed difference between the scheduled last onset and the expected fifth beat. Shuffle four of each answer together using Fisher–Yates with fresh browser random 32-bit words and the same rejection rule as guided notes. All 70 balanced orders are possible. Each position is equally likely to be early or late. Fixed counts make successive answers dependent. **Practice only.** Uniform guesses average 50%. Counting how often each answer has appeared, comparing just the last gap or noticing the wait after the fifth pulse can help. Never present a score, tap accuracy, rhythm skill, device timing or calibration. No storage or sync.
 
 A gesture starts each question or replay. Allow two exact replays before answering. Use the [common deadline](ARCHITECTURE.md#beat-completion) for all plays. Keep status, labels, keyboard order and controls independent of the answer until the learner responds. No countdown or visual metronome. Require all five sources to finish before enabling choices. Show immediate text with the quarter-beat offset, the last gap and a diagram only after answering. Stop, navigation, backgrounding, master volume changes, audio interruption or timeout retire the whole run, including during silence. Discard stale callbacks and require a fresh gesture. Never turn the unanswered count into a result.
-
-### G2 · Proposed interval task
-
-**Interval identification** asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
 
 ### H2 · Rhythm patterns
 
