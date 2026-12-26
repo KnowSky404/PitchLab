@@ -14,17 +14,17 @@ Read [Product](PRODUCT.md), [Roadmap](ROADMAP.md), [Measurement](MEASUREMENT.md)
 
 Each row identifies one exclusive writer scope per draft. Integration owns route, History, shared styles and documentation edits serially. Reconcile current main and obtain fresh review on each candidate. Split exercises into individual drafts. Never merge a draft to unblock another.
 
-| Slice and requirement | Depends on and design owner | Measurable exit beyond common gates |
-| --- | --- | --- |
-| A · v0.4 evidence | Existing Direction v1, History reader | Exact strata, 10/20 Wilson check, no hidden-score leakage, unchanged backup and practice behavior |
-| B · controlled stimuli | Audio writer, independent of A | Preflight whole event list. Zero nodes scheduled for invalid input. Exact v1 frequencies, timing and gain, one completion after replay/cancel races |
-| C · local records | Storage writer, independent of B, R3 before any new save | Separate database and export round trip. Legacy fixtures survive import, clear, conflict, quota and rollback unchanged |
-| D · pitch and level | B + C, level exercise writer | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control |
-| E · adaptive estimates | B + C + D validation, threshold writer | Frozen procedure, simulation report, repeat and independent fixed confirmation. Suppress unsupported estimates |
-| F · v0.5 guided identification | B + C, note exercise writer | Known notes preview, fixed reference, balanced answer sets, hidden target, exact replay and distinct chance strata |
-| G · relative pitch and intervals | B + C, one writer per exercise | Transposition checks, exact signed ratios and category balance, no shared scores |
-| H · beat and rhythm | B + C, one writer per exercise | Onsets and durations match fixtures, balanced alternatives, no tap-latency inference |
-| I · integrated acceptance | A–H, Web integration writer | Fresh clean preview, import/export and failure recovery in three engines, all guidance in both languages, device gaps recorded |
+| Slice and requirement            | Depends on and design owner                              | Measurable exit beyond common gates                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A · v0.4 evidence                | Existing Direction v1, History reader                    | Exact strata, 10/20 Wilson check, no hidden-score leakage, unchanged backup and practice behavior                                                   |
+| B · controlled stimuli           | Audio writer, independent of A                           | Preflight whole event list. Zero nodes scheduled for invalid input. Exact v1 frequencies, timing and gain, one completion after replay/cancel races |
+| C · local records                | Storage writer, independent of B, R3 before any new save | Separate database and export round trip. Legacy fixtures survive import, clear, conflict, quota and rollback unchanged                              |
+| D · pitch and level              | B + C, level exercise writer                             | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control                               |
+| E · adaptive estimates           | B + C + D validation, threshold writer                   | Frozen procedure, simulation report, repeat and independent fixed confirmation. Suppress unsupported estimates                                      |
+| F · v0.5 guided identification   | B + C, note exercise writer                              | Known notes preview, fixed reference, balanced answer sets, hidden target, exact replay and distinct chance strata                                  |
+| G · relative pitch and intervals | B + C, one writer per exercise                           | Transposition checks, exact signed ratios and category balance, no shared scores                                                                    |
+| H · beat and rhythm              | B + C, one writer per exercise                           | Onsets and durations match fixtures, balanced alternatives, no tap-latency inference                                                                |
+| I · integrated acceptance        | A–H, Web integration writer                              | Fresh clean preview, import/export and failure recovery in three engines, all guidance in both languages, device gaps recorded                      |
 
 ## A · History evidence
 
