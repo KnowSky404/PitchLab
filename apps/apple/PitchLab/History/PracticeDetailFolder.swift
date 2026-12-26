@@ -1,7 +1,8 @@
+import Darwin
 import Foundation
 import PitchLabCore
 
-/// Bounded, device-local practice evidence. Not an archive, sync payload, or import format.
+/// Bounded local Direction evidence. Each mode has its own private folder. Not an archive, sync payload, or import format.
 struct PracticeDetailFolder {
     enum Failure: Error { case unsafePath }
 
@@ -10,6 +11,7 @@ struct PracticeDetailFolder {
     }
 
     static let limit = 50
+    private static let stagingName = ".pending-answers-v2"
     private static let maxBytes = 16_384
     let url: URL
 
@@ -81,11 +83,11 @@ struct PracticeDetailFolder {
 
         /// A pair valid in isolation can still be impossible for the shared reference range.
         /// Only comparison needs this stricter check. Legacy trial review still uses agrees.
-        private static func matchesGenerator(_ trials: [Trial], level: Int) -> Bool {
+        fileprivate static func matchesGenerator(_ trials: [Trial], level: Int) -> Bool {
             let ratio = exp2(Double(level) / 1200)
             let low = 110 * ratio
             let high = 880 / ratio
-            guard trials.count == 10, low < high else { return false }
+            guard low < high else { return false }
             // Allow a few binary rounding steps for division, pow and multiplication at the endpoints.
             let range = (low - 4 * low.ulp)...(high + 4 * high.ulp)
             return trials.allSatisfy { trial in
@@ -98,7 +100,7 @@ struct PracticeDetailFolder {
         }
 
         func agrees(with entry: HistoryEntry) -> Bool {
-            entry.mode == .practice && version == 1 && summary == entry &&
+            version == 1 && summary == entry &&
                 trials.count == entry.total &&
                 trials.enumerated().allSatisfy { $0.element.agrees(with: entry, index: $0.offset + 1) } &&
                 trials.count(where: \.correct) == entry.correct &&
@@ -108,69 +110,107 @@ struct PracticeDetailFolder {
 
     func file(_ id: UUID) -> URL { url.appending(path: id.uuidString + ".json") }
 
-    // A short read can end on a valid JSON prefix. Require the entire bounded file.
+    // The native v2 receipt has a distinct prefix so the permissive v1
+    // practice reader cannot consume a damaged or downgraded v2 document.
+    private struct Receipt: Codable {
+        let profile: String
+        let summary: HistoryEntry
+        let volume: Double
+        let gain: Double
+        let trials: [Trial]
+
+        static func profile(_ mode: DirectionMode, simulated: Bool) -> String {
+            "apple-pitch-direction-\(mode.rawValue)-v1" + (simulated ? "-simulated" : "")
+        }
+
+        func encoded() throws -> Data {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            return Data("2\n".utf8) + (try encoder.encode(self))
+        }
+
+        func verified(for entry: HistoryEntry) -> Detail? {
+            var simulated = false
+            #if DEBUG && targetEnvironment(simulator)
+            simulated = profile == Self.profile(entry.mode, simulated: true)
+            #endif
+            guard profile == Self.profile(entry.mode, simulated: simulated),
+                  summary == entry, (0.01...1).contains(volume), gain == 0.16 * volume,
+                  trials.count == entry.total, Detail.matchesGenerator(trials, level: entry.level),
+                  entry.mode == .practice || trials.allSatisfy({ $0.replays == 0 })
+            else { return nil }
+            let comparable = !simulated && entry.mode == .practice
+            let detail = Detail(summary: entry, trials: trials,
+                                conditions: comparable ? PracticeConditions(volume: volume) : nil)
+            return detail.agrees(with: entry) ? detail : nil
+        }
+    }
+
+    // Refuse linked parents, hard links, oversized rows and short reads.
     static func readComplete(_ path: URL, maximum: Int) -> Data? {
-        guard let handle = try? FileHandle(forReadingFrom: path) else { return nil }
-        defer { try? handle.close() }
-        do {
-            let length = try handle.seekToEnd()
-            guard length > 0, length <= maximum else { return nil }
-            try handle.seek(toOffset: 0)
-            guard let data = try handle.read(upToCount: Int(length) + 1),
-                  data.count == Int(length) else { return nil }
-            return data
-        } catch { return nil }
+        guard let fd = try? DirectionFileInput.descriptor(for: path, flags: O_RDONLY) else { return nil }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, (1...maximum).contains(Int(info.st_size)),
+              let bytes = try? DirectionFileInput.verifiedBytes(path, cancellable: false),
+              bytes.count == info.st_size else { return nil }
+        return bytes
     }
 
     func load(_ entry: HistoryEntry) -> Detail? {
-        let path = file(entry.id)
-        guard (try? isSafeDirectory()) == true,
-              (try? isSafeRegularFile(path)) == true,
-              let data = Self.readComplete(path, maximum: Self.maxBytes),
+        guard let data = Self.readComplete(file(entry.id), maximum: Self.maxBytes) else { return nil }
+        if data.starts(with: "2\n".utf8) {
+            guard let receipt = try? JSONDecoder().decode(Receipt.self, from: data.dropFirst(2)),
+                  (try? receipt.encoded()) == data else { return nil }
+            return receipt.verified(for: entry)
+        }
+        guard entry.mode == .practice,
               let detail = try? JSONDecoder().decode(Detail.self, from: data),
               detail.agrees(with: entry) else { return nil }
         return detail
     }
 
-    /// The caller has already written the unchanged summary on this device.
-    /// Create nothing if the bound cannot be enforced or attachment is ambiguous.
-    func save(
-        _ trials: [DirectionRound.PracticeTrial], for entry: HistoryEntry,
-        device: HistoryFolder, conditions: PracticeConditions?
-    ) throws {
-        let detail = Detail(summary: entry, trials: trials.map(Trial.init), conditions: conditions)
-        let bytes = try JSONEncoder().encode(detail)
-        guard bytes.count <= Self.maxBytes, detail.agrees(with: entry) else { return }
-        guard try device.load(entry.id) == entry else { return }
+    // Never make room by deleting existing answers. One exclusive publication
+    // after the independently saved score, with no retry on a duplicate ID.
+    @MainActor
+    func save(_ round: DirectionRound, for entry: HistoryEntry, device: HistoryFolder,
+              playback: PracticePlayback, scope: UUID) throws {
+        guard let volume = playback.retainedVolume(for: round, id: entry.id, scope: scope),
+              let trials = round.completedAnswerTrials, entry.mode == round.mode,
+              entry.level == round.level, entry.correct == round.result?.correct,
+              let score = Self.readComplete(device.file(entry.id), maximum: 1024),
+              try JSONDecoder().decode(HistoryEntry.self, from: score) == entry else { return }
+        let receipt = Receipt(profile: Receipt.profile(entry.mode, simulated: playback.simulated),
+                              summary: entry, volume: volume, gain: 0.16 * volume, trials: trials.map(Trial.init))
+        let bytes = try receipt.encoded()
+        guard bytes.count <= Self.maxBytes, receipt.verified(for: entry) != nil else { return }
 
+        let parent = try DirectionFileInput.descriptor(for: url.deletingLastPathComponent(), flags: O_DIRECTORY | O_RDONLY)
+        defer { close(parent) }
+        guard mkdirat(parent, url.lastPathComponent, 0o700) == 0 || errno == EEXIST else { throw Failure.unsafePath }
+        let dir = try DirectionFileInput.descriptor(for: url, flags: O_DIRECTORY | O_RDONLY)
+        defer { close(dir) }
         var directory = url
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard try isSafeDirectory() else { throw Failure.unsafePath }
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try directory.setResourceValues(values)
-
-        let recognized = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" && UUID(uuidString: $0.deletingPathExtension().lastPathComponent) != nil }
-        guard try recognized.allSatisfy(isSafeRegularFile) else { throw Failure.unsafePath }
-        // Read at most the summaries that already have sidecars, not the full
-        // history. Abort rather than prune when a backing row cannot be verified.
-        let ids = Set(recognized.compactMap { UUID(uuidString: $0.deletingPathExtension().lastPathComponent) } + [entry.id])
-        let native = try ids.compactMap { id -> HistoryEntry? in
-            do { return try device.load(id) }
-            catch CocoaError.fileReadNoSuchFile { return nil }
-        }
-        let kept = Set(native.filter { $0.mode == .practice }
-            .sorted {
-                $0.completedAt == $1.completedAt ? $0.id.uuidString > $1.id.uuidString : $0.completedAt > $1.completedAt
-            }
-            .prefix(Self.limit).map { file($0.id).lastPathComponent })
-        for candidate in recognized where !kept.contains(candidate.lastPathComponent) {
-            guard try isSafeRegularFile(candidate) else { throw Failure.unsafePath }
-            try FileManager.default.removeItem(at: candidate)
-        }
-        guard kept.contains(file(entry.id).lastPathComponent) else { return }
-        try bytes.write(to: file(entry.id), options: [.atomic, .completeFileProtection])
+        // Only this reserved, unpublished scratch file can survive a crash.
+        // No published row (including legacy files) is ever evicted.
+        let stage = Self.stagingName
+        var pending = stat()
+        if fstatat(dir, stage, &pending, AT_SYMLINK_NOFOLLOW) == 0 {
+            guard pending.st_mode & S_IFMT == S_IFREG, pending.st_nlink == 1,
+                  pending.st_size <= Self.maxBytes, unlinkat(dir, stage, 0) == 0
+            else { throw Failure.unsafePath }
+        } else if errno != ENOENT { throw Failure.unsafePath }
+        guard try clearCandidates().count < Self.limit else { return }
+        let path = directory.appending(path: stage)
+        try bytes.write(to: path, options: [.withoutOverwriting, .completeFileProtection])
+        defer { unlinkat(dir, stage, 0) }
+        guard Self.readComplete(path, maximum: Self.maxBytes) == bytes,
+              Self.readComplete(device.file(entry.id), maximum: 1024) == score,
+              renameatx_np(dir, stage, dir, file(entry.id).lastPathComponent, UInt32(RENAME_EXCL)) == 0
+        else { throw Failure.unsafePath }
     }
 
     /// A user-confirmed deletion affects only this exact, flat sidecar namespace.
@@ -213,6 +253,7 @@ struct PracticeDetailFolder {
         }
         let entries = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
         guard try entries.allSatisfy({ path in
+            if path.lastPathComponent == Self.stagingName { return try isSafeRegularFile(path) }
             guard let id = UUID(uuidString: path.deletingPathExtension().lastPathComponent),
                   path.lastPathComponent == file(id).lastPathComponent else { return false }
             return try isSafeRegularFile(path)

@@ -7,16 +7,18 @@ struct PracticePlaybackTests {
     /// Exercise the state machine only. No player, session, microphone or real data.
     static func completed(
         level: Int = 200, volume: Double = 0.25, replayVolume: Double? = nil,
-        omitFirst: Bool = false, mode: DirectionMode = .practice, minHz: Double = 110, draw: Double = 0.25
+        omitFirst: Bool = false, mode: DirectionMode = .practice, minHz: Double = 110, draw: Double = 0.25,
+        scope: UUID? = nil, interrupt: Bool = false, authorizedMode: DirectionMode? = nil
     ) throws -> (DirectionRound, PracticePlayback) {
         var round = try DirectionRound(mode: mode, level: level, minHz: minHz) { draw }
-        var signal = PracticePlayback()
+        var signal = scope.map { PracticePlayback(retaining: authorizedMode ?? mode, in: $0) } ?? PracticePlayback()
         for index in 1...mode.trialCount {
             let first = round.play()
             var token = try #require(first)
             if !omitFirst || index != 1 { signal.observe(round, volume: volume) }
             if index == 1 && mode == .practice {
-                round.interrupt()
+                if scope == nil || interrupt { round.interrupt() }
+                else { round.finish(token: token, success: true, now: 80) }
                 let replay = round.play()
                 signal.observe(round, volume: replayVolume ?? volume)
                 round.finish(token: token, success: true, now: 90)
@@ -50,6 +52,19 @@ struct PracticePlaybackTests {
         }
     }
 
+    // Recreate pre-consent v1 files explicitly for compatibility tests.
+    @MainActor private func seedLegacy(_ round: DirectionRound, signal: PracticePlayback, in store: HistoryStore,
+                            root: URL, includeConditions: Bool = true) throws {
+        let row = try #require(store.entries.first { $0.id == signal.id })
+        let folder = PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
+        try FileManager.default.createDirectory(at: folder.url, withIntermediateDirectories: true)
+        let detail = PracticeDetailFolder.Detail(
+            summary: row, trials: try #require(round.completedPracticeTrials).map(PracticeDetailFolder.Trial.init),
+            conditions: includeConditions ? signal.conditions(for: round, id: row.id) : nil
+        )
+        try JSONEncoder().encode(detail).write(to: folder.file(row.id), options: .withoutOverwriting)
+    }
+
     @MainActor
     @Test func onlyDistinctVerifiedDevicePracticesCanMatch() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
@@ -57,9 +72,10 @@ struct PracticePlaybackTests {
         let store = HistoryStore(root: root)
         @MainActor
         func save(level: Int = 200, volume: Double = 0.25, legacy: Bool = false) throws -> HistoryEntry {
-            let (round, signal) = try Self.completed(level: level, volume: volume)
+            let (round, signal) = try Self.completed(level: level, volume: volume, scope: store.answerScope)
             let ok = store.record(round, id: signal.id, playback: legacy ? nil : signal)
             try #require(ok)
+            if legacy { try seedLegacy(round, signal: signal, in: store, root: root, includeConditions: false) }
             return try #require(store.entries.first { $0.id == signal.id })
         }
         let a = try save()
@@ -102,8 +118,8 @@ struct PracticePlaybackTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)
         for level in DirectionRound.levels {
-            let (low, a) = try Self.completed(level: level, draw: 0)
-            let (high, b) = try Self.completed(level: level, draw: Double(1).nextDown)
+            let (low, a) = try Self.completed(level: level, draw: 0, scope: store.answerScope)
+            let (high, b) = try Self.completed(level: level, draw: Double(1).nextDown, scope: store.answerScope)
             #expect(store.record(low, id: a.id, playback: a))
             #expect(store.record(high, id: b.id, playback: b))
             let first = try #require(store.entries.first { $0.id == a.id })
@@ -121,6 +137,8 @@ struct PracticePlaybackTests {
         let (other, b) = try Self.completed(level: 1200)
         #expect(store.record(round, id: a.id, playback: a))
         #expect(store.record(other, id: b.id, playback: b))
+        try seedLegacy(round, signal: a, in: store, root: root)
+        try seedLegacy(other, signal: b, in: store, root: root)
         let entries = store.entries
         try #require(entries.count == 2)
         let folder = PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
@@ -158,6 +176,8 @@ struct PracticePlaybackTests {
         let (second, b) = try Self.completed()
         #expect(store.record(round, id: a.id, playback: a))
         #expect(store.record(second, id: b.id, playback: b))
+        try seedLegacy(round, signal: a, in: store, root: root)
+        try seedLegacy(second, signal: b, in: store, root: root)
         let entries = store.entries
         try #require(entries.count == 2)
         #expect(store.canCompareDevicePractices(entries[0], entries[1]))

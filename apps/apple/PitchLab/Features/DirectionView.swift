@@ -22,6 +22,10 @@ struct DirectionView: View {
     @State private var pauseFailed = false
     @State private var consentID = UUID()
     @State private var retainedMode: DirectionMode?
+    @State private var answerChoice: (scope: UUID, mode: DirectionMode)?
+    @State private var requestedAnswers = false
+    @State private var savedAnswers = false
+    @State private var visible = false
     @State private var attemptStart = ContinuousClock.now
     @State private var writer = AttemptWriter()
     @State private var attemptFailed = false
@@ -76,7 +80,7 @@ struct DirectionView: View {
         .pitchPage()
         .navigationTitle(topTabs ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { loadPause() }
+        .onAppear { visible = true; loadPause() }
         .alert(Text("Save your place?", tableName: "PracticePause"), isPresented: $confirmPause) {
             Button { pause() } label: { Text("Save and leave", tableName: "PracticePause") }
                 .accessibilityIdentifier("pause-save")
@@ -90,22 +94,29 @@ struct DirectionView: View {
             Button("Cancel", role: .cancel) {}
         }
         .onDisappear {
+            visible = false
+            playback.revoke()
             resetConsent()
             endRound()
             clearRecentDetail()
         }
         .onChange(of: scene) {
             if scene != .active {
+                playback.revoke()
                 resetConsent()
                 interrupt(leavingForeground: true)
             }
+        }
+        .onChange(of: history.answerScope) {
+            playback.revoke()
+            resetConsent()
         }
         .onChange(of: history.allowsAttempt) {
             resetConsent()
             if !history.allowsAttempt { updateAttempt(retire: true) }
         }
         .onChange(of: setupState.mode) { resetConsent() }
-        .onChange(of: volume) { endRound() }
+        .onChange(of: volume) { playback.revoke(); endRound() }
     }
 
     private var setup: some View {
@@ -165,6 +176,9 @@ struct DirectionView: View {
             }
             primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
+            if let scope = history.answerScope {
+                answerPermission(scope: scope, mode: setupState.mode, consent: consentID)
+            }
             if history.allowsAttempt {
                 let consent = consentID
                 let mode = setupState.mode
@@ -187,6 +201,22 @@ struct DirectionView: View {
                     .font(.footnote).foregroundStyle(Color.pitchMuted)
             }
         }
+    }
+
+    @ViewBuilder
+    private func answerPermission(scope: UUID, mode: DirectionMode, consent: UUID) -> some View {
+        Toggle(isOn: Binding(get: { answerChoice?.scope == scope && answerChoice?.mode == mode }, set: { enabled in
+            guard visible, scene == .active, round == nil, consentID == consent,
+                  history.answerScope == scope, setupState.mode == mode else { return }
+            answerChoice = enabled ? (scope, mode) : nil
+        })) {
+            Text(mode == .practice ? "Save answers for this practice" : "Save answers for this assessment",
+                 tableName: "DirectionAnswers")
+        }
+        .id("answers-" + mode.rawValue)
+        .accessibilityIdentifier("keep-answers")
+        Text("Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio, sync or export.", tableName: "DirectionAnswers")
+            .font(.footnote).foregroundStyle(Color.pitchMuted)
     }
 
     private func interval(_ value: Int) -> some View {
@@ -292,11 +322,14 @@ struct DirectionView: View {
 
     private func choice(_ response: DirectionAnswer) -> some View {
         Button {
-            guard round?.phase == .waiting else { return }
+            guard visible, scene == .active, round?.phase == .waiting else { return }
             round?.answer(response, now: now)
             if previous == 0, let round, round.phase == .completed {
                 saved = history.record(round, id: playback.id, playback: playback)
                 if saved {
+                    if requestedAnswers, let entry = history.entries.first(where: { $0.id == playback.id }) {
+                        savedAnswers = history.deviceAnswers(entry) != nil
+                    }
                     updateAttempt(retire: true)
                 } else {
                     attemptFailed = writer.checkpoint != nil || attemptFailed
@@ -379,6 +412,12 @@ struct DirectionView: View {
                 Text("Each response is timed from the end of the last playback of that pair.")
                     .font(.footnote)
                     .foregroundStyle(Color.pitchMuted)
+            }
+            if requestedAnswers && saved {
+                Text(savedAnswers ? "Answers saved in History on this device." : "Only the score was saved. The round was interrupted or local answer storage was unavailable or full.",
+                     tableName: "DirectionAnswers")
+                    .font(.footnote)
+                    .accessibilityIdentifier(savedAnswers ? "answers-saved" : "answers-unavailable")
             }
             if !saved {
                 Text("Could not save this round on this device.")
@@ -562,17 +601,23 @@ struct DirectionView: View {
 
     private func resetConsent() {
         consentID = UUID()
+        answerChoice = nil
         retainedMode = nil
     }
 
     private func start() {
-        guard scene == .active, round == nil else { return }
+        guard visible, scene == .active, round == nil else { return }
         writer = AttemptWriter()
         let optedIn = retainedMode == setupState.mode && history.allowsAttempt
+        let permission = answerChoice.flatMap {
+            $0.scope == history.answerScope && $0.mode == setupState.mode ? $0.scope : nil
+        }
         resetConsent()
         attemptFailed = false
         do {
-            playback = PracticePlayback()
+            requestedAnswers = permission != nil
+            savedAnswers = false
+            playback = permission.map { PracticePlayback(retaining: setupState.mode, in: $0) } ?? PracticePlayback()
             saved = false
             round = try DirectionRound(mode: setupState.mode, level: level)
             setupFailed = false
@@ -608,7 +653,7 @@ struct DirectionView: View {
         let pair = active.current
         let signalLevel = volume
         #if DEBUG
-        if SilentDirectionPlayback.session == nil { playback.observe(active, volume: signalLevel) }
+        playback.observe(active, volume: signalLevel, simulated: SilentDirectionPlayback.session != nil)
         #else
         playback.observe(active, volume: signalLevel)
         #endif
