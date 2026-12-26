@@ -60,6 +60,15 @@ enum WebSession: Identifiable, Equatable, Sendable {
     }
 }
 
+extension WebSession {
+    var start: Date {
+        switch self {
+        case .direction(let row): row.webStart ?? row.completedAt
+        case .vocal(let info, _): info.startedAt
+        }
+    }
+}
+
 enum WebSessionFile {
     static let name = "web-sessions-local-v1.json"
 

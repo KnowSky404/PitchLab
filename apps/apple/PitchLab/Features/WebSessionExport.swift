@@ -17,6 +17,18 @@ struct WebExportSelection: Equatable {
 
 @MainActor
 struct WebExportReview {
+    enum Format {
+        case json, sessions, trials
+
+        var filename: String {
+            switch self {
+            case .json: "pitchlab-restored-history.json"
+            case .sessions: "pitchlab-sessions.csv"
+            case .trials: "pitchlab-trials.csv"
+            }
+        }
+    }
+    let format: Format
     let id = UUID()
     private let archive: [WebSession]
     private let rows: [WebSession]
@@ -27,7 +39,10 @@ struct WebExportReview {
     var count: Int { rows.count }
     var vocalCount: Int { rows.count(where: \.isVocal) }
 
-    init(history: HistoryStore, vocals: VocalHistory, selection: WebExportSelection? = nil) throws {
+    init(history: HistoryStore, vocals: VocalHistory, selection: WebExportSelection? = nil,
+         format: Format = .json) throws {
+        guard format == .json || selection?.visible != nil else { throw ManualError.conflict }
+        self.format = format
         let all = history.restoredSessions
         guard let current = history.webRestoreToken, !all.isEmpty else { throw ManualError.invalid }
         token = current
@@ -45,11 +60,14 @@ struct WebExportReview {
     }
 
     func data(history: HistoryStore, vocals: VocalHistory, at date: Date = .now, includingTraces: Bool = false) throws -> Data {
-        guard traceCount == 0 || includingTraces, history.restoreRevision == revision, history.restoredSessions == archive,
+        guard format != .json || traceCount == 0 || includingTraces, history.restoreRevision == revision, history.restoredSessions == archive,
               let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         else { throw ManualError.conflict }
         _ = try history.checkRestore(archive, token: token, vocals: vocals)
-        return try WebSessionFile.history(rows, version: version, at: date)
+        // Re-validate the exact sources before projecting any field into a report.
+        let json = try WebSessionFile.history(rows, version: version, at: date)
+        if format == .json { return json }
+        return try WebHistoryCSV.encode(rows.sorted { $0.start > $1.start }, trials: format == .trials)
     }
 }
 
@@ -94,9 +112,10 @@ final class WebExportIntent {
         allID = UUID()
     }
 
-    func prepare(in owner: UUID, history: HistoryStore, vocals: VocalHistory) throws {
+    func prepare(in owner: UUID, history: HistoryStore, vocals: VocalHistory,
+                 format: WebExportReview.Format = .json) throws {
         guard scope == owner, review == nil else { return }
-        review = try WebExportReview(history: history, vocals: vocals, selection: selection)
+        review = try WebExportReview(history: history, vocals: vocals, selection: selection, format: format)
     }
 
     func dismiss(_ id: UUID) {
@@ -106,7 +125,7 @@ final class WebExportIntent {
     func confirm(_ plan: WebExportReview, history: HistoryStore, vocals: VocalHistory) throws -> Data? {
         guard review?.id == plan.id, selection == plan.selection else { return nil }
         review = nil
-        return try plan.data(history: history, vocals: vocals, includingTraces: plan.traceCount > 0)
+        return try plan.data(history: history, vocals: vocals, includingTraces: plan.format == .json && plan.traceCount > 0)
     }
 }
 
@@ -120,8 +139,12 @@ struct WebSessionExport: View {
     @State private var document: HistoryReportDocument?
     @State private var failed = false
 
+    @State private var filename = ""
+
     private var prompt: Text {
-        intent.selection == nil
+        if intent.review?.format == .sessions { return Text("Save session CSV?", tableName: "WebRestore") }
+        if intent.review?.format == .trials { return Text("Save trial CSV?", tableName: "WebRestore") }
+        return intent.selection == nil
             ? Text("Save all restored Web rounds as JSON?", tableName: "WebRestore")
             : Text("Save only selected Web rounds as JSON?", tableName: "WebRestore")
     }
@@ -130,19 +153,36 @@ struct WebSessionExport: View {
         let owner = intent.scope
         let selection = intent.selection
         let review = intent.review
-        Button {
-            guard phase == .active, !exporting else { return }
-            do { try intent.prepare(in: owner, history: history, vocals: vocals) }
-            catch { failed = true }
-        } label: {
+        Section {
+            Button {
+                prepare(.json, owner: owner)
+            } label: {
+                if let selection {
+                    Text("Export selected rounds · \(selection.ids.count)", tableName: "WebRestore")
+                } else {
+                    Text("Export restored Web history", tableName: "WebRestore")
+                }
+            }
+            .accessibilityIdentifier("web-sessions-export")
             if let selection {
-                Text("Export selected rounds · \(selection.ids.count)", tableName: "WebRestore")
-            } else {
-                Text("Export restored Web history", tableName: "WebRestore")
+                Menu {
+                    Button("Session CSV") {
+                        guard selection == intent.selection else { return }
+                        prepare(.sessions, owner: owner)
+                    }
+                    Button("Trial CSV") {
+                        guard selection == intent.selection else { return }
+                        prepare(.trials, owner: owner)
+                    }
+                } label: {
+                    Text("Selected rounds as CSV · \(selection.ids.count)", tableName: "WebRestore")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("web-csv-export")
             }
         }
         .disabled(exporting || selection?.ids.isEmpty == true)
-        .accessibilityIdentifier("web-sessions-export")
         .pitchRow()
         .alert(prompt, isPresented: Binding(
             get: { review != nil && intent.review?.id == review?.id },
@@ -152,24 +192,38 @@ struct WebSessionExport: View {
                 guard phase == .active, !exporting else { return }
                 do {
                     guard let data = try intent.confirm(plan, history: history, vocals: vocals) else { return }
-                    document = HistoryReportDocument(content: data, format: .json)
+                    filename = plan.format.filename
+                    document = HistoryReportDocument(content: data, format: plan.format == .json ? .json : .csv)
                     exporting = true
                 } catch { failed = true }
             } label: {
-                if plan.traceCount > 0 { Text("Export with traces", tableName: "WebRestore") }
+                if plan.format == .json && plan.traceCount > 0 { Text("Export with traces", tableName: "WebRestore") }
                 else { Text("Continue to Files") }
             }
             Button("Cancel", role: .cancel) { intent.dismiss(plan.id) }
         } message: { plan in
-            Text("Rounds to export · \(plan.count). Vocal rounds · \(plan.vocalCount). Pitch traces · \(plan.traceCount). Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            switch plan.format {
+            case .json:
+                Text("Rounds to export · \(plan.count). Vocal rounds · \(plan.vocalCount). Pitch traces · \(plan.traceCount). Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            case .sessions:
+                Text("Rounds · \(plan.count). Includes IDs, results, protocols, capture details and any notes. No pitch traces, settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            case .trials:
+                Text("Rounds · \(plan.count). Includes IDs, answers and trial measurements. No pitch traces, notes, settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            }
         }
-        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-                      defaultFilename: "pitchlab-restored-history.json") { result in
+        .fileExporter(isPresented: $exporting, document: document, contentType: document?.format.contentType ?? .json,
+                      defaultFilename: filename) { result in
             if case .failure(let error) = result, (error as? CocoaError)?.code != .userCancelled { failed = true }
         }
         .alert(Text("Cannot export restored rounds. Check the source, size and destination.", tableName: "WebRestore"),
                isPresented: $failed) { Button("OK", role: .cancel) {} }
         .onChange(of: exporting) { if !exporting { document = nil } }
         .onDisappear { if let review { intent.dismiss(review.id) } }
+    }
+
+    private func prepare(_ format: WebExportReview.Format, owner: UUID) {
+        guard phase == .active, !exporting else { return }
+        do { try intent.prepare(in: owner, history: history, vocals: vocals, format: format) }
+        catch { failed = true }
     }
 }
