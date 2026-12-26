@@ -1,3 +1,5 @@
+import { LocalLink } from "./LocalResults";
+import { local } from "../i18n/localResults";
 import { AssessmentEvidence } from "./AssessmentEvidence";
 import { SingleExport, Export, VocalTrends, sessionPercent } from "./Analysis";
 import { Results, vocalTitle } from "./PitchPlot";
@@ -256,6 +258,10 @@ export function History() {
           <Download />
           {t("导出 JSON")}
         </Button>
+      </div>
+      <div>
+        <small>{local.scope}</small>
+        <LocalLink />
       </div>
       <section className="panel">
         <div className="filters">

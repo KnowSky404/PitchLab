@@ -77,7 +77,11 @@ export class Engine {
       if (!running()) interrupted();
     };
     ctx?.addEventListener("statechange", check);
-    return { running, dispose: () => ctx?.removeEventListener("statechange", check) };
+    return {
+      running,
+      sampleRateHz: ctx?.sampleRate,
+      dispose: () => ctx?.removeEventListener("statechange", check),
+    };
   }
 
   checkVolume(volume: number) {

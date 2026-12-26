@@ -142,8 +142,8 @@ export function Provider({ children }: { children: ReactNode }) {
       const prompt =
         id === undefined
           ? tr(
-              "清空本机全部 Web 记录及跨平台归档？保留设置，不影响远端。此操作无法撤销。",
-              "Clear all local Web records and the shared archive? Settings and remote files stay unchanged. This cannot be undone.",
+              "清空普通训练记录及跨平台归档？保留单独的音高与振幅记录。保留设置，不影响远端。此操作无法撤销。",
+              "Clear regular training and the shared archive? Separate pitch and amplitude records will remain. Settings and remote files stay unchanged. This cannot be undone.",
             )
           : tr(
               "删除此 Web 记录和跨平台归档中完全相同的副本？不影响远端。此操作无法撤销。",

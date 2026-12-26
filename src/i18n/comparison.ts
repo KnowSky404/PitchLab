@@ -22,8 +22,8 @@ export const compare = {
     "Uniform guessing gives 50%. This block alone cannot establish relative pitch ability or a hearing threshold.",
   ),
   ephemeral: tr(
-    "只在本页显示，离开后结果消失。不会保存或同步。",
-    "Results disappear when you leave. Nothing is saved or synced.",
+    "仅在完成后可选择保存在本机。不自动保存，不同步。",
+    "Optional local save after completion. No automatic saving or sync.",
   ),
   practice: tr(
     "12 题，每题作答前最多重播 32 次，作答后立即反馈。",
