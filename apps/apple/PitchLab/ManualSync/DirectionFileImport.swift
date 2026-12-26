@@ -45,6 +45,13 @@ extension ManualArchive {
                         matches: { try WebSessionFile.decode($0) == expected }, afterPublication: afterPublication)
     }
 
+    @MainActor
+    func commitPortable(_ library: FilesLibrary, replacing prior: FilesLibrary,
+                        afterPublication: () throws -> Void) throws {
+        try publishFile(try library.bytes(), name: FilesLibrary.filename, empty: prior.rows.isEmpty,
+                        matches: { try FilesLibrary.decode($0) == prior }, afterPublication: afterPublication)
+    }
+
     @MainActor private func publishFile(
         _ newBytes: Data, name: String, empty: Bool,
         matches: (Data) throws -> Bool, afterPublication: () throws -> Void

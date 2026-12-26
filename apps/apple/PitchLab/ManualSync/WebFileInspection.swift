@@ -23,8 +23,8 @@ struct WebFileInspection: Equatable, Sendable {
         let skipped: Int?
     }
 
-    struct Settings: Decodable, Equatable, Sendable {
-        enum Theme: String, Decodable, Sendable { case system, light, dark }
+    struct Settings: Codable, Equatable, Sendable {
+        enum Theme: String, Codable, Sendable { case system, light, dark }
         let theme: Theme
         let volume: Int
         let difficulty: Int

@@ -12,10 +12,12 @@ private final class MemoryCloud: HistoryCloud {
     var failWrites = false
     var accountFailure: HistoryCloudError?
     var readFailure: HistoryCloudError?
+    var onAccount: (() -> Void)?
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
 
     func account() throws -> String {
+        onAccount?()
         if let accountFailure { throw accountFailure }
         guard let current else { throw HistoryCloudError.unavailable }
         return current
@@ -65,6 +67,52 @@ struct HistorySyncTests {
             round.next()
         }
         return round
+    }
+
+    @Test(arguments: [false, true])
+    func laterAccountCollisionKeepsOriginalsAndHidesImportedAnswersUntilResolved(_ interrupt: Bool) async throws {
+        defer { cleanup() }
+        let phone = try device("phone")
+        let pad = try device("pad")
+        let (practice, signal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
+        #expect(phone.record(practice, id: signal.id, at: completed, playback: signal))
+        let score = try #require(phone.entries.first)
+        let defaults = try #require(UserDefaults(suiteName: root.lastPathComponent + "pad"))
+        let settings = WebPreferenceReview.Store(defaults: defaults) { _ in Issue.record("Unexpected edit") }
+        let vocals = VocalHistory(folder: root.appending(path: "voice"))
+        let export = try FilesReview(history: phone, vocals: vocals, store: settings, details: true)
+        let bytes = try #require(try export.confirm(allowingDetails: export.id))
+        let restore = try FilesReview(history: pad, vocals: vocals, store: settings, restoring: bytes)
+        _ = try restore.confirm(allowingDetails: restore.id)
+        #expect(pad.checkedFileRow(score.id)?.answers != nil)
+        let original = root.appending(path: "pad/manual").appending(path: FilesLibrary.filename)
+        let preimage = try Data(contentsOf: original)
+        cloud.rows["A"] = [score]
+        var checks = 0
+        cloud.onAccount = { [weak pad] in
+            checks += 1
+            // The third check occurs after caching and before consent publication.
+            if checks == 3 && interrupt { pad?.suspend() }
+        }
+        pad.enable()
+        await pad.waitForIdle()
+        #expect(checks == 3)
+        #expect(pad.checkedFileRow(score.id) == nil)
+        if interrupt {
+            #expect(!pad.enabled && pad.status == .local && pad.entries.isEmpty)
+        } else {
+            #expect(pad.entries == [score])
+            pad.disable()
+        }
+        for history in [pad, try device("pad")] {
+            #expect(history.filesError && history.importedFileRows.isEmpty)
+            #expect(history.checkedFileRow(score.id) == nil)
+            #expect(throws: ManualError.conflict) {
+                try FilesReview(history: history, vocals: vocals, store: settings, details: true)
+            }
+        }
+        #expect(try Data(contentsOf: original) == preimage)
+        #expect(cloud.rows["A"] == [score] && cloud.uploadAttempts == 0)
     }
 
     @Test func offlineDetailsStayOnOriginDeviceAndNeverEnterCloudArchive() async throws {

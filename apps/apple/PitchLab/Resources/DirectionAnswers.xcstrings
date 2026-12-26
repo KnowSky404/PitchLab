@@ -21,12 +21,12 @@
         }
       }
     },
-    "Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio, sync or export.": {
+    "Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio or automatic sync. Plaintext export to Files requires separate permission later.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅在完整作答且未中断时，在本机保存音对、答案、反应时间、重播次数和播放设置。练习和测评各限 50 轮。不保存音频，不同步或导出。"
+            "value": "仅在完整作答且未中断时，在本机保存音对、答案、反应时间、重播次数和播放设置。练习和测评各限 50 轮。不保存音频，不自动同步。以后通过「文件」导出明文副本时须另行授权。"
           }
         }
       }

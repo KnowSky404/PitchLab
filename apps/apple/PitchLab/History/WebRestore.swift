@@ -95,11 +95,27 @@ struct WebRestoreReview {
         try archive.validate(next)
     }
 
-    func confirm(in history: HistoryStore, allowingTracesFor consent: UUID? = nil) throws -> WebRestoreRemoval {
-        guard newTraces == 0 || consent == id, additions > 0, history.restoreRevision == revision,
-              try history.checkRestore(source.rows, token: token, vocals: vocals) == outside
+    // Called during a provisional Web swap. The target itself still has
+    // the old in-memory projection until the file publisher verifies it.
+    func checkOtherSources(in history: HistoryStore) throws {
+        let keys = Set(source.rows.map(\.id))
+        try history.checkFileIDs(keys, vocals: vocals)
+        try history.rejectFileOverlap(Array(keys))
+        guard try history.transferRows(.exchange) == outside else { throw ManualError.conflict }
+    }
+
+    func matchesCurrentSources(in history: HistoryStore) throws -> Bool {
+        guard history.restoreRevision == revision else { return false }
+        return try history.checkRestore(source.rows, token: token, vocals: vocals) == outside
+    }
+
+    func confirm(in history: HistoryStore, allowingTracesFor consent: UUID? = nil,
+                 validatePublication: () throws -> Void = {}) throws -> WebRestoreRemoval {
+        guard newTraces == 0 || consent == id, additions > 0,
+              try matchesCurrentSources(in: history)
         else { throw ManualError.conflict }
-        try history.replaceRestoredWeb(next, replacing: existing, in: archive, token: token, revision: revision)
+        try history.replaceRestoredWeb(next, replacing: existing, in: archive, token: token, revision: revision,
+                                       validatePublication: validatePublication)
         return WebRestoreRemoval(before: next, after: existing, in: archive, token: token, revision: history.restoreRevision)
     }
 }
