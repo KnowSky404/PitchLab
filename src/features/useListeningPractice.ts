@@ -3,13 +3,13 @@ import { flushSync } from "react-dom";
 import { audio } from "../audio/engine";
 import type { ToneEvent } from "../audio/toneSchedule";
 
-type Block = Readonly<{
+export type Block = Readonly<{
   volume: number;
   phase: "playing" | "ready" | "feedback" | "done";
   index: number;
   prompts: readonly (readonly ToneEvent[])[];
 }>;
-type Rules<B extends Block, C> = {
+export type Rules<B extends Block, C> = {
   readonly finishMs?: number;
   start: (volume: number, word: () => number) => B;
   ended: (block: B) => B;
