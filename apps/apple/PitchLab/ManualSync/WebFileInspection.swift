@@ -11,6 +11,7 @@ struct WebFileInspection: Equatable, Sendable {
     let controls: Int
     let matches: Int
     let preferences: Settings?
+    let hasInterruptedDirection: Bool
 
     private struct Header: Decodable {
         let schemaVersion: Int
@@ -40,7 +41,8 @@ struct WebFileInspection: Equatable, Sendable {
     }
 
     private init(
-        format: Format, practices: Int, assessments: Int, controls: Int, matches: Int, preferences: Settings?
+        format: Format, practices: Int, assessments: Int, controls: Int, matches: Int,
+        preferences: Settings?, hasInterruptedDirection: Bool
     ) {
         self.format = format
         self.practices = practices
@@ -48,6 +50,7 @@ struct WebFileInspection: Equatable, Sendable {
         self.controls = controls
         self.matches = matches
         self.preferences = preferences
+        self.hasInterruptedDirection = hasInterruptedDirection
     }
 
     static func sessions(_ bytes: Data) throws -> (inspection: Self, rows: [WebSession]) {
@@ -104,6 +107,7 @@ struct WebFileInspection: Equatable, Sendable {
         let records = source.dropFirst(prefix.count).dropLast(suffix.count)
         var ids = Set<String>()
         var sessions: [WebSession] = []
+        var interrupted = 0
         var practices = 0
         var controls = 0
         var matches = 0
@@ -124,6 +128,13 @@ struct WebFileInspection: Equatable, Sendable {
                     guard tail.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }) else {
                         throw ManualError.invalid
                     }
+                    if inspecting, header.settings != nil {
+                        let checked = try WebDirection.inspectForSettings(start + tail)
+                        guard ids.insert(checked.key).inserted else { throw ManualError.conflict }
+                        if checked.completedMode == nil { interrupted += 1 }
+                        if checked.completedMode == .practice { practices += 1 }
+                        continue
+                    }
                     let web = try ExchangeRow(webSource: start + tail)
                     guard ids.insert(web.id).inserted else { throw ManualError.conflict }
                     if !inspecting { sessions.append(.direction(web)) }
@@ -133,8 +144,8 @@ struct WebFileInspection: Equatable, Sendable {
         }
         // Unlike sync backups, Web only promotes a history export when it contains vocals.
         guard format != .historyV2 || controls + matches > 0 else { throw ManualError.invalid }
-        return (Self(format: format, practices: practices, assessments: ids.count - practices,
+        return (Self(format: format, practices: practices, assessments: ids.count - practices - interrupted,
                      controls: controls, matches: matches,
-                     preferences: inspecting ? header.settings : nil), sessions)
+                     preferences: inspecting ? header.settings : nil, hasInterruptedDirection: interrupted > 0), sessions)
     }
 }
