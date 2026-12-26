@@ -117,6 +117,16 @@ final class WebExportIntent {
         else { selection?.ids.remove(id) }
     }
 
+    /// Bulk actions belong to the exact rendered selection, never to a later filter or archive.
+    func toggleAll(in rendered: WebExportSelection, history: HistoryStore) {
+        guard review == nil, selection == rendered, rendered.isCurrent(in: history),
+              let visible = rendered.visible, !visible.isEmpty,
+              visible.isSubset(of: Set(history.restoredSessions.map(\.id))) else { return }
+        // Rotate the owner so queued row toggles and export actions cannot change the new set.
+        selection = WebExportSelection(token: rendered.token, revision: rendered.revision,
+                                       ids: rendered.ids == visible ? [] : visible, visible: visible)
+    }
+
     func reset() {
         filterScope = UUID()
         review = nil
@@ -168,6 +178,21 @@ struct WebSessionExport: View {
         let owner = intent.scope
         let selection = intent.selection
         let review = intent.review
+        if let selection, let visible = selection.visible, !visible.isEmpty {
+            Button {
+                guard phase == .active, !exporting else { return }
+                intent.toggleAll(in: selection, history: history)
+            } label: {
+                if selection.ids == visible {
+                    Text("Deselect all rounds", tableName: "WebRestore")
+                } else {
+                    Text("Select all matching rounds · \(visible.count)", tableName: "WebRestore")
+                }
+            }
+            .disabled(exporting || review != nil)
+            .accessibilityIdentifier("web-select-matching")
+            .pitchRow()
+        }
         Section {
             Button {
                 prepare(.json, owner: owner)
