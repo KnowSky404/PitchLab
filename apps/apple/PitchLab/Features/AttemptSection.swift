@@ -6,6 +6,7 @@ struct AttemptSection: View {
     @Environment(\.scenePhase) private var scene
     let mode: DirectionMode
     @Binding var list: AttemptList?
+    let filtered: [DirectionAttempt]?
     @State private var review: Review?
     @State private var confirming = false
 
@@ -22,7 +23,7 @@ struct AttemptSection: View {
                      : "Last saved counts only. No answers or score. Start a new assessment to try again.", tableName: "Attempts")
                     .foregroundStyle(Color.pitchMuted)
                     .pitchRow()
-                ForEach(list.rows) { row in
+                ForEach(filtered ?? list.rows) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 6) {
                             status(row.status).font(.headline)
@@ -45,15 +46,17 @@ struct AttemptSection: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier((mode == .practice ? "attempt-" : "assessment-attempt-") + row.status.rawValue)
-                        Button(role: .destructive) {
-                            guard scene == .active else { return }
-                            review = Review(row: row)
-                            confirming = true
-                        } label: {
-                            Text("Delete checkpoint", tableName: "Attempts").frame(minHeight: 44)
+                        if filtered == nil {
+                            Button(role: .destructive) {
+                                guard scene == .active else { return }
+                                review = Review(row: row)
+                                confirming = true
+                            } label: {
+                                Text("Delete checkpoint", tableName: "Attempts").frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier(mode == .practice ? "attempt-delete" : "assessment-attempt-delete")
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier(mode == .practice ? "attempt-delete" : "assessment-attempt-delete")
                     }
                     .padding(.vertical, 4)
                     .pitchRow()
@@ -68,7 +71,7 @@ struct AttemptSection: View {
         }
         .alert(Text(mode == .practice ? "Delete this checkpoint?" : "Delete this assessment checkpoint?", tableName: "Attempts"), isPresented: $confirming, presenting: review) { item in
             Button(role: .destructive) {
-                guard scene == .active, review?.id == item.id, item.row.mode == mode, list?.rows.contains(item.row) == true else { return }
+                guard filtered == nil, scene == .active, review?.id == item.id, item.row.mode == mode, list?.rows.contains(item.row) == true else { return }
                 review = nil
                 do {
                     try history.attempts(for: mode).replace(item.row, with: nil)
@@ -81,6 +84,7 @@ struct AttemptSection: View {
         } message: { item in
             Text(Date(timeIntervalSince1970: Double(item.row.started)), format: .dateTime.year().month().day().hour().minute().second())
         }
+        .onChange(of: filtered != nil) { review = nil; confirming = false }
         .onDisappear { review = nil; confirming = false }
     }
 

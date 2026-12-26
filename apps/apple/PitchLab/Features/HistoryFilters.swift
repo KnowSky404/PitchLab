@@ -21,6 +21,11 @@ struct HistoryFilters: View {
             .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
             .accessibilityIdentifier("history-filters")
             .pitchRow()
+            if selection.isActive {
+                Button("Clear filters") { selection = HistorySelection() }
+                    .accessibilityIdentifier("history-filter-reset")
+                    .pitchRow()
+            }
             if expanded {
                 Picker("Record source", selection: $selection.source) {
                     Text("All sources").tag(nil as HistorySelection.Source?)
@@ -39,22 +44,53 @@ struct HistoryFilters: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("history-mode-filter")
                 .pitchRow()
-                Picker("Pitch difference", selection: $selection.level) {
-                    Text("All intervals").tag(nil as Int?)
-                    ForEach(DirectionRound.levels, id: \.self) { level in
-                        Text("\(level) cents").tag(level as Int?)
-                    }
+                Picker(selection: $selection.status) {
+                    Text("All statuses", tableName: "NativeFilters").tag(nil as HistorySelection.Status?)
+                    Text("Completed", tableName: "NativeFilters").tag(Optional(HistorySelection.Status.completed))
+                    Text("Incomplete round", tableName: "Attempts").tag(Optional(HistorySelection.Status.incomplete))
+                    Text("Abandoned round", tableName: "RoundStatus").tag(Optional(HistorySelection.Status.abandoned))
+                    Text("Invalid round", tableName: "RoundStatus").tag(Optional(HistorySelection.Status.invalid))
+                } label: { Text("Status", tableName: "NativeFilters") }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("history-status-filter")
+                .pitchRow()
+                Picker("Exercise", selection: $selection.exercise) {
+                    Text("All exercises").tag(nil as HistorySelection.Exercise?)
+                    Text("Pitch Direction").tag(Optional(HistorySelection.Exercise.direction))
+                    Text("Pitch Control").tag(Optional(HistorySelection.Exercise.control))
+                    Text("Vocal Pitch Matching").tag(Optional(HistorySelection.Exercise.matching))
                 }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("history-exercise-filter")
+                .pitchRow()
+                Picker("Feedback", selection: $selection.feedback) {
+                    Text("All feedback").tag(nil as HistorySelection.Feedback?)
+                    Text("Immediate", tableName: "WebRestore").tag(Optional(HistorySelection.Feedback.immediate))
+                    Text("Final", tableName: "WebRestore").tag(Optional(HistorySelection.Feedback.final))
+                    Text("Guided").tag(Optional(HistorySelection.Feedback.guided))
+                    Text("Delayed feedback").tag(Optional(HistorySelection.Feedback.delayed))
+                    Text("Unassisted assessment").tag(Optional(HistorySelection.Feedback.unassisted))
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("history-feedback-filter")
+                .pitchRow()
+                Picker(selection: $selection.difficulty) {
+                    Text("Any level or motion", tableName: "WebRestore").tag(nil as HistorySelection.Difficulty?)
+                    ForEach(VocalControl.Motion.allCases, id: \.self) { value in
+                        Text(value.title).tag(Optional(HistorySelection.Difficulty.motion(value)))
+                    }
+                    ForEach(DirectionRound.levels, id: \.self) { level in
+                        Text("\(level) cents").tag(Optional(HistorySelection.Difficulty.cents(level)))
+                    }
+                } label: { Text("Level or motion", tableName: "WebRestore") }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("history-interval-filter")
                 .pitchRow()
                 date("From date", $selection.from)
                 date("To date", $selection.through)
-                if selection.isActive {
-                    Button("Clear filters") { selection = HistorySelection() }
-                        .accessibilityIdentifier("history-filter-reset")
-                        .pitchRow()
-                }
+                Text("Dates use local completion time or checkpoint start time. Cents match intervals or tolerance. Vocal checkpoints have no motion or tolerance.", tableName: "NativeFilters")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+                    .pitchRow()
             }
         }
     }

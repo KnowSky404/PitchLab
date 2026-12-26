@@ -26,7 +26,13 @@ struct HistoryView: View {
         let nativeEntries = history.entries
         let exchangeEntries = history.sharedHistory
         let hasRestored = history.webRestoreToken != nil && !history.restoredSessions.isEmpty
-        let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty
+        let saved = vocals.visibleSummaries
+        let hasRecords = !nativeEntries.isEmpty || !exchangeEntries.isEmpty || !saved.isEmpty ||
+            vocalAttempts?.isEmpty == false || attempts?.rows.isEmpty == false || assessmentAttempts?.rows.isEmpty == false
+        let voice = saved.filter { selection.matches($0, in: localCalendar) }
+        let unfinishedVoice = vocalAttempts?.filter { selection.matches($0, in: localCalendar) }
+        let practices = attempts?.rows.filter { selection.matches($0, in: localCalendar) }
+        let assessments = assessmentAttempts?.rows.filter { selection.matches($0, in: localCalendar) }
         let native = nativeEntries.filter {
             selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: localCalendar)
         }
@@ -66,7 +72,7 @@ struct HistoryView: View {
                 .accessibilityIdentifier("restored-history")
                 .pitchRow()
             }
-            if !vocals.summaries.isEmpty && !vocals.failed {
+            if !saved.isEmpty && !selection.isActive {
                 NavigationLink {
                     VocalReportsView()
                 } label: {
@@ -83,10 +89,18 @@ struct HistoryView: View {
                     .foregroundStyle(Color.pitchNegative)
                     .accessibilityIdentifier("history-invalid-range")
                     .pitchRow()
-            } else if hasRecords && native.isEmpty && shared.isEmpty {
+            } else if selection.isActive && native.isEmpty && shared.isEmpty && voice.isEmpty &&
+                        unfinishedVoice?.isEmpty == true && practices?.isEmpty == true &&
+                        assessments?.isEmpty == true && !vocals.failed && !history.storageError && !history.exchangeError {
                 Text("No records match these filters.")
                     .foregroundStyle(Color.pitchMuted)
                     .accessibilityIdentifier("history-no-filter-matches")
+                    .pitchRow()
+            }
+            if selection.isActive && (hasRestored || !saved.isEmpty || vocalAttempts?.isEmpty == false ||
+                                      attempts?.rows.isEmpty == false || assessmentAttempts?.rows.isEmpty == false) {
+                Text("Clear filters to manage checkpoints or open vocal reports and restored Web sessions.", tableName: "NativeFilters")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
                     .pitchRow()
             }
             if !shared.isEmpty {
@@ -118,17 +132,20 @@ struct HistoryView: View {
                     }
                 }
             }
-            if !selection.isActive { VocalHistorySection() }
-            if !selection.isActive && vocalAttempts?.isEmpty != true {
-                VocalAttemptSection(rows: $vocalAttempts)
+            VocalHistorySection(filtered: selection.isActive ? voice : nil)
+                .id(selection.isActive)
+            if unfinishedVoice?.isEmpty != true {
+                VocalAttemptSection(rows: $vocalAttempts, filtered: selection.isActive ? unfinishedVoice : nil)
             }
-            if !selection.isActive && attempts?.rows.isEmpty != true {
-                AttemptSection(mode: .practice, list: $attempts)
+            if practices?.isEmpty != true {
+                AttemptSection(mode: .practice, list: $attempts, filtered: selection.isActive ? practices : nil)
             }
-            if !selection.isActive && assessmentAttempts?.rows.isEmpty != true {
-                AttemptSection(mode: .assessment, list: $assessmentAttempts)
+            if assessments?.isEmpty != true {
+                AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
-            if vocalAttempts?.isEmpty == true && attempts?.rows.isEmpty == true && assessmentAttempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
+                !hasRestored && !history.restoreError && !vocals.failed && !selection.isActive &&
+                !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -153,7 +170,7 @@ struct HistoryView: View {
                     }
                 }
             }
-            if selection.includes(.native) && history.hasDeviceHistory && !history.storageError {
+            if history.hasReportScores(selection, in: localCalendar) {
                 HistoryExport(selection: selection, calendar: localCalendar) { format in
                     prepareExport(format, in: localCalendar)
                 }
@@ -192,7 +209,7 @@ struct HistoryView: View {
     }
 
     private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {
-        guard !presentingExporter, selection.includes(.native), !selection.isInvalid(in: calendar) else { return }
+        guard !presentingExporter, history.hasReportScores(selection, in: calendar) else { return }
         do {
             let rows = try history.manualRows().filter {
                 selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
