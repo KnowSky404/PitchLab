@@ -993,7 +993,7 @@ struct WebRestoreTests {
         let replacement = try DirectionExchange.encode([ExchangeRow(webSource: other)], archive: .restored)
         let changed = damaged ? Data("damaged".utf8) : replacement
         let store = HistoryStore(root: root)
-        let (round, signal) = try PracticePlaybackTests.completed()
+        let (round, signal) = try PracticePlaybackTests.completed(scope: store.answerScope)
         let completed = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(store.record(round, id: signal.id, at: completed, playback: signal))
         try DirectionImportReview(rows: [shared], history: store).confirm(history: store)

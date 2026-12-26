@@ -40,7 +40,7 @@ struct HistoryDetailView: View {
             switch source {
             case .native(let id):
                 if let entry = history.entries.first(where: { $0.id == id }) {
-                    let details = history.devicePracticeTrials(entry)
+                    let details = phase == .active ? history.deviceAnswers(entry) : nil
                     summary(mode: entry.mode, level: entry.level, completedAt: entry.completedAt,
                             correct: entry.correct, total: entry.total,
                             provenance: details == nil ? "Apple · Summary only" : "Apple · This device")

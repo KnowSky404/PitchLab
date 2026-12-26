@@ -205,6 +205,19 @@ final class HistoryStore {
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
 
     private var practiceDetailsRevision = UUID()
+    private var answerEpoch = UUID()
+
+    // A transient capability, never derived from checkpoint or sync consent.
+    var answerScope: UUID? { allowsAttempt ? answerEpoch : nil }
+
+    private func answers(for mode: DirectionMode) -> PracticeDetailFolder {
+        mode == .practice ? practiceDetails :
+            PracticeDetailFolder(url: root.appending(path: "device-assessment-answers-v2"))
+    }
+
+    func deviceAnswers(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
+        deviceDetail(entry)?.trials
+    }
 
     func clearDevicePracticeDetails() -> PracticeDetailFolder.ClearResult {
         let result = practiceDetails.clear()
@@ -247,7 +260,7 @@ final class HistoryStore {
     }
 
     func devicePracticeTrials(_ entry: HistoryEntry) -> [PracticeDetailFolder.Trial]? {
-        deviceDetail(entry)?.trials
+        entry.mode == .practice ? deviceAnswers(entry) : nil
     }
 
     func canCompareDevicePractices(_ first: HistoryEntry, _ second: HistoryEntry) -> Bool {
@@ -264,8 +277,9 @@ final class HistoryStore {
         // Imported and account-scoped rows are never eligible, even if their
         // UUID/score resembles a current device row.
         guard !storageError, local.contains(entry),
-              let native = try? device.load(entry.id), native == entry else { return nil }
-        return practiceDetails.load(entry)
+              let score = PracticeDetailFolder.readComplete(device.file(entry.id), maximum: 1024),
+              (try? JSONDecoder().decode(HistoryEntry.self, from: score)) == entry else { return nil }
+        return answers(for: entry.mode).load(entry)
     }
 
     func activityScope(vocals: VocalHistory, sceneActive: Bool) -> UUID? {
@@ -395,10 +409,9 @@ final class HistoryStore {
             guard !exchange.contains(where: { $0.id == id.uuidString }) else { return false }
             try device.save(entry)
             local.append(entry)
-            if !enabled, operation == nil, let trials = round.completedPracticeTrials {
-                // A sidecar failure never changes a successful score save.
-                let conditions = playback?.conditions(for: round, id: id)
-                try? practiceDetails.save(trials, for: entry, device: device, conditions: conditions)
+            if let playback, let scope = answerScope {
+                // A missing permission, full folder or failed write cannot undo a valid score.
+                try? answers(for: entry.mode).save(round, for: entry, device: device, playback: playback, scope: scope)
             }
             if let verified, let cloud, status != .invalid {
                 checkEligibility(entry, key: verified, cloud: cloud)
@@ -452,12 +465,14 @@ final class HistoryStore {
     }
 
     func accountChanged() {
+        answerEpoch = UUID()
         guard enabled || operation != nil else { return }
         invalidate()
         status = .changed
     }
 
     private func invalidate() {
+        answerEpoch = UUID()
         generation = UUID()
         checks.values.forEach { $0.cancel() }
         checks.removeAll()

@@ -71,8 +71,8 @@ struct HistorySyncTests {
         defer { cleanup() }
         let phone = try device("phone")
         let pad = try device("pad")
-        let (practice, signal) = try PracticePlaybackTests.completed()
-        let (cloudPractice, cloudSignal) = try PracticePlaybackTests.completed()
+        let (practice, signal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
+        let (cloudPractice, cloudSignal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
         let cloudID = cloudSignal.id
         #expect(phone.record(practice, id: signal.id, at: completed, playback: signal))
         let local = try #require(phone.entries.first)
@@ -120,7 +120,7 @@ struct HistorySyncTests {
         let phone = try device("phone")
         let goal = DirectionPracticeGoal(90)
         for seconds in [0.0, 2.0] {
-            let (practice, signal) = try PracticePlaybackTests.completed()
+            let (practice, signal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
             let date = completed.addingTimeInterval(seconds)
             #expect(phone.record(practice, id: signal.id, at: date, playback: signal))
         }
@@ -215,7 +215,7 @@ struct HistorySyncTests {
     @Test func failedFirstEnableDoesNotPersistConsentOrExportNewRounds() async throws {
         defer { cleanup() }
         let phone = try device("phone")
-        let (completedRound, signal) = try PracticePlaybackTests.completed()
+        let (completedRound, signal) = try PracticePlaybackTests.completed(scope: phone.answerScope)
         let id = signal.id
         cloud.onRead = { #expect(phone.record(completedRound, id: id, at: completed, playback: signal)) }
         cloud.readFailure = .operationFailure(.init(stage: .zoneCreate, code: 4))

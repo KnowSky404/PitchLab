@@ -1,0 +1,56 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Save answers for this practice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存本轮练习的逐题答案"
+          }
+        }
+      }
+    },
+    "Save answers for this assessment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存本轮测评的逐题答案"
+          }
+        }
+      }
+    },
+    "Only after an uninterrupted finish. Keep pairs, answers, response times, replays and playback settings on this device. Up to 50 rounds per mode. No audio, sync or export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在完整作答且未中断时，在本机保存音对、答案、反应时间、重播次数和播放设置。练习和测评各限 50 轮。不保存音频，不同步或导出。"
+          }
+        }
+      }
+    },
+    "Answers saved in History on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题答案已保存到本机的训练记录。"
+          }
+        }
+      }
+    },
+    "Only the score was saved. The round was interrupted or local answer storage was unavailable or full.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只保存了成绩。本轮曾中断，或本机答案存储不可用或已满。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

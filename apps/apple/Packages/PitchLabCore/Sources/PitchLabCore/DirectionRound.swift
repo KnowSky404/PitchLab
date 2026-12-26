@@ -68,6 +68,7 @@ public struct DirectionRound: Sendable {
 
     private let pairs: [Pair]
     private var responses: [Feedback] = []
+    private var interruptedPlayback = false
     private var activeToken: UUID?
     private var waitingSince: Double?
 
@@ -115,7 +116,19 @@ public struct DirectionRound: Sendable {
     /// Assessments, partial rounds, and persisted summaries never project trials.
     public var completedPracticeTrials: [PracticeTrial]? {
         guard mode == .practice, phase == .completed, responses.count == pairs.count else { return nil }
-        return zip(pairs, responses).enumerated().map { offset, values in
+        return orderedTrials
+    }
+
+    /// Separate from live feedback. An interrupted practice can still finish
+    /// and show its score, but it cannot produce a persistent answer record.
+    public var completedAnswerTrials: [PracticeTrial]? {
+        guard !interruptedPlayback, phase == .completed, status == .completed,
+              responses.count == mode.trialCount else { return nil }
+        return orderedTrials
+    }
+
+    private var orderedTrials: [PracticeTrial] {
+        zip(pairs, responses).enumerated().map { offset, values in
             PracticeTrial(id: offset + 1, pair: values.0, feedback: values.1)
         }
     }
@@ -209,6 +222,7 @@ public struct DirectionRound: Sendable {
         guard phase == .playing || phase == .waiting else { return }
         activeToken = nil
         waitingSince = nil
+        interruptedPlayback = true
         phase = .interrupted
         if mode == .assessment { status = leavingForeground ? .abandoned : .invalid }
     }

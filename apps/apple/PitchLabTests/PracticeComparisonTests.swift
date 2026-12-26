@@ -17,7 +17,7 @@ struct PracticeComparisonTests {
         volume: Double = 0.25, legacy: Bool = false, mode: DirectionMode = .practice
     ) throws {
         var round = try DirectionRound(mode: mode, level: level) { 0.25 }
-        var signal = PracticePlayback()
+        var signal = store.answerScope.map { PracticePlayback(retaining: mode, in: $0) } ?? PracticePlayback()
         for index in 1...mode.trialCount {
             let request = round.play()
             let token = try #require(request)
