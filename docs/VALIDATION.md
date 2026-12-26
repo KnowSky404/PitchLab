@@ -14,6 +14,10 @@ The suite exercises Web Audio scheduling and completion events, real browser Ind
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
 
+## Fixed-level assessment evidence
+
+Run `bun test tests/assessment-evidence.test.ts tests/assessment-history.test.ts` and `bun run test:e2e e2e/assessment-evidence.spec.ts e2e/history-assessment.spec.ts` in addition to the full gates. Import a synthetic completed 10/20 Direction assessment and an abandoned assessment under the same conditions. Check the [expected limits and exclusions](WEB_SPEC_0.4-0.5.md), progress counts and unchanged selected JSON. Filter to abandoned only and verify there is no interval or score. Reload in English at 320 CSS px. Inspect larger text, dark appearance and keyboard navigation separately. No microphone or live provider is needed.
+
 ## Manual release checklist
 
 Run the following on each row below. Record browser/OS version, output route, pass/fail and reproduction steps without device identifiers or learner data. Use a disposable browser profile for deletion tests.
