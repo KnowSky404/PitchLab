@@ -295,6 +295,12 @@
             "state": "translated",
             "value": "无辅助测评"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassisted"
+          }
         }
       }
     },

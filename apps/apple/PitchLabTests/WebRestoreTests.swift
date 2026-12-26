@@ -236,6 +236,13 @@ struct WebRestoreTests {
         #expect(try store.manualRows().isEmpty)
     }
 
+    @Test func markdownUsesWebHalfTiesAndPreservesValuesJustBelowThem() {
+        #expect(WebHistoryMarkdown.fixed(0.25, places: 1) == "0.3")
+        #expect(WebHistoryMarkdown.fixed(0.25.nextDown, places: 1) == "0.2")
+        #expect(WebHistoryMarkdown.fixed(440.125, places: 2) == "440.13")
+        #expect(WebHistoryMarkdown.fixed(440.125.nextDown, places: 2) == "440.12")
+    }
+
     @Test func restoredMarkdownKeepsWebGroupsAndTreatsNotesAsData() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
@@ -245,7 +252,9 @@ struct WebRestoreTests {
             .appending(path: "Fixtures/web-vocal-paired-v2.txt")
         rows.append(try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .newlines))
         let samples = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
-        rows[0] = rows[0].replacingOccurrences(of: #""notes":"""#, with: #""notes":"# hidden\n<img src=x>""#)
+        let controls = "\u{061C}\u{200E}\u{200F}\u{2028}\u{202E}\u{2067}"
+        let notes = ##""notes":"# hidden\n<img src=x>\##(controls)""##
+        rows[0] = rows[0].replacingOccurrences(of: #""notes":"""#, with: notes)
             .replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(samples)]"#)
         let plan = try preview([fixture()] + rows, store)
         _ = try plan.confirm(in: store, allowingTracesFor: plan.id)
@@ -266,10 +275,13 @@ struct WebRestoreTests {
         #expect(report.contains("Accuracy 60% (n=10)"))
         #expect(report.contains("440.00 Hz · ±25 cents · 500 ms · Guided 1/1 · Unassisted 1/2"))
         #expect(report.contains("assessment · unassisted · n=2"))
+        #expect(report.contains("Pitch Matching · Unassisted · ±25 cents · 500 ms"))
         #expect(report.contains("Success / measurable / planned · 1 / 2 / 6"))
         #expect(report.contains("Coverage (%) · 0.0 / 0.0 / 100.0 (n=6)"))
         #expect(report.contains("Time to hold (ms) · — (n=0)"))
         #expect(report.contains(#"# hidden\n\u003cimg src=x\u003e"#))
+        #expect(report.contains(#"\u061c\u200e\u200f\u2028\u202e\u2067"#))
+        #expect(!report.contains(controls))
         #expect(!report.contains("<img") && !report.contains("\n# hidden"))
         #expect(!report.contains("test-vocal") && !report.contains("trace") && !report.contains(samples))
         let chinese = try document("zh-Hans")

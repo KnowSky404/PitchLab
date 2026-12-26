@@ -122,7 +122,7 @@ struct WebHistoryMarkdown {
         for pair in comparisons where pair.guided.measurable > 0 && pair.unassisted.measurable > 0 {
             let g = pair.guided, u = pair.unassisted
             lines.append([
-                fixed(pair.hz, places: 2) + " Hz", "±\(pair.tolerance) " + label("cents"), "\(pair.hold) ms",
+                Self.fixed(pair.hz, places: 2) + " Hz", "±\(pair.tolerance) " + label("cents"), "\(pair.hold) ms",
                 label("Guided") + " \(g.successes)/\(g.measurable)",
                 label("Unassisted") + " \(u.successes)/\(u.measurable)"
             ].joined(separator: " · "))
@@ -204,7 +204,7 @@ struct WebHistoryMarkdown {
         var result = ""
         for scalar in text.unicodeScalars {
             switch scalar.value {
-            case 0x85, 0x2028...0x202E, 0x2066...0x2069, 0x3C, 0x3E, 0x60:
+            case 0x85, 0x061C, 0x200E, 0x200F, 0x2028...0x202E, 0x2066...0x2069, 0x3C, 0x3E, 0x60:
                 result += String(format: "\\u%04x", scalar.value)
             default: result.unicodeScalars.append(scalar)
             }
@@ -214,13 +214,13 @@ struct WebHistoryMarkdown {
 
     private func distribution(_ values: [Double]) -> String {
         guard let d = WebVocalInspection.Series.Distribution(values) else { return "— (n=0)" }
-        let range = [d.minimum, d.upperMedian, d.maximum].map { fixed($0, places: 1) }
+        let range = [d.minimum, d.upperMedian, d.maximum].map { Self.fixed($0, places: 1) }
         return range.joined(separator: " / ") + " (n=\(d.count))"
     }
 
     // For nonnegative binary64 values, decimal half ties are odd multiples
     // of 1/4 or 1/8. Match JS toFixed rather than ties-to-even at those points.
-    private func fixed(_ value: Double, places: Int) -> String {
+    static func fixed(_ value: Double, places: Int) -> String {
         let scaled = value * (places == 1 ? 4 : 8)
         let tie = scaled.truncatingRemainder(dividingBy: 2) == 1
         return String(format: "%.*f", places, tie ? value.nextUp : value)
