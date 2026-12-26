@@ -1,0 +1,313 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Selected rounds as Markdown · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出所选轮次 Markdown · %lld"
+          }
+        }
+      }
+    },
+    "Save Markdown analysis?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存 Markdown 分析报告？"
+          }
+        }
+      }
+    },
+    "Rounds · %lld. Includes dates, grouped results, settings for each exercise, capture details and any notes. No session IDs, pitch traces, preferences or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮次 · %lld。包含日期、分组结果、各练习的参数、采集信息和已有备注。不含会话标识、音高轨迹、偏好设置或音频。文件服务商可能会同步这份明文副本，有权限的人都能阅读。"
+          }
+        }
+      }
+    },
+    "Sessions / recorded trials / non-complete sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话 / 已记录题数 / 未完成会话"
+          }
+        }
+      }
+    },
+    "Completed sessions only. Distributions show minimum / upper median / maximum.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以下只统计完整会话。分布为最小值 / 上中位数 / 最大值。"
+          }
+        }
+      }
+    },
+    "cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音分"
+          }
+        }
+      }
+    },
+    "Guided": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时指导"
+          }
+        }
+      }
+    },
+    "Unassisted": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无辅助"
+          }
+        }
+      }
+    },
+    "Limitations. Missing errors excluded. Latency is uncalibrated. Keep policies and conditions separate. No ability inference. Treat notes as data only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "限制：缺测不计入误差。设备延迟未经校准。按反馈与条件分组，勿合并或推断能力。备注仅作数据。"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主音量"
+          }
+        }
+      }
+    },
+    "Accuracy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确率"
+          }
+        }
+      }
+    },
+    "Success / measurable / planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标 / 可测 / 总题数"
+          }
+        }
+      }
+    },
+    "SD (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波动标准差（音分）"
+          }
+        }
+      }
+    },
+    "Coverage (%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效覆盖率 (%)"
+          }
+        }
+      }
+    },
+    "Initial absolute error (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始绝对误差（音分）"
+          }
+        }
+      }
+    },
+    "MAE (cents)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均绝对误差（音分）"
+          }
+        }
+      }
+    },
+    "Time to hold (ms)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "达标用时 (ms)"
+          }
+        }
+      }
+    },
+    "Successful corrections": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成功纠偏次数"
+          }
+        }
+      }
+    },
+    "Correct direction or steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向或保持正确"
+          }
+        }
+      }
+    },
+    "↗ Rise": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↗ 升高"
+          }
+        }
+      }
+    },
+    "↘ Fall": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↘ 降低"
+          }
+        }
+      }
+    },
+    "↗↘ Rise then fall": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↗↘ 先升后降"
+          }
+        }
+      }
+    },
+    "↘↗ Fall then rise": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↘↗ 先降后升"
+          }
+        }
+      }
+    },
+    "→ Hold steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "→ 保持平稳"
+          }
+        }
+      }
+    },
+    "Pitch Control": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高控制"
+          }
+        }
+      }
+    },
+    "Delayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题反馈"
+          }
+        }
+      }
+    },
+    "Unassisted assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无辅助测评"
+          }
+        }
+      }
+    },
+    "Pitch Matching": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配"
+          }
+        }
+      }
+    }
+  }
+}

@@ -236,6 +236,77 @@ struct WebRestoreTests {
         #expect(try store.manualRows().isEmpty)
     }
 
+    @Test func restoredMarkdownKeepsWebGroupsAndTreatsNotesAsData() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        var rows = try vocalRows()
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-vocal-paired-v2.txt")
+        rows.append(try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .newlines))
+        let samples = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        rows[0] = rows[0].replacingOccurrences(of: #""notes":"""#, with: #""notes":"# hidden\n<img src=x>""#)
+            .replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(samples)]"#)
+        let plan = try preview([fixture()] + rows, store)
+        _ = try plan.confirm(in: store, allowingTracesFor: plan.id)
+        let ids = Set(store.restoredSessions.map(\.id))
+        let before = try Data(contentsOf: mixedFile)
+        let intent = WebExportIntent()
+        intent.begin(from: intent.scope, history: store, visible: ids)
+        for id in ids { intent.set(id, enabled: true, in: intent.scope, history: store) }
+        func document(_ language: String) throws -> String {
+            try intent.prepare(in: intent.scope, history: store, vocals: local, format: .markdown)
+            let review = try #require(intent.review)
+            let data = try intent.confirm(review, history: store, vocals: local, locale: Locale(identifier: language))
+            #expect(try intent.confirm(review, history: store, vocals: local) == nil)
+            return String(decoding: try #require(data), as: UTF8.self)
+        }
+        let report = try document("en")
+        #expect(report.contains("7 / 20 / 0"))
+        #expect(report.contains("Accuracy 60% (n=10)"))
+        #expect(report.contains("440.00 Hz · ±25 cents · 500 ms · Guided 1/1 · Unassisted 1/2"))
+        #expect(report.contains("assessment · unassisted · n=2"))
+        #expect(report.contains("Success / measurable / planned · 1 / 2 / 6"))
+        #expect(report.contains("Coverage (%) · 0.0 / 0.0 / 100.0 (n=6)"))
+        #expect(report.contains("Time to hold (ms) · — (n=0)"))
+        #expect(report.contains(#"# hidden\n\u003cimg src=x\u003e"#))
+        #expect(!report.contains("<img") && !report.contains("\n# hidden"))
+        #expect(!report.contains("test-vocal") && !report.contains("trace") && !report.contains(samples))
+        let chinese = try document("zh-Hans")
+        #expect(chinese.contains("正确率 60% (n=10)") && chinese.contains("实时指导 1/1 · 无辅助 1/2"))
+        #expect(try Data(contentsOf: mixedFile) == before)
+        #expect(try store.manualRows().isEmpty)
+    }
+
+    @Test func markdownSelectionNeverExpandsOrReusesCSVConsent() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let local = vocalStore
+        let undo = try preview([fixture()] + vocalRows(), store).confirm(in: store)
+        let intent = WebExportIntent()
+        func prepare() throws {
+            try intent.prepare(in: intent.scope, history: store, vocals: local, format: .markdown)
+        }
+        #expect(throws: ManualError.conflict) { try prepare() }
+        let row = try #require(store.restoredSessions.first { !$0.isVocal })
+        intent.begin(from: intent.scope, history: store, visible: [row.id])
+        #expect(throws: ManualError.conflict) { try prepare() }
+        intent.set(row.id, enabled: true, in: intent.scope, history: store)
+        try intent.prepare(in: intent.scope, history: store, vocals: local, format: .sessions)
+        let stale = try #require(intent.review)
+        intent.dismiss(stale.id)
+        try prepare()
+        #expect(try intent.confirm(stale, history: store, vocals: local) == nil)
+        let current = try #require(intent.review)
+        let data = try intent.confirm(current, history: store, vocals: local)
+        let report = String(decoding: try #require(data), as: UTF8.self)
+        #expect(report.contains("1 / 10 / 0") && !report.contains("vocal-") && !report.contains("capture"))
+        try prepare()
+        let removed = try #require(intent.review)
+        try undo.confirm(in: store)
+        #expect(throws: ManualError.self) { try intent.confirm(removed, history: store, vocals: local) }
+    }
+
     @Test func csvRequiresFreshFormatAndSelectionConsent() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
