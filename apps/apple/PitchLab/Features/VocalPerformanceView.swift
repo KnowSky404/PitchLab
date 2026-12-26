@@ -1,64 +1,7 @@
 import PitchLabCore
 import SwiftUI
 
-struct VocalPerformanceEntry: View {
-    @Environment(VocalHistory.self) private var history
-    @Environment(\.scenePhase) private var scene
-    @Binding var selection: VocalSelection
-    let calendar: Calendar
-
-    private struct Review: Identifiable {
-        let id = UUID()
-        let revision: UUID
-        let result: VocalPerformance
-    }
-
-    @State private var review: Review?
-    @State private var failed = false
-    @State private var generation = UUID()
-
-    var body: some View {
-        let revision = history.revision
-        let filters = selection
-        let token = generation
-        Button {
-            guard scene == .active, token == generation, selection == filters, review == nil else { return }
-            do {
-                let data = try history.performance(selection: filters, calendar: calendar, revision: revision)
-                review = Review(revision: revision, result: data)
-                failed = false
-            } catch { failed = true }
-        } label: {
-            Label {
-                Text("Compare filtered sessions", tableName: "VocalConditions")
-            } icon: { Image(systemName: "chart.bar.xaxis") }
-        }
-        .accessibilityIdentifier("vocal-performance")
-        .pitchRow()
-        .sheet(item: $review) { item in
-            if scene == .active && history.revision == item.revision && !history.failed && review?.id == item.id {
-                VocalPerformanceView(data: item.result)
-            }
-        }
-        .onChange(of: selection) { close() }
-        .onChange(of: calendar) { close() }
-        .onChange(of: scene) { if scene != .active { close() } }
-        .onChange(of: history.revision) { close() }
-        .onDisappear { close() }
-        if failed {
-            Text("Couldn’t verify all saved fields. No comparison is available.", tableName: "VocalConditions")
-                .foregroundStyle(Color.pitchNegative).pitchRow()
-        }
-    }
-
-    private func close() {
-        generation = UUID()
-        review = nil
-        failed = false
-    }
-}
-
-private struct VocalPerformanceView: View {
+struct VocalPerformanceView: View {
     let data: VocalPerformance
     @Environment(\.dismiss) private var dismiss
     @State private var trends = false
@@ -153,7 +96,7 @@ private struct VocalPerformanceView: View {
 
     @ViewBuilder private var series: some View {
         if data.trends.isEmpty {
-            reason(.missingEvidence).pitchRow()
+            reason(.missingEvidence).accessibilityIdentifier("performance-no-series").pitchRow()
         } else {
             Text("Voiced time includes every response. Success and means use scored responses with available values. A dash means no data.", tableName: "VocalConditions")
                 .font(.footnote).foregroundStyle(Color.pitchMuted).pitchRow()

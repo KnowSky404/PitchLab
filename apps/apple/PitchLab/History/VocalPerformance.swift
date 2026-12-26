@@ -122,7 +122,7 @@ struct VocalPerformance {
         if !pairs.isEmpty { gap = nil }
         else if rows.isEmpty { gap = .empty }
         else if series.isEmpty { gap = .missingEvidence }
-        else if !guided && !unassisted { gap = .noMatching }
+        else if series.allSatisfy({ $0.key.mode == .control }) { gap = .noMatching }
         else if !guided || !unassisted { gap = .onePolicy }
         else if !matches.contains(where: { $0.counts.guided.measurable > 0 }) ||
                     !matches.contains(where: { $0.counts.unassisted.measurable > 0 }) { gap = .noEligibleTrials }

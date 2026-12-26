@@ -276,6 +276,12 @@ final class VocalTests: XCTestCase {
         reveal(gap)
         XCTAssertFalse(app.descendants(matching: .any)["performance-pair-0"].firstMatch.exists)
         snapshot("MissingSetup")
+        for _ in 0..<3 where !app.buttons["performance-mode"].isHittable { app.swipeDown() }
+        tap("performance-mode")
+        app.buttons[pad ? "趋势" : "Trends"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["performance-no-series"].waitForExistence(timeout: 5))
+        XCTAssertTrue(gap.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["performance-series-0"].firstMatch.exists)
         tap("performance-close")
     }
 

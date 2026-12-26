@@ -138,6 +138,7 @@ struct VocalConditionTests {
         }
         #expect(try performance([row(2, replay: true), assessment]).gap == .noEligibleTrials)
         #expect(try performance([row(2, mode: "delayed"), assessment]).gap == .onePolicy)
+        #expect(try performance([row(2, mode: "delayed")]).gap == .onePolicy)
         let partial = try performance([row(1, setup: false), row(2, conditions: .init(noise: "x")),
                                        row(3, mode: "unassisted", rates: [44_100, 48_000, 44_100])])
         #expect(partial.missingSetup == 1 && partial.missingConditions == 1 && partial.mixedRates == 1)
