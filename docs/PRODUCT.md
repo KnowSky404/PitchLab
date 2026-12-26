@@ -35,6 +35,10 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 - History filters by module, mode, local date and difficulty. Show only progress for Pitch Direction assessments until completion, including abandoned and invalid attempts. Apply this rule to recent activity as well. Keep deletion available. Completed assessments and practice retain trial detail, response statistics and protocol conditions. Export all valid records on request.
 - Settings control theme, volume, playback test, default practice difficulty, fixed-do labels and learning goal. Clearing local training data requires confirmation and preserves settings.
 
+## Web assessment evidence (v0.4 slice)
+
+History shows the accuracy and uncertainty of all selected completed Pitch Direction assessments under matching fixed conditions. Keep unfinished progress separate and hide the panel when no complete assessment matches. Preserve the existing trend, goal and export behavior. See the [Web specification and staged acceptance plan](WEB_SPEC_0.4-0.5.md).
+
 ## Planned — Note Identification (v0.5)
 
 - Learning mode: show and play known notes.

@@ -6,7 +6,7 @@ Native 0.1.0 includes unscored Tone Explorer, local preferences, shared numerica
 
 ## Web milestones
 
-v0.1 is implemented. The current cycle prioritizes v0.2 and v0.3. All three await [physical acceptance](VALIDATION.md).
+v0.1 is implemented. The v0.2 and v0.3 vocal foundations are implemented. See the [Web v0.4–v0.5 plan](WEB_SPEC_0.4-0.5.md) for staged implementation and evidence gates. All three await [physical acceptance](VALIDATION.md).
 
 | Version | Scope                                                                   | Exit evidence                                                             |
 | ------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
