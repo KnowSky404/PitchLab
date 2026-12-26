@@ -1,3 +1,4 @@
+import { compare } from "../i18n/comparison";
 import { t, locale } from "../i18n/locale";
 import {
   CalendarDays,
@@ -105,6 +106,9 @@ export function Dashboard() {
           </Button>
         </section>
       </div>
+      <Button variant="outline" asChild>
+        <Link to="/compare">{compare.open}</Link>
+      </Button>
       <h2 className="section-title">{t("训练数据")}</h2>
       <section className="stats panel">
         <div>

@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { compare } from "../i18n/comparison";
 import { t } from "../i18n/locale";
 import { Minus, Plus, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -111,6 +113,9 @@ export function Explorer() {
         <p>{t("点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。")}</p>
       </section>
       <section className="panel stack">
+        <Button variant="outline" asChild>
+          <Link to="/compare">{compare.open}</Link>
+        </Button>
         <h2>{t("从声音认识音高")}</h2>
         <div>
           <h3>{t("频率与音量")}</h3>
