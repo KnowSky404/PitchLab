@@ -13,6 +13,14 @@ const utc = z.iso.datetime({ precision: 3 }).refine((s) => new Date(s).toISOStri
 const id = z.uuidv4().regex(/^[a-f0-9-]+$/);
 const protocolId = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 const protocolVersion = z.int().min(1).max(65535);
+// Preserve legacy zero padding verbatim. New channels use canonical SemVer numbers.
+const legacyVersion = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-dev\.\d{1,4})?$/;
+const prereleaseVersion =
+  /^(?:(?:0|[1-9]\d{0,3})\.){2}(?:0|[1-9]\d{0,3})-(?:alpha|beta|rc)\.(?:0|[1-9]\d{0,3})$/;
+const appVersion = z
+  .string()
+  .max(40)
+  .refine((value) => legacyVersion.test(value) || prereleaseVersion.test(value));
 const day = 86400000;
 const event = z
   .strictObject({
@@ -42,7 +50,7 @@ const attempt = z
   .strictObject({
     schemaVersion: z.literal(1),
     attemptId: id,
-    appVersion: z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-dev\.\d{1,4})?$/),
+    appVersion,
     protocolId,
     protocolVersion,
     mode: z.enum(["practice", "assessment"]),
