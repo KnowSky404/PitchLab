@@ -172,12 +172,12 @@ final class VocalTests: XCTestCase {
         checkAttempt("invalid", counts: "0 / 1", title: "Invalid round")
     }
 
-    func testLocalConditionsAndMatchedRounds() {
-        open("control", chinese: pad)
-        func reveal(_ item: XCUIElement) {
-            for _ in 0..<10 where !item.isHittable { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(item.isHittable)
-        }
+    private func reveal(_ item: XCUIElement) {
+        for _ in 0..<10 where !item.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(item.isHittable)
+    }
+
+    private func saveWithConditions(reusing: Bool) {
         func enable(_ id: String) {
             let item = app.switches[id].firstMatch
             reveal(item)
@@ -185,32 +185,122 @@ final class VocalTests: XCTestCase {
             item.switches.firstMatch.tap()
             XCTAssertEqual(item.value as? String, "1")
         }
+        enable("vocal-setup-consent")
+        enable("vocal-conditions-consent")
+        let save = app.buttons["vocal-save"].firstMatch
+        XCTAssertFalse(save.isEnabled)
+        if !reusing {
+            for (i, name) in ["device", "system", "output", "microphone", "volume", "noise"].enumerated() {
+                let field = app.textFields["vocal-condition-" + name].firstMatch
+                reveal(field)
+                field.tap()
+                let value = String(101 + i)
+                field.typeText(value + "\n")
+                XCTAssertEqual(field.value as? String, value)
+            }
+            snapshot("Environment")
+        } else {
+            tap("vocal-conditions-reuse")
+            XCTAssertEqual(app.textFields["vocal-condition-device"].firstMatch.value as? String, "101")
+        }
+        enable("vocal-indicators-consent")
+        reveal(save)
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    private func selectTrends() {
+        let segmented = app.segmentedControls.buttons.element(boundBy: 1)
+        let menu = app.buttons["performance-mode"].firstMatch
+        for _ in 0..<3 where !segmented.isHittable && !menu.isHittable { app.swipeDown() }
+        if segmented.isHittable {
+            segmented.tap()
+        } else {
+            tap("performance-mode")
+            app.buttons[pad ? "趋势" : "Trends"].firstMatch.tap()
+        }
+    }
+
+    private func showTrends() {
+        selectTrends()
+        let group = app.descendants(matching: .any)["performance-series-0"].firstMatch
+        XCTAssertTrue(group.waitForExistence(timeout: 5))
+        reveal(group)
+    }
+
+    func testFilteredFeedbackPairsAndTrends() {
+        open("matching")
+        target()
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        saveWithConditions(reusing: false)
+        app.terminate()
+        app.launch()
+        tab("training", "Training")
+        tap("vocal-matching")
+        XCTAssertTrue(app.staticTexts["vocal-synthetic"].waitForExistence(timeout: 6))
+        tap("vocal-feedback")
+        app.buttons["Unassisted assessment"].firstMatch.tap()
+        target()
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 30))
+        saveWithConditions(reusing: true)
+        if pad { app.launchArguments = ["-language", "zh-Hans"] }
+        reopenHistory(chinese: pad)
+        tap("vocal-reports")
+        tap("vocal-performance")
+        let pair = app.descendants(matching: .any)["performance-pair-0"].firstMatch
+        XCTAssertTrue(pair.waitForExistence(timeout: 6))
+        let text = pair.label + " " + (pair.value as? String ?? "")
+        XCTAssertTrue(text.contains("1 / 1") && text.contains("3 / 3"), text)
+        XCTAssertFalse(text.contains("Hz") || text.contains("440"), text)
+        snapshot("Pairs")
+        showTrends()
+        snapshot("Trends")
+        leaveAndReturn()
+        XCTAssertTrue(app.buttons["vocal-performance"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["performance-close"].exists)
+        tap("vocal-filters")
+        tap("vocal-mode")
+        app.buttons[pad ? "测评" : "Assessment"].firstMatch.tap()
+        tap("vocal-filters")
+        tap("vocal-performance")
+        XCTAssertTrue(app.staticTexts["performance-gap"].waitForExistence(timeout: 5))
+        XCTAssertFalse(pair.exists)
+        snapshot("Filtered")
+        tap("performance-close")
+    }
+
+    func testPerformanceMissingSetup() {
+        open("control", chinese: pad)
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        reveal(app.buttons["vocal-save"].firstMatch)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        reopenHistory(chinese: pad)
+        reveal(app.buttons["vocal-reports"].firstMatch)
+        tap("vocal-reports")
+        tap("vocal-performance")
+        let gap = app.staticTexts["performance-gap"].firstMatch
+        XCTAssertTrue(gap.waitForExistence(timeout: 6))
+        reveal(gap)
+        XCTAssertFalse(app.descendants(matching: .any)["performance-pair-0"].firstMatch.exists)
+        snapshot("MissingSetup")
+        selectTrends()
+        XCTAssertTrue(app.staticTexts["performance-no-series"].waitForExistence(timeout: 5))
+        XCTAssertTrue(gap.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["performance-series-0"].firstMatch.exists)
+        tap("performance-close")
+    }
+
+    func testLocalConditionsAndMatchedRounds() {
+        open("control", chinese: pad)
         for index in 0...1 {
             start()
             XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
-            enable("vocal-setup-consent")
-            enable("vocal-conditions-consent")
-            let save = app.buttons["vocal-save"].firstMatch
-            XCTAssertFalse(save.isEnabled)
-            if index == 0 {
-                for (i, name) in ["device", "system", "output", "microphone", "volume", "noise"].enumerated() {
-                    let field = app.textFields["vocal-condition-" + name].firstMatch
-                    reveal(field)
-                    field.tap()
-                    let value = String(101 + i)
-                    field.typeText(value + "\n")
-                    XCTAssertEqual(field.value as? String, value)
-                }
-                snapshot("Environment")
-            } else {
-                tap("vocal-conditions-reuse")
-                XCTAssertEqual(app.textFields["vocal-condition-device"].firstMatch.value as? String, "101")
-            }
-            enable("vocal-indicators-consent")
-            reveal(save)
-            XCTAssertTrue(save.isEnabled)
-            save.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+            saveWithConditions(reusing: index > 0)
         }
         app.terminate()
         app.launch()
@@ -236,6 +326,12 @@ final class VocalTests: XCTestCase {
         leaveAndReturn()
         XCTAssertFalse(selected.exists)
         XCTAssertFalse(comparison.exists)
+        reopenHistory(chinese: pad)
+        tap("vocal-reports")
+        tap("vocal-performance")
+        XCTAssertTrue(app.staticTexts["performance-gap"].waitForExistence(timeout: 5))
+        showTrends()
+        snapshot("ControlTrend")
     }
 
     func testOptInIndicatorsWithoutTraces() {

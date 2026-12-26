@@ -146,32 +146,41 @@ struct SavedVocalConditions: View {
                 if index == points.indices.last {
                     Text("Selected round", tableName: "VocalConditions").font(.headline)
                 }
-                Text(point.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline.bold())
-                LabeledContent("Voiced time") {
-                    Text(verbatim: "\(point.coverage.formatted(.percent.precision(.fractionLength(1)))) (n=\(point.responses))")
-                }
-                LabeledContent {
-                    if point.measurable > 0 {
-                        Text(verbatim: "\(point.successful)/\(point.measurable)")
-                    } else {
-                        Text(verbatim: "— (n=0)")
-                    }
-                } label: { Text("Goal reached / scored", tableName: "VocalConditions") }
-                mean(Text("Pitch deviation (SD)"), point.deviations)
-                if summary.mode == .control {
-                    LabeledContent {
-                        if point.directions.isEmpty {
-                            Text(verbatim: "— (n=0)")
-                        } else {
-                            Text(verbatim: "\(point.directions.count { $0 })/\(point.directions.count)")
-                        }
-                    } label: { Text("Direction or steady correct", tableName: "VocalFeedback") }
-                } else {
-                    mean(Text("Initial absolute error", tableName: "VocalFeedback"), point.initialErrors)
-                    mean(Text("Mean absolute error"), point.errors)
-                    mean(Text("Time to hold", tableName: "VocalFeedback"), point.qualificationTimes, milliseconds: true)
-                }
+                VocalPointView(point: point, control: summary.mode == .control)
             }
+        }
+    }
+}
+
+struct VocalPointView: View {
+    let point: VocalComparison.Point
+    let control: Bool
+
+    var body: some View {
+        Text(point.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline.bold())
+        LabeledContent("Voiced time") {
+            Text(verbatim: "\(point.coverage.formatted(.percent.precision(.fractionLength(1)))) (n=\(point.responses))")
+        }
+        LabeledContent {
+            if point.measurable > 0 {
+                Text(verbatim: "\(point.successful)/\(point.measurable)")
+            } else {
+                Text(verbatim: "— (n=0)")
+            }
+        } label: { Text("Goal reached / scored", tableName: "VocalConditions") }
+        mean(Text("Pitch deviation (SD)"), point.deviations)
+        if control {
+            LabeledContent {
+                if point.directions.isEmpty {
+                    Text(verbatim: "— (n=0)")
+                } else {
+                    Text(verbatim: "\(point.directions.count { $0 })/\(point.directions.count)")
+                }
+            } label: { Text("Direction or steady correct", tableName: "VocalFeedback") }
+        } else {
+            mean(Text("Initial absolute error", tableName: "VocalFeedback"), point.initialErrors)
+            mean(Text("Mean absolute error"), point.errors)
+            mean(Text("Time to hold", tableName: "VocalFeedback"), point.qualificationTimes, milliseconds: true)
         }
     }
 

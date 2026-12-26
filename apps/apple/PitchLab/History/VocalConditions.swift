@@ -58,6 +58,10 @@ struct VocalComparison {
         let directions: [Bool]
 
         init(_ row: VocalSummary) {
+            self.init(row, indicators: row.indicators)
+        }
+
+        init(_ row: VocalSummary, indicators: VocalIndicators?) {
             date = row.date
             responses = row.trials.count
             measurable = row.measurable
@@ -67,7 +71,7 @@ struct VocalComparison {
             deviations = scored.compactMap(\.sdCents)
             errors = scored.compactMap(\.meanAbsoluteCents)
             // Evidence is kept per trial. Missing readings have no weight in a mean.
-            let readings = row.indicators?.readings ?? []
+            let readings = indicators?.readings ?? []
             initialErrors = readings.compactMap { $0.initialCents.map(abs) }
             qualificationTimes = readings.compactMap(\.qualifiedMs)
             directions = readings.compactMap(\.directionCorrect)
