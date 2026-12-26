@@ -6,6 +6,8 @@ struct HistoryView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.scenePhase) private var scene
+    @State private var attempts: AttemptList? = AttemptList()
     @State private var selection = HistorySelection()
     @State private var exportDocument: HistoryReportDocument?
     @State private var presentingExporter = false
@@ -115,7 +117,10 @@ struct HistoryView: View {
                 }
             }
             if !selection.isActive { VocalHistorySection() }
-            if !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if !selection.isActive && attempts?.rows.isEmpty != true {
+                AttemptSection(list: $attempts)
+            }
+            if attempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -148,7 +153,11 @@ struct HistoryView: View {
         }
         .pitchListPage()
         .navigationTitle("History")
-        .onAppear { history.refresh() }
+        .onAppear {
+            history.refresh()
+            refreshAttempts()
+        }
+        .onChange(of: scene) { refreshAttempts() }
         // Keep presentation attached even when the export row scrolls offscreen.
         .fileExporter(
             isPresented: $presentingExporter, document: exportDocument,
@@ -166,6 +175,10 @@ struct HistoryView: View {
         } message: {
             Text("No records were changed. Check the filters and completed device rounds before retrying.")
         }
+    }
+
+    private func refreshAttempts() {
+        attempts = scene == .active ? try? history.unfinishedPractice() : AttemptList()
     }
 
     private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {

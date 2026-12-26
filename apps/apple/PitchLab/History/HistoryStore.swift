@@ -95,6 +95,32 @@ final class HistoryStore {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var repeatRequested = false
 
+    var attempts: DirectionAttempts { DirectionAttempts(root: root) }
+    var allowsAttempt: Bool { !enabled && operation == nil && status == .local && !storageError }
+
+    /// Recover after a stop between a successful score write and checkpoint
+    /// retirement. Never use an imported or account-scoped score as evidence.
+    func unfinishedPractice() throws -> AttemptList {
+        var result = AttemptList()
+        for row in try attempts.load() {
+            if storageError {
+                result.conflicts.insert(row.id)
+            } else if let score = local.first(where: { $0.id == row.id }) {
+                if row.status == .incomplete, score.mode == row.mode, score.level == row.level,
+                   row.answered == score.total - 1, row.valid == score.total,
+                   (try? device.load(row.id)) == score {
+                    try attempts.replace(row, with: nil)
+                    continue
+                }
+                // Suppress automatic reconciliation for this ID only. Keep
+                // explicit checkpoint deletion available without touching scores.
+                result.conflicts.insert(row.id)
+            }
+            result.rows.append(row)
+        }
+        return result
+    }
+
     var practicePause: PracticePauseFile { PracticePauseFile(root: root) }
     var hasDeviceHistory: Bool { !local.isEmpty }
     var supported: Bool { cloud != nil }
