@@ -1,6 +1,6 @@
 # Product specification
 
-The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. [Guided note identification](WEB_SPEC_0.4-0.5.md#f--guided-note-identification) uses a C4 reference and shows results for a single completed practice or assessment block. Physical acceptance remains pending.
 
 ## Apple 0.1.0
 
@@ -39,13 +39,12 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 
 History shows the accuracy and uncertainty of all selected completed Pitch Direction assessments under matching fixed conditions. Keep unfinished progress separate and hide the panel when no complete assessment matches. Preserve the existing trend, goal and export behavior. See the [Web specification and staged acceptance plan](WEB_SPEC_0.4-0.5.md).
 
-## Planned — Note Identification (v0.5)
+## Web guided note identification (v0.5)
 
-- Learning mode: show and play known notes.
-- Reference-assisted mode: play a labelled reference and a target, then choose from a configurable note set within a known octave or explicit range. Start with a small set of well-separated notes.
-- Optional unreferenced mode: explicitly distinguish it from reference-assisted recognition; do not require it for progression or treat it as a clinical absolute-pitch test.
-- Feedback and metrics by protocol, reference, note set, octave and mode. Do not pool accuracy across different chance levels.
-- Acceptance: correct answer is hidden before submission; target stays fixed on replay; reference-assisted and unreferenced results are separately reported.
+- Preview each named note without scoring. Choose E4/G4 or D4/F4/A4. Every question plays the labelled C4 reference before one hidden target.
+- Practice offers two exact replays per question and immediate feedback. Assessment allows one listen and withholds feedback until completion.
+- Show complete results by protocol, reference, set, octave, volume and mode in memory only. Never pool across chance levels. An interrupted block has no score.
+- Unreferenced identification remains a proposal. If introduced, keep its results separate, optional for progression and free of clinical claims.
 
 ## Vocal monitoring and control (v0.2)
 

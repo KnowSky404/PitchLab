@@ -246,3 +246,9 @@ Run `PitchLabUITests/DirectionTitleTests` on disposable Debug simulators at comp
 ## Adaptive pitch practice
 
 Reproduce [both synthetic reports](ADAPTIVE_PRACTICE.md) and run `bun test tests/adaptive.test.ts` for exhaustive stopping, boundary precedence and stimulus checks. Run `bun run test:e2e e2e/adaptive.spec.ts` across all three engines. Check keyboard focus, both languages and narrow layouts. The first pair requires a gesture. No answer cue appears before responding. Verify the rule gives a next practice suggestion only on a complete 16-answer run without three blocks. Interrupt playback, change volume, leave the route, suspend audio or hide the page. No stale response, retry or suggestion should survive. Check local History and comparison exports before and after rolling back the bundle with synthetic fixtures. No adaptive entry or microphone request is expected.
+
+## Guided note identification
+
+Run `bun test tests/guided-notes.test.ts` and `bun run test:e2e e2e/guided-notes.spec.ts`. Check all octave-four previews, concealed prompts, C4 timing, replay identity, duplicate responses, volume changes, suspension, page changes and late unlock. Inspect the accessible question tree across all assessment prompts. Confirm previews and current answers are unavailable during playback. In practice, show the answer after each submission. In assessment, withhold it until all responses are in.
+
+For a constant valid answer, expect exactly 4/8 or 4/12 in practice and 8/16 or 8/24 in assessment. Confirm per-target errors match mistaken choices. Check interruption leaves no score, the separate exercise database and legacy exports stay untouched, and rollback preserves synthetic records. Check both languages, keyboard focus after preview and playback, 320 px wrapping, desktop enlarged text and reload after a failed route import. Muted synthetic automation cannot establish audibility or perceived loudness.

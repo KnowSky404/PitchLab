@@ -28,19 +28,24 @@ import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import "../styles/app.css";
 import { Monitor, Control, Matching } from "../features/Vocal";
 import { modules } from "../i18n/vocal";
-const Adaptive = lazy(() =>
-  import("../features/Adaptive").catch(() => ({
-    default: () => (
-      <p role="alert">
-        {tr(
-          "练习加载失败。请刷新页面重试。",
-          "Practice failed to load. Refresh the page to retry.",
-        )}
-      </p>
-    ),
-  })),
+function LoadError() {
+  return (
+    <p role="alert">
+      {tr("练习加载失败。请刷新页面重试。", "Practice failed to load. Refresh the page to retry.")}
+    </p>
+  );
+}
+const Adaptive = lazy(() => import("../features/Adaptive").catch(() => ({ default: LoadError })));
+const GuidedNotes = lazy(() =>
+  import("../features/GuidedNotes").catch(() => ({ default: LoadError })),
 );
-const adaptiveTitle = t("自适应音高练习");
+const extraTitles: Record<string, string> = {
+  "/notes": t("参考音辨音"),
+  "/adaptive": t("自适应音高练习"),
+  "/compare": compare.title,
+  "/comparisons": local.title,
+};
+
 const pages = [
   ["/", House, t("训练概览"), Dashboard],
   ["/direction", Headphones, t("音高辨别"), Direction],
@@ -58,7 +63,9 @@ function App() {
   useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
-    document.title = `${pathname === "/adaptive" ? adaptiveTitle : pathname === "/comparisons" ? local.title : pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
+    const title =
+      extraTitles[pathname] ?? pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室");
+    document.title = `${title} · PitchLab`;
     toggle(false);
     window.scrollTo(0, 0);
     return () => audio.stop();
@@ -110,9 +117,17 @@ function App() {
           ))}
           <Route path="/comparisons" element={<LocalResults />} />
           <Route
+            path="/notes"
+            element={
+              <Suspense fallback={<p role="status">{extraTitles["/notes"]}…</p>}>
+                <GuidedNotes />
+              </Suspense>
+            }
+          />
+          <Route
             path="/adaptive"
             element={
-              <Suspense fallback={<p role="status">{adaptiveTitle}…</p>}>
+              <Suspense fallback={<p role="status">{extraTitles["/adaptive"]}…</p>}>
                 <Adaptive />
               </Suspense>
             }
