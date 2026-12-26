@@ -32,6 +32,27 @@ struct HistorySelectionTests {
         #expect(HistorySelection(source: .native).includes(.native))
     }
 
+    @Test func webProtocolRequiresVerifiedExchangeProvenance() throws {
+        let date = Date(timeIntervalSince1970: 1_730_000_000)
+        let progress = try DirectionAttempt(
+            line: "\(UUID().uuidString):1730000000:assessment:700:incomplete:3:3:0:19", for: .assessment)
+        let voice = try VocalAttempt.parse("\(UUID().uuidString):1730000000:guided:incomplete:opened:0:0")
+        var filter = HistorySelection(webProtocol: .direction)
+        func includes(_ source: HistorySelection.Source) -> Bool {
+            filter.matches(source: source, mode: .assessment, level: 700, date: date, in: calendar)
+        }
+        #expect(filter.isActive && includes(.webExchange))
+        #expect(!includes(.appleExchange) && !includes(.native))
+        #expect(!filter.matches(progress, in: calendar))
+        filter.source = .native
+        #expect(!includes(.webExchange) && !includes(.native))
+        filter = HistorySelection(webProtocol: .matching)
+        #expect(!filter.matches(voice, in: calendar))
+        filter = HistorySelection(webProtocol: .noWebID)
+        #expect(!includes(.webExchange) && includes(.native) && includes(.appleExchange))
+        #expect(filter.matches(progress, in: calendar) && filter.matches(voice, in: calendar))
+    }
+
     @Test func inclusiveDayRangeAcrossShortDay() throws {
         let c = calendar
         let start = try #require(c.date(from: DateComponents(year: 2026, month: 3, day: 8)))
@@ -114,7 +135,7 @@ struct HistorySelectionTests {
         let prior = try Data(contentsOf: path)
         let history = HistoryStore(root: root)
         #expect(history.hasReportScores(.init(status: .completed, feedback: .immediate), in: calendar))
-        for query in [HistorySelection(exercise: .matching), .init(exercise: .control), .init(status: .incomplete),
+        for query in [HistorySelection(webProtocol: .direction), .init(exercise: .matching), .init(exercise: .control), .init(status: .incomplete),
                       .init(status: .invalid), .init(status: .abandoned), .init(mode: .assessment),
                       .init(feedback: .guided), .init(source: .webExchange), .init(difficulty: .motion(.up))] {
             #expect(!history.hasReportScores(query, in: calendar))
