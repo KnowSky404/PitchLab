@@ -40,6 +40,9 @@ struct VocalReportsView: View {
     }
 
     var body: some View {
+        // Observe the presentation identity in the body. Reading it only
+        // inside a deferred sheet closure can capture the pre-tap state.
+        let reviewID = review?.id
         let rows = selection.rows(history.summaries, calendar: localCalendar)
         List {
             if topTabs { Text("Vocal reports").font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
@@ -55,7 +58,7 @@ struct VocalReportsView: View {
                         .pitchRow()
                 } else {
                     comparisonEntry
-                        .disabled(preview != nil || exporting)
+                        .disabled(reviewID != nil || preview != nil || exporting)
                     reportOptions(rows)
                     Section("Saved sessions") {
                         ForEach(rows) { row in
@@ -80,7 +83,7 @@ struct VocalReportsView: View {
         }
         .pitchListPage()
         .sheet(item: $review) { item in
-            if scene == .active && history.revision == item.revision && !history.failed && review?.id == item.id {
+            if scene == .active && history.revision == item.revision && !history.failed && reviewID == item.id {
                 VocalPerformanceView(data: item.result)
             }
         }
