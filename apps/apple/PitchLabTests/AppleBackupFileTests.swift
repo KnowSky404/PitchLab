@@ -116,6 +116,28 @@ struct AppleBackupFileTests {
         #expect(store.entries.isEmpty)
     }
 
+    @Test func deviceFilesAloneCanExceedTheBackupLimit() throws {
+        defer { cleanup() }
+        try FileManager.default.createDirectory(at: device.url, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        var ids = Set<UUID>()
+        for _ in 0...ManualBackup.maxEntries {
+            let item = try score()
+            try encoder.encode(item).write(to: device.file(item.id), options: .withoutOverwriting)
+            ids.insert(item.id)
+        }
+        let store = HistoryStore(root: root)
+        #expect(store.entries.count == ManualBackup.maxEntries + 1)
+        #expect(throws: ManualError.tooLarge) { try store.reviewAppleFile(vocals: vocals) }
+        let incoming = try ManualBackup.encode([score()])
+        #expect(throws: ManualError.tooLarge) { try store.reviewAppleFile(incoming, vocals: vocals) }
+        #expect(!store.storageError && store.webRestoreToken != nil)
+        #expect(Set(store.entries.map(\.id)) == ids)
+        let diskIDs = Set(try device.load().map(\.id))
+        #expect(diskIDs == ids)
+        #expect(try archive.applePreimage() == nil)
+    }
+
     @Test func overCapacityHistoryStaysVisibleAndUnchanged() throws {
         defer { cleanup() }
         let original = try score()
