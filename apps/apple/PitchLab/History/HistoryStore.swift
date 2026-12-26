@@ -380,6 +380,7 @@ final class HistoryStore {
                     #if DEBUG && targetEnvironment(simulator)
                     try afterFilePublication?()
                     #endif
+                    try rejectFileOverlap(next.map(\.id))
                 }
             } catch ManualError.uncertain {
                 exchangeError = true
@@ -708,6 +709,9 @@ extension HistoryStore {
             try afterFilePublication?()
             #endif
             try validatePublication()
+            // Every Web restore entry point must check the portable library
+            // inside this swap. Keep removal possible on a damaged device.
+            if next.count > prior.count { try rejectFileOverlap(next.map(\.id)) }
             // The atomic swap only verifies its own target. A concurrent change
             // to the other store must abort publication before updating the UI.
             switch archive {

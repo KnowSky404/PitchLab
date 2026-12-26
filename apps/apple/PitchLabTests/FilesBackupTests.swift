@@ -188,7 +188,8 @@ struct FilesBackupTests {
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    @Test func accountForAnAppleReplacementDuringWebPublication() throws {
+    @Test(arguments: ["combined", "web", "exchange"])
+    func accountForAnAppleReplacementDuringPublication(_ path: String) throws {
         defer { cleanup() }
         let history = HistoryStore(root: root)
         _ = try importing([row()], history).confirm()
@@ -200,11 +201,24 @@ struct FilesBackupTests {
         let other = try FilesLibrary(rows: [row(id)]).bytes()
         let review = try FilesReview(history: history, vocals: vocals, store: store, restoring: data)
         history.afterFilePublication = { try other.write(to: archive, options: .atomic) }
-        #expect(throws: ManualError.conflict) { try review.confirm(allowingDetails: review.id) }
+        if path == "combined" {
+            #expect(throws: ManualError.conflict) { try review.confirm(allowingDetails: review.id) }
+        } else if path == "web" {
+            let token = try #require(history.webRestoreToken)
+            let legacy = try WebRestoreReview(source: WebRestoreSource(bytes: data), history: history,
+                                              token: token, vocals: vocals)
+            #expect(throws: ManualError.conflict) { try legacy.confirm(in: history) }
+        } else {
+            let source = try ExchangeRow(webSource: webRows()[0])
+            #expect(throws: ManualError.conflict) {
+                try history.importExchange([source], expected: [], fromFile: true)
+            }
+        }
         #expect(history.filesError && history.importedFileRows.isEmpty)
         #expect(values == original && history.restoredSessions.isEmpty)
         #expect(try Data(contentsOf: archive) == other)
         let reopened = HistoryStore(root: root)
+        #expect(reopened.sharedHistory.isEmpty)
         #expect(reopened.restoredSessions.isEmpty && reopened.importedFileRows.map(\.id) == [id])
     }
 
