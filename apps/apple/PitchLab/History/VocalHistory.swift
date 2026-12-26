@@ -52,9 +52,16 @@ struct VocalSummary: Codable, Equatable, Identifiable {
             }
             if let observedDirection {
                 guard (outcome == .success) == (observedDirection && consistency >= 0.65) else { return false }
-                if !turn || abs(margin) > 1e-8 {
-                    guard observedDirection == (margin >= 0) else { return false }
-                }
+                if turn, let pivot = turnCents {
+                    // The first delta was stored directly. Only the second is
+                    // reconstructed and can straddle the threshold by rounding.
+                    let sign = motion == .arch ? 1.0 : -1.0
+                    let second = (pivot - changeCents) * sign
+                    let rounding = 4 * max(80.0, abs(pivot), abs(changeCents)).ulp
+                    if pivot * sign < 80 || abs(second - 80) > rounding {
+                        guard observedDirection == (margin >= 0) else { return false }
+                    }
+                } else if observedDirection != (margin >= 0) { return false }
             }
             if consistency < 0.65 { return outcome == .failure }
             if turn && abs(margin) <= 1e-8 { return true }

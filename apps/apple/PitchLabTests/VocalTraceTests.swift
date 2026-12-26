@@ -140,6 +140,12 @@ struct VocalTraceTests {
         trials[0]["longestMs"] = 5_000
         continuous["trials"] = trials
         continuous["retainedIndicators"] = ["version": 1, "readings": [good]] as [String: Any]
+        var outside = continuous
+        outside["retainedIndicators"] = ["version": 1, "readings": [
+            ["initialCents": 200, "qualifiedMs": 1_000]
+        ]] as [String: Any]
+        let outsideBytes = try JSONSerialization.data(withJSONObject: outside)
+        #expect(try !JSONDecoder().decode(VocalSummary.self, from: outsideBytes).valid)
         try JSONSerialization.data(withJSONObject: [continuous]).write(to: file)
         let cached = VocalHistory(folder: folder)
         #expect(cached.visibleSummaries.count == 1)
@@ -158,6 +164,7 @@ struct VocalTraceTests {
             ["version": 1, "readings": [["directionCorrect": true]]],
             ["version": 1, "readings": [["initialCents": 0]]],
             ["version": 1, "readings": [["initialCents": -9_000, "qualifiedMs": 1_000]]],
+            ["version": 1, "readings": [["initialCents": 0, "qualifiedMs": 1_000.5]]],
             ["version": 1, "readings": [["initialCents": 0, "qualifiedMs": 999]]],
             ["version": 1, "readings": [["initialCents": 0, "qualifiedMs": 5_001]]]
         ]
@@ -169,6 +176,30 @@ struct VocalTraceTests {
             let store = VocalHistory(folder: folder)
             #expect(store.failed && store.visibleSummaries.isEmpty && !store.save(plain))
             #expect(try Data(contentsOf: file) == data)
+        }
+    }
+
+    @Test func stableWindowsAndTurnBoundariesRespectObservedEvidence() throws {
+        let trial: [String: Any] = ["coverage": 0.8, "sdCents": 30, "targetHz": 440, "replayed": false,
+                                    "outcome": "failure", "meanAbsoluteCents": 32, "longestMs": 400]
+        let row: [String: Any] = ["id": UUID().uuidString, "date": 0, "mode": "guided",
+                                  "holdMs": 1_000, "tolerance": 25, "trials": [trial]]
+        let summary = try JSONDecoder().decode(VocalSummary.self, from: JSONSerialization.data(withJSONObject: row))
+        #expect(summary.valid) // A legacy summary carries no indicator contract.
+        let missing = try JSONDecoder().decode(VocalIndicators.Reading.self, from: Data("{}".utf8))
+        #expect(!missing.fits(summary.trials[0], in: summary))
+        for sign in [1.0, -1.0] {
+            let motion: VocalControl.Motion = sign == 1 ? .arch : .dip
+            var turn = VocalSummary.Trial(outcome: .failure, coverage: 1, changeCents: -8 * sign,
+                                          turnCents: 80 * sign, consistency: 0.5, sdCents: 30)
+            #expect(turn.fits(motion, observedDirection: true))
+            #expect(!turn.fits(motion, observedDirection: false))
+            turn.turnCents = 80.0.nextDown * sign
+            #expect(!turn.fits(motion, observedDirection: true))
+            turn.turnCents = 88 * sign
+            turn.changeCents = 8 * sign
+            #expect(turn.fits(motion, observedDirection: false))
+            #expect(turn.fits(motion, observedDirection: true))
         }
     }
 

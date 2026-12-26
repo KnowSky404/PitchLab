@@ -32,19 +32,31 @@ struct VocalIndicators: Codable, Equatable {
                 return trial.fits(motion, observedDirection: directionCorrect)
             }
             guard directionCorrect == nil, let target = trial.targetHz, let hold = summary.holdMs,
+                  let tolerance = summary.tolerance, let longest = trial.longestMs,
+                  longest.rounded() == longest, longest < 240 || initialCents != nil,
                   (initialCents == nil) == (trial.finalCents == nil),
                   (qualifiedMs != nil) == (trial.outcome == .success) else { return false }
             if let initialCents {
                 let low = 1200 * log2(PitchDetector.minHz / target) - 1e-8
                 let high = 1200 * log2(PitchDetector.maxHz / target) + 1e-8
-                guard initialCents >= low, initialCents <= high else { return false }
+                guard initialCents >= low, initialCents <= high,
+                      let final = trial.finalCents, final >= low, final <= high else { return false }
             }
             if let qualifiedMs {
                 // The first qualifying window cannot start after the start of
                 // the longest qualifying span. Both must fit in this response.
                 let start = qualifiedMs - Double(hold)
-                guard let longest = trial.longestMs, start >= 0,
-                      start + longest <= VocalResponseTrace.responseMs + 1e-8 else { return false }
+                guard qualifiedMs.rounded() == qualifiedMs, start >= 0,
+                      start + longest <= VocalResponseTrace.responseMs,
+                      let initialCents, let final = trial.finalCents else { return false }
+                let limit = Double(tolerance) + 1e-8
+                // At onset the first stable window must be in the qualifying span.
+                if start == 0, abs(initialCents) > limit { return false }
+                if longest == (trial.coverage * VocalResponseTrace.responseMs).rounded() {
+                    // Every voiced sample belongs to this single stable span.
+                    guard start == 0, abs(final) <= limit,
+                          abs(initialCents - final) <= 45 + 1e-12 else { return false }
+                }
             }
             return true
         }
