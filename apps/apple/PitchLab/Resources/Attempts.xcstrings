@@ -176,6 +176,149 @@
           }
         }
       }
+    },
+    "Keep progress if this exercise ends early": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮人声训练提前结束时保留进度"
+          }
+        }
+      }
+    },
+    "This session only. Save an ID, start time, exercise, status, stage, elapsed time and counts on this device. No pitch, audio, scores, sync or export. Delete in History. Limit 32.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限本轮。编号、开始时间、练习类型、状态、阶段、用时和数量仅保存在本机。不含音高、录音或成绩，不同步、不导出。可在「记录」中删除，最多保存 32 条。"
+          }
+        }
+      }
+    },
+    "Last saved status only. These records have no scores and cannot be resumed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示最后保存的状态。这些记录没有成绩，不能续练。"
+          }
+        }
+      }
+    },
+    "Unfinished vocal exercises · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的人声训练 · 本机"
+          }
+        }
+      }
+    },
+    "Delete this vocal checkpoint?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条人声训练进度记录？"
+          }
+        }
+      }
+    },
+    "Matching · Guided": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 实时指导"
+          }
+        }
+      }
+    },
+    "Matching · Delayed feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 结束后反馈"
+          }
+        }
+      }
+    },
+    "Matching · Unassisted assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音匹配 · 无辅助测评"
+          }
+        }
+      }
+    },
+    "Only the start was saved. Final progress is unknown.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只保存了开始标记，最终进度未知。"
+          }
+        }
+      }
+    },
+    "Finished responses: %lld / %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成作答：%lld / %lld"
+          }
+        }
+      }
+    },
+    "Stopped during reference playback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在播放参考音时结束"
+          }
+        }
+      }
+    },
+    "Stopped before the response": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在作答前的等待阶段结束"
+          }
+        }
+      }
+    },
+    "Stopped during the response": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在作答时结束"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
