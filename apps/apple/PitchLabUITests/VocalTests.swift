@@ -136,6 +136,8 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(checkpoint.label.contains("0 / 1"))
         XCTAssertFalse(app.buttons["vocal-attempt-delete"].exists)
         XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        if checkpoint.frame.maxY > app.frame.maxY - 96 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(checkpoint.isHittable)
         snapshot("FilterBoth")
         choose("history-status-filter", pad ? "已完成" : "Completed")
         reveal(summary)

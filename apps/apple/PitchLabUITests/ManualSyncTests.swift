@@ -89,11 +89,21 @@ final class ManualSyncTests: XCTestCase {
         let webFilter = app.buttons[pad ? "Imported Web trials" : "导入的 Web 逐题记录"].firstMatch
         XCTAssertTrue(webFilter.waitForExistence(timeout: 5))
         webFilter.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["exchange-web"].firstMatch.exists)
-        XCTAssertFalse(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
+        // Collapse the controls so a lazy List cannot hide the second source offscreen.
+        app.buttons["history-filters"].tap()
+        let web = app.descendants(matching: .any)["exchange-web"].firstMatch
+        let apple = app.descendants(matching: .any)["exchange-apple"].firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 5))
+        XCTAssertTrue(web.isHittable && web.label.contains("6 / 10"))
+        XCTAssertFalse(apple.exists)
         XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        capture("FilterWeb")
         app.buttons["history-filter-reset"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["exchange-apple"].firstMatch.exists)
+        XCTAssertTrue(apple.waitForExistence(timeout: 5))
+        XCTAssertTrue(apple.isHittable && apple.label.contains("8 / 10"))
+        XCTAssertTrue(web.isHittable && web.label.contains("6 / 10"))
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        capture("FilterReset")
     }
 
     func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
