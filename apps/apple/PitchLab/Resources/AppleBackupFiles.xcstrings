@@ -1,0 +1,149 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Apple score backups": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 成绩备份"
+          }
+        }
+      }
+    },
+    "Requires local history with iCloud sync off and verified storage. Reopen the app if storage is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 iCloud 同步关闭且本机记录通过验证时可用。若存储不可用，请重新打开应用。"
+          }
+        }
+      }
+    },
+    "Review backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览备份"
+          }
+        }
+      }
+    },
+    "Choose a backup to restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要恢复的备份"
+          }
+        }
+      }
+    },
+    "Only pitchlab-apple-history.json v1. Completed Pitch Direction scores, including previous imports. Excludes answers, shared and iCloud records, voice data and settings. Reports and Web backups are incompatible.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅支持 pitchlab-apple-history.json v1，包含已完成的音高辨别成绩和以前导入的成绩。不含答案、共享记录、iCloud 记录、人声数据和设置。不支持训练报告或网页版备份。"
+          }
+        }
+      }
+    },
+    "No verified scores available for backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可供备份且已验证的成绩。"
+          }
+        }
+      }
+    },
+    "Couldn’t verify this backup. Check the file, IDs and storage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证备份。请检查文件、记录 ID 和本机存储。"
+          }
+        }
+      }
+    },
+    "Couldn’t save this backup. Check the destination before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能保存备份。请先检查目标位置，再重试。"
+          }
+        }
+      }
+    },
+    "New scores join device history and can affect Home, reports and later manual uploads. Existing scores stay unchanged. No automatic iCloud upload or bulk undo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增成绩会进入本机历史记录，可能影响首页、报告和以后的手动上传。已有成绩保持不变。不会自动上传到 iCloud，不支持批量撤销。"
+          }
+        }
+      }
+    },
+    "Includes score IDs and completion dates in plaintext. Save a new file. Your Files destination may sync a copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份以明文保存成绩 ID 和完成时间。请另存为新文件。“文件”中的目标位置可能会同步副本。"
+          }
+        }
+      }
+    },
+    "Add new scores": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加新成绩"
+          }
+        }
+      }
+    },
+    "Added new scores to device history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新成绩已添加到本机历史记录。"
+          }
+        }
+      }
+    },
+    "Couldn’t verify the operation. Reopen History and check before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证操作结果。请重新打开记录并核对后再重试。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
