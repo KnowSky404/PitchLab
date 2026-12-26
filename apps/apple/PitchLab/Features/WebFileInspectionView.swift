@@ -143,7 +143,7 @@ struct WebFileInspectionView: View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions. Checking alone changes nothing.", tableName: "WebInspection")
+            Text("Check a Web backup or history export without changing this device. You can recover settings from backups with interrupted Pitch Direction rounds.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
@@ -151,19 +151,24 @@ struct WebFileInspectionView: View {
                 Section {
                     resultTitle(result.format)
                         .font(.headline)
-                    Text("Practice sessions · \(result.practices)", tableName: "WebInspection")
-                        .accessibilityIdentifier("web-check-practice")
-                    Text("Assessments · \(result.assessments)", tableName: "WebInspection")
-                    if result.controls + result.matches > 0 {
-                        let direction = result.practices + result.assessments - result.controls - result.matches
-                        Text("Pitch Direction · \(direction)", tableName: "WebInspection")
-                        Text("Pitch Control · \(result.controls)", tableName: "WebInspection")
-                            .accessibilityIdentifier("web-check-control")
-                        Text("Vocal Pitch Matching · \(result.matches)", tableName: "WebInspection")
-                            .accessibilityIdentifier("web-check-matching")
-                        Text("This check only counts vocal rounds. Use Restore Web rounds to save and review them.", tableName: "WebInspection")
+                    if result.hasInterruptedDirection {
+                        Text("Settings only. This backup contains unfinished, abandoned or invalid Pitch Direction rounds. No rounds or answers will be saved. Keep the original file for Web.", tableName: "WebInspection")
+                            .accessibilityIdentifier("web-check-settings-only")
+                    } else {
+                        Text("Practice sessions · \(result.practices)", tableName: "WebInspection")
+                            .accessibilityIdentifier("web-check-practice")
+                        Text("Assessments · \(result.assessments)", tableName: "WebInspection")
+                        if result.controls + result.matches > 0 {
+                            let direction = result.practices + result.assessments - result.controls - result.matches
+                            Text("Pitch Direction · \(direction)", tableName: "WebInspection")
+                            Text("Pitch Control · \(result.controls)", tableName: "WebInspection")
+                                .accessibilityIdentifier("web-check-control")
+                            Text("Vocal Pitch Matching · \(result.matches)", tableName: "WebInspection")
+                                .accessibilityIdentifier("web-check-matching")
+                            Text("This check only counts vocal rounds. Use Restore Web rounds to save and review them.", tableName: "WebInspection")
+                        }
+                        Text("The separate exchange only transfers completed Pitch Direction rounds.", tableName: "WebInspection")
                     }
-                    Text("The separate exchange only transfers completed Pitch Direction rounds.", tableName: "WebInspection")
                 }
                 .pitchRow()
             } else if failed {

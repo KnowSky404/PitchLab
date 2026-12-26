@@ -210,13 +210,24 @@
         }
       }
     },
-    "Check a Web backup or history export. Supports completed Pitch Direction rounds and completed vocal sessions. Checking alone changes nothing.": {
+    "Settings only. This backup contains unfinished, abandoned or invalid Pitch Direction rounds. No rounds or answers will be saved. Keep the original file for Web.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检查 Web 备份或历史导出文件。支持已完成的音高辨别训练和已完成人声训练。仅检查不会更改任何内容。"
+            "value": "仅可恢复设置。这份备份包含未完成、已中止或无效的音高辨别训练。不会保存任何训练记录或答案。请保留原文件，以便在 Web 端使用。"
+          }
+        }
+      }
+    },
+    "Check a Web backup or history export without changing this device. You can recover settings from backups with interrupted Pitch Direction rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查 Web 备份或历史导出文件，不会更改本机数据。即使备份包含中断的音高辨别训练，也可从中恢复设置。"
           }
         }
       }
