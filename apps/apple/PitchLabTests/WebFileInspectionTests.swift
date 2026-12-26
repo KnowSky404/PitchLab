@@ -37,7 +37,7 @@ struct WebFileInspectionTests {
             let data = Data(backup(rows, version: version).utf8)
             try data.write(to: path)
             let checked = try await WebFileInspection.inspect(path)
-            #expect(checked.hasInterruptedDirection)
+            #expect(checked.hasInterruptedRounds)
             #expect(checked.practices == 1 && checked.assessments == 0)
             #expect(checked.preferences == .init(theme: .system, volume: 35, difficulty: 1200, solfege: true, target: 90))
             #expect(try Data(contentsOf: path) == data)
@@ -45,7 +45,7 @@ struct WebFileInspectionTests {
         }
         for row in partial {
             let inspected = try WebFileInspection(bytes: Data(backup(row).utf8))
-            #expect(inspected.hasInterruptedDirection && inspected.preferences != nil)
+            #expect(inspected.hasInterruptedRounds && inspected.preferences != nil)
             #expect(inspected.practices == 0 && inspected.assessments == 0)
             #expect(throws: ManualError.self) { try WebFileInspection(bytes: Data(history(row).utf8)) }
             #expect(throws: ManualError.self) { try WebDirection(row) }
@@ -98,7 +98,7 @@ struct WebFileInspectionTests {
         let partial = try interrupted()[7]
         let mixed = backup(partial + "," + voice, version: 2)
         let checked = try WebFileInspection(bytes: Data(mixed.utf8))
-        #expect(checked.hasInterruptedDirection && checked.controls == 1 && checked.preferences != nil)
+        #expect(checked.hasInterruptedRounds && checked.controls == 1 && checked.preferences != nil)
         #expect(throws: ManualError.self) { try WebRestoreSource(bytes: Data(mixed.utf8)) }
         for invalid in [
             mixed.replacingOccurrences(of: "completed", with: "incomplete"),
