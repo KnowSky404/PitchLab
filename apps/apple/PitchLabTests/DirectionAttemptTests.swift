@@ -190,6 +190,41 @@ struct DirectionAttemptTests {
         }
     }
 
+    @Test func restartDiscardsOnlyOwnedStageAndNeverRecoversAnUnpublishedCopy() throws {
+        defer { clean() }
+        let first = try row(round(answered: 1))
+        let second = try row(round(answered: 2))
+        try log.replace(nil, with: first)
+        let folder = file.deletingLastPathComponent()
+        let pending = folder.appending(path: ".pending-v1")
+        let unrelated = folder.appending(path: "other")
+        try Data([42]).write(to: unrelated)
+        let bytes = Data(("1\n" + second.line).utf8)
+        try bytes.write(to: pending)
+        #expect(try store.unfinishedPractice().rows == [first])
+        #expect(!FileManager.default.fileExists(atPath: pending.path))
+        try Data(bytes.prefix(12)).write(to: pending)
+        try log.replace(first, with: nil)
+        #expect(try Data(contentsOf: file) == Data("1".utf8))
+        #expect(!FileManager.default.fileExists(atPath: pending.path))
+        try FileManager.default.removeItem(at: file)
+        try bytes.write(to: pending)
+        #expect(try store.unfinishedPractice().rows.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: pending.path))
+        #expect(try Data(contentsOf: unrelated) == Data([42]))
+    }
+
+    @Test func refusesLinkedStageAndPreservesPublishedRecords() throws {
+        defer { clean() }
+        let first = try row(round(answered: 1))
+        try log.replace(nil, with: first)
+        let pending = file.deletingLastPathComponent().appending(path: ".pending-v1")
+        try FileManager.default.createSymbolicLink(at: pending, withDestinationURL: file)
+        #expect(throws: (any Error).self) { try log.replace(first, with: nil) }
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: pending.path) == file.path)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "1\n" + first.line)
+    }
+
     @Test func linkedArchiveDoesNotReachAnotherFile() throws {
         defer { clean() }
         let entry = try row(round(answered: 1))

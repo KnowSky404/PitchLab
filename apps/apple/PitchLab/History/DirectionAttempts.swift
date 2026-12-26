@@ -74,6 +74,7 @@ struct DirectionAttempts {
     static let capacity = 32
     private var folder: URL { root.appending(path: "direction-attempts") }
     private let name = "progress"
+    private let pending = ".pending-v1"
     private var file: URL { folder.appending(path: name) }
 
     private func encode(_ rows: [DirectionAttempt]) -> Data {
@@ -81,6 +82,28 @@ struct DirectionAttempts {
     }
 
     func load() throws -> [DirectionAttempt] {
+        try discardPending()
+        return try readPublished()
+    }
+
+    // A process exit before rename can strand one unpublished copy. Never
+    // promote it, enumerate arbitrary files, or follow a link to clean it up.
+    private func discardPending() throws {
+        let dir: Int32
+        do { dir = try DirectionFileInput.descriptor(for: folder, flags: O_DIRECTORY | O_RDONLY) }
+        catch ManualError.missing { return }
+        defer { close(dir) }
+        var info = stat()
+        guard fstatat(dir, pending, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
+            if errno == ENOENT { return }
+            throw ManualError.invalid
+        }
+        guard (info.st_mode & S_IFMT) == S_IFREG, info.st_nlink == 1,
+              (0...4096).contains(info.st_size), unlinkat(dir, pending, 0) == 0
+        else { throw ManualError.invalid }
+    }
+
+    private func readPublished() throws -> [DirectionAttempt] {
         let fd: Int32
         do { fd = try DirectionFileInput.descriptor(for: file, flags: O_RDONLY) }
         catch ManualError.missing { return [] }
@@ -126,14 +149,13 @@ struct DirectionAttempts {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try directory.setResourceValues(values)
-        let temp = UUID().uuidString
-        let stage = folder.appending(path: temp)
+        let stage = folder.appending(path: pending)
         let data = encode(rows)
         try data.write(to: stage, options: [.withoutOverwriting, .completeFileProtection])
-        defer { unlinkat(dir, temp, 0) }
+        defer { unlinkat(dir, pending, 0) }
         guard try DirectionFileInput.verifiedBytes(stage, cancellable: false) == data,
-              try load() == original, renameat(dir, temp, dir, name) == 0 else { throw ManualError.conflict }
-        guard try load() == rows else { throw ManualError.uncertain }
+              try readPublished() == original, renameat(dir, pending, dir, name) == 0 else { throw ManualError.conflict }
+        guard try readPublished() == rows else { throw ManualError.uncertain }
     }
 }
 

@@ -114,6 +114,23 @@ final class DirectionAttemptUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["playing-pair"].exists)
     }
 
+    func testDefaultOffDoesNotRecoverAnAbortedPractice() throws {
+        try launch(holding: true)
+        tap(app.buttons["home-direction"])
+        let option = app.switches["keep-attempt"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        XCTAssertEqual(option.value as? String, "0")
+        tap(app.buttons["start-round"])
+        XCTAssertTrue(app.staticTexts["playing-pair"].waitForExistence(timeout: 6))
+        tap(app.buttons["end-round"])
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        app.terminate()
+        try launch()
+        history()
+        XCTAssertTrue(app.staticTexts[pad ? "No sessions yet" : "还没有训练记录"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["attempt-delete"].exists)
+    }
+
     func testCompletionReplacesProgressWithOnlyTheScore() throws {
         try launch()
         start()
