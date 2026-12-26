@@ -345,19 +345,26 @@ final class DirectionTests: XCTestCase {
             XCTAssertTrue(filter.waitForExistence(timeout: 5))
             filter.tap()
             app.buttons["Assessment"].firstMatch.tap()
+            // At accessibility sizes the expanded filter panel can occupy
+            // the entire lazy List. Collapse it without changing the filter.
+            XCTAssertTrue(app.buttons["history-filter-reset"].waitForExistence(timeout: 5))
+            disclosure.tap()
             XCTAssertTrue(app.staticTexts["history-no-filter-matches"].waitForExistence(timeout: 5))
             XCTAssertFalse(row.exists)
             app.buttons["history-filter-reset"].tap()
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             for id in ["history-export-csv", "history-export-markdown", "history-export-json"] {
                 if id == "history-export-markdown" {
-                    // Large text can move the upstream picker out of the lazy
-                    // List while reaching the previous export button.
-                    for _ in 0..<3 where !filter.exists || !filter.isHittable { app.swipeDown() }
+                    for _ in 0..<4 where !disclosure.exists || !disclosure.isHittable { app.swipeDown() }
+                    XCTAssertTrue(disclosure.isHittable)
+                    disclosure.tap()
+                    XCTAssertTrue(filter.waitForExistence(timeout: 5))
                     XCTAssertTrue(filter.isHittable)
                     filter.tap()
                     app.buttons["Practice"].firstMatch.tap()
-                    XCTAssertTrue(row.exists)
+                    XCTAssertTrue(app.buttons["history-filter-reset"].waitForExistence(timeout: 5))
+                    disclosure.tap()
+                    XCTAssertTrue(row.waitForExistence(timeout: 5))
                 }
                 let export = app.buttons[id]
                 for _ in 0..<3 where !export.isHittable { app.swipeUp() }
