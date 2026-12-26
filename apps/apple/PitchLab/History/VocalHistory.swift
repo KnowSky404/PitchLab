@@ -75,6 +75,20 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     let trials: [Trial]
     private(set) var setupEvidence: VocalSetupEvidence?
     private(set) var traceEvidence: VocalTraceEvidence?
+    private(set) var localConditions: VocalConditions?
+
+    func includingConditions(_ conditions: VocalConditions) -> Self? {
+        guard localConditions == nil, conditions.valid else { return nil }
+        var copy = self
+        copy.localConditions = conditions
+        return copy
+    }
+
+    var withoutPrivateDetails: Self {
+        var copy = withoutTraces
+        copy.localConditions = nil
+        return copy
+    }
 
     /// Bind both independent choices to this confirmed round. Keep optional
     /// traces out of the default summary initializer and report projections.
@@ -142,6 +156,7 @@ struct VocalSummary: Codable, Equatable, Identifiable {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
               setupEvidence?.fits(self) != false, traceEvidence?.fits(self) != false,
+              localConditions?.valid != false,
               trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
@@ -286,7 +301,7 @@ final class VocalHistory {
             properties.isExcludedFromBackup = true
             try directory.setResourceValues(properties)
             let data = try JSONEncoder().encode(items)
-            guard try fitsBudget(data, items) else { throw Failure.invalid }
+            guard try fitsBudget(data, items) else { return false }
             // All app writes are serialized on the main actor. Do not suspend
             // between checking the last committed source and replacing it.
             _ = try verifiedRows()

@@ -168,6 +168,7 @@ struct VocalHistorySection: View {
                         if let evidence = item.setupEvidence {
                             SavedVocalSetup(settings: evidence)
                         }
+                        SavedVocalConditions(summary: item)
                         if let traces = item.traceEvidence {
                             SavedVocalTraces(summary: item, traces: traces)
                         }
@@ -215,6 +216,9 @@ struct DeleteVocalSummaryButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { review in
+            if review.item.localConditions != nil {
+                Text("This also deletes the saved conditions and notes.", tableName: "VocalConditions")
+            }
             if review.item.traceEvidence != nil {
                 Text("This also removes the saved pitch traces.", tableName: "VocalFeedback")
             }

@@ -70,7 +70,6 @@ Choose **Settings → Export Pitch Direction exchange**. Review the counts of Ap
 
 For isolated acceptance, run DirectionFileReviewTests alongside the Direction exchange, manual transfer and account-isolation suites. Verify a mixed fixture round-trips without changing stored rows and a stale score or late account collision prevents handoff. In DirectionFileTests, use the mock provider, relaunch, review both counts, cancel the alert, reopen, continue to the system picker and cancel without saving. Verify a fresh review is available. Check both languages and text sizes on temporary simulators. Real destination behavior requires separate authorization. Removing the export action does not change history or remove copies already saved.
 
-
 ## Import a Direction exchange file
 
 Under **Settings → Import Pitch Direction**, choose one local copy of the canonical exchange. A Files provider can independently fetch its files. PitchLab requests no provider credentials and never contacts a server for this operation. Do not select a report, a native-only backup, a Web settings backup or a Web session export.
