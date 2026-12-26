@@ -89,17 +89,6 @@
         }
       }
     },
-    "These details are only shown here and are not saved with the summary.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这些详情仅在此处显示，不会随摘要保存。"
-          }
-        }
-      }
-    },
     "%@ ms": {
       "extractionState": "manual",
       "localizations": {
@@ -210,17 +199,6 @@
         }
       }
     },
-    "Pitch traces can reveal your vocal range. Saved traces stay in local history and are excluded from reports and sync.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音高轨迹可能透露你的音域。保存后仅保留在本机历史中，不包含在报告或同步数据里。"
-          }
-        }
-      }
-    },
     "Save summary and traces on this device": {
       "extractionState": "manual",
       "localizations": {
@@ -272,6 +250,149 @@
           "stringUnit": {
             "state": "translated",
             "value": "未保存。暂存的轨迹已清除。请先结束导出，再尝试保存摘要。"
+          }
+        }
+      }
+    },
+    "Only scored responses can contribute to saved indicators.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只为可评分的作答保留相应指标。"
+          }
+        }
+      }
+    },
+    "Keep indicators without pitch traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存轨迹时保留指标"
+          }
+        }
+      }
+    },
+    "Save initial error and time to hold locally. Excluded from reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机保存初始误差和达标用时，不写入报告或同步。"
+          }
+        }
+      }
+    },
+    "Save the direction or steady result locally. Excluded from reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机保存音高走向或保持平稳的判断结果，不写入报告或同步。"
+          }
+        }
+      }
+    },
+    "Saved traces can show these indicators and reveal your vocal range. They stay in local history, outside reports and sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存的轨迹可用来查看指标，也可能透露音域。轨迹仅保存在本机记录中，不写入报告或同步。"
+          }
+        }
+      }
+    },
+    "Same exercise and feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同练习与反馈方式"
+          }
+        }
+      }
+    },
+    "Direction or steady correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高走向或平稳保持是否正确"
+          }
+        }
+      }
+    },
+    "Initial absolute error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始绝对误差"
+          }
+        }
+      }
+    },
+    "Correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确"
+          }
+        }
+      }
+    },
+    "Incorrect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不正确"
+          }
+        }
+      }
+    },
+    "Local indicators": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机指标"
+          }
+        }
+      }
+    },
+    "Timed from the first reliable pitch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从首次检测到可靠音高开始计时。"
+          }
+        }
+      }
+    },
+    "This also deletes the saved indicators.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这也会删除已保存的指标。"
           }
         }
       }

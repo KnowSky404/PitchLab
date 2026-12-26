@@ -1,0 +1,62 @@
+import Foundation
+import PitchLabCore
+
+/// Evidence from a completed round, or from its fully verified local pitch windows.
+/// Never derive a direction verdict from success, or qualification time from duration.
+struct VocalIndicators: Codable, Equatable {
+    struct Reading: Codable, Equatable {
+        let directionCorrect: Bool?
+        let initialCents: Double?
+        let qualifiedMs: Double?
+
+        init(_ result: VocalRound.Result) {
+            switch result {
+            case let .control(score):
+                directionCorrect = score.directionCorrect
+                initialCents = nil
+                qualifiedMs = nil
+            case let .matching(_, _, score):
+                directionCorrect = nil
+                initialCents = score.outcome == .unmeasurable ? nil : score.initialCents
+                qualifiedMs = score.outcome == .unmeasurable ? nil : score.qualifiedMs
+            }
+        }
+
+        var hasValue: Bool { directionCorrect != nil || initialCents != nil || qualifiedMs != nil }
+
+        func fits(_ trial: VocalSummary.Trial, in summary: VocalSummary) -> Bool {
+            if trial.outcome == .unmeasurable { return !hasValue }
+            if summary.mode == .control {
+                guard let directionCorrect, initialCents == nil, qualifiedMs == nil,
+                      let motion = summary.motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }
+                return trial.fits(motion, observedDirection: directionCorrect)
+            }
+            guard directionCorrect == nil, let target = trial.targetHz, let hold = summary.holdMs,
+                  (initialCents == nil) == (trial.finalCents == nil),
+                  (qualifiedMs != nil) == (trial.outcome == .success) else { return false }
+            if let initialCents {
+                let low = 1200 * log2(PitchDetector.minHz / target) - 1e-8
+                let high = 1200 * log2(PitchDetector.maxHz / target) + 1e-8
+                guard initialCents >= low, initialCents <= high else { return false }
+            }
+            if let qualifiedMs {
+                guard qualifiedMs >= Double(hold), qualifiedMs <= VocalResponseTrace.responseMs else { return false }
+            }
+            return true
+        }
+    }
+
+    let version: Int
+    let readings: [Reading]
+
+    init(_ results: [VocalRound.Result]) {
+        version = 1
+        readings = results.map(Reading.init)
+    }
+
+    func fits(_ summary: VocalSummary) -> Bool {
+        version == 1 && readings.count == summary.trials.count &&
+            readings.contains(where: \.hasValue) &&
+            zip(readings, summary.trials).allSatisfy { $0.fits($1, in: summary) }
+    }
+}

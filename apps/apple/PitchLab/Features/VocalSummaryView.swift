@@ -16,8 +16,10 @@ struct VocalSummaryView: View {
     let summary: VocalSummary
     @Environment(\.locale) private var locale
     private let responses: [VocalRound.Result]?
+    private let indicators: VocalIndicators?
 
-    init(summary: VocalSummary, current: VocalPractice? = nil) {
+    init(summary: VocalSummary, current: VocalPractice? = nil, showIndicators: Bool = false) {
+        indicators = showIndicators ? summary.indicators : nil
         self.summary = summary
         if let current, current.id == summary.id, let completed = current.completed,
            completed.count == summary.trials.count {
@@ -70,6 +72,9 @@ struct VocalSummaryView: View {
                     LabeledContent("Final error") {
                         Text("\(VocalResponseDetails.signedCents(final, locale: locale)) cents")
                     }
+                }
+                if let indicators {
+                    SavedIndicators(reading: indicators.readings[index], control: summary.mode == .control)
                 }
                 if let responses {
                     VocalResponseDetails(result: responses[index], number: index + 1)
@@ -164,7 +169,7 @@ struct VocalHistorySection: View {
             Section("Vocal summaries on this device") {
                 ForEach(visible) { item in
                     DisclosureGroup {
-                        VocalSummaryView(summary: item)
+                        VocalSummaryView(summary: item, showIndicators: true)
                         if let evidence = item.setupEvidence {
                             SavedVocalSetup(settings: evidence)
                         }
@@ -216,6 +221,9 @@ struct DeleteVocalSummaryButton: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { review in
+            if review.item.retainedIndicators != nil {
+                Text("This also deletes the saved indicators.", tableName: "VocalFeedback")
+            }
             if review.item.localConditions != nil {
                 Text("This also deletes the saved conditions and notes.", tableName: "VocalConditions")
             }

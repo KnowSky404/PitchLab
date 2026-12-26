@@ -69,6 +69,89 @@ struct VocalTraceTests {
         #expect(try VocalHistory(folder: root).verifiedRows().isEmpty)
     }
 
+    @Test func scoredMeasurementsWithAndWithoutSavedWindows() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = try round(.matching(.fixed(440), .twentyFive, .oneSecond, .unassisted))
+        let plain = try #require(VocalSummary(session))
+        let configured = try #require(plain.includingSetup(from: session))
+        #expect(plain.indicators == nil && configured.indicators == nil)
+        let measured = try #require(configured.includingIndicators(from: session))
+        #expect(measured.valid && measured.traceEvidence == nil)
+        #expect(measured.withoutPrivateDetails == configured)
+        let readings = try #require(measured.indicators?.readings)
+        #expect(readings.count == 3)
+        #expect(readings.map(\.qualifiedMs) == [1_000, nil, nil])
+        let initial = try #require(readings.last?.initialCents)
+        #expect(abs(initial + 1_200) < 5)
+        let point = VocalComparison.Point(measured)
+        #expect(point.initialErrors.count == 3 && point.initialErrors.last == abs(initial))
+        #expect(point.qualificationTimes == [1_000] && point.directions.isEmpty)
+        #expect(VocalComparison.Point(configured).initialErrors.isEmpty)
+        let traced = try #require(plain.includingTraces(from: session))
+        #expect(traced.indicators == measured.indicators && traced.retainedIndicators == nil)
+        let history = VocalHistory(folder: root)
+        #expect(history.save(measured))
+        #expect(!history.save(traced))
+        let fresh = VocalHistory(folder: root)
+        #expect(try fresh.verifiedRows() == [measured])
+        for format in VocalReport.Format.allCases {
+            let original = try VocalReport([plain]).data(format)
+            #expect(try VocalReport([measured]).data(format) == original)
+            #expect(try VocalReport([traced]).data(format) == original)
+        }
+        #expect(fresh.delete(measured, reviewedAt: fresh.revision))
+        #expect(VocalHistory(folder: root).visibleSummaries.isEmpty)
+    }
+
+    @Test func directionIsIndependentOfSuccessAndSilence() throws {
+        let points: [VocalResponseTrace.Observation] = (0..<125).map { index in
+            let bucket = index * 40 / 500
+            return .init(elapsedMs: Double(index * 40), frequencyHz: bucket.isMultiple(of: 2) ? 220 : 260)
+        }
+        let irregular = try VocalControl.evaluate(VocalResponseTrace(points), motion: .up)
+        let quiet = try VocalControl.evaluate(VocalResponseTrace([]), motion: .up)
+        #expect(irregular.outcome == .failure && irregular.directionCorrect == true)
+        let readings = VocalIndicators([.control(irregular), .control(quiet)]).readings
+        #expect(readings[0].directionCorrect == true && !readings[1].hasValue)
+        let session = try round(.control(.steady))
+        let plain = try #require(VocalSummary(session))
+        let saved = try #require(plain.includingIndicators(from: session))
+        #expect(VocalComparison.Point(saved).directions == [true])
+        #expect(VocalComparison.Point(plain).directions.isEmpty)
+        #expect(plain.includingTraces(from: session)?.indicators == saved.indicators)
+    }
+
+    @Test func rejectUnsupportedAndContradictoryIndicators() throws {
+        let session = try round(.matching(.fixed(440), .twentyFive, .oneSecond, .guided))
+        let plain = try #require(VocalSummary(session))
+        let saved = try #require(plain.includingIndicators(from: session))
+        let bytes = try JSONEncoder().encode(saved)
+        let raw = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "vocal-summaries-v1.json")
+        let good = ["initialCents": 0, "qualifiedMs": 1_000]
+        let invalid: [[String: Any]] = [
+            ["version": 2, "readings": [good]], ["version": 1, "readings": [good, good]],
+            ["version": 1, "readings": [["directionCorrect": true]]],
+            ["version": 1, "readings": [["initialCents": 0]]],
+            ["version": 1, "readings": [["initialCents": -9_000, "qualifiedMs": 1_000]]],
+            ["version": 1, "readings": [["initialCents": 0, "qualifiedMs": 999]]],
+            ["version": 1, "readings": [["initialCents": 0, "qualifiedMs": 5_001]]]
+        ]
+        for broken in invalid {
+            var row = raw
+            row["retainedIndicators"] = broken
+            let data = try JSONSerialization.data(withJSONObject: [row])
+            try data.write(to: file)
+            let store = VocalHistory(folder: folder)
+            #expect(store.failed && store.visibleSummaries.isEmpty && !store.save(plain))
+            #expect(try Data(contentsOf: file) == data)
+        }
+    }
+
     @Test func boundedLargeHistoryAndOlderReaderProtection() throws {
         let session = try round(.matching(.fixed(440), .twentyFive, .oneSecond, .unassisted))
         let saved = try #require(VocalSummary(session)?.includingTraces(from: session))

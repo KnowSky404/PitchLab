@@ -31,7 +31,7 @@ struct VocalSummary: Codable, Equatable, Identifiable {
             }
         }
 
-        func fits(_ motion: VocalControl.Motion) -> Bool {
+        func fits(_ motion: VocalControl.Motion, observedDirection: Bool? = nil) -> Bool {
             let turn = motion == .arch || motion == .dip
             guard targetHz == nil, !replayed, longestMs == nil,
                   finalCents == nil, meanAbsoluteCents == nil, turn || turnCents == nil,
@@ -49,6 +49,12 @@ struct VocalSummary: Codable, Equatable, Identifiable {
                 guard let turnCents else { return false }
                 let sign: Double = motion == .arch ? 1 : -1
                 margin = min(sign * turnCents, sign * (turnCents - changeCents)) - 80
+            }
+            if let observedDirection {
+                guard (outcome == .success) == (observedDirection && consistency >= 0.65) else { return false }
+                if !turn || abs(margin) > 1e-8 {
+                    guard observedDirection == (margin >= 0) else { return false }
+                }
             }
             if consistency < 0.65 { return outcome == .failure }
             if turn && abs(margin) <= 1e-8 { return true }
@@ -76,6 +82,23 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     private(set) var setupEvidence: VocalSetupEvidence?
     private(set) var traceEvidence: VocalTraceEvidence?
     private(set) var localConditions: VocalConditions?
+    private(set) var retainedIndicators: VocalIndicators?
+
+    var indicators: VocalIndicators? {
+        if let retainedIndicators { return retainedIndicators }
+        guard let results = traceEvidence?.verifiedResults(for: self) else { return nil }
+        return VocalIndicators(results)
+    }
+
+    @MainActor func includingIndicators(from session: VocalPractice) -> Self? {
+        guard let plain = VocalSummary(session), self == plain || self == plain.includingSetup(from: session),
+              let results = session.completed else { return nil }
+        let evidence = VocalIndicators(results)
+        guard evidence.fits(self) else { return nil }
+        var saved = self
+        saved.retainedIndicators = evidence
+        return saved
+    }
 
     func includingConditions(_ conditions: VocalConditions) -> Self? {
         guard localConditions == nil, conditions.valid else { return nil }
@@ -87,6 +110,7 @@ struct VocalSummary: Codable, Equatable, Identifiable {
     var withoutPrivateDetails: Self {
         var copy = withoutTraces
         copy.localConditions = nil
+        copy.retainedIndicators = nil
         return copy
     }
 
@@ -156,7 +180,8 @@ struct VocalSummary: Codable, Equatable, Identifiable {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
               setupEvidence?.fits(self) != false, traceEvidence?.fits(self) != false,
-              localConditions?.valid != false,
+              localConditions?.valid != false, retainedIndicators?.fits(self) != false,
+              retainedIndicators == nil || traceEvidence == nil,
               trials.allSatisfy(\.plausible) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)) else { return false }

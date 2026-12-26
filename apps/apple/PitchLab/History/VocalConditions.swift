@@ -53,6 +53,9 @@ struct VocalComparison {
         let coverage: Double
         let deviations: [Double]
         let errors: [Double]
+        let initialErrors: [Double]
+        let qualificationTimes: [Double]
+        let directions: [Bool]
 
         init(_ row: VocalSummary) {
             date = row.date
@@ -63,6 +66,11 @@ struct VocalComparison {
             let scored = row.trials.filter { $0.outcome != .unmeasurable }
             deviations = scored.compactMap(\.sdCents)
             errors = scored.compactMap(\.meanAbsoluteCents)
+            // Evidence is kept per trial. Missing readings have no weight in a mean.
+            let readings = row.indicators?.readings ?? []
+            initialErrors = readings.compactMap { $0.initialCents.map(abs) }
+            qualificationTimes = readings.compactMap(\.qualifiedMs)
+            directions = readings.compactMap(\.directionCorrect)
         }
     }
 

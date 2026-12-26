@@ -1,7 +1,7 @@
 import PitchLabCore
 import SwiftUI
 
-/// Computed values for the current, completed round. Saved summaries have no such attachment.
+/// Full feedback stays in the completed round. Local history can show a limited subset.
 struct VocalResponseDetails: View {
     let result: VocalRound.Result
     let number: Int
@@ -12,6 +12,7 @@ struct VocalResponseDetails: View {
                 switch result {
                 case let .control(score):
                     frames(score.frames)
+                    DirectionReading(correct: score.directionCorrect)
                     metric("Starting pitch", score.startHz, unit: .hz)
                 case let .matching(_, _, score):
                     frames(score.frames)
@@ -24,7 +25,7 @@ struct VocalResponseDetails: View {
                         .font(.footnote)
                         .foregroundStyle(Color.pitchMuted)
                 }
-                Text("These details are only shown here and are not saved with the summary.",
+                Text("Only scored responses can contribute to saved indicators.",
                      tableName: "VocalFeedback")
                     .font(.footnote)
                     .foregroundStyle(Color.pitchMuted)
@@ -93,5 +94,54 @@ struct VocalResponseDetails: View {
         } label: {
             Text(title, tableName: "VocalFeedback")
         }
+    }
+}
+
+struct DirectionReading: View {
+    let correct: Bool?
+
+    var body: some View {
+        LabeledContent {
+            if let correct {
+                Text(correct ? "Correct" : "Incorrect", tableName: "VocalFeedback")
+            } else {
+                Text("Unavailable", tableName: "VocalFeedback")
+            }
+        } label: {
+            Text("Direction or steady correct", tableName: "VocalFeedback")
+        }
+    }
+}
+
+struct SavedIndicators: View {
+    let reading: VocalIndicators.Reading
+    let control: Bool
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Local indicators", tableName: "VocalFeedback").font(.subheadline.bold())
+            if control {
+                DirectionReading(correct: reading.directionCorrect)
+            } else {
+                LabeledContent {
+                    if let initial = reading.initialCents {
+                        Text("\(VocalResponseDetails.signedCents(initial, locale: locale)) cents")
+                    } else {
+                        Text("Unavailable", tableName: "VocalFeedback")
+                    }
+                } label: { Text("Initial error", tableName: "VocalFeedback") }
+                LabeledContent {
+                    if let time = reading.qualifiedMs {
+                        Text("\(time, format: .number.precision(.fractionLength(0))) ms", tableName: "VocalFeedback")
+                    } else {
+                        Text("Unavailable", tableName: "VocalFeedback")
+                    }
+                } label: { Text("Time to hold", tableName: "VocalFeedback") }
+                Text("Timed from the first reliable pitch.", tableName: "VocalFeedback")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+            }
+        }
+        .privacySensitive()
     }
 }
