@@ -61,7 +61,7 @@ final class VocalPractice {
 
     // Called once after source shutdown. An absent or changed marker never
     // authorizes insertion, even after a replay or a late hardware callback.
-    func finishCheckpoint(interrupted: Bool) {
+    func finishCheckpoint(interrupted: Bool, foreground: Bool) {
         defer { log = nil; marker = nil; opened = nil }
         guard let log, let marker, let opened else { return }
         let stage: VocalAttempt.Stage = switch phase {
@@ -72,7 +72,7 @@ final class VocalPractice {
         }
         let final = completed == nil ? VocalAttempt(
             id: id, started: marker.started, kind: marker.kind,
-            status: interrupted || stage == .unknown ? .invalid : .abandoned, stage: stage,
+            status: interrupted && foreground ? .invalid : .abandoned, stage: stage,
             finished: trial - 1, elapsed: opened.duration(to: .now).components.seconds
         ) : nil
         do { try log.replace(marker, with: final) }

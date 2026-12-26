@@ -42,7 +42,6 @@ struct VocalAttempt: Identifiable, Equatable {
               let seconds = Int64(fields[6]), (0...253402300799).contains(seconds),
               (status == .incomplete) == (stage == .opened),
               status != .incomplete || (count == 0 && seconds == 0),
-              stage != .unknown || status == .invalid,
               kind != .control || ![.reference, .guarding].contains(stage)
         else { throw ManualError.invalid }
         return Self(id: id, started: started, kind: kind, status: status,

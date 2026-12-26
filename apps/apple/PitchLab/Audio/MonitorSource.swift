@@ -555,6 +555,9 @@ final class MonitorSource {
     }
 
     private func cleanup(interrupted: Bool = false) {
+        // An audio callback may see inactivity before SwiftUI delivers the
+        // scene change. Capture that fact before releasing the route.
+        let foreground = UIApplication.shared.applicationState == .active
         monitor = control.snapshot
         token = nil
         launch?.cancel()
@@ -582,7 +585,7 @@ final class MonitorSource {
         if let lease { player?.releaseMonitor(lease) }
         lease = nil
         player = nil
-        ending?.finishCheckpoint(interrupted: interrupted)
+        ending?.finishCheckpoint(interrupted: interrupted, foreground: foreground)
         ending?.cancel()
     }
 

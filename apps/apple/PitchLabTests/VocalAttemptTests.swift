@@ -46,15 +46,15 @@ struct VocalAttemptTests {
     @Test func noPermissionNoInputAndDefaultOffLeaveNoMarker() throws {
         defer { clean() }
         let denied = control()
-        denied.finishCheckpoint(interrupted: false)
+        denied.finishCheckpoint(interrupted: false, foreground: true)
         let failed = control()
         _ = failed.start()
-        failed.finishCheckpoint(interrupted: true)
+        failed.finishCheckpoint(interrupted: true, foreground: true)
         failed.inputOpened()
         let off = VocalPractice(exercise: .control(.steady), volume: 0.35, retainDerivedTraces: true)
         _ = off.start()
         off.inputOpened()
-        off.finishCheckpoint(interrupted: false)
+        off.finishCheckpoint(interrupted: false, foreground: true)
         #expect(try log.load().isEmpty)
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
@@ -71,7 +71,7 @@ struct VocalAttemptTests {
         #expect(session.trial == 2 && session.completed == nil)
         #expect(try Data(contentsOf: file) == bytes)
         #expect(try log.load() == [started])
-        session.finishCheckpoint(interrupted: false)
+        session.finishCheckpoint(interrupted: false, foreground: true)
         session.cancel()
         let row = try #require(log.load().first)
         #expect(row.status == .abandoned && row.finished == 1 && row.stage == .responding)
@@ -88,9 +88,9 @@ struct VocalAttemptTests {
             let session = matching(policy)
             try listen(session, session.start())
             if policy == .guided { try listen(session, session.replay()) }
-            session.finishCheckpoint(interrupted: true)
+            session.finishCheckpoint(interrupted: true, foreground: true)
             session.cancel()
-            session.finishCheckpoint(interrupted: false)
+            session.finishCheckpoint(interrupted: false, foreground: true)
             let entry = try #require(log.load().first)
             #expect(entry.id == session.id && entry.status == .invalid && entry.finished == 0)
             #expect(VocalSummary(session) == nil)
@@ -103,7 +103,7 @@ struct VocalAttemptTests {
         let first = control()
         _ = first.start()
         first.inputOpened()
-        first.finishCheckpoint(interrupted: false)
+        first.finishCheckpoint(interrupted: false, foreground: true)
         let previous = try log.load()
         let session = control()
         _ = session.start()
@@ -111,7 +111,7 @@ struct VocalAttemptTests {
         #expect(try log.load().count == 2)
         _ = try respond(session)
         #expect(session.confirmCompletion())
-        session.finishCheckpoint(interrupted: false)
+        session.finishCheckpoint(interrupted: false, foreground: true)
         #expect(try log.load() == previous)
         let history = VocalHistory(folder: root)
         #expect(history.summaries.isEmpty)
@@ -122,6 +122,22 @@ struct VocalAttemptTests {
         #expect(try history.verifiedRows() == [result])
     }
 
+    @Test func backgroundLossIsAbandonedInEitherCallbackOrder() throws {
+        defer { clean() }
+        for audioFirst in [true, false] {
+            let session = control()
+            _ = session.start()
+            session.inputOpened()
+            session.finishCheckpoint(interrupted: audioFirst, foreground: false)
+            session.cancel()
+            session.finishCheckpoint(interrupted: !audioFirst, foreground: true)
+            let entry = try #require(log.load().first)
+            #expect(entry.id == session.id && entry.status == .abandoned && entry.stage == .responding)
+            #expect(!session.checkpointFailed && session.completed == nil)
+        }
+        #expect(try log.load().count == 2)
+    }
+
     @Test func staleAndRemovedMarkersCannotBeRecreatedByLateCallbacks() throws {
         defer { clean() }
         let session = control()
@@ -130,7 +146,7 @@ struct VocalAttemptTests {
         let old = try #require(log.load().first)
         try log.replace(old, with: nil)
         session.inputOpened()
-        session.finishCheckpoint(interrupted: true)
+        session.finishCheckpoint(interrupted: true, foreground: true)
         #expect(session.checkpointFailed)
         #expect(try log.load().isEmpty)
     }
@@ -167,7 +183,7 @@ struct VocalAttemptTests {
             let session = control()
             _ = session.start()
             session.inputOpened()
-            session.finishCheckpoint(interrupted: false)
+            session.finishCheckpoint(interrupted: false, foreground: true)
             #expect(!session.checkpointFailed)
         }
         let full = try log.load()
