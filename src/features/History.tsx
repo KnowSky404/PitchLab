@@ -1,3 +1,4 @@
+import { AssessmentEvidence } from "./AssessmentEvidence";
 import { SingleExport, Export, VocalTrends, sessionPercent } from "./Analysis";
 import { Results, vocalTitle } from "./PitchPlot";
 import { modules, feedback, movements } from "../i18n/vocal";
@@ -246,6 +247,7 @@ export function History() {
       (!policy || policy === s.protocol.feedback),
   );
   const invalidDate = kind === "invalid-range";
+  const directionRows = rows.filter((s) => s.module === "direction");
   return (
     <div className="stack">
       <div className="line">
@@ -408,7 +410,8 @@ export function History() {
             ))}
         </section>
       )}
-      <Trends rows={rows.filter((s) => s.module === "direction")} />
+      <AssessmentEvidence rows={directionRows} />
+      <Trends rows={directionRows} />
       <VocalTrends rows={rows} />
     </div>
   );
