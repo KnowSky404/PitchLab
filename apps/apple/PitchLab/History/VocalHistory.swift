@@ -290,6 +290,17 @@ final class VocalHistory {
         }
     }
 
+    // A future client may add protocol fields this decoder ignores.
+    // Neither comparisons nor writes may silently discard those differences.
+    func requireKnownFields() throws {
+        if let source {
+            let encoded = try JSONEncoder().encode(summaries)
+            guard let original = try JSONSerialization.jsonObject(with: source) as? NSArray,
+                  let known = try JSONSerialization.jsonObject(with: encoded) as? NSArray,
+                  original.isEqual(known) else { throw Failure.invalid }
+        }
+    }
+
     func beginExport(reviewedAt version: UUID, rows: [VocalSummary]) throws -> ExportLease {
         guard exportLease == nil, version == revision, !rows.isEmpty else { throw Failure.invalid }
         let current = try verifiedRows()
@@ -320,14 +331,7 @@ final class VocalHistory {
         guard !failed, exportLease == nil else { return false }
         do {
             _ = try verifiedRows()
-            // A newer client may have stored fields this decoder ignored.
-            // Refuse to rewrite the file if a round trip would drop any.
-            if let source {
-                let encoded = try JSONEncoder().encode(summaries)
-                guard let original = try JSONSerialization.jsonObject(with: source) as? NSArray,
-                      let known = try JSONSerialization.jsonObject(with: encoded) as? NSArray,
-                      original.isEqual(known) else { throw Failure.invalid }
-            }
+            try requireKnownFields()
             var directory = folder
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             var properties = URLResourceValues()

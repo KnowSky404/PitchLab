@@ -7,6 +7,17 @@ struct VocalReportsView: View {
     @Environment(\.timeZone) private var zone
     @Environment(\.horizontalSizeClass) private var width
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    @Environment(\.scenePhase) private var scene
+    private struct Review: Identifiable {
+        let id = UUID()
+        let revision: UUID
+        let result: VocalPerformance
+    }
+
+    @State private var review: Review?
+    @State private var comparisonFailed = false
+    @State private var generation = UUID()
+
     @State private var selection = VocalSelection()
     @State private var format = VocalReport.Format.json
     @State private var expanded = false
@@ -29,6 +40,9 @@ struct VocalReportsView: View {
     }
 
     var body: some View {
+        // Observe the presentation identity in the body. Reading it only
+        // inside a deferred sheet closure can capture the pre-tap state.
+        let reviewID = review?.id
         let rows = selection.rows(history.summaries, calendar: localCalendar)
         List {
             if topTabs { Text("Vocal reports").font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
@@ -43,6 +57,8 @@ struct VocalReportsView: View {
                         .accessibilityIdentifier("vocal-empty")
                         .pitchRow()
                 } else {
+                    comparisonEntry
+                        .disabled(reviewID != nil || preview != nil || exporting)
                     reportOptions(rows)
                     Section("Saved sessions") {
                         ForEach(rows) { row in
@@ -66,6 +82,16 @@ struct VocalReportsView: View {
             }
         }
         .pitchListPage()
+        .sheet(item: $review) { item in
+            if scene == .active && history.revision == item.revision && !history.failed && reviewID == item.id {
+                VocalPerformanceView(data: item.result)
+            }
+        }
+        .onChange(of: selection) { closeComparison() }
+        .onChange(of: localCalendar) { closeComparison() }
+        .onChange(of: scene) { if scene != .active { closeComparison() } }
+        .onChange(of: history.revision) { closeComparison() }
+        .onDisappear { closeComparison() }
         .navigationTitle(topTabs ? Text(verbatim: "") : Text("Vocal reports"))
         .navigationBarTitleDisplayMode(.inline)
         .alert("Export saved vocal results?", isPresented: Binding(
@@ -97,6 +123,38 @@ struct VocalReportsView: View {
         } message: {
             Text("No records were changed. Check the filters and completed device rounds before retrying.")
         }
+    }
+
+    @ViewBuilder private var comparisonEntry: some View {
+        let revision = history.revision
+        let filters = selection
+        let token = generation
+        Button {
+            guard scene == .active, token == generation, selection == filters, review == nil, preview == nil, !exporting else { return }
+            do {
+                let data = try history.performance(selection: filters, calendar: localCalendar, revision: revision)
+                review = Review(revision: revision, result: data)
+                comparisonFailed = false
+            } catch { comparisonFailed = true }
+        } label: {
+            Label {
+                Text("Compare filtered sessions", tableName: "VocalConditions")
+            } icon: { Image(systemName: "chart.bar.xaxis") }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("vocal-performance")
+        .pitchRow()
+        if comparisonFailed {
+            Text("Couldn’t verify all saved fields. No comparison is available.", tableName: "VocalConditions")
+                .foregroundStyle(Color.pitchNegative).pitchRow()
+        }
+    }
+
+    private func closeComparison() {
+        generation = UUID()
+        review = nil
+        comparisonFailed = false
     }
 
     @State private var documentName = ""
