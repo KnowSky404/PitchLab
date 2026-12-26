@@ -106,7 +106,7 @@ export function Dashboard() {
           </Button>
         </section>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Button variant="outline" asChild>
           <Link to="/compare">{compare.open}</Link>
         </Button>
@@ -115,6 +115,9 @@ export function Dashboard() {
         </Button>
         <Button variant="outline" asChild>
           <Link to="/notes">{t("参考音辨音")}</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link to="/distance">{t("音高跨度练习")}</Link>
         </Button>
       </div>
       <h2 className="section-title">{t("训练数据")}</h2>
