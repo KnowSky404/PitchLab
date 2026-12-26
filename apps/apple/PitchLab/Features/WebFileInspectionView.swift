@@ -143,7 +143,7 @@ struct WebFileInspectionView: View {
         let title = Text("Check Web file", tableName: "WebInspection")
         Form {
             if topTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader).pitchRow() }
-            Text("Check a Web backup or history export without changing this device. You can recover settings from backups with interrupted Pitch Direction rounds.", tableName: "WebInspection")
+            Text("Check a Web backup or history export without changing this device. You can recover settings from backups with interrupted pitch or vocal training.", tableName: "WebInspection")
                 .pitchRow()
             Text("Choose a local copy. A Files provider may download the selected document.", tableName: "WebInspection")
                 .font(.subheadline).foregroundStyle(Color.pitchMuted).pitchRow()
@@ -151,8 +151,8 @@ struct WebFileInspectionView: View {
                 Section {
                     resultTitle(result.format)
                         .font(.headline)
-                    if result.hasInterruptedDirection {
-                        Text("Settings only. This backup contains unfinished, abandoned or invalid Pitch Direction rounds. No rounds or answers will be saved. Keep the original file for Web.", tableName: "WebInspection")
+                    if result.hasInterruptedRounds {
+                        Text("Settings only. This backup contains unfinished, abandoned or invalid rounds. No rounds, answers or pitch traces will be saved. Keep the original file for Web.", tableName: "WebInspection")
                             .accessibilityIdentifier("web-check-settings-only")
                     } else {
                         Text("Practice sessions · \(result.practices)", tableName: "WebInspection")

@@ -11,7 +11,7 @@ struct WebFileInspection: Equatable, Sendable {
     let controls: Int
     let matches: Int
     let preferences: Settings?
-    let hasInterruptedDirection: Bool
+    let hasInterruptedRounds: Bool
 
     private struct Header: Decodable {
         let schemaVersion: Int
@@ -42,7 +42,7 @@ struct WebFileInspection: Equatable, Sendable {
 
     private init(
         format: Format, practices: Int, assessments: Int, controls: Int, matches: Int,
-        preferences: Settings?, hasInterruptedDirection: Bool
+        preferences: Settings?, hasInterruptedRounds: Bool
     ) {
         self.format = format
         self.practices = practices
@@ -50,7 +50,7 @@ struct WebFileInspection: Equatable, Sendable {
         self.controls = controls
         self.matches = matches
         self.preferences = preferences
-        self.hasInterruptedDirection = hasInterruptedDirection
+        self.hasInterruptedRounds = hasInterruptedRounds
     }
 
     static func sessions(_ bytes: Data) throws -> (inspection: Self, rows: [WebSession]) {
@@ -119,11 +119,17 @@ struct WebFileInspection: Equatable, Sendable {
             for tail in records.dropFirst(start.count).components(separatedBy: "," + start) {
                 try Task.checkCancellation()
                 if header.schemaVersion == 2, tail.hasPrefix("2,") {
-                    let vocal = try WebVocalInspection(start + tail)
-                    guard ids.insert(vocal.id).inserted else { throw ManualError.conflict }
-                    if !inspecting { sessions.append(.vocal(vocal, start + tail)) }
-                    if vocal.control { controls += 1 } else { matches += 1 }
-                    if !vocal.assessment { practices += 1 }
+                    let row = start + tail
+                    switch try WebVocalInspection.check(row, settingsOnly: inspecting && header.settings != nil) {
+                    case .interrupted(let id):
+                        guard ids.insert(id).inserted else { throw ManualError.conflict }
+                        interrupted += 1
+                    case .completed(let vocal):
+                        guard ids.insert(vocal.id).inserted else { throw ManualError.conflict }
+                        if !inspecting { sessions.append(.vocal(vocal, row)) }
+                        if vocal.control { controls += 1 } else { matches += 1 }
+                        if !vocal.assessment { practices += 1 }
+                    }
                 } else {
                     guard tail.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }) else {
                         throw ManualError.invalid
@@ -146,6 +152,6 @@ struct WebFileInspection: Equatable, Sendable {
         guard format != .historyV2 || controls + matches > 0 else { throw ManualError.invalid }
         return (Self(format: format, practices: practices, assessments: ids.count - practices - interrupted,
                      controls: controls, matches: matches,
-                     preferences: inspecting ? header.settings : nil, hasInterruptedDirection: interrupted > 0), sessions)
+                     preferences: inspecting ? header.settings : nil, hasInterruptedRounds: interrupted > 0), sessions)
     }
 }
