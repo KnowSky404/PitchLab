@@ -111,3 +111,44 @@ extension ManualArchive {
         }
     }
 }
+
+extension ManualArchive {
+    /// Only the existing Apple summary archive is replaced. Compare the exact
+    /// preimage, including absence versus a valid empty file.
+    @MainActor
+    func commitAppleBackup(
+        _ rows: [HistoryEntry], replacing original: Data?, afterPublication: () throws -> Void
+    ) throws {
+        try publishFile(try ManualBackup.encode(rows), name: ManualBackup.filename,
+                        empty: original == nil, matches: { $0 == original },
+                        afterPublication: afterPublication)
+    }
+
+    func applePreimage() throws -> Data? {
+        do {
+            return try DirectionFileInput.verifiedBytes(root.appending(path: "manual").appending(path: ManualBackup.filename))
+        } catch ManualError.missing { return nil }
+    }
+}
+
+extension HistoryFolder {
+    /// Check the UUID and complete input before including a device score.
+    /// Reuse the strict v1 decoder to reject extra fields and duplicate keys.
+    func backupScores() throws -> [HistoryEntry] {
+        let handle: Int32
+        do { handle = try DirectionFileInput.descriptor(for: url, flags: O_DIRECTORY | O_RDONLY) }
+        catch ManualError.missing { return [] }
+        defer { close(handle) }
+        let files = try FileManager.default.contentsOfDirectory(
+            at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+        ).filter { $0.pathExtension == "json" }
+        guard files.count <= ManualBackup.maxEntries else { throw ManualError.tooLarge }
+        return try files.map { path in
+            let bytes = try DirectionFileInput.verifiedBytes(path)
+            guard bytes.count <= 1024 else { throw ManualError.invalid }
+            let row = try ManualBackup.decodeScore(bytes)
+            guard path.lastPathComponent == file(row.id).lastPathComponent else { throw ManualError.invalid }
+            return row
+        }
+    }
+}
