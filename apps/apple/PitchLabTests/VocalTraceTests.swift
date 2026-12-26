@@ -63,6 +63,18 @@ struct VocalTraceTests {
                 #expect(String(decoding: withoutEvidence, as: UTF8.self).contains("Capture conditions and volume are omitted."))
             }
         }
+        let scoped = VocalHistory(folder: root.appending(path: "isolated"))
+        #expect(scoped.save(steady) && scoped.save(saved))
+        let history = HistoryStore(root: root.appending(path: "direction"))
+        let plan = try history.reviewClear(.vocal(.unassisted), vocals: scoped)
+        #expect(plan.scope.traces == 1 && plan.scope.trials == 3 && plan.scope.conditions == 1)
+        history.afterFilePublication = { throw ManualError.invalid }
+        #expect(throws: ManualError.invalid) { try plan.confirm(history: history, vocals: scoped) }
+        #expect(scoped.visibleSummaries == [saved, steady])
+        history.afterFilePublication = nil
+        let retry = try history.reviewClear(.vocal(.unassisted), vocals: scoped)
+        try retry.confirm(history: history, vocals: scoped)
+        #expect(VocalHistory(folder: root.appending(path: "isolated")).visibleSummaries == [steady])
         #expect(reopened.delete(saved, reviewedAt: reopened.revision))
         #expect(VocalHistory(folder: root).visibleSummaries == [steady])
         #expect(reopened.delete(steady, reviewedAt: reopened.revision))

@@ -133,7 +133,7 @@ final class DirectionTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
-        let clear = app.buttons["clear-local-practice-details"]
+        let clear = app.buttons["clear-training"]
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         func settings() {
             let tab = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
@@ -152,30 +152,43 @@ final class DirectionTests: XCTestCase {
             assertRoundTitle(app, expected: "Round details")
         }
 
-        settings()
-        clear.tap()
-        var confirmation = app.alerts["Clear local practice details?"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
-        XCTAssertTrue(confirmation.staticTexts.containing(NSPredicate(
-            format: "label CONTAINS %@", "saved answers and playback conditions"
-        )).firstMatch.exists)
-        confirmation.buttons["Cancel"].tap()
+        func preview() {
+            let select = app.buttons["clear-device-practice-answers"]
+            if !select.exists {
+                settings()
+                clear.tap()
+            }
+            XCTAssertTrue(select.waitForExistence(timeout: 5))
+            select.tap()
+            XCTAssertTrue(app.staticTexts["clear-selection"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["clear-count-scores"].label, "0")
+            XCTAssertEqual(app.staticTexts["clear-count-answers"].label, "1")
+            XCTAssertEqual(app.staticTexts["clear-count-trials"].label, "10")
+            XCTAssertTrue(app.staticTexts.containing(NSPredicate(
+                format: "label CONTAINS %@", "Saved answers and playback conditions"
+            )).firstMatch.exists)
+        }
+
+        preview()
+        let cancel = app.buttons["clear-cancel"]
+        for _ in 0..<4 where !cancel.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(cancel.isHittable)
+        cancel.tap()
+        XCTAssertTrue(app.buttons["clear-device-practice-answers"].waitForExistence(timeout: 5))
         openHistoryDetail()
         let trial = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
         for _ in 0..<3 where !trial.exists { app.swipeUp() }
         XCTAssertTrue(trial.exists)
 
-        settings()
-        clear.tap()
-        confirmation = app.alerts["Clear local practice details?"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
-        // iOS 27 exposes both the alert's SwiftUI host and native button.
-        let confirm = confirmation.buttons.matching(identifier: "confirm-clear-practice-details").firstMatch
+        (pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]).tap()
+        preview()
+        let confirm = app.buttons["clear-confirm"]
+        for _ in 0..<4 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(confirm.isHittable)
         confirm.tap()
-        let status = app.staticTexts["clear-practice-details-status"]
+        let status = app.staticTexts["clear-result"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
-        XCTAssertEqual(status.label, "Local practice details cleared. Your scores are unchanged.")
+        XCTAssertEqual(status.label, "Selected local data cleared.")
 
         openHistoryDetail()
         XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
