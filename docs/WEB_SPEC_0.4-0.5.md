@@ -2,6 +2,20 @@
 
 A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. G2 adds interval practice at `/intervals`. H1 adds beat practice at `/beat`. H2 adds rhythm pattern comparison at `/patterns`. Adaptive estimation and relative-pitch assessment remain proposals. I covers integrated acceptance. Do not infer release, physical verification or a new Apple parity target from this plan.
 
+## Web 0.5.0-dev.1 candidate · Unreleased
+
+The Web package moves from `0.3.0-dev.1` to `0.5.0-dev.1` to reflect the integrated v0.4 and v0.5 work. New Direction and vocal sessions, saved comparisons and History JSON exports carry the writer’s version. Existing records retain their original version. The [comparison format](EXERCISE_RECORDS.md) accepts a numeric version with an optional `-dev.N` suffix. A beta or rc suffix would prevent saving comparisons. No schema migration, protocol change or Apple version change is needed.
+
+The five new listening exercises keep results in memory. Guided notes offers practice and a C4-assisted assessment with feedback only after completion. Remembering the previews or counting notes can help. The other four are practice only. In pitch distance, one pair can reveal the answer. In rising intervals, an extreme final note can help. In beat practice, the last gap or the wait before answering can give a clue. In rhythm patterns, one closely spaced pair can identify a difference. These exercises cannot establish general ability or device timing.
+
+**Physical acceptance pending.** Follow the [manual release checklist](VALIDATION.md#manual-release-checklist) on iPhone, iPad and macOS Safari, plus Chromium and Firefox on macOS and Windows. Repeat with speakers and headphones using a disposable profile.
+
+1. Check all five routes in both languages. Try direct loads, reload, Back, touch, keyboard, zoom and light and dark appearance.
+2. Start quietly. Check gesture-only playback, gaps, clean stops, replay limits and feedback timing. Interrupt with a volume change, backgrounding, screen lock, calls or output disconnection. Check silent mode where available. Require a fresh gesture to restart.
+3. Verify synthetic History and comparison backups separately across upgrade and rollback. Record OS, browser, output and reproduction steps without identifiers. Complete the remaining [physical vocal checks](VALIDATION.md#physical-vocal-acceptance--pending-on-every-platform-above) before release.
+
+Synthetic browser checks cannot establish physical audibility, latency or Safari behavior. Publication and deployment require separate authorization.
+
 ## Baseline and constraints
 
 Read [Product](PRODUCT.md), [Roadmap](ROADMAP.md), [Measurement](MEASUREMENT.md), [Architecture](ARCHITECTURE.md), [Design](../Design.md), [Validation](VALIDATION.md) and [Workflow](WORKFLOW.md) together. Initial Web source review at `dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485`, package 0.3.0-dev.1. Keep the separate baseline in [Apple parity](apple/WEB_PARITY.md) frozen. No changes to native clients, shared fixtures, assets, provider formats or exchange contracts.
