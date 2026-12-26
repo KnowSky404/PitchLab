@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. Adaptive E and F–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. Adaptive estimation and F–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -72,7 +72,9 @@ Report completed blocks separately by task, mode, volume and difference. Show co
 
 A completed comparison can be saved explicitly after [validation and preview](EXERCISE_RECORDS.md). No automatic storage, legacy History entries, exchange or sync. Require one-use confirmation intents revoked on dismissal, exit, scope, file, selection or observed data changes. Ignore stale async completions. Comparing snapshots cannot detect a change followed by an identical restoration. Keep separate selected and full export, confirmed restore, individual delete and confirmed clear independent of legacy operations.
 
-## E · Proposed adaptive experiment
+## E · Adaptive practice and proposed experiment
+
+[Practice and simulation results](ADAPTIVE_PRACTICE.md) cover a separate in-memory 16-answer maximum exercise. Only the next practice step can be suggested. The following longer experiment remains offline. No estimate, assessment or storage is enabled for adaptive practice.
 
 - Experimental pitch task at fixed digital gain. Two independent tracks start at 100 and 400 cents. Draw signs independently with probability 1/2 and use a common reference band suitable for 800 cents. After two consecutive correct answers divide the difference by √2 and reset the streak. After one miss multiply by √2 and reset. Bound at 6.25–800 cents. Count reversals only on actual movement changes, recording the level before moving. Stop at 10 reversals or 60 valid trials per track. End without an estimate on interruption, insufficient reversals or three cumulative blocked boundary requests on either track. Persist full decisions and stopping reason. Candidate per track = geometric mean of last six reversal levels. Show both tracks and spread. Never convert fixed v1 results into a threshold.
 - Before exposing estimates, freeze test seeds and run ≥1,000 simulated pairs of tracks per case. Include chance, ceiling, nonstationary, and monotone observers at 25, 100 and 400 cents with P(correct | x) = 0.5 + 0.5/(1 + √2 × (target/x)²). Report two-track completion, separate confirmation yield, boundary rate, bias, median absolute log error and empirical 5th–95th percentiles per case. Require ≥80% completion and median absolute error ≤0.5 octave of the difference for each monotone case, and ≤5% displayed estimates for chance and ceiling. Keep estimates disabled on failed gates. These are proposed engineering tolerances, not evidence of human validity.

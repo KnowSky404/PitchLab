@@ -106,9 +106,14 @@ export function Dashboard() {
           </Button>
         </section>
       </div>
-      <Button variant="outline" asChild>
-        <Link to="/compare">{compare.open}</Link>
-      </Button>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Button variant="outline" asChild>
+          <Link to="/compare">{compare.open}</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link to="/adaptive">{t("自适应音高练习")}</Link>
+        </Button>
+      </div>
       <h2 className="section-title">{t("训练数据")}</h2>
       <section className="stats panel">
         <div>

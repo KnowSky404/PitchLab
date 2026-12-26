@@ -242,3 +242,7 @@ Check that tiny signed response errors display as 0.0 cents in both languages. M
 ### Apple Pitch Direction page titles
 
 Run `PitchLabUITests/DirectionTitleTests` on disposable Debug simulators at compact and regular widths. Check both languages in light appearance and again in dark appearance with accessibility text. Open Pitch Direction from Home and Import Pitch Direction from Settings. Verify one readable title per page, below the regular iPad tab capsule or in the native navigation bar at compact widths. Inspect the attachments for clipping and overlap. No playback, file selection or import is needed.
+
+## Adaptive pitch practice
+
+Reproduce [both synthetic reports](ADAPTIVE_PRACTICE.md) and run `bun test tests/adaptive.test.ts` for exhaustive stopping, boundary precedence and stimulus checks. Run `bun run test:e2e e2e/adaptive.spec.ts` across all three engines. Check keyboard focus, both languages and narrow layouts. The first pair requires a gesture. No answer cue appears before responding. Verify the rule gives a next practice suggestion only on a complete 16-answer run without three blocks. Interrupt playback, change volume, leave the route, suspend audio or hide the page. No stale response, retry or suggestion should survive. Check local History and comparison exports before and after rolling back the bundle with synthetic fixtures. No adaptive entry or microphone request is expected.

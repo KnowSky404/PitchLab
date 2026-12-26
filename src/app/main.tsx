@@ -1,7 +1,7 @@
 import { LocalResults } from "../features/LocalResults";
 import { local } from "../i18n/localResults";
-import { t } from "../i18n/locale";
-import { StrictMode, useEffect, useState } from "react";
+import { t, tr } from "../i18n/locale";
+import { StrictMode, lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import {
@@ -28,6 +28,19 @@ import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import "../styles/app.css";
 import { Monitor, Control, Matching } from "../features/Vocal";
 import { modules } from "../i18n/vocal";
+const Adaptive = lazy(() =>
+  import("../features/Adaptive").catch(() => ({
+    default: () => (
+      <p role="alert">
+        {tr(
+          "练习加载失败。请刷新页面重试。",
+          "Practice failed to load. Refresh the page to retry.",
+        )}
+      </p>
+    ),
+  })),
+);
+const adaptiveTitle = t("自适应音高练习");
 const pages = [
   ["/", House, t("训练概览"), Dashboard],
   ["/direction", Headphones, t("音高辨别"), Direction],
@@ -45,7 +58,7 @@ function App() {
   useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
-    document.title = `${pathname === "/comparisons" ? local.title : pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
+    document.title = `${pathname === "/adaptive" ? adaptiveTitle : pathname === "/comparisons" ? local.title : pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
     toggle(false);
     window.scrollTo(0, 0);
     return () => audio.stop();
@@ -96,6 +109,14 @@ function App() {
             <Route key={path} path={path} element={<Page />} />
           ))}
           <Route path="/comparisons" element={<LocalResults />} />
+          <Route
+            path="/adaptive"
+            element={
+              <Suspense fallback={<p role="status">{adaptiveTitle}…</p>}>
+                <Adaptive />
+              </Suspense>
+            }
+          />
           <Route path="/compare" element={<Comparison />} />
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
