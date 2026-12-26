@@ -1,6 +1,6 @@
 # Product specification
 
-The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. Physical acceptance remains pending.
 
 ## Apple 0.1.0
 
@@ -67,7 +67,7 @@ History shows the accuracy and uncertainty of all selected completed Pitch Direc
 - Local-first records and export (canonical JSON, CSV and Markdown), with explicit reset/delete. Export only on user action.
 - The UI defaults to Simplified Chinese with an English option; responsive layout, keyboard controls, non-color feedback and readable chart labels.
 - No public/private learner data is committed to Git. Real recordings are not required for the default workflow.
-- Future features: interval and beat training, scales, melody matching, adaptive difficulty and effective vocal range measurement.
+- Future features: interval and beat training, scales, melody matching and effective vocal range measurement.
 
 ## Optional synchronization
 
