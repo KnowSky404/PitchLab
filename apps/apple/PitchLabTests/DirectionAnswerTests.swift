@@ -35,8 +35,11 @@ struct DirectionAnswerTests {
         store.accountChanged()
         #expect(store.answerScope != scope)
         #expect(store.record(late, id: stale.id, playback: stale))
+        let (pending, active) = try PracticePlaybackTests.completed(mode: mode, scope: store.answerScope)
+        store.suspend()
+        #expect(store.record(pending, id: active.id, playback: active))
         let reopened = HistoryStore(root: root)
-        #expect(reopened.entries.count == cases.count + 3)
+        #expect(reopened.entries.count == cases.count + 4)
         #expect(reopened.entries.allSatisfy { reopened.deviceAnswers($0) == nil })
         for folder in ["device-assessment-answers-v2", "device-practice-details-v1"] {
             #expect(!FileManager.default.fileExists(atPath: root.appending(path: folder).path))

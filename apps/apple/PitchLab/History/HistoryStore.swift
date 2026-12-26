@@ -448,6 +448,7 @@ final class HistoryStore {
 
     func enable() {
         guard !enabled, supported, operation == nil else { return }
+        answerEpoch = UUID()
         begin(enrolling: true)
     }
 
@@ -459,6 +460,7 @@ final class HistoryStore {
     }
 
     func suspend() {
+        answerEpoch = UUID()
         guard enabled || operation != nil else { return }
         invalidate()
         status = enabled ? .pending : .local

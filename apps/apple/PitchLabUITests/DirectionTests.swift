@@ -79,6 +79,10 @@ final class DirectionTests: XCTestCase {
     }
 
     func testSilentPracticeReplayAndSummary() throws { try practiceReplayAndSummary(silent: true) }
+    func testSilentInterruptedPracticeKeepsOnlyScore() throws {
+        try practiceReplayAndSummary(silent: true, interrupt: true)
+    }
+
     func testSilentPracticeReplayAndSummaryEnglish() throws {
         try practiceReplayAndSummary(silent: true, language: "en")
     }
@@ -89,6 +93,7 @@ final class DirectionTests: XCTestCase {
         app.buttons["home-direction"].tap()
         for round in 1...2 {
             XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
+            enableAnswers(app)
             app.buttons["start-round"].tap()
             for index in 1...10 {
                 XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
@@ -97,6 +102,7 @@ final class DirectionTests: XCTestCase {
             }
             XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
+            XCTAssertTrue(app.staticTexts["answers-saved"].exists)
             if round == 1 { app.buttons["reset-round"].tap() }
         }
         app.terminate()
@@ -184,7 +190,7 @@ final class DirectionTests: XCTestCase {
 
     func testPracticeReplayAndSummary() throws { try practiceReplayAndSummary(silent: false) }
 
-    private func practiceReplayAndSummary(silent: Bool, language: String = "zh-Hans") throws {
+    private func practiceReplayAndSummary(silent: Bool, language: String = "zh-Hans", interrupt: Bool = false) throws {
         let english = language == "en"
         let app = try launch(language, silent: silent)
         let pad = UIDevice.current.userInterfaceIdiom == .pad
@@ -204,7 +210,7 @@ final class DirectionTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["trial-number"].label, "\(index) / 10")
             if index == 1 {
                 capture("Answer")
-                if !english {
+                if interrupt {
                     XCUIDevice.shared.press(.home)
                     app.activate()
                     XCTAssertTrue(app.staticTexts["pair-interrupted"].waitForExistence(timeout: 5))
@@ -254,7 +260,7 @@ final class DirectionTests: XCTestCase {
             : "每题从最后一次播放结束时开始计时。"]
         XCTAssertTrue(timing.waitForExistence(timeout: 5))
         XCTAssertLessThan(retried.frame.midY, timing.frame.midY)
-        XCTAssertTrue(app.staticTexts[english ? "answers-saved" : "answers-unavailable"].exists)
+        XCTAssertTrue(app.staticTexts[interrupt ? "answers-unavailable" : "answers-saved"].exists)
         capture("Summary")
         let review = app.buttons["practice-trial-review"]
         XCTAssertTrue(review.exists)
@@ -310,7 +316,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["history-detail-score"].firstMatch.waitForExistence(timeout: 5))
         assertRoundTitle(app, expected: english ? "Round details" : "训练详情")
         capture("HistoryTitle")
-        if english {
+        if !interrupt {
             for (index, metric) in [mean, median].enumerated() {
                 for _ in 0..<2 where !metric.exists { app.swipeUp() }
                 XCTAssertTrue(metric.waitForExistence(timeout: 5))
@@ -473,11 +479,18 @@ final class DirectionTests: XCTestCase {
         if retain {
             for _ in 0..<4 where !first.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(first.isHittable)
-            XCTAssertTrue(first.label.contains("1200"))
             capture("SavedAssessment")
+            // The localized signed interval uses thousands grouping.
+            let label = first.label.replacingOccurrences(of: "−", with: "-")
+            XCTAssertTrue(label.contains("Your answer: Lower"), label)
+            let higher = label.contains("Expected answer: Higher")
+            XCTAssertTrue(higher || label.contains("Expected answer: Lower"), label)
+            XCTAssertTrue(label.contains(higher ? "+1,200" : "-1,200"), label)
             let last = app.descendants(matching: .any)["history-detail-local-trial-20"].firstMatch
             for _ in 0..<16 where !last.isHittable { app.swipeUp() }
             XCTAssertTrue(last.isHittable)
+            XCTAssertTrue(last.label.contains("Your answer: Lower"), last.label)
+            capture("SavedAssessmentEnd")
             XCTAssertFalse(app.descendants(matching: .any)["history-detail-local-trial-21"].firstMatch.exists)
         } else {
             XCTAssertTrue(app.staticTexts["history-detail-summary-only"].waitForExistence(timeout: 5))
