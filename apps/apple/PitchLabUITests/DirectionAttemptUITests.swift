@@ -52,6 +52,8 @@ final class DirectionAttemptUITests: XCTestCase {
         XCTAssertTrue(row.label.contains(pad ? "Unanswered" : "未作答"), row.label)
         XCTAssertFalse(app.descendants(matching: .any)["history-practice"].firstMatch.exists)
         XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        if !app.buttons["attempt-delete"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.buttons["attempt-delete"].firstMatch.isHittable)
         let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         capture.name = "Checkpoint-" + kind
         capture.lifetime = .keepAlways

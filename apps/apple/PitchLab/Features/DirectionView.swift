@@ -23,7 +23,7 @@ struct DirectionView: View {
     @State private var consentID = UUID()
     @State private var keepAttempt = false
     @State private var attemptStart = ContinuousClock.now
-    @State private var checkpoint: DirectionAttempt?
+    @State private var writer = AttemptWriter()
     @State private var attemptFailed = false
     @State private var confirmPause = false
     @State private var confirmDiscard = false
@@ -293,8 +293,8 @@ struct DirectionView: View {
                 if saved {
                     updateAttempt(retire: true)
                 } else {
-                    attemptFailed = checkpoint != nil || attemptFailed
-                    checkpoint = nil
+                    attemptFailed = writer.checkpoint != nil || attemptFailed
+                    writer = AttemptWriter()
                 }
                 recentDetailAvailable = round.mode == .practice
             } else {
@@ -561,6 +561,7 @@ struct DirectionView: View {
 
     private func start() {
         guard scene == .active, round == nil else { return }
+        writer = AttemptWriter()
         let optedIn = keepAttempt && setupState.mode == .practice && history.allowsAttempt
         resetConsent()
         attemptFailed = false
@@ -579,6 +580,7 @@ struct DirectionView: View {
     // A retry replaces the same checkpoint. A completed score or saved
     // bookmark retires it and never inherits this authorization.
     private func updateAttempt(begin: Bool = false, retire: Bool = false) {
+        let checkpoint = writer.checkpoint
         guard let round, begin || checkpoint != nil,
               checkpoint == nil || checkpoint?.id == playback.id else { return }
         if begin { attemptStart = .now }
@@ -587,11 +589,9 @@ struct DirectionView: View {
             elapsed: attemptStart.duration(to: .now).components.seconds
         )
         do {
-            try history.attempts.replace(checkpoint, with: next)
-            checkpoint = next?.status == .incomplete ? next : nil
+            try writer.update(next, begin: begin, in: history.attempts)
         } catch {
             attemptFailed = true
-            checkpoint = nil
         }
     }
 

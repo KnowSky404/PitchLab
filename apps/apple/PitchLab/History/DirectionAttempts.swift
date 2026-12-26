@@ -136,3 +136,27 @@ struct DirectionAttempts {
         guard try load() == rows else { throw ManualError.uncertain }
     }
 }
+
+struct AttemptList: Equatable {
+    var rows: [DirectionAttempt] = []
+    var conflicts: Set<UUID> = []
+}
+
+/// The first play must be explicitly authorized. On a transient update
+/// failure retain the last verified value for a later exact-match cleanup.
+/// Never turn a failed update into a new insertion.
+@MainActor
+struct AttemptWriter {
+    private(set) var checkpoint: DirectionAttempt?
+
+    mutating func update(
+        _ next: DirectionAttempt?, begin: Bool = false, in log: DirectionAttempts
+    ) throws {
+        guard begin ? checkpoint == nil && next != nil : checkpoint != nil else { return }
+        defer {
+            if next?.status != .incomplete { checkpoint = nil }
+        }
+        try log.replace(checkpoint, with: next)
+        checkpoint = next
+    }
+}

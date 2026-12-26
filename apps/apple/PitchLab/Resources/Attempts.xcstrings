@@ -34,13 +34,13 @@
         }
       }
     },
-    "Last saved progress only. These rounds have no score and cannot be resumed. Saved places are separate.": {
+    "Last saved progress only. Checkpoints do not count toward scores and cannot be resumed. Saved places are separate.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅显示最后保存的进度。这些轮次不计分，也不能续练。暂停后保存的练习进度独立管理。"
+            "value": "仅显示最后保存的进度。进度记录不参与计分，也不能用于续练。暂停后保存的练习进度独立管理。"
           }
         }
       }
@@ -107,6 +107,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "已用时：%lld 秒"
+          }
+        }
+      }
+    },
+    "Score conflict. Deleting this checkpoint leaves all scores unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成绩无法核对。删除此进度记录不会改变任何成绩。"
           }
         }
       }

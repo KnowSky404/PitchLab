@@ -7,7 +7,7 @@ struct HistoryView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scene
-    @State private var attempts: [DirectionAttempt]? = []
+    @State private var attempts: AttemptList? = AttemptList()
     @State private var selection = HistorySelection()
     @State private var exportDocument: HistoryReportDocument?
     @State private var presentingExporter = false
@@ -117,10 +117,10 @@ struct HistoryView: View {
                 }
             }
             if !selection.isActive { VocalHistorySection() }
-            if !selection.isActive && attempts?.isEmpty != true {
-                AttemptSection(rows: $attempts)
+            if !selection.isActive && attempts?.rows.isEmpty != true {
+                AttemptSection(list: $attempts)
             }
-            if attempts?.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if attempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -178,7 +178,7 @@ struct HistoryView: View {
     }
 
     private func refreshAttempts() {
-        attempts = scene == .active ? try? history.unfinishedPractice() : []
+        attempts = scene == .active ? try? history.unfinishedPractice() : AttemptList()
     }
 
     private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {

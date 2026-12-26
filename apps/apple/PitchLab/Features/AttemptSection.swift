@@ -3,7 +3,7 @@ import SwiftUI
 struct AttemptSection: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var scene
-    @Binding var rows: [DirectionAttempt]?
+    @Binding var list: AttemptList?
     @State private var review: Review?
     @State private var confirming = false
 
@@ -14,14 +14,18 @@ struct AttemptSection: View {
 
     var body: some View {
         Section {
-            if let rows {
-                Text("Last saved progress only. These rounds have no score and cannot be resumed. Saved places are separate.", tableName: "Attempts")
+            if let list {
+                Text("Last saved progress only. Checkpoints do not count toward scores and cannot be resumed. Saved places are separate.", tableName: "Attempts")
                     .foregroundStyle(Color.pitchMuted)
                     .pitchRow()
-                ForEach(rows) { row in
+                ForEach(list.rows) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         VStack(alignment: .leading, spacing: 6) {
                             status(row.status).font(.headline)
+                            if list.conflicts.contains(row.id) {
+                                Text("Score conflict. Deleting this checkpoint leaves all scores unchanged.", tableName: "Attempts")
+                                    .foregroundStyle(Color.pitchNegative)
+                            }
                             Text(Date(timeIntervalSince1970: Double(row.started)),
                                  format: .dateTime.year().month().day().hour().minute().second())
                             Text("Elapsed: \(row.elapsed) s", tableName: "Attempts")
@@ -59,12 +63,12 @@ struct AttemptSection: View {
         }
         .alert(Text("Delete this checkpoint?", tableName: "Attempts"), isPresented: $confirming, presenting: review) { item in
             Button(role: .destructive) {
-                guard scene == .active, review?.id == item.id, rows?.contains(item.row) == true else { return }
+                guard scene == .active, review?.id == item.id, list?.rows.contains(item.row) == true else { return }
                 review = nil
                 do {
                     try history.attempts.replace(item.row, with: nil)
-                    rows = try history.unfinishedPractice()
-                } catch { rows = nil }
+                    list = try history.unfinishedPractice()
+                } catch { list = nil }
             } label: { Text("Delete checkpoint", tableName: "Attempts") }
             Button("Cancel", role: .cancel) {
                 if review?.id == item.id { review = nil }
