@@ -48,6 +48,10 @@ Default tuning is A4=440 Hz, MIDI 69, 12-tone equal temperament (12-TET).
 
 One lazily created AudioContext per active application; resume only after a user gesture. Use audio clock scheduling rather than UI timers for stimuli; apply short attack/release ramps to avoid clicks. Prevent overlapping playback and dispose source nodes. Provide explicit stop and recover from suspended/interrupted contexts.
 
+The [Web engine](../src/audio/engine.ts) gives legacy `play` and explicit `playSchedule` one exclusive owner. Call from a foreground gesture. Another explicit request while a schedule is active returns `cancelled` without replacing it. A legacy audition replaces the current play. Switching from a legacy audition to an explicit schedule retires the audition. Navigation, hiding, page exit and a change of master volume stop playback.
+
+[Preparation](../src/audio/toneSchedule.ts) copies and validates the full list before resume. The running audio clock and sample rate determine whether every frequency and envelope can be scheduled before any node is created. Allocate disconnected nodes after preflight. Cold oscillator creation can exceed 35 ms. Read the clock again to anchor automation once all nodes are ready. Configure every voice before starting the first. If the 35 ms lead expires during configuration, start nothing and require another gesture. All distinct ends must arrive for success. A 4 s unlock timeout and a separate playback deadline of 4 s plus lead and final offset can only signal failure. Each terminal path invalidates the owner, clears timers and handlers and releases nodes. Only the context survives for the next gesture.
+
 The training state machine accepts play, playback completion, answer, next and stop events. UI handlers guard concurrent gestures synchronously. Settlement of a cancelled playback cannot unlock answers. Interrupted contexts invalidate the trial. A subsequent gesture can resume the shared context. A timeout handles stalled playback.
 
 ## Opt-in microphone graph
