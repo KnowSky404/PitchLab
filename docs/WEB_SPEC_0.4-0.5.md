@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. Adaptive estimation and G–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. Adaptive estimation, relative-pitch assessment, G2 and H–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -82,7 +82,7 @@ A completed comparison can be saved explicitly after [validation and preview](EX
 
 ## F–H · Web v0.5 listening tasks
 
-Use original short synthetic exercises only. Each task has a separate protocol ID, version, stimulus conditions, option set and record. Practice gives immediate textual feedback and exact replay. Assessment uses single playback per question and delayed feedback after all answers. Shuffle balanced blocks with unpredictable production draws, inject deterministic draws and clocks in tests. Keep targets, order and timing identical on replay. Guard duplicate responses. No answer, frequency, correctness or identifying visual/accessible label before submission or during an assessment. Use 4 trials per alternative in practice and 8 in assessment for F–H except for the relative-pitch assessment below. D uses its own counts and E uses its own stopping rule. Show chance 1/k only for uniform guessing among k alternatives.
+Use original short synthetic exercises only. Each task has a separate protocol ID, version, stimulus conditions, option set and record. Practice gives immediate textual feedback and exact replay. Assessment uses single playback per question and delayed feedback after all answers. Shuffle balanced blocks with unpredictable production draws, inject deterministic draws and clocks in tests. Keep targets, order and timing identical on replay. Guard duplicate responses. No answer, frequency, correctness or identifying visual/accessible label before submission or during an assessment. Use 4 trials per alternative in practice and 8 in assessment for F–H except for the offline relative-pitch assessment fixture below. D uses its own counts and E uses its own stopping rule. Show chance 1/k only for uniform guessing among k alternatives.
 
 ### F · Guided note identification
 
@@ -99,9 +99,27 @@ Keep the reference, set, protocol version, mode and volume visible. Preview is u
 
 Only a complete block displays correct/total, counts and errors by true target, mistaken choices and a question review. Separate every block and never pool choices, modes or conditions. State expires on exit. No storage, legacy History, sync or export. Any future save requires an independently reviewed strict validator, explicit separate permission and recovery controls. An unreferenced exercise would require a new protocol and baseline.
 
-### G–H · Proposed tasks
+### G1 · Pitch distance practice
 
-- **Relative pitch.** Ask which pair spans the larger distance (300 vs 700 cents), allowing either direction. Use MIDI [60, 63, 67, 70]. For 300 cents swap 60↔63 or 67↔70. For 700 swap 60↔67 or 63↔70. Each mapping is a permutation. In assessment shuffle all 16 ordered pairs of starting notes (including repeats) for each answer order, 32 trials total. Each ordered start pair and each ordered end pair must occur exactly once per answer order. Test that a rule seeing only the two starts or only the two ends scores exactly 50% over that block. Practice samples starts independently with replacement and balances order. **Interval identification** instead asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
+The in-memory `relative-distance` v1 exercise asks which of two pairs spans the larger pitch distance, regardless of direction. Choose both starting notes independently with replacement from MIDI 60, 63, 67 and 70. For 300 cents swap 60↔63 or 67↔70. For 700 cents swap 60↔67 or 63↔70. Shuffle four of each answer order together with unpredictable, rejection-sampled 32-bit draws. Each original sine lasts 400 ms with attack 12 ms, release 25 ms, gain 0.12 scaled by master volume and A4 = 440 Hz. The onsets are 0, 600, 1,600 and 2,200 ms. Silence between pairs is three times the silence within pairs. Derive feedback from the scheduled notes and verify the unrounded frequency ratios.
+
+Practice consists of eight questions. Allow two exact replays per question before a response. Show immediate textual feedback with both gaps, followed by an explicit next gesture. Clear the run on stop, volume change, exit, backgrounding or observed audio failure. No aggregate, persistence, export or assessment. A uniform guess averages 50%. Recognizing the first pair alone can reveal the answer.
+
+**Assessment on hold.** The proposed fixture uses all 16 ordered starting combinations, including repeats, once for each answer order. Each mapping is a permutation. Both start and end combinations are perfectly balanced. These properties apply to that fixture only. Offline enumeration of the best fixed rules gives the following correct counts. The numbers describe synthetic strategies, not humans.
+
+| Available information                                                  | Correct out of 32 |
+| ---------------------------------------------------------------------- | ----------------- |
+| Only the two starts, or only the two ends                              | 16                |
+| Only the two movement directions                                       | 16                |
+| Relative rank of the four pitches, including ties                      | 24                |
+| Starts plus directions                                                 | 28                |
+| Whether the first pair crosses the low (60/63) and high (67/70) groups | 32                |
+
+The 300-cent pair always stays in one group and the 700-cent pair always crosses. Because one is always paired with the other, recognizing just one interval is sufficient even with transposition. Before any assessment, separately review a design that does not let either pair alone determine the answer. Check rank, direction, endpoint and single-pair strategies again. Do not infer general relative-pitch ability.
+
+### G2–H · Proposed tasks
+
+- **Interval identification** instead asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
 - **Beat.** Hear four evenly spaced pulses then one probe, early or late by one quarter beat relative to the next pulse. **Rhythm.** Compare two four-pulse patterns lasting four beats each, same or different. Use original beat offsets [0,1,2,3] and [0,1,2.5,3], balancing AA/BB/AB/BA. Fix 90 BPM, 440 Hz, 60 ms enveloped pulses, identical gain. Use two choices per exercise. Verify audio-clock offsets and cleanup without claiming tap accuracy or device timing.
 
 ## Common acceptance and recovery

@@ -1,6 +1,6 @@
 # Product specification
 
-The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. [Guided note identification](WEB_SPEC_0.4-0.5.md#f--guided-note-identification) uses a C4 reference and shows results for a single completed practice or assessment block. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. [Guided note identification](WEB_SPEC_0.4-0.5.md#f--guided-note-identification) uses a C4 reference and shows results for a single completed practice or assessment block. [Pitch distance practice](WEB_SPEC_0.4-0.5.md#g1--pitch-distance-practice) compares two pairs and gives immediate feedback without an assessment. Physical acceptance remains pending.
 
 ## Apple 0.1.0
 
