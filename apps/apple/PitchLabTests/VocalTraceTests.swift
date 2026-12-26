@@ -133,6 +133,26 @@ struct VocalTraceTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "vocal-summaries-v1.json")
         let good = ["initialCents": 0, "qualifiedMs": 1_000]
+        // Five seconds entirely on target must qualify at one second.
+        var continuous = raw
+        var trials = try #require(raw["trials"] as? [[String: Any]])
+        trials[0]["coverage"] = 1
+        trials[0]["longestMs"] = 5_000
+        continuous["trials"] = trials
+        continuous["retainedIndicators"] = ["version": 1, "readings": [good]] as [String: Any]
+        try JSONSerialization.data(withJSONObject: [continuous]).write(to: file)
+        let cached = VocalHistory(folder: folder)
+        #expect(cached.visibleSummaries.count == 1)
+        continuous["retainedIndicators"] = ["version": 1, "readings": [
+            ["initialCents": 0, "qualifiedMs": 5_000]
+        ]] as [String: Any]
+        let impossible = try JSONSerialization.data(withJSONObject: [continuous])
+        try impossible.write(to: file)
+        #expect(throws: (any Error).self) { try cached.verifiedRows() }
+        #expect(cached.visibleSummaries.isEmpty)
+        let contradicted = VocalHistory(folder: folder)
+        #expect(contradicted.failed && !contradicted.save(plain))
+        #expect(try Data(contentsOf: file) == impossible)
         let invalid: [[String: Any]] = [
             ["version": 2, "readings": [good]], ["version": 1, "readings": [good, good]],
             ["version": 1, "readings": [["directionCorrect": true]]],

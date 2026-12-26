@@ -40,7 +40,11 @@ struct VocalIndicators: Codable, Equatable {
                 guard initialCents >= low, initialCents <= high else { return false }
             }
             if let qualifiedMs {
-                guard qualifiedMs >= Double(hold), qualifiedMs <= VocalResponseTrace.responseMs else { return false }
+                // The first qualifying window cannot start after the start of
+                // the longest qualifying span. Both must fit in this response.
+                let start = qualifiedMs - Double(hold)
+                guard let longest = trial.longestMs, start >= 0,
+                      start + longest <= VocalResponseTrace.responseMs + 1e-8 else { return false }
             }
             return true
         }
