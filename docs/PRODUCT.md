@@ -1,6 +1,6 @@
 # Product specification
 
-The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. [Guided note identification](WEB_SPEC_0.4-0.5.md#f--guided-note-identification) uses a C4 reference and shows results for a single completed practice or assessment block. [Pitch distance practice](WEB_SPEC_0.4-0.5.md#g1--pitch-distance-practice) compares two pairs and gives immediate feedback without an assessment. [Beat practice](WEB_SPEC_0.4-0.5.md#h1--beat-practice) asks whether a fifth pulse arrives early or late. It gives immediate feedback without measuring taps or keeping a score. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with [optional local saving](EXERCISE_RECORDS.md) for completed blocks. [Adaptive pitch practice](ADAPTIVE_PRACTICE.md) adjusts gaps during a short session without recording or assessing the learner. [Guided note identification](WEB_SPEC_0.4-0.5.md#f--guided-note-identification) uses a C4 reference and shows results for a single completed practice or assessment block. [Pitch distance practice](WEB_SPEC_0.4-0.5.md#g1--pitch-distance-practice) compares two pairs and gives immediate feedback without an assessment. [Beat practice](WEB_SPEC_0.4-0.5.md#h1--beat-practice) asks whether a fifth pulse arrives early or late. It gives immediate feedback without measuring taps or keeping a score. [Rhythm patterns](WEB_SPEC_0.4-0.5.md#h2--rhythm-patterns) compares two groups of four pulses. After each answer, text and diagrams explain where each third pulse fell. Physical acceptance remains pending.
 
 ## Apple 0.1.0
 
@@ -66,7 +66,7 @@ History shows the accuracy and uncertainty of all selected completed Pitch Direc
 - Local-first records and export (canonical JSON, CSV and Markdown), with explicit reset/delete. Export only on user action.
 - The UI defaults to Simplified Chinese with an English option; responsive layout, keyboard controls, non-color feedback and readable chart labels.
 - No public/private learner data is committed to Git. Real recordings are not required for the default workflow.
-- Future features: interval and beat training, scales, melody matching and effective vocal range measurement.
+- Future features include interval identification, scales, melody matching and effective vocal range measurement.
 
 ## Optional synchronization
 

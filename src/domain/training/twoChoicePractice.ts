@@ -21,7 +21,11 @@ export function twoChoicePractice<
   Id extends string,
   C extends string,
   P extends readonly ToneEvent[],
->(protocolId: Id, choices: readonly [C, C], create: (choice: C, word: Word) => P) {
+>(
+  protocolId: Id,
+  choices: readonly [C, C],
+  create: (choice: C, word: Word, withinChoice: number) => P,
+) {
   if (choices[0] === choices[1]) throw RangeError("Expected distinct choices");
   type Practice = Readonly<{
     protocolId: Id;
@@ -35,8 +39,9 @@ export function twoChoicePractice<
   }>;
   function start(volume: number, word: Word): Practice {
     if (!Number.isInteger(volume) || volume < 1 || volume > 100) throw RangeError("Invalid volume");
+    const perChoice = practiceLength / 2;
     const prompts = Array.from({ length: practiceLength }, (_, i) =>
-      create(choices[i < practiceLength / 2 ? 0 : 1], word),
+      create(choices[i < perChoice ? 0 : 1], word, i % perChoice),
     );
     for (let i = prompts.length - 1; i > 0; i--) {
       const j = sample(i + 1, word);

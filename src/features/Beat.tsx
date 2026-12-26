@@ -1,10 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
-import { Button } from "../components/Button";
-import { useData } from "../app/data";
 import * as rules from "../domain/training/beat";
 import { beat as c } from "../i18n/beat";
 import { t } from "../i18n/locale";
-import { useListeningPractice } from "./useListeningPractice";
+import { RhythmPractice } from "./RhythmPractice";
 
 function Explanation({ timing }: { timing: rules.Timing }) {
   return (
@@ -24,118 +21,22 @@ function Explanation({ timing }: { timing: rules.Timing }) {
 }
 
 export default function Beat() {
-  const {
-    settings: { volume },
-  } = useData();
-  const { screen, play, choose, stop } = useListeningPractice(rules, volume);
-  const status = useRef<HTMLDivElement>(null);
-  const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
-  useLayoutEffect(() => {
-    if (
-      phase === "setup" ||
-      phase === "done" ||
-      phase === "playing" ||
-      document.activeElement === document.body
-    )
-      status.current?.focus();
-  }, [phase]);
-
-  if (screen.kind === "setup")
-    return (
-      <div className="narrow stack">
-        <h1>{t("节拍练习")}</h1>
-        <section className="panel stack">
-          <div role="status" ref={status} tabIndex={-1}>
-            {screen.error && <strong>{c.error}</strong>}
-            {screen.unanswered !== undefined && (
-              <p>
-                {c.missing} · {screen.unanswered}
-              </p>
-            )}
-            <p>{c.intro}</p>
-          </div>
-          <div>
-            <strong>{c.rule}</strong>
-            <p>{c.block}</p>
-          </div>
-          <div>
-            <small>{c.caveat}</small>
-            <small>{c.limits}</small>
-            <small>{c.safety}</small>
-          </div>
-          <Button onClick={play}>
-            {c.begin} · {t("主音量")} {volume}%
-          </Button>
-        </section>
-      </div>
-    );
-  const { block } = screen;
-  const ready = phase === "ready";
-  const done = phase === "done";
-  const result = rules.feedback(block);
   return (
-    <div className="narrow stack [&_button]:scroll-mb-24">
-      <h1>{done ? c.finished : c.question}</h1>
-      <section className="panel stack">
-        <div ref={status} role="status" tabIndex={-1}>
-          <small>
-            {t("练习")} v{block.version} · {block.index + 1} / {block.prompts.length} · {rules.bpm}{" "}
-            BPM · {t("主音量")} {block.volume}%
-          </small>
-          {result ? (
-            <>
-              <h2>
-                {result.correct ? t("回答正确") : t("回答错误")} · {c[result.timing]}
-              </h2>
-              <Explanation timing={result.timing} />
-            </>
-          ) : (
-            <p>{ready ? t("播放完毕，请选择答案") : t("正在播放，请仔细听…")}</p>
-          )}
-        </div>
-        {done ? (
-          <>
-            <p>{c.caveat}</p>
-            <Button onClick={stop}>{c.back}</Button>
-          </>
-        ) : (
-          <>
-            {result ? (
-              <Button onClick={play}>{t("播放下一题")}</Button>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-3">
-                  {(["early", "late"] as const).map((choice) => (
-                    <Button
-                      key={choice}
-                      className="min-h-16 flex-1"
-                      disabled={!ready}
-                      onKeyDown={(event) => {
-                        if (event.repeat && (event.key === "Enter" || event.key === " "))
-                          event.preventDefault();
-                      }}
-                      onClick={() => choose(choice)}
-                    >
-                      {c[choice]}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  disabled={!ready || block.replays >= rules.replayLimit}
-                  onClick={play}
-                >
-                  {t("重播")} · {block.replays}/{rules.replayLimit}
-                </Button>
-              </>
-            )}
-            <Button variant="ghost" onClick={stop}>
-              {c.stop}
-            </Button>
-            <small>{c.safety}</small>
-          </>
-        )}
-      </section>
-    </div>
+    <RhythmPractice
+      rules={rules}
+      title={t("节拍练习")}
+      choices={["early", "late"]}
+      copy={c}
+      feedback={(block) => {
+        const result = rules.feedback(block);
+        return (
+          result && {
+            correct: result.correct,
+            choice: result.timing,
+            explanation: <Explanation timing={result.timing} />,
+          }
+        );
+      }}
+    />
   );
 }
