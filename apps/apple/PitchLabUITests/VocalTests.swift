@@ -298,9 +298,19 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(group.label.contains("n=1"), group.label)
         XCTAssertFalse(group.label.contains("101") || group.label.contains("Hz"))
         snapshot("HomeGroup")
-        let direction = app.staticTexts[pad ? "音高走向或平稳保持是否正确" : "Direction or steady correct"].firstMatch
-        reveal(direction)
+        // This is a read-only label, not a control. Check the localized AX
+        // label and the entire row's bounds inside the unobscured viewport.
+        let title = pad ? "音高走向或平稳保持是否正确" : "Direction or steady correct"
+        let direction = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        let viewport = app.frame.inset(by: UIEdgeInsets(top: 100, left: 0, bottom: pad ? 46 : 105, right: 0))
+        for _ in 0..<10 {
+            if direction.exists, !direction.frame.isEmpty, viewport.contains(direction.frame) { break }
+            app.swipeUp(velocity: .slow)
+        }
         snapshot("HomePoint")
+        XCTAssertTrue(direction.exists, app.debugDescription)
+        XCTAssertFalse(direction.frame.isEmpty)
+        XCTAssertTrue(viewport.contains(direction.frame), direction.debugDescription)
         leaveAndReturn()
         XCTAssertTrue(group.waitForNonExistence(timeout: 5))
         XCTAssertFalse(direction.exists)
