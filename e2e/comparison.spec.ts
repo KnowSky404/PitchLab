@@ -108,6 +108,45 @@ for (const task of ["pitch", "gain"]) {
       expect(tones.every((x) => x === 440)).toBe(task === "gain");
       await page.getByText("Review pairs").click();
       await expect(main.getByRole("listitem")).toHaveCount(n);
+      const permission = page.getByRole("checkbox", { name: /Allow access/ });
+      const preview = button(page, "Preview local save");
+      const confirm = button(page, "Confirm save");
+      await expect(preview).toBeDisabled();
+      await permission.check();
+      await preview.click();
+      await expect(confirm).toBeVisible();
+      const detail = await main.getByText(/Local total 0 → 1/).innerText();
+      await button(page, "Cancel this action").click();
+      await expect(confirm).toHaveCount(0);
+      await preview.click();
+      if (practice) {
+        await page.evaluate(() => {
+          const add = IDBObjectStore.prototype.add;
+          IDBObjectStore.prototype.add = () => {
+            IDBObjectStore.prototype.add = add;
+            throw new DOMException("synthetic", "QuotaExceededError");
+          };
+        });
+        await confirm.click();
+        await expect(page.getByRole("alert")).toContainText("Could not verify");
+        await expect(main).toContainText("95% Wilson");
+        await expect(permission).not.toBeChecked();
+        await permission.check();
+        await preview.click();
+      }
+      await expect(main.getByText(/Local total 0 → 1/)).toHaveText(detail);
+      await confirm.click();
+      await expect(main).toContainText("This block was saved locally.");
+      await page.evaluate(() => {
+        const peer = new BroadcastChannel("pitchlab-exercises");
+        peer.postMessage("changed");
+        peer.close();
+      });
+      await expect(page.getByRole("alert")).toContainText("Local records changed");
+      await permission.check();
+      await preview.click();
+      await expect(main).toContainText("An identical record was already present");
+      await expect(confirm).toHaveCount(0);
       await page.evaluate(() => {
         window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
         window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
@@ -117,6 +156,12 @@ for (const task of ["pitch", "gain"]) {
       await page.reload();
       await expect(begin(page)).toBeVisible();
       await expect(main).not.toContainText("Wilson");
+      await page.getByRole("link", { name: /Pitch and amplitude records/ }).click();
+      await expect(permission).not.toBeChecked();
+      await permission.check();
+      await button(page, "Read local records").click();
+      await expect(main.getByRole("article")).toContainText(`${n / 2}/${n} · 50.0%`);
+      await expect(main.getByRole("article")).toContainText(practice ? "Practice" : "Assessment");
     });
   }
 }

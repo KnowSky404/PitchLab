@@ -1,3 +1,4 @@
+import { local } from "../i18n/localResults";
 import { useState, useEffect, useRef } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
@@ -206,6 +207,7 @@ export function Sync() {
   return (
     <section className="panel stack sync">
       <h2>{tr("手动同步", "Manual sync")}</h2>
+      <small>{local.scope}</small>
       <label className="exchange-option">
         <input
           type="checkbox"

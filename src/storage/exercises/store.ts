@@ -17,14 +17,28 @@ type Entry = ReturnType<ReturnType<typeof validator>>;
 
 // Review and confirmation use different connections. No user interaction or
 // non-IDB asynchronous work occurs inside a transaction.
-async function transaction<T, M extends Mode>(mode: M, work: (store: Store<M>) => Promise<T>) {
+async function transaction<T, M extends Mode>(
+  mode: M,
+  work: (store: Store<M>) => Promise<T>,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
   const db = await openDB<Exercises>("pitchlab-exercises", 1, {
     upgrade(connection) {
       connection.createObjectStore("attempts");
     },
   });
   try {
+    signal?.throwIfAborted();
     const tx = db.transaction("attempts", mode);
+    function abort() {
+      try {
+        tx.abort();
+      } catch {
+        /* Commit may have already completed. */
+      }
+    }
+    signal?.addEventListener("abort", abort, { once: true });
     try {
       const store = tx.store;
       if (
@@ -45,6 +59,8 @@ async function transaction<T, M extends Mode>(mode: M, work: (store: Store<M>) =
       }
       await tx.done.catch(() => {});
       throw error;
+    } finally {
+      signal?.removeEventListener("abort", abort);
     }
   } finally {
     db.close();
@@ -93,16 +109,51 @@ export function exerciseStore(contracts: readonly ExerciseContract[]) {
     return entries;
   }
 
-  function change(expected: Entry[], work: (store: Store<"readwrite">) => Promise<void>) {
-    return transaction("readwrite", async (store) => {
-      sameSnapshot(expected, await read(store));
-      await work(store);
+  function change(
+    expected: Entry[],
+    work: (store: Store<"readwrite">) => Promise<void>,
+    signal?: AbortSignal,
+  ) {
+    return transaction(
+      "readwrite",
+      async (store) => {
+        sameSnapshot(expected, await read(store));
+        signal?.throwIfAborted();
+        await work(store);
+      },
+      signal,
+    );
+  }
+
+  async function previewImport(file: Blob, expected?: Entry[], access?: AbortSignal) {
+    access?.throwIfAborted();
+    const raw = await readBackup(file);
+    access?.throwIfAborted();
+    const incoming = raw.map(validate);
+    if (new Set(incoming.map((entry) => entry.row.attemptId)).size !== incoming.length)
+      throw Error("duplicate attempt");
+    const current = await transaction("readonly", read, access);
+    if (expected) sameSnapshot(expected, current);
+    const extra = additions(current, incoming);
+    return Object.freeze({
+      additions: extra.length,
+      duplicates: incoming.length - extra.length,
+      async confirm(signal?: AbortSignal) {
+        await change(
+          current,
+          async (store) => {
+            for (const entry of extra) await store.add(entry.text, entry.row.attemptId);
+          },
+          signal,
+        );
+        return extra.length;
+      },
     });
   }
 
   return {
-    async review() {
-      const entries = await transaction("readonly", read);
+    async review(access?: AbortSignal) {
+      const entries = await transaction("readonly", read, access);
       const attempts = Object.freeze(
         entries.map(({ row, summary }) => Object.freeze({ row, summary })),
       );
@@ -117,36 +168,51 @@ export function exerciseStore(contracts: readonly ExerciseContract[]) {
           if (rows.length !== ids.length) throw Error("unknown attempt");
           return backup(rows.map((entry) => entry.row));
         },
-        async deleteReviewed(id: string) {
+        async verify(access?: AbortSignal) {
+          sameSnapshot(entries, await transaction("readonly", read, access));
+        },
+        previewImport: (file: Blob, signal?: AbortSignal) => previewImport(file, entries, signal),
+        previewSave(input: unknown) {
+          const entry = validate(input);
+          const present = additions(entries, [entry]).length === 0;
+          let consumed = false;
+          return Object.freeze({
+            present,
+            async confirm(signal: AbortSignal) {
+              if (consumed || present) throw Error("Unavailable save");
+              consumed = true;
+              await change(
+                entries,
+                async (store) => {
+                  await store.add(entry.text, entry.row.attemptId);
+                },
+                signal,
+              );
+            },
+          });
+        },
+        async deleteReviewed(id: string, signal?: AbortSignal) {
           if (!entries.some((entry) => entry.row.attemptId === id)) throw Error("unknown attempt");
-          await change(entries, async (store) => {
-            await store.delete(id);
-          });
+          await change(
+            entries,
+            async (store) => {
+              await store.delete(id);
+            },
+            signal,
+          );
         },
-        async clearReviewed() {
-          await change(entries, async (store) => {
-            await store.clear();
-          });
-        },
-      });
-    },
-    async previewImport(file: Blob) {
-      const incoming = (await readBackup(file)).map(validate);
-      if (new Set(incoming.map((entry) => entry.row.attemptId)).size !== incoming.length)
-        throw Error("duplicate attempt");
-      const current = await transaction("readonly", read);
-      const extra = additions(current, incoming);
-      return Object.freeze({
-        additions: extra.length,
-        duplicates: incoming.length - extra.length,
-        async confirm() {
-          await change(current, async (store) => {
-            for (const entry of extra) await store.add(entry.text, entry.row.attemptId);
-          });
-          return extra.length;
+        async clearReviewed(signal?: AbortSignal) {
+          await change(
+            entries,
+            async (store) => {
+              await store.clear();
+            },
+            signal,
+          );
         },
       });
     },
+    previewImport: (file: Blob) => previewImport(file),
     async save(input: unknown) {
       const entry = validate(input);
       await transaction("readwrite", async (store) => {

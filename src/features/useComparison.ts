@@ -1,5 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { completedComparison } from "../storage/exercises/comparisons";
+import type { Attempt } from "../storage/exercises/format";
 import { audio } from "../audio/engine";
 import {
   answer,
@@ -16,13 +18,14 @@ import type { Mode } from "../domain/training/protocol";
 type State =
   | { kind: "setup"; missing?: number; error?: boolean }
   | { kind: "demo"; volume: number; example: Parameters<typeof demo>[0] }
-  | { kind: "block"; round: Round };
+  | { kind: "block"; round: Round; snapshot?: Attempt };
 const randomWord = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export function useComparison(volume: number) {
   const [state, set] = useState<State>({ kind: "setup" });
   // The exact object identifies one transition, including pending unlock and replay.
   const live = useRef(state);
+  const clock = useRef({ startedAt: "", startMs: 0 });
   const observer = useRef<ReturnType<typeof audio.observePlayback> | undefined>(undefined);
   const retire = useCallback(() => {
     observer.current?.dispose();
@@ -106,8 +109,22 @@ export function useComparison(volume: number) {
     if (document.hidden || !observer.current?.running()) return interrupt(true);
     try {
       const round = answer(state.round, choice, performance.now());
-      if (round.phase === "done") retire();
-      commit({ kind: "block", round });
+      if (round.phase !== "done") return commit({ kind: "block", round });
+      const sampleRateHz = observer.current.sampleRateHz;
+      retire();
+      let snapshot: Attempt | undefined;
+      try {
+        if (sampleRateHz !== undefined)
+          snapshot = completedComparison(round, {
+            ...clock.current,
+            endedAt: new Date().toISOString(),
+            sampleRateHz,
+            attemptId: crypto.randomUUID(),
+          });
+      } catch {
+        // Storage eligibility must never alter a completed listening result.
+      }
+      commit({ kind: "block", round, snapshot });
     } catch {
       interrupt(true);
     }
@@ -118,7 +135,10 @@ export function useComparison(volume: number) {
     stop: () => interrupt(),
     reset: () => commit({ kind: "setup" }),
     begin: (task: Task, mode: Mode) =>
-      play(() => ({ kind: "block", round: start(task, mode, volume, randomWord) })),
+      play(() => {
+        clock.current = { startedAt: new Date().toISOString(), startMs: performance.now() };
+        return { kind: "block", round: start(task, mode, volume, randomWord) };
+      }),
     listen: (example: Parameters<typeof demo>[0]) =>
       play(() => ({ kind: "demo", example, volume })),
     more: () =>
