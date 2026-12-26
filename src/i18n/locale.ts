@@ -22,6 +22,7 @@ const catalog = {
   有: "Skipped",
   "条记录无法验证，已从统计和导出中排除。": "unverified records in statistics and exports.",
   训练概览: "Overview",
+  参考音辨音: "Guided note identification",
   自适应音高练习: "Adaptive pitch practice",
   音高辨别: "Pitch Direction",
   音符探索: "Tone Explorer",
