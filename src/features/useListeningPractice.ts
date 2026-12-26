@@ -10,6 +10,7 @@ type Block = Readonly<{
   prompts: readonly (readonly ToneEvent[])[];
 }>;
 type Rules<B extends Block, C> = {
+  readonly finishMs?: number;
   start: (volume: number, word: () => number) => B;
   ended: (block: B) => B;
   playMore: (block: B) => B;
@@ -76,7 +77,11 @@ export function useListeningPractice<B extends Block, C>(rules: Rules<B, C>, vol
         screen.kind === "setup" ? rules.start(volume, word) : rules.playMore(screen.block);
       token = { kind: "practice", block };
       show(token);
-      const outcome = await audio.playSchedule(block.prompts[block.index], block.volume);
+      const outcome = await audio.playSchedule(
+        block.prompts[block.index],
+        block.volume,
+        rules.finishMs,
+      );
       if (live.current !== token) return;
       if (outcome !== "ended" || document.hidden) return reset(true);
       if (!observer.current) {

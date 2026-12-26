@@ -14,8 +14,8 @@ function positive(value: number) {
 }
 
 // Snapshot the entire list before awaiting a gesture-triggered context resume.
-export function prepareTones(events: readonly ToneEvent[], volume: number) {
-  return prepare(events, volume, false);
+export function prepareTones(events: readonly ToneEvent[], volume: number, finishMs?: number) {
+  return prepare(events, volume, false, finishMs);
 }
 
 export type Sound = Pick<ToneEvent, "durationMs" | "attackMs" | "releaseMs" | "peakGain"> & {
@@ -48,7 +48,7 @@ export function prepareLegacy(frequencies: readonly number[], volume: number, so
   );
 }
 
-function prepare(events: readonly ToneEvent[], volume: number, legacy: boolean) {
+function prepare(events: readonly ToneEvent[], volume: number, legacy: boolean, finishMs?: number) {
   if (!Array.isArray(events) || events.length < 1 || events.length > 32)
     throw new RangeError("Expected 1–32 tones");
   if (!Number.isInteger(volume) || volume < 1 || volume > 100)
@@ -99,6 +99,13 @@ function prepare(events: readonly ToneEvent[], volume: number, legacy: boolean) 
     tones.push({ onsetMs, length, endMs: durationMs, attackMs, releaseMs, frequencyHz, peak });
   }
 
+  // Optional common deadline from the first scheduled origin, never a shorter pulse.
+  if (
+    finishMs !== undefined &&
+    (!Number.isFinite(finishMs) || finishMs < durationMs || finishMs > 20_000)
+  )
+    throw new RangeError("Invalid playback deadline");
+
   // Resolve against one running audio clock. Return nothing to the caller until
   // every oscillator frequency and ramp can be represented on this clock.
   function scheduleAt(currentTime: number, sampleRate: number) {
@@ -111,7 +118,7 @@ function prepare(events: readonly ToneEvent[], volume: number, legacy: boolean) 
     )
       throw new RangeError("Invalid audio clock");
     return Object.freeze(
-      tones.map(({ onsetMs, length, endMs, attackMs, releaseMs, frequencyHz, peak }) => {
+      tones.map(({ onsetMs, length, endMs, attackMs, releaseMs, frequencyHz, peak }, i) => {
         if (Math.max(frequencyHz, Math.fround(frequencyHz)) >= sampleRate / 2)
           throw new RangeError("Frequency reaches Nyquist");
         const at = origin + onsetMs / 1000;
@@ -120,9 +127,21 @@ function prepare(events: readonly ToneEvent[], volume: number, legacy: boolean) 
         const releaseStart = legacy ? end - releaseMs / 1000 : origin + (endMs - releaseMs) / 1000;
         if (!(at < attackEnd && attackEnd <= releaseStart && releaseStart < end))
           throw new RangeError("Unrepresentable envelope");
-        return Object.freeze({ frequencyHz, peak, at, attackEnd, releaseStart, end });
+        const pad = i === count - 1 && finishMs !== undefined && finishMs > endMs;
+        const stopAt = pad ? origin + finishMs / 1000 : end;
+        if (pad && !(Number.isFinite(stopAt) && stopAt > end))
+          throw new RangeError("Unrepresentable playback deadline");
+        return Object.freeze({
+          frequencyHz,
+          peak,
+          at,
+          attackEnd,
+          releaseStart,
+          end,
+          stopAt,
+        });
       }),
     );
   }
-  return Object.freeze({ durationMs, scheduleAt });
+  return Object.freeze({ durationMs: finishMs ?? durationMs, scheduleAt });
 }

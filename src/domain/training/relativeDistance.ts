@@ -1,24 +1,14 @@
 import type { ToneEvent } from "../../audio/toneSchedule";
 import { midiToHz } from "../music";
+import { sample, twoChoicePractice } from "./twoChoicePractice";
+export { practiceLength, replayLimit } from "./twoChoicePractice";
 
 export const starts = Object.freeze([60, 63, 67, 70] as const);
 export type Start = (typeof starts)[number];
 export type Position = "first" | "second";
-export const practiceLength = 8;
-export const replayLimit = 2;
 
 type Tone = ToneEvent & Readonly<{ midi: Start }>;
 type Prompt = readonly [Tone, Tone, Tone, Tone];
-export type Practice = Readonly<{
-  protocolId: "relative-distance";
-  version: 1;
-  volume: number;
-  prompts: readonly Prompt[];
-  index: number;
-  replays: number;
-  phase: "playing" | "ready" | "feedback" | "done";
-  response?: Position;
-}>;
 const small = [63, 60, 70, 67] as const;
 const large = [67, 70, 60, 63] as const;
 function tone(midi: Start, onsetMs: number): Tone {
@@ -59,59 +49,12 @@ export function distances([a, b, c, d]: Prompt) {
   if (first === second) throw RangeError("Expected unequal distances");
   return { first, second, larger: first > second ? ("first" as const) : ("second" as const) };
 }
-function sample(count: number, word: () => number) {
-  const range = 2 ** 32;
-  for (let attempt = 0; attempt < 32; attempt++) {
-    const x = word();
-    if (!Number.isInteger(x) || x < 0 || x >= range) throw RangeError("Expected uint32");
-    if (x < range - (range % count)) return x % count;
-  }
-  throw Error("Random source unavailable");
-}
-export function start(volume: number, word: () => number): Practice {
-  if (!Number.isInteger(volume) || volume < 1 || volume > 100) throw RangeError("Invalid volume");
-  const prompts = Array.from({ length: practiceLength }, (_, i) =>
-    prompt(starts[sample(4, word)], starts[sample(4, word)], i < 4 ? "first" : "second"),
-  );
-  for (let i = prompts.length - 1; i > 0; i--) {
-    const j = sample(i + 1, word);
-    [prompts[i], prompts[j]] = [prompts[j], prompts[i]];
-  }
-  return Object.freeze({
-    protocolId: "relative-distance",
-    version: 1,
-    volume,
-    prompts: Object.freeze(prompts),
-    index: 0,
-    replays: 0,
-    phase: "playing",
-  });
-}
-export function ended(r: Practice): Practice {
-  if (r.phase !== "playing") throw Error("Unexpected end");
-  return Object.freeze({ ...r, phase: "ready" });
-}
-export function playMore(r: Practice): Practice {
-  if (r.phase === "feedback" && r.index < practiceLength - 1)
-    return Object.freeze({
-      ...r,
-      index: r.index + 1,
-      replays: 0,
-      phase: "playing",
-      response: undefined,
-    });
-  if (r.phase !== "ready" || r.replays >= replayLimit) throw Error("No replay");
-  return Object.freeze({ ...r, replays: r.replays + 1, phase: "playing" });
-}
-export function answer(r: Practice, response: Position): Practice {
-  if (r.phase !== "ready" || (response !== "first" && response !== "second"))
-    throw Error("Invalid response");
-  return Object.freeze({
-    ...r,
-    response,
-    phase: r.index === practiceLength - 1 ? "done" : "feedback",
-  });
-}
+export const { start, ended, playMore, answer } = twoChoicePractice(
+  "relative-distance",
+  ["first", "second"],
+  (larger, word) => prompt(starts[sample(4, word)], starts[sample(4, word)], larger),
+);
+export type Practice = ReturnType<typeof start>;
 export function feedback(r: Practice) {
   if (r.phase !== "feedback" && r.phase !== "done") return null;
   const gaps = distances(r.prompts[r.index]);
