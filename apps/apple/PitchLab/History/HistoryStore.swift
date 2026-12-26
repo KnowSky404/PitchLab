@@ -701,6 +701,9 @@ extension HistoryStore {
     }
 
     private func checkedAppleSource() throws -> Data? {
+        // Healthy device history may outgrow the portable format. Reject
+        // the operation before any verification failure can hide local rows.
+        guard local.count <= ManualBackup.maxEntries else { throw ManualError.tooLarge }
         do {
             let original = try manual.applePreimage()
             let prior = try original.map(ManualBackup.decode) ?? []

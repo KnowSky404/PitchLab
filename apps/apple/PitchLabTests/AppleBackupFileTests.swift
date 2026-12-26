@@ -26,7 +26,8 @@ struct AppleBackupFileTests {
         try HistoryFolder(url: root.appending(path: "cache-fixture")).save(score())
         let store = HistoryStore(root: root)
         let plan = try store.reviewAppleFile(vocals: vocals)
-        let copy = try #require(store.confirmAppleFile(plan, vocals: vocals))
+        let payload = try store.confirmAppleFile(plan, vocals: vocals)
+        let copy = try #require(payload)
         let original = try ManualBackup.encode([one, two])
         #expect(copy == original)
         let input = root.appending(path: "copy.json")
@@ -113,6 +114,25 @@ struct AppleBackupFileTests {
         #expect(throws: ManualError.conflict) { try store.confirmAppleFile(plan, vocals: vocals) }
         #expect(try archive.applePreimage() == nil)
         #expect(store.entries.isEmpty)
+    }
+
+    @Test func overCapacityHistoryStaysVisibleAndUnchanged() throws {
+        defer { cleanup() }
+        let original = try score()
+        try device.save(original)
+        let imported = try (0..<ManualBackup.maxEntries).map { _ in try score() }
+        try archive.replace(imported)
+        let before = try Data(contentsOf: file)
+        let store = HistoryStore(root: root)
+        let ids = Set(store.entries.map(\.id))
+        #expect(ids.count == ManualBackup.maxEntries + 1)
+        #expect(throws: ManualError.tooLarge) { try store.reviewAppleFile(vocals: vocals) }
+        let incoming = try ManualBackup.encode([score()])
+        #expect(throws: ManualError.tooLarge) { try store.reviewAppleFile(incoming, vocals: vocals) }
+        #expect(!store.storageError && store.webRestoreToken != nil)
+        #expect(Set(store.entries.map(\.id)) == ids)
+        #expect(try device.load() == [original])
+        #expect(try Data(contentsOf: file) == before)
     }
 
     @Test func linkedSourceAndExtraDeviceFieldsBlockExport() throws {

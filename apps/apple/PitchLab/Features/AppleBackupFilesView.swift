@@ -39,6 +39,7 @@ struct AppleBackupFilesView: View {
                             guard active, !exporting, request == nil else { return }
                             reset()
                             do { review = try history.reviewAppleFile(vocals: vocals) }
+                            catch ManualError.tooLarge { notice = "Apple backups support up to 5,000 scores and 950,000 bytes, including the merged result." }
                             catch { notice = "No verified scores available for backup." }
                         } label: { Text("Review backup", tableName: "AppleBackupFiles") }
                         .disabled(!history.hasDeviceHistory)
@@ -106,6 +107,7 @@ struct AppleBackupFilesView: View {
         request = nil
         reading = nil
         do { review = try history.reviewAppleFile(data, vocals: vocals) }
+        catch ManualError.tooLarge { notice = "Apple backups support up to 5,000 scores and 950,000 bytes, including the merged result." }
         catch { notice = "Couldn’t verify this backup. Check the file, IDs and storage." }
     }
 

@@ -143,6 +143,17 @@
           }
         }
       }
+    },
+    "Apple backups support up to 5,000 scores and 950,000 bytes, including the merged result.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 备份最多支持 5,000 条成绩和 950,000 字节，合并后的结果也须满足此限制。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
