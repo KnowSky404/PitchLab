@@ -1,24 +1,13 @@
+import { ms, pulse } from "./pulse";
 import type { ToneEvent } from "../../audio/toneSchedule";
 import { twoChoicePractice } from "./twoChoicePractice";
+export { bpm } from "./pulse";
 export { replayLimit } from "./twoChoicePractice";
 
 export type Timing = "early" | "late";
-export const bpm = 90;
-const ms = (beats: number) => (beats * 60_000) / bpm;
 export const finishMs = ms(5);
 const onsets = [0, 1, 2, 3].map(ms);
 
-function pulse(onsetMs: number): ToneEvent {
-  return Object.freeze({
-    waveform: "sine",
-    frequencyHz: 440,
-    onsetMs,
-    durationMs: 60,
-    attackMs: 12,
-    releaseMs: 25,
-    peakGain: 0.12,
-  });
-}
 export function prompt(timing: Timing) {
   if (timing !== "early" && timing !== "late") throw RangeError("Invalid beat");
   const last = ms(timing === "early" ? 3.75 : 4.25);

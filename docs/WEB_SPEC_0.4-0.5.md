@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. H1 adds beat practice at `/beat`. Adaptive estimation, relative-pitch assessment, G2, H2 and I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. H1 adds beat practice at `/beat`. H2 adds rhythm pattern comparison at `/patterns`. Adaptive estimation, relative-pitch assessment, G2 and I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -130,10 +130,22 @@ Derive feedback from the signed difference between the scheduled last onset and 
 
 A gesture starts each question or replay. Allow two exact replays before answering. Use the [common deadline](ARCHITECTURE.md#beat-completion) for all plays. Keep status, labels, keyboard order and controls independent of the answer until the learner responds. No countdown or visual metronome. Require all five sources to finish before enabling choices. Show immediate text with the quarter-beat offset, the last gap and a diagram only after answering. Stop, navigation, backgrounding, master volume changes, audio interruption or timeout retire the whole run, including during silence. Discard stale callbacks and require a fresh gesture. Never turn the unanswered count into a result.
 
-### G2 and H2 · Proposed tasks
+### G2 · Proposed interval task
 
-- **Interval identification** instead asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
-- **Rhythm.** Compare two four-pulse patterns lasting four beats each, same or different. Use original beat offsets [0,1,2,3] and [0,1,2.5,3], balancing AA/BB/AB/BA. Fix 90 BPM, 440 Hz, 60 ms enveloped pulses, identical gain. Use two choices per exercise. Verify audio-clock offsets and cleanup without claiming tap accuracy or device timing.
+**Interval identification** asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
+
+### H2 · Rhythm patterns
+
+From Overview open `/patterns`. The in-memory `rhythm-patterns` v1 exercise asks whether two four-pulse groups have the same rhythm. Use H1's 90 BPM clock and identical 60 ms sine pulses at 440 Hz with 12 ms attack, 25 ms release and digital peak 0.12 scaled by master volume. Each pattern spans four beats. Leave one extra beat between groups so the gap from pulse four to pulse five is two beats. Schedule both groups from one origin.
+
+| Pattern                 | First group onsets in beats | Second group onsets in beats |
+| ----------------------- | --------------------------- | ---------------------------- |
+| A · steady              | 0, 1, 2, 3                  | 5, 6, 7, 8                   |
+| B · delayed third pulse | 0, 1, 2.5, 3                | 5, 6, 7.5, 8                 |
+
+Use two each of AA, BB, AB and BA. Apply the H1 whole-block shuffle. Before hearing any questions, each of the 2,520 orders is equally likely. At any position, each group alone has the same distribution for both answers. Derive “same” or “different” from the scheduled onset grids. Hold the last oscillator at zero gain until beat 9 (6,000 ms) for every pairing. Enable answers only after all eight sources finish. Use H1's gesture, replay, cancellation and interruption rules, including during both pauses. Keep controls and labels neutral. After each answer describe both groups in text and show their aligned pulse diagrams.
+
+**Practice only.** Uniform guesses average 50%. A single close pair anywhere in the question gives away “different”. The two third pulses are five beats apart for a match and 4½ or 5½ beats apart for a difference. Counting past answers can also help because totals are fixed. Never interpret performance as general rhythm skill or timing precision. No tapping, total score, assessment, recording, saving or sync.
 
 ## Common acceptance and recovery
 

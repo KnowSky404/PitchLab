@@ -162,74 +162,81 @@ test("stop during the silent tail cannot enable an answer or resume the old ques
   expect((await capture(page)).retired).toBe(10);
 });
 
-test("volume, hidden, suspension, page exit and immediate Back discard the active exercise", async ({
-  page,
-}) => {
-  await page.goto("/beat");
-  for (const [i, cause] of ["volume", "hidden", "suspend", "exit", "route"].entries()) {
-    await begin(page).click();
-    await expect.poll(async () => (await capture(page)).tones.length).toBe((i + 1) * 5);
-    if (cause === "route") await quickBack(overview(page), "/", "/beat");
-    if (cause === "volume") {
-      await button(page, "Volume").click();
-      await page.getByRole("slider").press("ArrowRight");
-      await button(page, "Volume").click();
-    }
-    if (cause === "hidden")
-      await page.evaluate(() => {
-        Object.defineProperty(document, "hidden", { value: true, configurable: true });
-        document.dispatchEvent(new Event("visibilitychange"));
-        Reflect.deleteProperty(document, "hidden");
-      });
-    if (cause === "suspend") {
-      await expect(button(page, "Late")).toBeEnabled();
-      await page.evaluate(() =>
-        (window as unknown as { suspendAudio: () => Promise<void> }).suspendAudio(),
-      );
-    }
-    if (cause === "exit")
-      await page.evaluate(() =>
-        window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })),
-      );
-    await expect(begin(page)).toBeEnabled();
-    await expect(page.locator("main")).not.toContainText(/Correct|Incorrect|Practice complete/);
-    expect((await capture(page)).retired).toBe((i + 1) * 5);
-  }
-});
+for (const [route, second, count] of [
+  ["/beat", "Late", 5],
+  ["/patterns", "Different", 8],
+] as const) {
+  test.describe(route, () => {
+    test("volume, hidden, suspension, page exit and immediate Back discard the active exercise", async ({
+      page,
+    }) => {
+      await page.goto(route);
+      for (const [i, cause] of ["volume", "hidden", "suspend", "exit", "route"].entries()) {
+        await begin(page).click();
+        await expect.poll(async () => (await capture(page)).tones.length).toBe((i + 1) * count);
+        if (cause === "route") await quickBack(overview(page), "/", route);
+        if (cause === "volume") {
+          await button(page, "Volume").click();
+          await page.getByRole("slider").press("ArrowRight");
+          await button(page, "Volume").click();
+        }
+        if (cause === "hidden")
+          await page.evaluate(() => {
+            Object.defineProperty(document, "hidden", { value: true, configurable: true });
+            document.dispatchEvent(new Event("visibilitychange"));
+            Reflect.deleteProperty(document, "hidden");
+          });
+        if (cause === "suspend") {
+          await expect(button(page, second)).toBeEnabled();
+          await page.evaluate(() =>
+            (window as unknown as { suspendAudio: () => Promise<void> }).suspendAudio(),
+          );
+        }
+        if (cause === "exit")
+          await page.evaluate(() =>
+            window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })),
+          );
+        await expect(begin(page)).toBeEnabled();
+        await expect(page.locator("main")).not.toContainText(/Correct|Incorrect|Practice complete/);
+        expect((await capture(page)).retired).toBe((i + 1) * count);
+      }
+    });
 
-test("a withheld unlock cannot start after Back or after timeout", async ({ page }) => {
-  await page.goto("/beat");
-  await page.evaluate(() => {
-    const releases: (() => void)[] = [];
-    Object.assign(window, { releases });
-    window.AudioContext = class extends AudioContext {
-      override get state(): AudioContextState {
-        return "suspended";
-      }
-      override resume() {
-        return new Promise<void>((resolve) =>
-          releases.push(() => {
-            Object.defineProperty(this, "state", { value: "running" });
-            resolve();
-          }),
-        );
-      }
-    };
+    test("a withheld unlock cannot start after Back or after timeout", async ({ page }) => {
+      await page.goto(route);
+      await page.evaluate(() => {
+        const releases: (() => void)[] = [];
+        Object.assign(window, { releases });
+        window.AudioContext = class extends AudioContext {
+          override get state(): AudioContextState {
+            return "suspended";
+          }
+          override resume() {
+            return new Promise<void>((resolve) =>
+              releases.push(() => {
+                Object.defineProperty(this, "state", { value: "running" });
+                resolve();
+              }),
+            );
+          }
+        };
+      });
+      await begin(page).click();
+      await expect(button(page, second)).toBeDisabled();
+      await quickBack(overview(page), "/", route);
+      await begin(page).click();
+      await expect(page.locator("main")).toContainText("Playback did not finish");
+      const count = await page.evaluate(() => {
+        const callbacks = (window as unknown as { releases: (() => void)[] }).releases;
+        for (const release of callbacks) release();
+        return callbacks.length;
+      });
+      expect(count).toBe(2);
+      await expect(begin(page)).toBeEnabled();
+      expect((await capture(page)).tones).toHaveLength(0);
+    });
   });
-  await begin(page).click();
-  await expect(button(page, "Late")).toBeDisabled();
-  await quickBack(overview(page), "/", "/beat");
-  await begin(page).click();
-  await expect(page.locator("main")).toContainText("Playback did not finish");
-  const count = await page.evaluate(() => {
-    const callbacks = (window as unknown as { releases: (() => void)[] }).releases;
-    for (const release of callbacks) release();
-    return callbacks.length;
-  });
-  expect(count).toBe(2);
-  await expect(begin(page)).toBeEnabled();
-  expect((await capture(page)).tones).toHaveLength(0);
-});
+}
 
 test("Chinese mobile practice preserves keyboard control and visible feedback", async ({
   page,

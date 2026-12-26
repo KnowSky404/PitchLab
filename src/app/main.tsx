@@ -42,8 +42,10 @@ const GuidedNotes = lazy(() =>
 const RelativeDistance = lazy(() =>
   import("../features/RelativeDistance").catch(() => ({ default: LoadError })),
 );
+const Patterns = lazy(() => import("../features/Patterns").catch(() => ({ default: LoadError })));
 const Beat = lazy(() => import("../features/Beat").catch(() => ({ default: LoadError })));
 const extraTitles: Record<string, string> = {
+  "/patterns": t("节奏对比练习"),
   "/beat": t("节拍练习"),
   "/distance": t("音高跨度练习"),
   "/notes": t("参考音辨音"),
@@ -135,6 +137,14 @@ function App() {
             element={
               <Suspense fallback={<p role="status">{extraTitles["/beat"]}…</p>}>
                 <Beat />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/patterns"
+            element={
+              <Suspense fallback={<p role="status">{extraTitles["/patterns"]}…</p>}>
+                <Patterns />
               </Suspense>
             }
           />
