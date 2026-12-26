@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) with synthetic test registrations only. User-facing exercise records and D–I remain proposals. Scored level roving needs a separate review of single-tone frequency cues before implementation. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) with synthetic test registrations only. D adds two in-memory comparisons at `/compare`. Saving and E–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -8,7 +8,7 @@ Read [Product](PRODUCT.md), [Roadmap](ROADMAP.md), [Measurement](MEASUREMENT.md)
 
 - [Training](../src/domain/training/session.ts) already scores valid answers and keeps missing counts. [Trends](../src/domain/training/analytics.ts) require two completed rows and show recent results. The practice recommendation is a goal rule. A single 20-pair assessment cannot establish a discrimination threshold.
 - [History](../src/features/History.tsx) applies local filters, hides unfinished assessment feedback and separates exchange. [Reports](../src/storage/analysis.ts) already group completed rows and compare matched vocal conditions. Preserve them. A adds a read-only view of all selected fixed-level assessment evidence, including single sessions, without changing those exports.
-- [Storage](../src/storage/index.ts), [schema](../src/storage/schema.ts) and [sync](../src/storage/sync.ts) accept Direction v1 and vocal v2. Unknown rows can be skipped on read and block snapshots. A new exercise must never masquerade as either. [Audio](../src/audio/engine.ts) keeps fixed-gain references and accepts [explicit event schedules](../src/audio/toneSchedule.ts) through the same playback owner. No new exercise is exposed.
+- [Storage](../src/storage/index.ts), [schema](../src/storage/schema.ts) and [sync](../src/storage/sync.ts) accept Direction v1 and vocal v2. Unknown rows can be skipped on read and block snapshots. A new exercise must never masquerade as either. [Audio](../src/audio/engine.ts) keeps fixed-gain references and accepts [explicit event schedules](../src/audio/toneSchedule.ts) through the same playback owner. D shares this owner with the existing routes.
 
 ## Requirement, design and dependency matrix
 
@@ -19,7 +19,7 @@ Each row identifies one exclusive writer scope per draft. Integration owns route
 | A · v0.4 evidence                | Existing Direction v1, History reader                    | Exact strata, 10/20 Wilson check, no hidden-score leakage, unchanged backup and practice behavior                                                   |
 | B · controlled stimuli           | Audio writer, independent of A                           | Preflight whole event list. Zero nodes scheduled for invalid input. Exact v1 frequencies, timing and gain, one completion after replay/cancel races |
 | C · local records                | Storage writer, independent of B, R3 before any new save | Separate database and export round trip. Legacy fixtures survive import, clear, conflict, quota and rollback unchanged                              |
-| D · pitch and level              | B + C, level exercise writer                             | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control                               |
+| D · pitch and level              | B for playback, C only for a future Save                 | Factor counts below, deterministic replay, no answer correlation with level direction, separate digital-level control                               |
 | E · adaptive estimates           | B + C + D validation, threshold writer                   | Frozen procedure, simulation report, repeat and independent fixed confirmation. Suppress unsupported estimates                                      |
 | F · v0.5 guided identification   | B + C, note exercise writer                              | Known notes preview, fixed reference, balanced answer sets, hidden target, exact replay and distinct chance strata                                  |
 | G · relative pitch and intervals | B + C, one writer per exercise                           | Transposition checks, exact signed ratios and category balance, no shared scores                                                                    |
@@ -39,9 +39,41 @@ Show a descriptive 95% Wilson score interval using z = 1.96. For p = correct/n a
 3. Separate, strictly validated JSON envelope `{format:"pitchlab-exercises", version:1, exportedAt, attempts}`. Require protocol ID/version, app version, mode, timestamps, tuning, volume, full conditions, chance model, planned count, per-trial stimuli, response, validity/reason, replay count and monotonic response duration. Recompute truth and summaries. Reject unknown variants, malformed orders, impossible stimuli, mismatched counts and conflicting IDs before an atomic write. Limit file size and counts before allocation. Preview additions and duplicates, reconfirm inside transaction, abort on stale conflict. Identical repeat import adds zero. Protect formula-leading CSV cells and escape report text in any separate derived reports.
 4. Label both datasets and their scopes at History, export, import, clear and sync entry points. New records are device-only, excluded from legacy backup, manual sync and exchange. Provide separate selected/all download, restore, delete and confirmed clear before enabling Save. Test old v1, mixed v2, settings, traces and exchange bytes before and after failures. Older clients retain their own records. Rollback leaves the separate database intact for a compatible reader.
 
-## D and E · Proposed v0.4 experiments
+## D · Fixed comparisons in memory
 
-- Use the v1 common log-frequency support, 400 ms sine, 200 ms gap and envelopes with a fixed chosen pitch difference. Compare equal gains (both 0.12) against unequal ordered pairs (0.08, 0.16) and (0.16, 0.08), before master scaling. Within each 24-trial assessment, shuffle six equal-gain trials per pitch sign and three per pitch-sign × unequal-level order. Practice uses separate 12-trial blocks with two equal-gain and two per unequal order per sign. Use the same reference distribution in every cell. Report counts and accuracy by cell, same/opposite directions and fixed vs varying level. No causal or paired claim. A separate equal-frequency demonstration and balanced two-choice task asks which generated signal has the larger amplitude. Digital amplitude does not establish calibrated SPL, perceived loudness or audibility.
+The [generator and results](../src/domain/training/comparison.ts) implement two separate protocols. From Overview or Tone Explorer open [Pitch and amplitude](../src/features/Comparison.tsx). Examples are labelled before playback and generate no answer or result. The A4 example doubles the digital peak. Rising 700 and 1200 cent examples start at 220 Hz with both peaks at 0.12. These two differences are excluded from D scoring. Legacy Direction v1 retains all eight levels, its common first-tone support and fixed gain.
+
+### Pitch direction with varying gain v1
+
+Choose a fixed d of 10, 25, 50, 100, 200 or 400 cents for the entire block. For each pair independently draw an unsigned 32-bit Web Crypto word and divide by 2³² to obtain u in [0, 1). Set r = 2^(d/1200). Draw the lower frequency as 110 × (8/r)^u Hz and multiply by r for the upper, clamping endpoint roundoff at 880 Hz. This samples a log-uniform grid over the same unordered frequency support for either pitch direction and every gain cell. Present lower then upper or the reverse. Derive truth from scheduled frequencies. The two choices are higher second and lower second.
+
+Let L = 0.08 and H = 0.16 denote digital peaks before master scaling, in chronological order. For **each** pitch sign use these counts.
+
+| Mode       | LL  | HH  | LH  | HL  | Total per sign |
+| ---------- | --- | --- | --- | --- | -------------- |
+| Practice   | 1   | 1   | 2   | 2   | 6              |
+| Assessment | 2   | 2   | 4   | 4   | 12             |
+
+Thus equal, rising and falling gain occur equally often per sign, with identical absolute peak marginals at each position. Gain values within a pair are constrained. All eight fixed rules mapping just those three gain orders to pitch choices score 50% over a complete block.
+
+For one random trial with equal sign priors in an ideal continuous log-frequency model, a single fixed position has two uniform distributions on [0, W] and [d, 3600] cents above 110 Hz, W = 3600 − d. Overlap width W − d gives optimal accuracy 1/2 + d/(2W), at most 56.25% at 400 cents. This calculation is theoretical. It gives no empirical bound on people, finite-precision cues, sequence history or combined strategies.
+
+### Digital gain order v1
+
+Both tones are A4 at 440 Hz. Use LH and HL six times each in practice or twelve times each in assessment. Ask which generated peak is larger, first or second. Positive master scaling preserves order. Absolute level alone may reveal the answer. Neither exercise establishes perceived loudness, audibility or calibrated sound pressure.
+
+### Conduct and reporting
+
+Shuffle each full block once with Fisher–Yates using Web Crypto words, rejecting the incomplete modulo tail before reduction. Fail closed after 32 rejected draws per index. Only tests inject deterministic draws. Both tasks use 400 ms sine tones at offsets 0 and 600 ms, linear 12 ms attack and 25 ms release, fixed integer master 1–100% applied once. Every play requires a gesture. Accept one answer only after both tones end. Measure monotonic response time from the last successful completion.
+
+Practice gives immediate text feedback and up to 32 exact replays before answering. Assessment gives one play and withholds all feedback until completion. No per-pair hints in the visible or accessible UI. Stop, hiding, navigation, volume changes, observed context interruptions, scheduling failures or audio watchdog expiry discard incomplete work. Show unanswered counts on interruption while on the page. Leaving discards everything. Never automatically retry.
+
+Report completed blocks separately by task, mode, volume and difference. Show correct count, n, accuracy and descriptive 95% Wilson limits overall and by true choice. For pitch also split by gain order and sign, equal versus unequal, and aligned versus opposing directions. Independence and constant accuracy are approximations. Uniform guesses give 50% for both tasks. Other strategies may do better. No causal, clinical, isolated relative-pitch, improvement or threshold claim.
+
+No exercise store access, Save, sync, export or History entries. Before persistence separately review the actual protocol validator and [recovery controls](EXERCISE_RECORDS.md). Require one-use confirmation intents revoked on dismissal, exit, scope, file, selection or observed data changes. Ignore stale async completions. Comparing snapshots cannot detect a change followed by an identical restoration. Keep separate selected and full export, confirmed restore, individual delete and confirmed clear independent of legacy operations.
+
+## E · Proposed adaptive experiment
+
 - Experimental pitch task at fixed digital gain. Two independent tracks start at 100 and 400 cents. Draw signs independently with probability 1/2 and use a common reference band suitable for 800 cents. After two consecutive correct answers divide the difference by √2 and reset the streak. After one miss multiply by √2 and reset. Bound at 6.25–800 cents. Count reversals only on actual movement changes, recording the level before moving. Stop at 10 reversals or 60 valid trials per track. End without an estimate on interruption, insufficient reversals or three cumulative blocked boundary requests on either track. Persist full decisions and stopping reason. Candidate per track = geometric mean of last six reversal levels. Show both tracks and spread. Never convert fixed v1 results into a threshold.
 - Before exposing estimates, freeze test seeds and run ≥1,000 simulated pairs of tracks per case. Include chance, ceiling, nonstationary, and monotone observers at 25, 100 and 400 cents with P(correct | x) = 0.5 + 0.5/(1 + √2 × (target/x)²). Report two-track completion, separate confirmation yield, boundary rate, bias, median absolute log error and empirical 5th–95th percentiles per case. Require ≥80% completion and median absolute error ≤0.5 octave of the difference for each monotone case, and ≤5% displayed estimates for chance and ceiling. Keep estimates disabled on failed gates. These are proposed engineering tolerances, not evidence of human validity.
 - Withhold a combined estimate if two tracks differ by more than a factor of two. At the geometric midpoint run a separate fixed 40-trial balanced confirmation with no adaptation or replay. Show confirmation n, accuracy and descriptive Wilson limits separately. Require limits above chance and spanning the design target 1/√2 before labelling the estimate supported. Show inconclusive otherwise. Simulation spread and track disagreement describe different sources of uncertainty. Never give a clinical interpretation.

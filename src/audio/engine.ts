@@ -69,6 +69,17 @@ export class Engine {
     this.active?.cancel();
   }
 
+  // Keep a block tied to its first playback context even between questions.
+  observePlayback(interrupted: () => void) {
+    const ctx = this.context;
+    const running = () => !!ctx && ctx === this.context && ctx.state === "running";
+    const check = () => {
+      if (!running()) interrupted();
+    };
+    ctx?.addEventListener("statechange", check);
+    return { running, dispose: () => ctx?.removeEventListener("statechange", check) };
+  }
+
   checkVolume(volume: number) {
     if (this.active && this.active.volume !== volume) this.stop();
   }
