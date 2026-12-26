@@ -38,6 +38,7 @@ struct VocalView: View {
     @State private var practice: VocalPractice?
     @State private var choiceRevision = UUID()
     @State private var setupConsent: UUID?
+    @State private var conditions: VocalConditionDraft?
     @State private var prepareTraces = false
     @State private var retrySaveID: UUID?
     @FocusState private var editing: MatchingFields.Field?
@@ -73,11 +74,14 @@ struct VocalView: View {
                             if history.failed {
                                 Text("Local history could not be read or saved.")
                             } else if history.visibleSummaries.contains(where: {
-                                $0.id == summary.id && ($0.withoutTraces == summary || $0.withoutTraces == configured)
+                                $0.id == summary.id && ($0.withoutPrivateDetails == summary || $0.withoutPrivateDetails == configured)
                             }) {
                                 Label("Saved on this device", systemImage: "checkmark")
                                     .accessibilityIdentifier("vocal-saved")
                             } else {
+                                let revision = choiceRevision
+                                let draft = conditions
+                                let authorizedSetup = setupConsent
                                 if configured != nil {
                                     Toggle(isOn: Binding(
                                         get: { setupConsent == summary.id },
@@ -93,18 +97,29 @@ struct VocalView: View {
                                     Text("Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.", tableName: "VocalFeedback")
                                         .font(.footnote).foregroundStyle(Color.pitchMuted)
                                 }
+                                VocalConditionEditor(draft: Binding(
+                                    get: { conditions },
+                                    set: { updated in
+                                        guard visible, scene == .active, !active, choiceRevision == revision,
+                                              self.practice === practice, conditions?.id == draft?.id else { return }
+                                        conditions = updated
+                                    }
+                                ))
                                 if practice.traceOffer {
                                     Text("Pitch traces can reveal your vocal range. Saved traces stay in local history and are excluded from reports and sync.", tableName: "VocalFeedback")
                                         .font(.footnote).foregroundStyle(Color.pitchMuted)
                                     Button {
+                                        guard revision == choiceRevision, draft == conditions, authorizedSetup == setupConsent else { return }
                                         save(summary, from: practice, withTraces: true)
                                     } label: {
                                         Text("Save summary and traces on this device", tableName: "VocalFeedback")
                                     }
                                     .buttonStyle(PitchActionStyle(role: .secondary))
+                                    .disabled(draft?.values.valid == false)
                                     .accessibilityIdentifier("vocal-save-traces")
                                 }
                                 Button {
+                                    guard revision == choiceRevision, draft == conditions, authorizedSetup == setupConsent else { return }
                                     save(summary, from: practice, withTraces: false)
                                 } label: {
                                     if practice.traceOffer {
@@ -114,6 +129,7 @@ struct VocalView: View {
                                     }
                                 }
                                 .buttonStyle(PitchActionStyle(role: .secondary))
+                                .disabled(draft?.values.valid == false)
                                 .accessibilityIdentifier("vocal-save")
                                 if retrySaveID == summary.id {
                                     Text("Not saved. Temporary traces were discarded. Finish any export and try saving the summary again.", tableName: "VocalFeedback")
@@ -175,15 +191,19 @@ struct VocalView: View {
         choiceRevision = UUID()
         prepareTraces = false
         setupConsent = nil
+        conditions = nil
         practice?.discardTraces()
     }
 
     private func save(_ summary: VocalSummary, from session: VocalPractice, withTraces: Bool) {
-        guard visible, scene == .active, practice === session, session.id == summary.id else { return }
+        guard visible, scene == .active, !active, practice === session, session.id == summary.id,
+              conditions?.values.valid != false else { return }
         let item = setupConsent == summary.id ? summary.includingSetup(from: session) : summary
         choiceRevision = UUID()
         setupConsent = nil
-        let selected = withTraces ? item?.includingTraces(from: session) : item
+        var selected = withTraces ? item?.includingTraces(from: session) : item
+        if let conditions { selected = selected?.includingConditions(conditions.values) }
+        conditions = nil
         session.discardTraces()
         retrySaveID = selected.map { history.save($0) } == true ? nil : summary.id
     }
