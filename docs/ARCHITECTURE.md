@@ -54,6 +54,12 @@ The [Web engine](../src/audio/engine.ts) gives legacy `play` and explicit `playS
 
 The training state machine accepts play, playback completion, answer, next and stop events. UI handlers guard concurrent gestures synchronously. Settlement of a cancelled playback cannot unlock answers. Interrupted contexts invalidate the trial. A subsequent gesture can resume the shared context. A timeout handles stalled playback.
 
+### Beat completion
+
+The beat exercise passes a common `finishMs` to the explicit schedule owner. This is an offset from the schedule origin. Keep the last gain envelope ending at its original zero and delay only the last oscillator stop until five beats. Using the earlier gain release as the stop would cause a predictable 333⅓ ms difference in answer availability. The shared deadline removes this scheduled difference. The silence after the last audible pulse still varies. Callbacks and screen updates can also vary across runs.
+
+Reject nonfinite deadlines, offsets shorter than the last envelope, offsets over 20 seconds and silent tails that collapse on the audio clock. Check the schedule before allocation and again at the final anchor. Include the silent tail in the watchdog and all interruption paths. Only normal completion of all sources permits a response. No UI timer enables a control. Omitted deadlines preserve the original stop times, including legacy playback. Beat and pitch-distance practice share the eight-question two-choice state transitions. Each supplies its own event generator and derives feedback from the scheduled events.
+
 ## Opt-in microphone graph
 
 VocalRun serializes permission, readiness, reference, guard, response and termination. The click unlocks the shared context and requests mono audio with echo cancellation, automatic gain and noise suppression disabled where possible. The whitelist records actual sample rate, channels and exposed processing flags or null. It never stores track labels, device IDs or samples. A late grant after cancellation stops its own tracks. Permission/readiness has a 30 s timeout. Media interruption, mute, disconnect, processor error, context suspension or a 2 s measurement stall invalidate the run. Hiding, page exit, volume changes and Stop abandon it. Cleanup stops tracks, disconnects the source, closes the worklet port and cancels playback. Only the shared context remains available for the next gesture.

@@ -93,9 +93,9 @@ export class Engine {
   }
 
   // Explicit schedules never replace another in-flight schedule on a duplicate gesture.
-  playSchedule(events: readonly ToneEvent[], volume: number): Promise<Outcome> {
+  playSchedule(events: readonly ToneEvent[], volume: number, finishMs?: number): Promise<Outcome> {
     if (this.active?.explicit) return Promise.resolve("cancelled");
-    return this.run(true, volume, () => prepareTones(events, volume));
+    return this.run(true, volume, () => prepareTones(events, volume, finishMs));
   }
 
   private run(explicit: boolean, volume: number, prepare: () => Plan): Promise<Outcome> {
@@ -172,7 +172,7 @@ export class Engine {
           };
         }
         // Never let Web Audio silently clamp an expired start to "now".
-        for (const [i, { at, end }] of tones.entries()) {
+        for (const [i, { at, stopAt }] of tones.entries()) {
           check();
           if (!current()) return;
           const clock = ctx.currentTime;
@@ -181,7 +181,8 @@ export class Engine {
           const { osc } = voices[i];
           osc.start(at);
           if (!current()) return;
-          osc.stop(end);
+          // The envelope has already reached zero at the original end.
+          osc.stop(stopAt);
         }
       };
       void start().catch(fail);

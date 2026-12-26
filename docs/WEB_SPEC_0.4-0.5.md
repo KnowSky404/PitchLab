@@ -1,6 +1,6 @@
 # Web training specification through v0.5
 
-A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. Adaptive estimation, relative-pitch assessment, G2 and H–I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
+A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. H1 adds beat practice at `/beat`. Adaptive estimation, relative-pitch assessment, G2, H2 and I remain proposals. Do not infer release, physical verification or a new Apple parity target from this plan.
 
 ## Baseline and constraints
 
@@ -117,10 +117,23 @@ Practice consists of eight questions. Allow two exact replays per question befor
 
 The 300-cent pair always stays in one group and the 700-cent pair always crosses. Because one is always paired with the other, recognizing just one interval is sufficient even with transposition. Before any assessment, separately review a design that does not let either pair alone determine the answer. Check rank, direction, endpoint and single-pair strategies again. Do not infer general relative-pitch ability.
 
-### G2–H · Proposed tasks
+### H1 · Beat practice
+
+Open `/beat` from Overview. The in-memory `beat` v1 exercise asks whether the fifth pulse is early or late. At 90 BPM calculate each onset in milliseconds as beat index × 60,000 / 90. Play four steady pulses at beat indices 0, 1, 2 and 3. The expected fifth beat is at index 4. Use identical isolated 440 Hz sine pulses lasting 60 ms with 12 ms attack, 25 ms release and nominal digital gain 0.12 scaled by master volume. No other sounds, microphone, recording or tap input.
+
+| Answer | Fifth onset in beats | Last onset gap | Silence after fifth pulse | Scheduled completion |
+| ------ | -------------------: | -------------: | ------------------------: | -------------------: |
+| Early  |                 3.75 |         500 ms |                   773⅓ ms |            3,333⅓ ms |
+| Late   |                 4.25 |        833⅓ ms |                    440 ms |            3,333⅓ ms |
+
+Derive feedback from the signed difference between the scheduled last onset and the expected fifth beat. Shuffle four of each answer together using Fisher–Yates with fresh browser random 32-bit words and the same rejection rule as guided notes. All 70 balanced orders are possible. Each position is equally likely to be early or late. Fixed counts make successive answers dependent. **Practice only.** Uniform guesses average 50%. Counting how often each answer has appeared, comparing just the last gap or noticing the wait after the fifth pulse can help. Never present a score, tap accuracy, rhythm skill, device timing or calibration. No storage or sync.
+
+A gesture starts each question or replay. Allow two exact replays before answering. Use the [common deadline](ARCHITECTURE.md#beat-completion) for all plays. Keep status, labels, keyboard order and controls independent of the answer until the learner responds. No countdown or visual metronome. Require all five sources to finish before enabling choices. Show immediate text with the quarter-beat offset, the last gap and a diagram only after answering. Stop, navigation, backgrounding, master volume changes, audio interruption or timeout retire the whole run, including during silence. Discard stale callbacks and require a fresh gesture. Never turn the unanswered count into a result.
+
+### G2 and H2 · Proposed tasks
 
 - **Interval identification** instead asks which of 300, 500 or 700 cents a single ascending pair spans. Label with plain-language and musical names. Validate ratios before rounding. Separate two- and three-choice results.
-- **Beat.** Hear four evenly spaced pulses then one probe, early or late by one quarter beat relative to the next pulse. **Rhythm.** Compare two four-pulse patterns lasting four beats each, same or different. Use original beat offsets [0,1,2,3] and [0,1,2.5,3], balancing AA/BB/AB/BA. Fix 90 BPM, 440 Hz, 60 ms enveloped pulses, identical gain. Use two choices per exercise. Verify audio-clock offsets and cleanup without claiming tap accuracy or device timing.
+- **Rhythm.** Compare two four-pulse patterns lasting four beats each, same or different. Use original beat offsets [0,1,2,3] and [0,1,2.5,3], balancing AA/BB/AB/BA. Fix 90 BPM, 440 Hz, 60 ms enveloped pulses, identical gain. Use two choices per exercise. Verify audio-clock offsets and cleanup without claiming tap accuracy or device timing.
 
 ## Common acceptance and recovery
 

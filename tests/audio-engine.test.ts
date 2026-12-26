@@ -346,3 +346,131 @@ test("cancellation during setup or between starts clears all handlers before sto
     retired();
   }
 });
+
+const beatMs = (beats: number) => (beats * 60000) / 90;
+const finishMs = beatMs(5);
+function probe(last: 3.75 | 4.25) {
+  return [0, 1, 2, 3, last].map((x) => ({
+    ...first,
+    onsetMs: beatMs(x),
+    durationMs: 60,
+    peakGain: 0.12,
+  }));
+}
+
+test("invalid common deadline or collapsed silent tail fails before node creation", async () => {
+  const { engine, ctx, log, contexts, retired } = harness();
+  for (const x of [NaN, Infinity, -1, 0, 399, 20001, null as unknown as number]) {
+    expect(await engine.playSchedule([first], 35, x)).toBe("error");
+  }
+  expect(contexts()).toBe(0);
+  ctx.currentTime = 2 ** 20;
+  expect(await engine.playSchedule([first], 35, 400 + 1e-12)).toBe("error");
+  expect(log).toEqual([]);
+  retired();
+});
+
+test("deadline representability is rechecked at the final anchor", async () => {
+  const { engine, ctx, calls, retired } = harness();
+  ctx.currentTime = 0;
+  ctx.inject = (stage) => {
+    if (stage === "gain") ctx.currentTime = 3.9;
+  };
+  expect(await engine.playSchedule([first], 35, 400 + Number.EPSILON * 512)).toBe("error");
+  expect(calls("osc")).toHaveLength(1);
+  expect(calls("wire")).toHaveLength(0);
+  expect(calls("start")).toHaveLength(0);
+  retired();
+});
+
+test("explicit exact and maximum deadlines preserve envelope end and stop as planned", async () => {
+  for (const ms of [400, 20000]) {
+    const { engine, oscillators, calls, retired } = harness();
+    const pending = engine.playSchedule([first], 35, ms);
+    await flush();
+    expect(calls("end")[0][2]).toBeCloseTo(1.035 + ms / 1000, 11);
+    expect(calls("ramp").at(-1)?.[3]).toBeCloseTo(1.435, 11);
+    oscillators[0].onended?.();
+    expect(await pending).toBe("ended");
+    retired();
+  }
+});
+
+for (const last of [3.75, 4.25] as const) {
+  test(`probe ${last} keeps five pulse widths and one common stop and watchdog`, async () => {
+    for (const rate of [44100, 48000, 96000]) {
+      const { engine, ctx, oscillators, calls, timers, retired } = harness();
+      ctx.sampleRate = rate;
+      const original = probe(last);
+      const input = probe(last);
+      let settled = false;
+      const result = engine.playSchedule(input, 35, finishMs).then((x) => {
+        settled = true;
+        return x;
+      });
+      input[4].onsetMs = 0;
+      input.pop();
+      await flush();
+      expect(calls("osc")).toHaveLength(5);
+      expect(calls("gain")).toHaveLength(5);
+      const origin = 1.035;
+      for (let i = 0; i < 5; i++) {
+        const start = origin + original[i].onsetMs / 1000;
+        expect(calls("start")[i][2]).toBeCloseTo(start, 10);
+        expect(calls("frequency")[i][2]).toBe(440);
+        const peak = calls("ramp")[2 * i];
+        expect(peak[2]).toBeCloseTo(0.042, 10);
+        expect(peak[3]).toBeCloseTo(start + 0.012, 10);
+        const zero = calls("ramp")[2 * i + 1];
+        expect(zero[2]).toBe(0);
+        expect(zero[3]).toBeCloseTo(start + 0.06, 10);
+        const after = calls("end")[i][2];
+        if (i < 4) expect(after).toBeCloseTo(start + 0.06, 10);
+        else {
+          expect(after).toBe(origin + finishMs / 1000);
+          expect((after - zero[3]) * 1000).toBeCloseTo(last === 3.75 ? 773 + 1 / 3 : 440, 8);
+        }
+      }
+      expect(timers.at(-1)?.ms).toBeCloseTo(4035 + finishMs, 9);
+      for (const i of [2, 1, 3, 0]) oscillators[i].onended?.();
+      ctx.currentTime = origin + 3;
+      expect(await engine.playSchedule([first], 35)).toBe("cancelled");
+      expect(settled).toBe(false);
+      expect(timers.at(-1)?.armed).toBe(true);
+      ctx.currentTime = origin + finishMs / 1000;
+      oscillators[4].onended?.();
+      expect(await result).toBe("ended");
+      retired();
+    }
+  });
+
+  test(`probe ${last} retires cancellation, volume, suspension and watchdog during the silent tail`, async () => {
+    for (const cause of ["cancel", "volume", "suspend", "timeout"]) {
+      const { engine, ctx, oscillators, timers, retired, listeners } = harness();
+      const pending = engine.playSchedule(probe(last), 35, finishMs);
+      await flush();
+      const stale = oscillators[4].onended;
+      const watchdog = timers.at(-1);
+      if (!stale || !watchdog?.armed) throw Error("Missing scheduled completion or watchdog");
+      for (let i = 0; i < 4; i++) oscillators[i].onended?.();
+      ctx.currentTime = 4.035;
+      if (cause === "cancel") engine.stop();
+      if (cause === "volume") engine.checkVolume(36);
+      if (cause === "suspend") {
+        ctx.state = "suspended";
+        for (const changed of listeners) changed();
+      }
+      if (cause === "timeout") watchdog.fire();
+      expect(await pending).toBe(cause === "cancel" || cause === "volume" ? "cancelled" : "error");
+      retired();
+      ctx.state = "running";
+      const next = engine.playSchedule([first], 35);
+      await flush();
+      stale();
+      expect(timers.at(-1)?.armed).toBe(true);
+      oscillators[5].onended?.();
+      expect(await next).toBe("ended");
+      retired();
+    }
+  });
+}
