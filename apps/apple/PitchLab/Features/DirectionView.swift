@@ -20,6 +20,11 @@ struct DirectionView: View {
     @State private var paused: PracticePause?
     @State private var previous = 0
     @State private var pauseFailed = false
+    @State private var consentID = UUID()
+    @State private var keepAttempt = false
+    @State private var attemptStart = ContinuousClock.now
+    @State private var writer = AttemptWriter()
+    @State private var attemptFailed = false
     @State private var confirmPause = false
     @State private var confirmDiscard = false
 
@@ -34,6 +39,11 @@ struct DirectionView: View {
                 if topTabs {
                     title.font(.title.bold()).accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("direction-heading")
+                }
+                if attemptFailed {
+                    Text("Couldn’t update unfinished rounds. Check History for an earlier checkpoint or a full log.", tableName: "Attempts")
+                        .foregroundStyle(Color.pitchNegative)
+                        .accessibilityIdentifier("attempt-failed")
                 }
                 if pauseFailed {
                     Text("Check the saved place before trying again. You can still start a new round.", tableName: "PracticePause")
@@ -80,10 +90,21 @@ struct DirectionView: View {
             Button("Cancel", role: .cancel) {}
         }
         .onDisappear {
-            clearRecentDetail()
+            resetConsent()
             endRound()
+            clearRecentDetail()
         }
-        .onChange(of: scene) { if scene != .active { interrupt(leavingForeground: true) } }
+        .onChange(of: scene) {
+            if scene != .active {
+                resetConsent()
+                interrupt(leavingForeground: true)
+            }
+        }
+        .onChange(of: history.allowsAttempt) {
+            resetConsent()
+            if !history.allowsAttempt { updateAttempt(retire: true) }
+        }
+        .onChange(of: setupState.mode) { resetConsent() }
         .onChange(of: volume) { endRound() }
     }
 
@@ -144,8 +165,21 @@ struct DirectionView: View {
             }
             primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
-            Text("Only completed rounds are added to History.")
-                .font(.footnote).foregroundStyle(Color.pitchMuted)
+            if setupState.mode == .practice && history.allowsAttempt {
+                let consent = consentID
+                Toggle(isOn: Binding(get: { keepAttempt }, set: { enabled in
+                    guard scene == .active, round == nil, consentID == consent else { return }
+                    keepAttempt = enabled
+                })) {
+                    Text("Keep progress if this round ends early", tableName: "Attempts")
+                }
+                .accessibilityIdentifier("keep-attempt")
+                Text("Only completed rounds count. Keep an ID, start time, elapsed time, mode, interval and counts on this device until deleted in History. No answers, sync or resume. Up to 32 unfinished rounds.", tableName: "Attempts")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+            } else {
+                Text("Only completed rounds are added to History.")
+                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+            }
         }
     }
 
@@ -233,7 +267,7 @@ struct DirectionView: View {
                 }
                 .accessibilityIdentifier("stop-pair")
             } else if session.canPlay {
-                primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair", action: play)
+                primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair") { play() }
             }
         }
         if session.mode == .practice, session.phase == .answered, paused == nil {
@@ -256,7 +290,15 @@ struct DirectionView: View {
             round?.answer(response, now: now)
             if previous == 0, let round, round.phase == .completed {
                 saved = history.record(round, id: playback.id, playback: playback)
+                if saved {
+                    updateAttempt(retire: true)
+                } else {
+                    attemptFailed = writer.checkpoint != nil || attemptFailed
+                    writer = AttemptWriter()
+                }
                 recentDetailAvailable = round.mode == .practice
+            } else {
+                updateAttempt()
             }
         } label: {
             Label(response == .higher ? "Higher" : "Lower",
@@ -475,6 +517,7 @@ struct DirectionView: View {
               let place = PracticePause(round: round, previous: previous, id: playback.id) else { return }
         do {
             try history.practicePause.save(place) {
+                updateAttempt(retire: true)
                 self.round = nil
                 previous = 0
                 clearRecentDetail()
@@ -501,6 +544,7 @@ struct DirectionView: View {
         do {
             let remaining = try DirectionRound(mode: .practice, level: place.level)
             try history.practicePause.consume(place)
+            resetConsent()
             paused = nil
             previous = place.answered
             playback = PracticePlayback()
@@ -510,21 +554,51 @@ struct DirectionView: View {
         } catch { pauseFailed = true }
     }
 
+    private func resetConsent() {
+        consentID = UUID()
+        keepAttempt = false
+    }
+
     private func start() {
-        guard round == nil else { return }
+        guard scene == .active, round == nil else { return }
+        writer = AttemptWriter()
+        let optedIn = keepAttempt && setupState.mode == .practice && history.allowsAttempt
+        resetConsent()
+        attemptFailed = false
         do {
             playback = PracticePlayback()
             saved = false
             round = try DirectionRound(mode: setupState.mode, level: level)
             setupFailed = false
-            play()
+            play(beginCheckpoint: optedIn)
         } catch {
             setupFailed = true
         }
     }
 
-    private func play() {
+    // Only the first play of an explicitly opted-in new round may insert.
+    // A retry replaces the same checkpoint. A completed score or saved
+    // bookmark retires it and never inherits this authorization.
+    private func updateAttempt(begin: Bool = false, retire: Bool = false) {
+        let checkpoint = writer.checkpoint
+        guard let round, begin || checkpoint != nil,
+              checkpoint == nil || checkpoint?.id == playback.id else { return }
+        if begin { attemptStart = .now }
+        let next = retire || !history.allowsAttempt ? nil : DirectionAttempt(
+            round, id: playback.id, started: checkpoint?.started ?? Int64(Date.now.timeIntervalSince1970),
+            elapsed: attemptStart.duration(to: .now).components.seconds
+        )
+        do {
+            try writer.update(next, begin: begin, in: history.attempts)
+        } catch {
+            attemptFailed = true
+        }
+    }
+
+    private func play(beginCheckpoint: Bool = false) {
         guard scene == .active, let token = round?.play(), let active = round else { return }
+        let id = playback.id
+        updateAttempt(begin: beginCheckpoint)
         let pair = active.current
         let signalLevel = volume
         #if DEBUG
@@ -533,7 +607,10 @@ struct DirectionView: View {
         playback.observe(active, volume: signalLevel)
         #endif
         player.playPair(firstHz: pair.firstHz, secondHz: pair.secondHz, volume: signalLevel) { success in
+            guard playback.id == id, round?.phase == .playing else { return }
             round?.finish(token: token, success: success, now: now)
+            // A stale completion cannot advance a newer replay.
+            if round?.phase != .playing { updateAttempt() }
         }
     }
 
@@ -546,11 +623,13 @@ struct DirectionView: View {
         guard round?.phase == .playing || round?.phase == .waiting else { return }
         round?.interrupt(leavingForeground: leavingForeground)
         player.stop()
+        updateAttempt()
     }
 
     private func endRound(cancellingPlayback: Bool = false) {
         guard let session = round, session.phase != .completed, session.phase != .ended else { return }
         round?.end(cancellingPlayback: cancellingPlayback)
         if session.phase == .playing { player.stop() }
+        updateAttempt()
     }
 }

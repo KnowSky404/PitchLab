@@ -1,0 +1,127 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Couldn’t update unfinished rounds. Check History for an earlier checkpoint or a full log.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能更新未完成记录。请在「记录」中检查是否留有较早的进度或已达上限。"
+          }
+        }
+      }
+    },
+    "Keep progress if this round ends early": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮未完成时保留进度记录"
+          }
+        }
+      }
+    },
+    "Only completed rounds count. Keep an ID, start time, elapsed time, mode, interval and counts on this device until deleted in History. No answers, sync or resume. Up to 32 unfinished rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅完整轮次计分。启用后，编号、开始时间、用时、模式、音程和数量仅保存在本机，直到从「记录」删除。不含答案，不同步，不能续练。最多保留 32 条未完成记录。"
+          }
+        }
+      }
+    },
+    "Last saved progress only. Checkpoints do not count toward scores and cannot be resumed. Saved places are separate.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示最后保存的进度。进度记录不参与计分，也不能用于续练。暂停后保存的练习进度独立管理。"
+          }
+        }
+      }
+    },
+    "Delete checkpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除进度记录"
+          }
+        }
+      }
+    },
+    "Couldn’t verify unfinished rounds. Reopen History to check again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能验证未完成记录。请重新打开「记录」再试。"
+          }
+        }
+      }
+    },
+    "Unfinished Pitch Direction · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的音高辨别 · 本机"
+          }
+        }
+      }
+    },
+    "Delete this checkpoint?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条进度记录？"
+          }
+        }
+      }
+    },
+    "Incomplete round": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本轮未完成"
+          }
+        }
+      }
+    },
+    "Elapsed: %lld s": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用时：%lld 秒"
+          }
+        }
+      }
+    },
+    "Score conflict. Deleting this checkpoint leaves all scores unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成绩无法核对。删除此进度记录不会改变任何成绩。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
