@@ -2,6 +2,14 @@
 
 A covers History evidence. B adds the shared playback primitive. C adds [local storage infrastructure](EXERCISE_RECORDS.md) for the two fixed D comparisons. D runs in memory at `/compare` with optional confirmed saving and separate management at `/comparisons`. E includes [adaptive practice](ADAPTIVE_PRACTICE.md) at `/adaptive`. F adds guided note identification at `/notes`. G1 adds pitch distance practice at `/distance`. G2 adds interval practice at `/intervals`. H1 adds beat practice at `/beat`. H2 adds rhythm pattern comparison at `/patterns`. Adaptive estimation and relative-pitch assessment remain proposals. I covers integrated acceptance. Do not infer release, physical verification or a new Apple parity target from this plan.
 
+## Web 0.5.0-beta.1 · Unreleased candidate
+
+Five new exercises keep results in memory. Guided notes uses a C4 reference for practice and a single-listen assessment with feedback after the complete block. Remembering previews or counting notes can help. The other four offer practice only. The first pair can reveal pitch distance, an extreme final note can identify a rising interval, the last gap or wait can give away beat timing, and a single close pair can distinguish rhythm patterns. These tasks cannot establish general ability or device latency.
+
+The Web writer moves from `0.3.0-dev.1` to `0.5.0-beta.1` for new Direction and vocal sessions, saved fixed comparisons and History JSON export headers. Existing records keep their exact versions. No migration, protocol change or Apple version change.
+
+**Hold for rollout and acceptance.** Deploy and retain a [compatible reader](EXERCISE_RECORDS.md#writer-versions) before any beta save or import. Refresh older tabs. One beta row blocks older readers from opening the comparison store. Roll back to the compatible reader on the same origin without clearing or converting data. Complete the [physical checklist](VALIDATION.md#manual-release-checklist) with speakers and headphones, both languages, interruptions and separate synthetic backup recovery. Release requires explicit owner approval.
+
 ## Baseline and constraints
 
 Read [Product](PRODUCT.md), [Roadmap](ROADMAP.md), [Measurement](MEASUREMENT.md), [Architecture](ARCHITECTURE.md), [Design](../Design.md), [Validation](VALIDATION.md) and [Workflow](WORKFLOW.md) together. Initial Web source review at `dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485`, package 0.3.0-dev.1. Keep the separate baseline in [Apple parity](apple/WEB_PARITY.md) frozen. No changes to native clients, shared fixtures, assets, provider formats or exchange contracts.
