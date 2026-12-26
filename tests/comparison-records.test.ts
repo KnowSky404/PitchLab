@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, expect, test } from "bun:test";
-import { deleteDB } from "idb";
+import { deleteDB, openDB } from "idb";
 import { fixture } from "./fixtures/comparisons";
 import {
   comparisonStore as db,
@@ -170,5 +170,98 @@ test("a delayed restore read cannot open local storage after consent ends", asyn
     expect(opens).toBe(0);
   } finally {
     IDBFactory.prototype.open = original;
+  }
+});
+
+test("both protocols retain exact legacy and bounded prerelease versions without changing scores", () => {
+  const versions = [
+    "0.3.0-dev.1",
+    "0.5.0",
+    "0000.01.002",
+    "0001.00.0003-dev.0000",
+    "9999.9999.9999-dev.9999",
+    "0.0.0-alpha.0",
+    "0.5.0-beta.1",
+    "1.2.3-rc.42",
+    "9999.9999.9999-alpha.9999",
+  ];
+  for (const original of [a, b]) {
+    const { summary } = validateComparison(original);
+    for (const appVersion of versions) {
+      const text = JSON.stringify({ ...original, appVersion });
+      const checked = validateComparison(parseWire(text, true));
+      expect(checked.text).toBe(text);
+      expect(checked.summary).toEqual(summary);
+    }
+  }
+});
+
+test("new channels require an exact lowercase label and canonical bounded ASCII numbers", () => {
+  const invalid = [
+    "",
+    "v0.5.0-beta.1",
+    "0.5-beta.1",
+    "0.5.0.0-rc.1",
+    "0.5.0-beta",
+    "0.5.0-alpha.",
+    "0.5.0-rc.-1",
+    "0.5.0-beta.+1",
+    "0.5.0-beta.1.0",
+    "0.5.0-rc.1+build",
+    "0.5.0+build",
+    "0.5.0-BETA.1",
+    "0.5.0-preview.1",
+    "0.5.0-dev.1-rc.1",
+    "0.5.0-beta.１",
+    "0.5.0-β.1",
+    " 0.5.0-beta.1",
+    "0.5.0-rc.1\n",
+    "0.5.0-alpha.1 ",
+    "0.5.0-dev.10000",
+    "10000.0.0",
+    `0.5.0-beta.${"1".repeat(41)}`,
+  ];
+  for (const channel of ["alpha", "beta", "rc"]) {
+    for (const n of ["00", "01", "10000"]) {
+      invalid.push(
+        `${n}.0.0-${channel}.1`,
+        `0.${n}.0-${channel}.1`,
+        `0.0.${n}-${channel}.1`,
+        `0.0.0-${channel}.${n}`,
+      );
+    }
+  }
+  for (const row of [a, b]) {
+    for (const appVersion of invalid)
+      expect(() => validateComparison({ ...row, appVersion })).toThrow("invalid attempt");
+    const tooLong = JSON.stringify({ ...row, appVersion: "1".repeat(41) });
+    expect(() => parseWire(tooLong, true)).toThrow("invalid text");
+  }
+});
+
+test("a version-only change conflicts with the stored ID and invalidates pending reviews", async () => {
+  const row = { ...a, appVersion: "00.5.0-dev.01" };
+  const changed = { ...row, appVersion: "0.5.0-dev.1" };
+  await (await db.review()).previewSave(row).confirm(new AbortController().signal);
+  const current = await db.review();
+  expect(current.previewSave(row).present).toBe(true);
+  expect(() => current.previewSave(changed)).toThrow("conflict");
+  const incoming = { ...b, appVersion: "0.5.0-beta.1" };
+  await expect(current.previewImport(new Blob([backup([incoming, changed])]))).rejects.toThrow(
+    "conflict",
+  );
+  await expect(current.previewImport(new Blob([backup([incoming, incoming])]))).rejects.toThrow(
+    "duplicate",
+  );
+  const plan = await current.previewImport(new Blob([backup([incoming])]));
+  // Simulate another tab replacing just the application version.
+  const raw = await openDB("pitchlab-exercises");
+  try {
+    await raw.put("attempts", JSON.stringify(changed), row.attemptId);
+    await expect(plan.confirm()).rejects.toThrow("stale");
+    await expect(current.clearReviewed()).rejects.toThrow("stale");
+    expect(await raw.getAll("attempts")).toEqual([JSON.stringify(changed)]);
+  } finally {
+    raw.close();
   }
 });
