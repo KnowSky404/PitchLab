@@ -79,3 +79,15 @@ Review the immutable snapshot before adding new rounds. An identical ID and cont
 New rows appear in Shared Pitch Direction. They stay separate from device scores and account archives. Future explicitly confirmed manual exchange uploads can include them. The existing protected archive format is unchanged. Older exchange-capable clients can read the same rows. This is an additive merge with no undo operation. Keep your own export before importing. A binary rollback alone will not undo imports.
 
 Use DirectionFileInputTests and DirectionFileImportTests for synthetic selection and identity checks, links, malformed data, restart, account collisions, stale previews and duplicate behavior. Test cancellation in the simulator with an empty temporary Files location. Verify real provider access and file protection separately before distribution.
+
+## Apple score backups in Files
+
+Open **Settings → Apple score backups** with healthy local history and iCloud sync off. **Review backup** counts completed native Pitch Direction summaries on this device, including past Apple backup imports. **Continue to Files** provides a plaintext `pitchlab-apple-history.json` v1 copy with stable IDs, completion dates, modes, intervals and scores. Choose a new file on this device. Your selected Files destination may sync copies. Files does not offer provider conflict detection. Never replace a remote backup through Files.
+
+**Choose a backup to restore** reads the selected document once. Review the new and duplicate counts. **Add new scores** adds only missing summaries to device history. A later manual upload or report can include these scores, and Home can show them. No automatic upload, deletion or bulk undo. An identical ID and score is a duplicate only if all fields match. A conflicting ID invalidates the whole operation. A shared-only row cannot be promoted by matching its ID. Cancel or leave the page to discard a review before confirmation. Leaving the active scene also discards an unconfirmed review.
+
+Only the existing Apple v1 format is accepted, with up to 5,000 scores and 950,000 bytes for the document and merged result. Reports, Web backups and exchange envelopes are incompatible. This flow excludes answers, timing, unfinished sessions, shared records, private account history, pending uploads, vocal data, traces and preferences. It does not establish cross-platform comparability.
+
+The app checks the bounded source and local destination again before applying the reviewed copy. A protected atomic replacement retains the prior imported file through readback. If verification fails and rollback cannot be confirmed, reopen the app and inspect history before retrying. Keep the original backup. No external file is modified during import.
+
+For synthetic acceptance, cancel both pickers, confirm an import, relaunch, and retry the identical file. Expect one score and zero additions on retry. Check mixed conflicts, changed sources, linked files, account collisions and failed readback with AppleBackupFileTests. Use a separate disposable destination for physical Files acceptance.

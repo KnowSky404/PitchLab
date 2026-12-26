@@ -91,6 +91,7 @@ struct DirectionAttempts {
         }
     }
 
+    func publishedIDs() throws -> [UUID] { try file.publishedIDs() }
     func load() throws -> [DirectionAttempt] { try file.load() }
 
     func replace(_ old: DirectionAttempt?, with next: DirectionAttempt?) throws {

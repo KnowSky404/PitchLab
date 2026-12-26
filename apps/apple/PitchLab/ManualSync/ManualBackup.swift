@@ -4,13 +4,19 @@ import Foundation
 enum ManualBackup {
     static let filename = "pitchlab-apple-history.json"
     static let limit = 950_000
-    private static let maxEntries = 5_000
+    static let maxEntries = 5_000
     private static let format = "pitchlab-apple-history"
 
     private struct Envelope: Codable {
         let format: String
         let version: Int
         let entries: [HistoryEntry]
+    }
+
+    static func decodeScore(_ data: Data) throws -> HistoryEntry {
+        guard try fieldCount(in: data) == 6,
+              let row = try? JSONDecoder().decode(HistoryEntry.self, from: data) else { throw ManualError.invalid }
+        return row
     }
 
     static func decode(_ data: Data) throws -> [HistoryEntry] {

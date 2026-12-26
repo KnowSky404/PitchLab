@@ -105,6 +105,15 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("web-restore")
                 .pitchRow()
+                NavigationLink {
+                    AppleBackupFilesView()
+                } label: {
+                    Label {
+                        Text("Apple score backups", tableName: "AppleBackupFiles")
+                    } icon: { Image(systemName: "doc.badge.clock") }
+                }
+                .accessibilityIdentifier("apple-backups")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
