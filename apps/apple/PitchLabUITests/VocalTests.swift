@@ -60,6 +60,118 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
     }
 
+    private func progressConsent(enable: Bool = true) {
+        let toggle = app.switches["vocal-keep-progress"].firstMatch
+        for _ in 0..<8 where !toggle.isHittable || toggle.frame.maxY > app.frame.maxY - 95 {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(toggle.isHittable)
+        XCTAssertEqual(toggle.value as? String, "0")
+        guard enable else { return }
+        toggle.switches.firstMatch.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
+    }
+
+    private func reopenHistory(chinese: Bool = false) {
+        app.terminate()
+        app.launch()
+        tab("history", chinese ? "记录" : "History")
+    }
+
+    private func checkAttempt(_ status: String, counts: String, title: String) {
+        let matches = app.descendants(matching: .any).matching(identifier: "vocal-attempt-" + status)
+        let entry = matches.firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 6))
+        XCTAssertEqual(matches.count, 1)
+        XCTAssertTrue(entry.label.contains(counts), entry.label)
+        XCTAssertTrue(entry.label.contains(title), entry.label)
+        XCTAssertFalse(entry.label.contains("Hz"))
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        XCTAssertFalse(app.buttons["vocal-history"].firstMatch.exists)
+        let delete = app.buttons["vocal-attempt-delete"].firstMatch
+        for _ in 0..<6 where !delete.isHittable || delete.frame.maxY > app.frame.maxY - 96 {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(delete.isHittable)
+        snapshot("Checkpoint-" + status)
+    }
+
+    func testProgressStopNextRoundOffRelaunchAndDelete() {
+        open("control", chinese: pad)
+        progressConsent()
+        start()
+        XCTAssertTrue(app.buttons["vocal-stop"].waitForExistence(timeout: 5))
+        app.buttons["vocal-stop"].tap()
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        progressConsent(enable: false)
+        start()
+        XCTAssertTrue(app.buttons["vocal-stop"].waitForExistence(timeout: 5))
+        app.buttons["vocal-stop"].tap()
+        reopenHistory(chinese: pad)
+        checkAttempt("abandoned", counts: "0 / 1", title: pad ? "本轮提前结束" : "Abandoned round")
+        tap("vocal-attempt-delete")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons[pad ? "取消" : "Cancel"].firstMatch.tap()
+        tap("vocal-attempt-delete")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons[pad ? "删除进度记录" : "Delete checkpoint"].firstMatch.tap()
+        let empty = app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 6))
+        reopenHistory(chinese: pad)
+        XCTAssertTrue(empty.waitForExistence(timeout: 6))
+    }
+
+    func testProgressAssessmentSceneLossKeepsOnlyFinishedCount() {
+        open("matching")
+        tap("vocal-feedback")
+        app.buttons["Unassisted assessment"].firstMatch.tap()
+        target()
+        progressConsent()
+        start()
+        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Trial 2 of 3"),
+                                               object: app.staticTexts["vocal-trial"])
+        XCTAssertEqual(XCTWaiter.wait(for: [second], timeout: 12), .completed)
+        leaveAndReturn()
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["vocal-stop"].exists)
+        progressConsent(enable: false)
+        reopenHistory()
+        checkAttempt("abandoned", counts: "1 / 3", title: "Unassisted assessment")
+    }
+
+    func testProgressDeniedAndCompletedLeaveNoCheckpoint() {
+        open("control", fixture: "deny")
+        progressConsent()
+        start()
+        XCTAssertTrue(app.staticTexts["Microphone access was denied. You can change it in Settings."].waitForExistence(timeout: 6))
+        reopenHistory()
+        XCTAssertTrue(app.staticTexts["No sessions yet"].waitForExistence(timeout: 6))
+        app.terminate()
+        open("control", fixture: "silence")
+        progressConsent()
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 10))
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 6))
+        reopenHistory()
+        XCTAssertTrue(app.buttons["vocal-history"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["vocal-attempt-delete"].firstMatch.exists)
+    }
+
+    func testProgressSlowInputRecordsInvalidWithoutFeedback() {
+        open("matching", fixture: "trickle")
+        tap("vocal-feedback")
+        app.buttons["Delayed feedback"].firstMatch.tap()
+        target()
+        progressConsent()
+        start()
+        XCTAssertTrue(app.staticTexts["Microphone stopped. Tap Start to try again."].waitForExistence(timeout: 12))
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        reopenHistory()
+        checkAttempt("invalid", counts: "0 / 1", title: "Invalid round")
+    }
+
     func testLocalConditionsAndMatchedRounds() {
         open("control", chinese: pad)
         func reveal(_ item: XCUIElement) {

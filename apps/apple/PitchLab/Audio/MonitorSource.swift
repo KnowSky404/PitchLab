@@ -468,6 +468,7 @@ final class MonitorSource {
         case let .play(id, hz):
             pauseInput()
             do { try primeInput() } catch { interrupt(token); return }
+            exercise.inputOpened()
             monitor = control.snapshot
             referenceTask = Task { [weak self] in
                 guard let self, self.token == token, !Task.isCancelled else { return }
@@ -482,7 +483,10 @@ final class MonitorSource {
                 self.advance(exercise.guardElapsed(id), token: token)
             }
         case .listen:
-            do { try listen(token) } catch { interrupt(token) }
+            do {
+                try listen(token)
+                exercise.inputOpened()
+            } catch { interrupt(token) }
         case .close:
             if exercise.confirmCompletion() { stop() } else { interrupt(token) }
         case .wait:
@@ -547,10 +551,13 @@ final class MonitorSource {
     private func interrupt(_ token: PitchMonitor.Token) {
         guard self.token == token else { return }
         _ = control.receive(.interrupted(token))
-        cleanup()
+        cleanup(interrupted: true)
     }
 
-    private func cleanup() {
+    private func cleanup(interrupted: Bool = false) {
+        // An audio callback may see inactivity before SwiftUI delivers the
+        // scene change. Capture that fact before releasing the route.
+        let foreground = UIApplication.shared.applicationState == .active
         monitor = control.snapshot
         token = nil
         launch?.cancel()
@@ -559,7 +566,7 @@ final class MonitorSource {
         referenceTask = nil
         reference?.stop()
         reference = nil
-        exercise?.cancel()
+        let ending = exercise
         exercise = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
@@ -578,6 +585,8 @@ final class MonitorSource {
         if let lease { player?.releaseMonitor(lease) }
         lease = nil
         player = nil
+        ending?.finishCheckpoint(interrupted: interrupted, foreground: foreground)
+        ending?.cancel()
     }
 
     private enum CaptureFailure: Error { case invalidFormat }

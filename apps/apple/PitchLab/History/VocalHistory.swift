@@ -214,6 +214,7 @@ final class VocalHistory {
     final class ExportLease { fileprivate init() {} }
     @ObservationIgnored private weak var exportLease: ExportLease?
 
+    var attempts: VocalAttempts { VocalAttempts(root: folder) }
     private let folder: URL
     private var file: URL { folder.appending(path: "vocal-summaries-v1.json") }
     private let limit = 50
