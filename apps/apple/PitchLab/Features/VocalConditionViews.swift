@@ -89,36 +89,40 @@ struct SavedVocalConditions: View {
     var body: some View {
         if let conditions = summary.localConditions {
             let showing = scene == .active && openedAt == history.revision && !history.failed
-            Button {
-                guard scene == .active, let rows = try? history.verifiedRows(), rows.contains(summary) else { return }
-                openedAt = showing ? nil : history.revision
-            } label: {
+            // A List can recycle the button while the user reads later points.
+            // Tie disclosure lifetime to the full row, not that scrolling control.
+            VStack(alignment: .leading, spacing: 12) {
+                Button {
+                    guard scene == .active, let rows = try? history.verifiedRows(), rows.contains(summary) else { return }
+                    openedAt = showing ? nil : history.revision
+                } label: {
+                    if showing {
+                        Text("Hide conditions and comparison", tableName: "VocalConditions")
+                    } else {
+                        Text("View conditions and comparison", tableName: "VocalConditions")
+                    }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("vocal-conditions-review")
                 if showing {
-                    Text("Hide conditions and comparison", tableName: "VocalConditions")
-                } else {
-                    Text("View conditions and comparison", tableName: "VocalConditions")
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(ConditionField.allCases, id: \.self) { field in
+                            let value = conditions[keyPath: field.key]
+                            LabeledContent {
+                                Text(verbatim: value.isEmpty ? "—" : value)
+                            } label: { field.label }
+                        }
+                        if !conditions.complete || summary.setupEvidence == nil {
+                            Text("Not enough saved setup or environment details to compare.", tableName: "VocalConditions")
+                        } else {
+                            comparison
+                        }
+                    }
+                    .privacySensitive()
                 }
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("vocal-conditions-review")
             .onDisappear { openedAt = nil }
             .onChange(of: scene) { if scene != .active { openedAt = nil } }
-            if showing {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(ConditionField.allCases, id: \.self) { field in
-                        let value = conditions[keyPath: field.key]
-                        LabeledContent {
-                            Text(verbatim: value.isEmpty ? "—" : value)
-                        } label: { field.label }
-                    }
-                    if !conditions.complete || summary.setupEvidence == nil {
-                        Text("Not enough saved setup or environment details to compare.", tableName: "VocalConditions")
-                    } else {
-                        comparison
-                    }
-                }
-                .privacySensitive()
-            }
         }
     }
 
@@ -136,6 +140,9 @@ struct SavedVocalConditions: View {
             ForEach(points.indices, id: \.self) { index in
                 let point = points[index]
                 Divider()
+                if index == points.indices.last {
+                    Text("Selected round", tableName: "VocalConditions").font(.headline)
+                }
                 Text(point.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline.bold())
                 LabeledContent("Voiced time") {
                     Text(verbatim: "\(point.coverage.formatted(.percent.precision(.fractionLength(1)))) (n=\(point.responses))")

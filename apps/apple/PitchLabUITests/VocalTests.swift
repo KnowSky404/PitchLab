@@ -112,7 +112,11 @@ final class VocalTests: XCTestCase {
         let comparison = app.staticTexts[pad ? "同条件的本机训练" : "Matching local rounds"].firstMatch
         reveal(comparison)
         snapshot("LocalComparison")
+        let selected = app.staticTexts[pad ? "所选轮次" : "Selected round"].firstMatch
+        reveal(selected)
+        snapshot("SelectedRound")
         leaveAndReturn()
+        XCTAssertFalse(selected.exists)
         XCTAssertFalse(comparison.exists)
     }
 
