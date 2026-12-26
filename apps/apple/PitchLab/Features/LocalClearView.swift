@@ -4,6 +4,8 @@ import PitchLabCore
 private extension ClearCategory {
     var label: LocalizedStringKey {
         switch self {
+        case .direction(.scores, .practice, _): "Practice scores"
+        case .direction(.scores, .assessment, _): "Assessment scores"
         case .direction(_, .practice, true): "Practice answers only"
         case .direction(_, .assessment, true): "Assessment answers only"
         case .direction(_, .practice, false): "Practice scores and attached details"
@@ -147,7 +149,12 @@ struct LocalClearView: View {
                 reset()
                 notice = "Selected local data cleared."
             } catch { reset(); failed(error) }
-        } label: { Text("Permanently clear this group", tableName: "LocalClear") }
+        } label: {
+            Label { Text("Permanently clear this group", tableName: "LocalClear") }
+            icon: { Image(systemName: "trash") }
+                .foregroundStyle(Color.pitchNegative)
+                .frame(minHeight: 44)
+        }
         .accessibilityIdentifier("clear-confirm").pitchRow()
         Button("Cancel", role: .cancel) { if review?.id == plan.id { reset() } }
             .accessibilityIdentifier("clear-cancel").pitchRow()

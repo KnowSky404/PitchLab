@@ -14,6 +14,7 @@ struct ClearScope: Equatable {
     let generation: UUID
     let vocalRevision: UUID
     var files: [ClearFile] = []
+    var retainedScores: [ClearFile] = []
     var ids: Set<UUID> = []
     var removedScores = 0
     var answerSets = 0

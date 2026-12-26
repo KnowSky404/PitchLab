@@ -23,6 +23,17 @@
         }
       }
     },
+    "Assessment scores": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评成绩"
+          }
+        }
+      }
+    },
     "Assessment scores and attached details": {
       "extractionState": "manual",
       "localizations": {
@@ -195,6 +206,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅清除练习答案"
+          }
+        }
+      }
+    },
+    "Practice scores": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习成绩"
           }
         }
       }

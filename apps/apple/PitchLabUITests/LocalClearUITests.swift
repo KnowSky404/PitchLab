@@ -17,7 +17,7 @@ final class LocalClearUITests: XCTestCase {
     private func tap(_ id: String) {
         let button = app.buttons[id].firstMatch
         _ = button.waitForExistence(timeout: 2)
-        for _ in 0..<10 where !button.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<10 where !button.exists || !button.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(button.isHittable, id)
         button.tap()
     }

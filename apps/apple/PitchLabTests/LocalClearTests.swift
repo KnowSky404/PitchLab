@@ -170,4 +170,57 @@ struct LocalClearTests {
         }
         #expect(vocals.summaries == [other, control])
     }
+
+    @Test func answerOnlyRefusesAnIndependentScoreReplacementDuringPublication() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root), vocals = VocalHistory(folder: voice)
+        let first = try add(history)
+        let revised = try #require(HistoryEntry(id: first.id, completedAt: first.completedAt,
+                                                mode: .practice, level: first.level, correct: (first.correct + 1) % 10))
+        let path = PracticeDetailFolder(url: details).file(first.id)
+        let original = try Data(contentsOf: path)
+        let plan = try history.reviewClear(.direction(.device, .practice, detailsOnly: true), vocals: vocals)
+        history.afterFilePublication = {
+            try JSONEncoder().encode(revised).write(to: device.file(first.id), options: [.atomic, .completeFileProtection])
+        }
+        #expect(throws: ClearIssue.changed) { try plan.confirm(history: history, vocals: vocals) }
+        #expect(history.storageError && history.entries.isEmpty)
+        #expect(try Data(contentsOf: path) == original)
+        let reopened = HistoryStore(root: root)
+        #expect(reopened.entries == [revised] && reopened.deviceAnswers(revised) == nil)
+    }
+
+    @Test func compensationCannotRecreatePrivateAnswersInAReplacementDirectory() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root), vocals = VocalHistory(folder: voice)
+        let row = try add(history)
+        let plan = try history.reviewClear(practice, vocals: vocals)
+        history.afterFilePublication = {
+            try FileManager.default.moveItem(at: details, to: root.appending(path: "detached"))
+            try FileManager.default.createDirectory(at: details, withIntermediateDirectories: false)
+            throw ManualError.conflict
+        }
+        #expect(throws: ClearIssue.recovery) { try plan.confirm(history: history, vocals: vocals) }
+        #expect(history.filesRecoveryRequired && history.fileScope == nil)
+        #expect(try ClearFile.names(in: details).isEmpty)
+        #expect(HistoryStore(root: root).entries == [row])
+    }
+
+    @Test(arguments: ["missing", "linked", "replaced"])
+    func changedVocalSourceImmediatelyHidesCachedRows(_ change: String) throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root), vocals = VocalHistory(folder: voice)
+        let row = try VocalReportTests().row(control: true)
+        #expect(vocals.save(row))
+        let plan = try history.reviewClear(.vocal(.control), vocals: vocals)
+        let file = voice.appending(path: "vocal-summaries-v1.json")
+        let saved = root.appending(path: "saved")
+        try FileManager.default.moveItem(at: file, to: saved)
+        if change == "linked" { try FileManager.default.createSymbolicLink(at: file, withDestinationURL: saved) }
+        if change == "replaced" { try JSONEncoder().encode([VocalSummary]()).write(to: file) }
+        #expect(throws: (any Error).self) { try plan.confirm(history: history, vocals: vocals) }
+        #expect(vocals.failed && vocals.visibleSummaries.isEmpty)
+        #expect(try JSONDecoder().decode([VocalSummary].self, from: Data(contentsOf: saved)) == [row])
+        #expect(VocalHistory(folder: voice).visibleSummaries.isEmpty)
+    }
 }

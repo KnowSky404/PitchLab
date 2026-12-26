@@ -358,18 +358,23 @@ extension VocalHistory {
     func includeVocal(_ mode: VocalSummary.Mode, in plan: inout ClearScope) throws {
         guard exportLease == nil else { throw ClearIssue.busy }
         guard !failed else { throw ManualError.invalid }
-        let names = try ClearFile.names(in: folder)
-        guard !names.contains(where: { $0.hasPrefix(".clear-") }) else { throw ClearIssue.recovery }
-        guard let source else {
-            guard !names.contains(file.lastPathComponent) else { throw ClearIssue.changed }
+        let snapshot: ClearFile
+        do {
+            let names = try ClearFile.names(in: folder)
+            guard !names.contains(where: { $0.hasPrefix(".clear-") }) else { throw ClearIssue.recovery }
+            guard let source else {
+                guard !names.contains(file.lastPathComponent) else { throw ClearIssue.changed }
+                throw ClearIssue.empty
+            }
+            snapshot = try ClearFile(file, maximum: 1_310_720)
+            guard try snapshot.verified() == source else { throw ClearIssue.changed }
+            try ClearScope.verifyFields(summaries, source)
+        } catch ClearIssue.empty {
             throw ClearIssue.empty
-        }
-        let snapshot = try ClearFile(file, maximum: 1_310_720)
-        guard try snapshot.verified() == source else {
+        } catch {
             failed = true
-            throw ClearIssue.changed
+            throw error
         }
-        try ClearScope.verifyFields(summaries, source)
         plan.files = [snapshot]
         for row in summaries where row.mode == mode {
             plan.ids.insert(row.id)

@@ -6,10 +6,19 @@ import Foundation
 struct ClearFile: Equatable {
     let url: URL
     let stamp: DirectionFileInput.Identity
+    private let volume: dev_t
+    private let folder: ino_t
 
     init(_ url: URL, maximum: Int) throws {
         self.url = url
+        let dir = try DirectionFileInput.descriptor(for: url.deletingLastPathComponent(), flags: O_RDONLY | O_DIRECTORY)
+        defer { close(dir) }
+        var info = stat()
+        guard fstat(dir, &info) == 0 else { throw ManualError.invalid }
+        volume = info.st_dev
+        folder = info.st_ino
         stamp = try DirectionFileInput.identity(url, maximum: maximum)
+        guard matches(dir) else { throw ManualError.conflict }
     }
 
     func verified() throws -> Data {
@@ -30,7 +39,13 @@ struct ClearFile: Equatable {
     private var name: String { url.lastPathComponent }
 
     private func directory() throws -> Int32 {
-        try DirectionFileInput.descriptor(for: parent, flags: O_RDONLY | O_DIRECTORY)
+        let fd = try DirectionFileInput.descriptor(for: parent, flags: O_RDONLY | O_DIRECTORY)
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_dev == volume, info.st_ino == folder else {
+            close(fd)
+            throw ManualError.conflict
+        }
+        return fd
     }
 
     private func matches(_ dir: Int32) -> Bool {
@@ -88,12 +103,20 @@ struct ClearFile: Equatable {
         let dir = try directory()
         defer { close(dir) }
         let stage = parent.appending(path: ".clear-" + UUID().uuidString)
-        try data.write(to: stage, options: [.withoutOverwriting, .completeFileProtection])
+        let staged: Self
+        do {
+            try data.write(to: stage, options: [.withoutOverwriting, .completeFileProtection])
+            staged = try Self(stage, maximum: data.count)
+        } catch {
+            var info = stat()
+            guard fstatat(dir, stage.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) < 0,
+                  errno == ENOENT else { throw ManualError.uncertain }
+            throw error
+        }
         func swap() throws {
             guard renameatx_np(dir, name, dir, stage.lastPathComponent, UInt32(RENAME_SWAP)) == 0
             else { throw ManualError.conflict }
         }
-        let staged = try Self(stage, maximum: data.count)
         do {
             guard try staged.verified() == data, staged.matches(dir), matches(dir) else { throw ManualError.conflict }
             try swap()
