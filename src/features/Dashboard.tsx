@@ -120,6 +120,9 @@ export function Dashboard() {
           <Link to="/distance">{t("音高跨度练习")}</Link>
         </Button>
         <Button variant="outline" asChild>
+          <Link to="/intervals">{t("音程辨认练习")}</Link>
+        </Button>
+        <Button variant="outline" asChild>
           <Link to="/beat">{t("节拍练习")}</Link>
         </Button>
         <Button variant="outline" asChild>

@@ -25,10 +25,14 @@ The v0.1 MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.co
 | Pitch Direction                 | Compare two tones: higher or lower                      | Implemented, v0.1           |
 | Tone Explorer                   | Play notes and inspect pitch, octave and frequency      | Implemented, v0.1           |
 | Pitch Monitor and Pitch Control | Live F0, comfortable anchors and five control exercises | v0.2, pending device checks |
-| Note Identification             | Reference-assisted identification                       | Planned, v0.5               |
+| Note Identification             | Reference-assisted identification                       | v0.5 source, checks pending |
 | Vocal Pitch Matching            | Microphone-based pitch feedback and correction          | v0.3, pending device checks |
 | Training Analytics              | Local records, comparable metrics and export            | JSON, CSV and Markdown      |
-| Rhythm, intervals and melodies  | Further ear and singing exercises                       | Planned                     |
+| Pitch distance and intervals    | Compare gaps or name an ascending interval              | v0.5 source, practice only  |
+| Beat and rhythm                 | Identify an early or late beat and compare patterns     | v0.5 source, practice only  |
+| Melody imitation                | Further singing exercises                               | Planned                     |
+
+In a local build, open **Interval practice** from Overview. Choose two or three distances, listen to a rising pair and check its name and size after answering. See the [Web practice protocols](docs/WEB_SPEC_0.4-0.5.md#g2--interval-practice) for listening cues and limits. The v0.5 source still awaits physical verification and release.
 
 ## Vocal training on the Web
 

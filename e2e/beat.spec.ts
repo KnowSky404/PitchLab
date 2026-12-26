@@ -165,6 +165,7 @@ test("stop during the silent tail cannot enable an answer or resume the old ques
 for (const [route, second, count] of [
   ["/beat", "Late", 5],
   ["/patterns", "Different", 8],
+  ["/intervals", "Larger · Perfect fifth · 7 semitones", 2],
 ] as const) {
   test.describe(route, () => {
     test("volume, hidden, suspension, page exit and immediate Back discard the active exercise", async ({
@@ -225,7 +226,12 @@ for (const [route, second, count] of [
       await expect(button(page, second)).toBeDisabled();
       await quickBack(overview(page), "/", route);
       await begin(page).click();
-      await expect(page.locator("main")).toContainText("Playback did not finish");
+      const message =
+        route === "/intervals"
+          ? "Could not finish. Check audio output and try again."
+          : "Playback did not finish. Check audio output and try again.";
+      await expect(page.locator("main").getByRole("status")).toContainText(message);
+      await expect(page.locator("main")).toContainText("Unanswered · 8");
       const count = await page.evaluate(() => {
         const callbacks = (window as unknown as { releases: (() => void)[] }).releases;
         for (const release of callbacks) release();
