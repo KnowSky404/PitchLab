@@ -235,11 +235,13 @@ final class HistoryStore {
         deviceDetail(entry)?.trials
     }
 
+    #if DEBUG && targetEnvironment(simulator)
     func clearDevicePracticeDetails() -> PracticeDetailFolder.ClearResult {
         let result = practiceDetails.clear()
         practiceDetailsRevision = UUID()
         return result
     }
+    #endif
 
     private var practiceDetails: PracticeDetailFolder {
         PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
@@ -968,5 +970,194 @@ extension HistoryStore {
             throw error
         }
         importedFiles = next
+    }
+}
+
+extension HistoryStore {
+    func reviewClear(_ category: ClearCategory, vocals: VocalHistory) throws -> ClearReview {
+        ClearReview(try clearScope(category, vocals: vocals))
+    }
+
+    private func clearScope(_ category: ClearCategory, vocals: VocalHistory) throws -> ClearScope {
+        guard let token = fileScope else { throw ClearIssue.busy }
+        var plan = ClearScope(category: category, generation: token, vocalRevision: vocals.revision)
+        let folder = root.appending(path: "manual")
+        guard try !ClearFile.names(in: folder).contains(where: {
+            $0.hasPrefix(".direction-") || $0.hasPrefix(".clear-")
+        }) else { throw ClearIssue.recovery }
+        let original = try checkedAppleSource()
+        let legacy = try original.map(ManualBackup.decode) ?? []
+        let imported = try checkedLibrary()
+        switch category {
+        case .vocal(let mode):
+            try vocals.includeVocal(mode, in: &plan)
+            guard plan.ids.isDisjoint(with: local.map(\.id)),
+                  plan.ids.isDisjoint(with: imported.rows.map(\.id)) else { throw ClearIssue.protected }
+        case let .direction(source, mode, detailsOnly):
+            switch source {
+            case .device:
+                let importedIDs = Set(legacy.map(\.id))
+                let rows = local.filter { $0.mode == mode && !importedIDs.contains($0.id) }
+                    .sorted { $0.id.uuidString < $1.id.uuidString }
+                try answers(for: mode).includeAnswers(for: rows, in: &plan)
+                if detailsOnly {
+                    for row in rows where plan.ids.contains(row.id) {
+                        let file = try ClearFile(device.file(row.id), maximum: 1024)
+                        guard try ManualBackup.decodeScore(file.verified()) == row else { throw ClearIssue.changed }
+                        plan.retainedScores.append(file)
+                    }
+                } else {
+                    for row in rows {
+                        let item = try ClearFile(device.file(row.id), maximum: 1024)
+                        guard try ManualBackup.decodeScore(item.verified()) == row else { throw ClearIssue.changed }
+                        plan.files.append(item)
+                        plan.ids.insert(row.id)
+                    }
+                    plan.removedScores = rows.count
+                }
+            case .scores:
+                guard !detailsOnly, let original else { throw ClearIssue.empty }
+                let item = try ClearFile(folder.appending(path: ManualBackup.filename), maximum: ManualBackup.limit)
+                guard try item.verified() == original else { throw ClearIssue.changed }
+                plan.files = [item]
+                plan.ids = Set(legacy.filter { $0.mode == mode }.map(\.id))
+                plan.removedScores = plan.ids.count
+            case .files:
+                guard !imported.rows.isEmpty else { throw ClearIssue.empty }
+                let item = try ClearFile(folder.appending(path: FilesLibrary.filename), maximum: ManualBackup.limit)
+                guard try FilesLibrary.decode(item.verified()) == imported else { throw ClearIssue.changed }
+                plan.files = [item]
+                for row in imported.rows where row.score.mode == mode {
+                    if let answers = row.answers {
+                        plan.answerSets += 1
+                        plan.conditions += 1
+                        plan.trials += answers.trials.count
+                        plan.ids.insert(row.id)
+                    }
+                    if !detailsOnly {
+                        plan.ids.insert(row.id)
+                        plan.removedScores += 1
+                    }
+                }
+            }
+            guard plan.ids.isDisjoint(with: try vocals.verifiedRows().map(\.id)) else { throw ClearIssue.protected }
+        }
+        guard !plan.ids.isEmpty else { throw ClearIssue.empty }
+        try checkClearIsolation(plan, vocals: vocals)
+        return plan
+    }
+
+    private func checkClearIsolation(_ plan: ClearScope, vocals: VocalHistory) throws {
+        // Never leave a matching answer in the wrong folder, including one
+        // that could attach to a subsequent import or a reused UUID.
+        let selected = Set(plan.ids.map { $0.uuidString + ".JSON" })
+        for mode in DirectionMode.allCases {
+            if case let .direction(.device, selectedMode, _) = plan.category, selectedMode == mode { continue }
+            guard try selected.isDisjoint(with: ClearFile.names(in: answers(for: mode).url).map { $0.uppercased() })
+            else { throw ClearIssue.protected }
+        }
+        try verifyRestoredWeb()
+        let keys = Set(plan.ids.map(\.uuidString))
+        for name in try ClearFile.names(in: root) where name.hasPrefix("cache-") || name.hasPrefix("pending-") {
+            let reserved = try ClearFile.names(in: root.appending(path: name))
+            guard reserved.allSatisfy({ !keys.contains(($0 as NSString).deletingPathExtension.uppercased()) })
+            else { throw ClearIssue.protected }
+        }
+        guard try manual.loadExchange() == exchange,
+              keys.isDisjoint(with: exchange.map { $0.id.uppercased() }),
+              keys.isDisjoint(with: restoredSessions.map { $0.id.uppercased() }),
+              plan.ids.isDisjoint(with: try vocals.attempts.publishedIDs()),
+              plan.ids.isDisjoint(with: try attempts(for: .practice).publishedIDs()),
+              plan.ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs()),
+              try practicePause.load().map({ !plan.ids.contains($0.id) }) ?? true
+        else { throw ClearIssue.protected }
+    }
+
+    func commitClear(_ plan: ClearScope, vocals: VocalHistory) throws {
+        guard plan.generation == fileScope, try clearScope(plan.category, vocals: vocals) == plan,
+              let first = plan.files.first else { throw ClearIssue.changed }
+        let before = try manual.applePreimage()
+        let imports = try before.map(ManualBackup.decode) ?? []
+        let importedIDs = Set(imports.map(\.id))
+        let native = local.filter { !importedIDs.contains($0.id) }
+        guard imports.sorted(by: Self.newestFirst) == local.filter({ importedIDs.contains($0.id) }).sorted(by: Self.newestFirst)
+        else { throw ClearIssue.changed }
+        func validate() throws {
+            #if DEBUG && targetEnvironment(simulator)
+            try afterFilePublication?()
+            #endif
+            try Task.checkCancellation()
+            guard plan.generation == fileScope, vocals.revision == plan.vocalRevision else { throw ClearIssue.changed }
+        }
+        func checkPublication() throws {
+            try validate()
+            try checkClearIsolation(plan, vocals: vocals)
+            let expected: [HistoryEntry]
+            if case .direction(.device, let mode, let detailsOnly) = plan.category {
+                guard try ClearFile.names(in: answers(for: mode).url).isEmpty else { throw ClearIssue.changed }
+                expected = detailsOnly ? native : native.filter { !plan.ids.contains($0.id) }
+                for file in plan.retainedScores {
+                    guard (try? file.verified()) != nil else { throw ClearIssue.changed }
+                }
+            } else { expected = native }
+            guard try device.backupScores().sorted(by: Self.newestFirst) == expected.sorted(by: Self.newestFirst)
+            else { throw ClearIssue.changed }
+            // The file being swapped is checked by ClearFile.replace itself.
+            switch plan.category {
+            case .direction(.scores, _, _): _ = try checkedLibrary()
+            case .direction(.files, _, _):
+                guard try manual.applePreimage() == before else { throw ClearIssue.changed }
+            default:
+                _ = try checkedLibrary()
+                guard try manual.applePreimage() == before else { throw ClearIssue.changed }
+            }
+            if case .direction = plan.category {
+                guard plan.ids.isDisjoint(with: try vocals.verifiedRows().map(\.id)) else { throw ClearIssue.protected }
+            }
+        }
+        try Task.checkCancellation()
+        defer { practiceDetailsRevision = UUID() }
+        do {
+            switch plan.category {
+            case .vocal:
+                try vocals.clearVocal(plan, validate: checkPublication)
+            case .direction(.device, _, _):
+                var remaining = plan.files.count
+                try ClearFile.erase(plan.files) {
+                    remaining -= 1
+                    if remaining == 0 { try checkPublication() }
+                    else { try validate() }
+                }
+                if plan.removedScores > 0 { local.removeAll { plan.ids.contains($0.id) } }
+            case .direction(.scores, _, _):
+                let old = try ManualBackup.decode(first.verified())
+                let retained = old.filter { !plan.ids.contains($0.id) }
+                try first.replace(with: ManualBackup.encode(retained), validate: checkPublication)
+                local.removeAll { plan.ids.contains($0.id) }
+            case .direction(.files, _, let detailsOnly):
+                let retained = FilesLibrary(rows: importedFiles.rows.compactMap { row in
+                    guard plan.ids.contains(row.id) else { return row }
+                    return detailsOnly ? .init(score: row.score, answers: nil) : nil
+                })
+                try first.replace(with: retained.bytes(), validate: checkPublication)
+                importedFiles = retained
+            }
+            generation = UUID()
+            answerEpoch = UUID()
+        } catch ManualError.uncertain {
+            filesRecoveryRequired = true
+            switch plan.category {
+            case .direction(.device, _, _), .direction(.scores, _, _): invalidateBackupCache()
+            case .direction(.files, _, _): filesError = true
+            case .vocal: break
+            }
+            throw ClearIssue.recovery
+        } catch {
+            // Compensation only owns deleted files. A different file might
+            // have changed independently while the operation was in flight.
+            _ = try? checkedAppleSource()
+            _ = try? checkedLibrary()
+            throw error
+        }
     }
 }

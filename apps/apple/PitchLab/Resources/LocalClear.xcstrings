@@ -1,0 +1,369 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Answer sets to remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除的整轮答案数"
+          }
+        }
+      }
+    },
+    "Assessment answers only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅清除测评答案"
+          }
+        }
+      }
+    },
+    "Assessment scores": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评成绩"
+          }
+        }
+      }
+    },
+    "Assessment scores and attached details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评成绩及关联明细"
+          }
+        }
+      }
+    },
+    "Choose one group of completed records to review. Filters in History do not apply.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一类已完成记录以预览范围。历史页的筛选条件不适用于此处。"
+          }
+        }
+      }
+    },
+    "Clear local training data": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除本机训练数据"
+          }
+        }
+      }
+    },
+    "Finish any active export and verify local storage first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先结束导出并检查本机存储。"
+          }
+        }
+      }
+    },
+    "History changed or could not be verified. Check your records and review again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录已更改或无法验证。请检查记录并重新预览。"
+          }
+        }
+      }
+    },
+    "Imported Apple scores · v1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的 Apple 成绩 · v1"
+          }
+        }
+      }
+    },
+    "Keeps other groups, unfinished sessions, settings, Web and shared archives, iCloud, pending sync and external copies. Manage restored Web sessions separately in History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留其他类别、未完成的训练、设置、Web 和共享档案、iCloud 数据、待同步记录及外部副本。已恢复的 Web 训练请在历史页单独管理。"
+          }
+        }
+      }
+    },
+    "Matching · Delayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高匹配 · 延迟反馈"
+          }
+        }
+      }
+    },
+    "Matching · Guided": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高匹配 · 引导"
+          }
+        }
+      }
+    },
+    "Matching · Unassisted": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高匹配 · 无辅助"
+          }
+        }
+      }
+    },
+    "No matching records in this group.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此类别中没有符合条件的记录。"
+          }
+        }
+      }
+    },
+    "On-device Pitch Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机音高辨别"
+          }
+        }
+      }
+    },
+    "On-device vocal summaries": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机人声训练摘要"
+          }
+        }
+      }
+    },
+    "Permanently clear this group": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久清除这一类数据"
+          }
+        }
+      }
+    },
+    "Pitch Control": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高控制"
+          }
+        }
+      }
+    },
+    "Practice answers only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅清除练习答案"
+          }
+        }
+      }
+    },
+    "Practice scores": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习成绩"
+          }
+        }
+      }
+    },
+    "Practice scores and attached details": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习成绩及关联明细"
+          }
+        }
+      }
+    },
+    "Restored Apple rounds · v2": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复的 Apple 训练 · v2"
+          }
+        }
+      }
+    },
+    "Rounds with saved conditions or setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存条件或参数的轮数"
+          }
+        }
+      }
+    },
+    "Scores stay. Saved answers and playback conditions will be removed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留成绩。已保存的逐题答案和播放条件将一并删除。"
+          }
+        }
+      }
+    },
+    "Selected local data cleared.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除所选本机数据。"
+          }
+        }
+      }
+    },
+    "Storage could not be verified. Changes may be partial. Stop and check History before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核实存储状态，可能只完成了部分操作。请暂停并先检查历史记录。"
+          }
+        }
+      }
+    },
+    "Summaries to remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除的摘要数"
+          }
+        }
+      }
+    },
+    "Summaries with additional indicators": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含附加指标的摘要数"
+          }
+        }
+      }
+    },
+    "Summaries with derived traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含派生轨迹的摘要数"
+          }
+        }
+      }
+    },
+    "The group overlaps protected records or unverified details. No removal is available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此类别涉及受保护的记录或未经验证的明细，无法清除。"
+          }
+        }
+      }
+    },
+    "This cannot be undone here. Interrupted multi-file removal may leave some changes in place.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此处无法撤销。清除多个文件时若意外中断，可能只删除部分数据。"
+          }
+        }
+      }
+    },
+    "This history exceeds the safe review limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录数量或大小超出安全预览上限。"
+          }
+        }
+      }
+    },
+    "Trials to remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除的题目数"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

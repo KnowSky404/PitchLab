@@ -353,3 +353,54 @@ final class VocalHistory {
         }
     }
 }
+
+extension VocalHistory {
+    func includeVocal(_ mode: VocalSummary.Mode, in plan: inout ClearScope) throws {
+        guard exportLease == nil else { throw ClearIssue.busy }
+        guard !failed else { throw ManualError.invalid }
+        let snapshot: ClearFile
+        do {
+            let names = try ClearFile.names(in: folder)
+            guard !names.contains(where: { $0.hasPrefix(".clear-") }) else { throw ClearIssue.recovery }
+            guard let source else {
+                guard !names.contains(file.lastPathComponent) else { throw ClearIssue.changed }
+                throw ClearIssue.empty
+            }
+            snapshot = try ClearFile(file, maximum: 1_310_720)
+            guard try snapshot.verified() == source else { throw ClearIssue.changed }
+            try ClearScope.verifyFields(summaries, source)
+        } catch ClearIssue.empty {
+            throw ClearIssue.empty
+        } catch {
+            failed = true
+            throw error
+        }
+        plan.files = [snapshot]
+        for row in summaries where row.mode == mode {
+            plan.ids.insert(row.id)
+            plan.removedScores += 1
+            plan.trials += row.trials.count
+            if row.traceEvidence != nil { plan.traces += 1 }
+            if row.retainedIndicators != nil { plan.indicators += 1 }
+            if row.localConditions != nil || row.setupEvidence != nil { plan.conditions += 1 }
+        }
+    }
+
+    func clearVocal(_ plan: ClearScope, validate: () throws -> Void) throws {
+        guard exportLease == nil, plan.vocalRevision == revision, let snapshot = plan.files.first,
+              snapshot.url == file else { throw ClearIssue.changed }
+        let retained = summaries.filter { !plan.ids.contains($0.id) }
+        let bytes = try JSONEncoder().encode(retained)
+        guard try fitsBudget(bytes, retained), try JSONDecoder().decode([VocalSummary].self, from: bytes) == retained
+        else { throw ManualError.invalid }
+        do {
+            try snapshot.replace(with: bytes, validate: validate)
+            source = bytes
+            summaries = retained
+            revision = UUID()
+        } catch {
+            if error as? ManualError == .uncertain || (try? verifiedRows()) == nil { failed = true }
+            throw error
+        }
+    }
+}

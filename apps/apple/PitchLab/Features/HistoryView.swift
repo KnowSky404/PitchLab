@@ -282,8 +282,6 @@ private struct HistoryRow: View {
 
 struct HistorySettings: View {
     @Environment(HistoryStore.self) private var history
-    @State private var confirmingClear = false
-    @State private var clearResult: PracticeDetailFolder.ClearResult?
 
     var body: some View {
         Section {
@@ -301,20 +299,14 @@ struct HistorySettings: View {
                 }
             }
             HistoryStatus().pitchRow()
-            Button(role: .destructive) {
-                clearResult = nil
-                confirmingClear = true
+            NavigationLink {
+                LocalClearView()
             } label: {
-                Label("Clear local practice details", systemImage: "trash")
+                Label { Text("Clear local training data", tableName: "LocalClear") }
+                icon: { Image(systemName: "trash") }
             }
-            .accessibilityIdentifier("clear-local-practice-details")
+            .accessibilityIdentifier("clear-training")
             .pitchRow()
-            if let clearResult {
-                clearStatus(clearResult)
-                    .font(.footnote)
-                    .accessibilityIdentifier("clear-practice-details-status")
-                    .pitchRow()
-            }
         } header: {
             Text("Training history")
         } footer: {
@@ -323,23 +315,6 @@ struct HistorySettings: View {
             } else {
                 Text("Training history is saved on this device. You can still use Manual Sync.")
             }
-        }
-        .alert("Clear local practice details?", isPresented: $confirmingClear) {
-            Button("Cancel", role: .cancel) { }
-            Button("Clear details", role: .destructive) {
-                clearResult = history.clearDevicePracticeDetails()
-            }
-            .accessibilityIdentifier("confirm-clear-practice-details")
-        } message: {
-            Text("This removes saved answers and playback conditions from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.")
-        }
-    }
-
-    private func clearStatus(_ result: PracticeDetailFolder.ClearResult) -> Text {
-        switch result {
-        case .cleared: Text("Local practice details cleared. Your scores are unchanged.")
-        case .none: Text("There are no saved practice details on this device.")
-        case .incomplete: Text("Could not verify that all local practice details were cleared. Some details may remain. Your scores are unchanged.")
         }
     }
 }

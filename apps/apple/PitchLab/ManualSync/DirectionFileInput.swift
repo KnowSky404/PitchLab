@@ -28,19 +28,19 @@ enum DirectionFileInput {
         return data
     }
 
-    private struct Identity: Equatable {
+    struct Identity: Equatable {
         let device: dev_t
         let inode: ino_t
         let size: Int
         let modified: (Int, Int)
         let changed: (Int, Int)
 
-        init(_ descriptor: Int32) throws {
+        init(_ descriptor: Int32, maximum: Int = DirectionExchange.limit) throws {
             var info = stat()
             guard fstat(descriptor, &info) == 0,
                   (info.st_mode & S_IFMT) == S_IFREG, info.st_nlink == 1,
                   info.st_size > 0 else { throw ManualError.invalid }
-            guard info.st_size <= DirectionExchange.limit else { throw ManualError.tooLarge }
+            guard info.st_size <= maximum else { throw ManualError.tooLarge }
             device = info.st_dev
             inode = info.st_ino
             size = Int(info.st_size)
@@ -69,35 +69,35 @@ enum DirectionFileInput {
         return fd
     }
 
-    static func verifiedBytes(_ url: URL, cancellable: Bool = true) throws -> Data {
-        let before = try identity(url)
+    static func verifiedBytes(_ url: URL, cancellable: Bool = true, maximum: Int = DirectionExchange.limit) throws -> Data {
+        let before = try identity(url, maximum: maximum)
         do {
             let data = try read(url, expected: before, cancellable: cancellable)
-            guard try identity(url) == before else { throw ManualError.conflict }
+            guard try identity(url, maximum: maximum) == before else { throw ManualError.conflict }
             return data
         } catch ManualError.missing {
             throw ManualError.conflict
         }
     }
 
-    private static func identity(_ url: URL) throws -> Identity {
+    static func identity(_ url: URL, maximum: Int = DirectionExchange.limit) throws -> Identity {
         let fd = try descriptor(for: url, flags: O_EVTONLY)
         defer { close(fd) }
-        return try Identity(fd)
+        return try Identity(fd, maximum: maximum)
     }
 
     private static func read(_ url: URL, expected: Identity, cancellable: Bool) throws -> Data {
         let fd = try descriptor(for: url, flags: O_RDONLY)
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? handle.close() }
-        guard try Identity(fd) == expected else { throw ManualError.conflict }
+        guard try Identity(fd, maximum: expected.size) == expected else { throw ManualError.conflict }
         var data = Data()
         while let part = try handle.read(upToCount: min(65_536, expected.size + 1 - data.count)), !part.isEmpty {
             if cancellable { try Task.checkCancellation() }
             data.append(part)
             guard data.count <= expected.size else { throw ManualError.conflict }
         }
-        guard data.count == expected.size, try Identity(fd) == expected else { throw ManualError.conflict }
+        guard data.count == expected.size, try Identity(fd, maximum: expected.size) == expected else { throw ManualError.conflict }
         return data
     }
 }
