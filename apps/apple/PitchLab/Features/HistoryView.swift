@@ -7,6 +7,7 @@ struct HistoryView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scene
+    @State private var vocalAttempts: [VocalAttempt]? = []
     @State private var assessmentAttempts: AttemptList? = AttemptList()
     @State private var attempts: AttemptList? = AttemptList()
     @State private var selection = HistorySelection()
@@ -118,13 +119,16 @@ struct HistoryView: View {
                 }
             }
             if !selection.isActive { VocalHistorySection() }
+            if !selection.isActive && vocalAttempts?.isEmpty != true {
+                VocalAttemptSection(rows: $vocalAttempts)
+            }
             if !selection.isActive && attempts?.rows.isEmpty != true {
                 AttemptSection(mode: .practice, list: $attempts)
             }
             if !selection.isActive && assessmentAttempts?.rows.isEmpty != true {
                 AttemptSection(mode: .assessment, list: $assessmentAttempts)
             }
-            if attempts?.rows.isEmpty == true && assessmentAttempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if vocalAttempts?.isEmpty == true && attempts?.rows.isEmpty == true && assessmentAttempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -182,6 +186,7 @@ struct HistoryView: View {
     }
 
     private func refreshAttempts() {
+        vocalAttempts = scene == .active ? try? vocals.attempts.load() : []
         attempts = scene == .active ? try? history.unfinished(.practice) : AttemptList()
         assessmentAttempts = scene == .active ? try? history.unfinished(.assessment) : AttemptList()
     }

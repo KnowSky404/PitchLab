@@ -40,6 +40,7 @@ struct VocalView: View {
     @State private var setupConsent: UUID?
     @State private var indicatorConsent: UUID?
     @State private var conditions: VocalConditionDraft?
+    @State private var keepProgress = false
     @State private var prepareTraces = false
     @State private var retrySaveID: UUID?
     @FocusState private var editing: MatchingFields.Field?
@@ -212,6 +213,7 @@ struct VocalView: View {
     private func clearChoices() {
         // An old SwiftUI binding may still dispatch after a new round or a foreground transition.
         choiceRevision = UUID()
+        keepProgress = false
         prepareTraces = false
         setupConsent = nil
         indicatorConsent = nil
@@ -270,6 +272,24 @@ struct VocalView: View {
         .accessibilityIdentifier("vocal-trace-consent")
         Text("Keeps pitch and timing in memory until you leave or start again. Choose separately after finishing to save on this device.", tableName: "VocalFeedback")
             .font(.footnote).foregroundStyle(Color.pitchMuted)
+        Toggle(isOn: Binding(
+            get: { keepProgress },
+            set: { [revision = choiceRevision] enabled in
+                guard visible, scene == .active, !active, revision == choiceRevision else { return }
+                keepProgress = enabled
+            }
+        )) {
+            Text("Keep progress if this exercise ends early", tableName: "Attempts")
+        }
+        .accessibilityIdentifier("vocal-keep-progress")
+        if keepProgress {
+            Text("This session only. Save an ID, start time, exercise, status, stage, elapsed time and counts on this device. No pitch, audio, scores, sync or export. Delete in History. Limit 32.", tableName: "Attempts")
+                .font(.footnote).foregroundStyle(Color.pitchMuted)
+        }
+        if practice?.checkpointFailed == true {
+            Text("Couldn’t update unfinished rounds. Check History for an earlier checkpoint or a full log.", tableName: "Attempts")
+                .foregroundStyle(Color.pitchNegative)
+        }
         if source.permissionPaused {
             Text("Permission paused setup. Tap Start again to continue.")
         } else if source.monitor.phase == .denied {
@@ -283,7 +303,8 @@ struct VocalView: View {
         Button("Start exercise") {
             guard visible, scene == .active, !active, let exercise else { return }
             editing = nil
-            let session = VocalPractice(exercise: exercise, volume: volume, retainDerivedTraces: prepareTraces)
+            let session = VocalPractice(exercise: exercise, volume: volume, retainDerivedTraces: prepareTraces,
+                                        unfinished: keepProgress ? history.attempts : nil)
             clearChoices()
             practice = session
             source.start(player: player, exercise: session)

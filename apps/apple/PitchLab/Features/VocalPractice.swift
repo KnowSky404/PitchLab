@@ -21,7 +21,14 @@ final class VocalPractice {
 
     private(set) var traceOffer = false
 
-    init(exercise: VocalRound.Exercise, volume: Double, retainDerivedTraces: Bool = false) {
+    private(set) var checkpointFailed = false
+    @ObservationIgnored private var log: VocalAttempts?
+    @ObservationIgnored private var marker: VocalAttempt?
+    @ObservationIgnored private var opened: ContinuousClock.Instant?
+
+    init(exercise: VocalRound.Exercise, volume: Double, retainDerivedTraces: Bool = false,
+         unfinished: VocalAttempts? = nil) {
+        log = unfinished
         self.exercise = exercise
         self.volume = volume
         round = VocalRound(exercise, retainDerivedTraces: retainDerivedTraces)
@@ -39,6 +46,38 @@ final class VocalPractice {
 
     // A guided replay replaces the discarded attempt's rate for the same trial.
     @ObservationIgnored private var responseRates: [Int: Double] = [:]
+
+    // Match the Web start marker. Never publish intermediate trial progress.
+    func inputOpened() {
+        guard let log, opened == nil, phase == .reference || phase == .responding else { return }
+        opened = .now
+        let entry = VocalAttempt(id: id, started: Int64(Date.now.timeIntervalSince1970),
+                                 kind: .init(exercise), status: .incomplete, stage: .opened, finished: 0, elapsed: 0)
+        do {
+            try log.replace(nil, with: entry)
+            marker = entry
+        } catch { checkpointFailed = true }
+    }
+
+    // Called once after source shutdown. An absent or changed marker never
+    // authorizes insertion, even after a replay or a late hardware callback.
+    func finishCheckpoint(interrupted: Bool) {
+        defer { log = nil; marker = nil; opened = nil }
+        guard let log, let marker, let opened else { return }
+        let stage: VocalAttempt.Stage = switch phase {
+        case .reference: .reference
+        case .guarding: .guarding
+        case .responding: .responding
+        default: .unknown
+        }
+        let final = completed == nil ? VocalAttempt(
+            id: id, started: marker.started, kind: marker.kind,
+            status: interrupted || stage == .unknown ? .invalid : .abandoned, stage: stage,
+            finished: trial - 1, elapsed: opened.duration(to: .now).components.seconds
+        ) : nil
+        do { try log.replace(marker, with: final) }
+        catch { checkpointFailed = true }
+    }
 
     func noteInputRate(_ rate: Double) {
         guard phase == .responding, responseID != nil, completed == nil else { return }
