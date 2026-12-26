@@ -13,6 +13,8 @@ import {
   Settings as Cog,
   Volume2,
 } from "lucide-react";
+import { Comparison } from "../features/Comparison";
+import { compare } from "../i18n/comparison";
 import { Dashboard } from "../features/Dashboard";
 import { Direction } from "../features/Direction";
 import { Explorer } from "../features/Explorer";
@@ -41,7 +43,7 @@ function App() {
   useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
-    document.title = `${pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室")} · PitchLab`;
+    document.title = `${pathname === "/compare" ? compare.title : (pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室"))} · PitchLab`;
     toggle(false);
     window.scrollTo(0, 0);
     return () => audio.stop();
@@ -91,6 +93,7 @@ function App() {
           {pages.map(([path, , , Page]) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
+          <Route path="/compare" element={<Comparison />} />
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
       </main>

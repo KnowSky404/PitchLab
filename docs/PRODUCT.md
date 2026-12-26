@@ -1,6 +1,6 @@
 # Product specification
 
-The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Physical acceptance remains pending.
+The Web client includes Direction, Explorer and the v0.2 and v0.3 vocal foundation. Web also includes [two fixed comparisons](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) with results only on the current page. Physical acceptance remains pending.
 
 ## Apple 0.1.0
 

@@ -14,6 +14,10 @@ The suite exercises Web Audio scheduling and completion events, real browser Ind
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
 
+## Pitch and amplitude
+
+Run `bun test tests/comparison.test.ts` and `bun run test:e2e e2e/comparison.spec.ts` alongside the full gates. Check the [fixed protocols](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory), endpoint draws, modulo rejection, gain cells, all eight order rules, answer timing, duplicate guards and replay cap. On silent native clocks complete both modes of both exercises. Always choose the first option and require exactly half correct. Check visible and accessible feedback, exact replay, cancellation before and after playback, late unlock, volume, interruption, backgrounding, navigation and restart. Confirm the three examples never create results. Check both languages, keyboard access, narrow screens, dark appearance and enlarged text. Verify that reload and returning to the previous bundle discard results without touching legacy records. No physical audibility or calibration is established.
+
 ## Exercise record isolation
 
 Run `bun test tests/exercise-store.test.ts tests/exercise-isolation.test.ts tests/storage.test.ts tests/vocal-compat.test.ts tests/exchange.test.ts`. Use synthetic fixtures. Verify the [format limits](EXERCISE_RECORDS.md), closed protocol list, completed-only records, recomputed summaries, conflicting IDs, quota rollback, deliberate retry, stale reviews, future versions and complete export at capacity. Reopen legacy v1 and mixed v2 stores and compare settings, synthetic traces and original exchange bytes. Confirm the legacy operations cannot clear exercise records and exercise operations never open the legacy database.
