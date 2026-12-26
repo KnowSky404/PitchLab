@@ -1,8 +1,10 @@
+import PitchLabCore
 import SwiftUI
 
 struct AttemptSection: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.scenePhase) private var scene
+    let mode: DirectionMode
     @Binding var list: AttemptList?
     @State private var review: Review?
     @State private var confirming = false
@@ -15,7 +17,9 @@ struct AttemptSection: View {
     var body: some View {
         Section {
             if let list {
-                Text("Last saved progress only. Checkpoints do not count toward scores and cannot be resumed. Saved places are separate.", tableName: "Attempts")
+                Text(mode == .practice
+                     ? "Last saved progress only. Checkpoints do not count toward scores and cannot be resumed. Saved places are separate."
+                     : "Last saved counts only. No answers or score. Start a new assessment to try again.", tableName: "Attempts")
                     .foregroundStyle(Color.pitchMuted)
                     .pitchRow()
                 ForEach(list.rows) { row in
@@ -34,12 +38,13 @@ struct AttemptSection: View {
                                 Text(verbatim: "· \(row.level)")
                                 Text("cents")
                             }
-                            LabeledContent("Answers submitted", value: String(row.answered))
+                            LabeledContent("Answers submitted", value: mode == .practice
+                                ? String(row.answered) : "\(row.answered) / \(mode.trialCount)")
                             LabeledContent("Unanswered", value: String(row.omissions))
                             Text("Valid pairs: \(row.valid) · Invalid pairs: \(row.invalid)", tableName: "RoundStatus")
                         }
                         .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("attempt-" + row.status.rawValue)
+                        .accessibilityIdentifier((mode == .practice ? "attempt-" : "assessment-attempt-") + row.status.rawValue)
                         Button(role: .destructive) {
                             guard scene == .active else { return }
                             review = Review(row: row)
@@ -48,7 +53,7 @@ struct AttemptSection: View {
                             Text("Delete checkpoint", tableName: "Attempts").frame(minHeight: 44)
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityIdentifier("attempt-delete")
+                        .accessibilityIdentifier(mode == .practice ? "attempt-delete" : "assessment-attempt-delete")
                     }
                     .padding(.vertical, 4)
                     .pitchRow()
@@ -59,15 +64,15 @@ struct AttemptSection: View {
                     .pitchRow()
             }
         } header: {
-            Text("Unfinished Pitch Direction · This device", tableName: "Attempts")
+            Text(mode == .practice ? "Unfinished practice · This device" : "Unfinished assessments · This device", tableName: "Attempts")
         }
-        .alert(Text("Delete this checkpoint?", tableName: "Attempts"), isPresented: $confirming, presenting: review) { item in
+        .alert(Text(mode == .practice ? "Delete this checkpoint?" : "Delete this assessment checkpoint?", tableName: "Attempts"), isPresented: $confirming, presenting: review) { item in
             Button(role: .destructive) {
-                guard scene == .active, review?.id == item.id, list?.rows.contains(item.row) == true else { return }
+                guard scene == .active, review?.id == item.id, item.row.mode == mode, list?.rows.contains(item.row) == true else { return }
                 review = nil
                 do {
-                    try history.attempts.replace(item.row, with: nil)
-                    list = try history.unfinishedPractice()
+                    try history.attempts(for: mode).replace(item.row, with: nil)
+                    list = try history.unfinished(mode)
                 } catch { list = nil }
             } label: { Text("Delete checkpoint", tableName: "Attempts") }
             Button("Cancel", role: .cancel) {

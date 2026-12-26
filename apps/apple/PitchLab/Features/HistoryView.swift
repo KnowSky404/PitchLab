@@ -7,6 +7,7 @@ struct HistoryView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.scenePhase) private var scene
+    @State private var assessmentAttempts: AttemptList? = AttemptList()
     @State private var attempts: AttemptList? = AttemptList()
     @State private var selection = HistorySelection()
     @State private var exportDocument: HistoryReportDocument?
@@ -118,9 +119,12 @@ struct HistoryView: View {
             }
             if !selection.isActive { VocalHistorySection() }
             if !selection.isActive && attempts?.rows.isEmpty != true {
-                AttemptSection(list: $attempts)
+                AttemptSection(mode: .practice, list: $attempts)
             }
-            if attempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
+            if !selection.isActive && assessmentAttempts?.rows.isEmpty != true {
+                AttemptSection(mode: .assessment, list: $assessmentAttempts)
+            }
+            if attempts?.rows.isEmpty == true && assessmentAttempts?.rows.isEmpty == true && !hasRecords && !hasRestored && !history.restoreError && vocals.summaries.isEmpty && !vocals.failed && !selection.isActive && !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {
@@ -178,7 +182,8 @@ struct HistoryView: View {
     }
 
     private func refreshAttempts() {
-        attempts = scene == .active ? try? history.unfinishedPractice() : AttemptList()
+        attempts = scene == .active ? try? history.unfinished(.practice) : AttemptList()
+        assessmentAttempts = scene == .active ? try? history.unfinished(.assessment) : AttemptList()
     }
 
     private func prepareExport(_ format: HistoryReportFormat, in calendar: Calendar) {

@@ -18,8 +18,8 @@ struct DirectionAttempt: Equatable, Identifiable {
 
     var omissions: Int { mode.trialCount - answered }
 
-    init?(_ round: DirectionRound, id: UUID, started: Int64, elapsed: Int64) {
-        guard round.mode == .practice, round.attempted > 0 else { return nil }
+    init?(_ round: DirectionRound, id: UUID, started: Int64, elapsed: Int64, for mode: DirectionMode = .practice) {
+        guard round.mode == mode, round.attempted > 0 else { return nil }
         switch round.status {
         case .completed: return nil
         case .incomplete: status = .incomplete
@@ -29,7 +29,7 @@ struct DirectionAttempt: Equatable, Identifiable {
         self.id = id
         self.started = started
         self.elapsed = elapsed
-        mode = round.mode
+        self.mode = mode
         level = round.level
         answered = round.answered
         valid = round.validPairs
@@ -40,11 +40,11 @@ struct DirectionAttempt: Equatable, Identifiable {
         "\(id.uuidString):\(started):\(mode.rawValue):\(level):\(status.rawValue):\(answered):\(valid):\(invalid):\(elapsed)"
     }
 
-    init(line: String) throws {
+    init(line: String, for expected: DirectionMode) throws {
         let fields = line.components(separatedBy: ":")
         guard fields.count == 9, let id = UUID(uuidString: fields[0]),
               let started = Int64(fields[1]), (0...253402300799).contains(started),
-              let mode = DirectionMode(rawValue: fields[2]), mode == .practice,
+              let mode = DirectionMode(rawValue: fields[2]), mode == expected,
               let elapsed = Int64(fields[8]), (0...253402300799).contains(elapsed),
               let level = Int(fields[3]), DirectionRound.levels.contains(level),
               let status = Status(rawValue: fields[4]),
@@ -72,7 +72,17 @@ struct DirectionAttempt: Equatable, Identifiable {
 struct DirectionAttempts {
     let root: URL
     static let capacity = 32
-    private var folder: URL { root.appending(path: "direction-attempts") }
+    let mode: DirectionMode
+
+    init(root: URL, mode: DirectionMode = .practice) {
+        self.root = root
+        self.mode = mode
+    }
+
+    // Keep the v1 practice directory byte-compatible. A different mode
+    // cannot consume its capacity, block recovery or be accepted on read.
+    private var directoryName: String { mode == .practice ? "direction-attempts" : "direction-assessments" }
+    private var folder: URL { root.appending(path: directoryName) }
     private let name = "progress"
     private let pending = ".pending-v1"
     private var file: URL { folder.appending(path: name) }
@@ -114,7 +124,7 @@ struct DirectionAttempts {
         let data = try DirectionFileInput.verifiedBytes(file, cancellable: false)
         let lines = String(decoding: data, as: UTF8.self).components(separatedBy: "\n")
         guard lines.count <= Self.capacity + 1, lines.first == "1" else { throw ManualError.invalid }
-        let rows = try lines.dropFirst().map(DirectionAttempt.init(line:))
+        let rows = try lines.dropFirst().map { try DirectionAttempt(line: $0, for: mode) }
         guard Set(rows.map(\.id)).count == rows.count, encode(rows) == data else { throw ManualError.invalid }
         return rows
     }
@@ -138,11 +148,11 @@ struct DirectionAttempts {
             rows.insert(next, at: 0)
         }
         guard rows != original else { return }
-        if let next { _ = try DirectionAttempt(line: next.line) }
+        if let next { _ = try DirectionAttempt(line: next.line, for: mode) }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let parent = try DirectionFileInput.descriptor(for: root, flags: O_DIRECTORY | O_RDONLY)
         defer { close(parent) }
-        guard mkdirat(parent, "direction-attempts", 0o700) == 0 || errno == EEXIST else { throw ManualError.invalid }
+        guard mkdirat(parent, directoryName, 0o700) == 0 || errno == EEXIST else { throw ManualError.invalid }
         let dir = try DirectionFileInput.descriptor(for: folder, flags: O_DIRECTORY | O_RDONLY)
         defer { close(dir) }
         var directory = folder

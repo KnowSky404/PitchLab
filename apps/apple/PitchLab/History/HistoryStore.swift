@@ -95,12 +95,16 @@ final class HistoryStore {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var repeatRequested = false
 
-    var attempts: DirectionAttempts { DirectionAttempts(root: root) }
+    func attempts(for mode: DirectionMode) -> DirectionAttempts {
+        DirectionAttempts(root: root, mode: mode)
+    }
+
     var allowsAttempt: Bool { !enabled && operation == nil && status == .local && !storageError }
 
     /// Recover after a stop between a successful score write and checkpoint
     /// retirement. Never use an imported or account-scoped score as evidence.
-    func unfinishedPractice() throws -> AttemptList {
+    func unfinished(_ mode: DirectionMode) throws -> AttemptList {
+        let attempts = attempts(for: mode)
         var result = AttemptList()
         for row in try attempts.load() {
             if storageError {

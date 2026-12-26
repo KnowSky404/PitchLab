@@ -36,13 +36,95 @@ final class DirectionAttemptUITests: XCTestCase {
 
     private func start() {
         tap(app.buttons["home-direction"])
-        let option = app.switches["keep-attempt"].firstMatch
+        enable("keep-attempt")
+        tap(app.buttons["start-round"], back: true)
+    }
+
+    private func enable(_ id: String) {
+        let option = app.switches[id].firstMatch
         for _ in 0..<9 where !option.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(option.isHittable)
         XCTAssertEqual(option.value as? String, "0")
         option.switches.firstMatch.tap()
+        // Allow the accessibility value to propagate without sending a
+        // second tap or assuming consent on a missed interaction.
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: option)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
         XCTAssertEqual(option.value as? String, "1")
+    }
+
+    private func selectAssessment() {
+        tap(app.segmentedControls.buttons.element(boundBy: 1), back: true)
+        XCTAssertTrue(app.switches["keep-attempt"].firstMatch.waitForNonExistence(timeout: 5))
+        enable("keep-assessment")
         tap(app.buttons["start-round"], back: true)
+    }
+
+    private func assessmentProgress(_ kind: String, title: String, counts: String) {
+        let row = app.descendants(matching: .any)["assessment-attempt-" + kind].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        XCTAssertTrue(row.label.contains(title), row.label)
+        XCTAssertTrue(row.label.contains(counts), row.label)
+        XCTAssertTrue(row.label.contains(pad ? "Unanswered" : "未作答"), row.label)
+        XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        XCTAssertFalse(app.buttons["pause-resume"].exists)
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        let delete = app.buttons["assessment-attempt-delete"].firstMatch
+        for _ in 0..<4 where !delete.isHittable || delete.frame.maxY > app.frame.maxY - 104 {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(delete.isHittable)
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "Assessment-" + kind
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
+    func testAssessmentSceneLossSavesOnlyCountsAndConfirmedDeletion() throws {
+        try launch()
+        tap(app.buttons["home-direction"])
+        selectAssessment()
+        XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        tap(app.buttons["higher"])
+        XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].firstMatch.exists)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["next-pair"].exists)
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        app.terminate()
+        try launch()
+        history()
+        assessmentProgress("abandoned", title: pad ? "Abandoned round" : "本轮提前结束", counts: "1 / 20")
+        tap(app.buttons["assessment-attempt-delete"])
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons[pad ? "Cancel" : "取消"].firstMatch.tap()
+        tap(app.buttons["assessment-attempt-delete"])
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons[pad ? "Delete checkpoint" : "删除进度记录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[pad ? "No sessions yet" : "还没有训练记录"].waitForExistence(timeout: 6))
+    }
+
+    func testAssessmentCannotInheritPracticeConsentOrRetryAfterCancellation() throws {
+        try launch(holding: true)
+        tap(app.buttons["home-direction"])
+        enable("keep-attempt")
+        selectAssessment()
+        XCTAssertTrue(app.staticTexts["playing-pair"].waitForExistence(timeout: 5))
+        tap(app.buttons["stop-pair"])
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        XCTAssertFalse(app.buttons["pause-practice"].exists)
+        tap(app.buttons["reset-round"])
+        let option = app.switches["keep-assessment"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        XCTAssertEqual(option.value as? String, "0")
+        history()
+        assessmentProgress("invalid", title: pad ? "Invalid round" : "本轮无效", counts: "0 / 20")
+        XCTAssertFalse(app.buttons["attempt-delete"].exists)
     }
 
     private func progress(_ kind: String, name: String) {
