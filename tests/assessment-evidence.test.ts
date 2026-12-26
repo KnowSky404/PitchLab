@@ -76,5 +76,7 @@ test("partial scores cannot affect the estimate, invalid and missing counts over
     omissions: 58,
     invalid: 1,
   });
-  expect(group.interval).toEqual(wilson(10, 20));
+  const expected = wilson(10, 20);
+  if (expected === null) throw new Error("Expected a Wilson interval for 10/20");
+  expect(group.interval).toEqual(expected);
 });
