@@ -186,7 +186,7 @@ struct WebRestoreView: View {
                       exportIntent.changeFilters(in: editor) else { return }
                 filters = value
             }
-        ))
+        ), protocols: Set(history.restoredSessions.map(HistoryProtocol.init)))
         if current.dates.isInvalid(in: localCalendar) {
             Text("The start date must be on or before the end date.").pitchRow()
         } else if rows.isEmpty {
@@ -365,6 +365,7 @@ struct WebRestoreView: View {
 
 private struct RestoredHistoryFilters: View {
     @Binding var filters: RestoredFilters
+    let protocols: Set<HistoryProtocol>
     @State private var expanded = false
 
     var body: some View {
@@ -384,9 +385,8 @@ private struct RestoredHistoryFilters: View {
                     Text("Vocal Pitch Matching").tag(Optional(RestoredFilters.Exercise.matching))
                 }
                 .accessibilityIdentifier("restored-exercise")
-                if let exercise = filters.exercise {
-                    LabeledContent("Protocol", value: exercise.rawValue + " v1")
-                }
+                HistoryProtocolPicker(selection: $filters.webProtocol, available: protocols)
+                    .accessibilityIdentifier("restored-protocol")
                 Picker("Mode", selection: $filters.mode) {
                     Text("All modes").tag(nil as DirectionMode?)
                     Text("Practice").tag(Optional(DirectionMode.practice))

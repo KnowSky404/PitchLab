@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HistoryFilters: View {
     @Binding var selection: HistorySelection
+    let protocols: Set<HistoryProtocol>
     @State private var expanded = false
 
     var body: some View {
@@ -36,6 +37,11 @@ struct HistoryFilters: View {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("history-source-filter")
                 .pitchRow()
+                if protocols.contains(.direction) || selection.webProtocol != nil {
+                    HistoryProtocolPicker(selection: $selection.webProtocol, available: protocols)
+                        .accessibilityIdentifier("history-protocol-filter")
+                        .pitchRow()
+                }
                 Picker("Mode", selection: $selection.mode) {
                     Text("All modes").tag(nil as DirectionMode?)
                     Text("Practice").tag(DirectionMode.practice as DirectionMode?)
@@ -109,5 +115,27 @@ struct HistoryFilters: View {
         } else {
             Button(title) { value.wrappedValue = .now }.pitchRow()
         }
+    }
+}
+
+struct HistoryProtocolPicker: View {
+    @Binding var selection: HistoryProtocol?
+    let available: Set<HistoryProtocol>
+
+    var body: some View {
+        Picker(selection: $selection) {
+            Text("All protocols", tableName: "NativeFilters").tag(nil as HistoryProtocol?)
+            // Keep a removed protocol selectable until cleared. Never silently broaden a filter.
+            ForEach(HistoryProtocol.allCases.filter { available.contains($0) || selection == $0 }, id: \.self) { value in
+                if value == .noWebID {
+                    Text("No Web protocol ID", tableName: "NativeFilters").tag(Optional(value))
+                } else {
+                    Text(verbatim: value.rawValue + " v1").tag(Optional(value))
+                }
+            }
+        } label: {
+            Text("Web protocol", tableName: "NativeFilters")
+        }
+        .pickerStyle(.menu)
     }
 }

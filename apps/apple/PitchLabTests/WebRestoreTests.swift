@@ -391,6 +391,32 @@ struct WebRestoreTests {
         #expect(RestoredFilters(through: start).rows([.direction(direction)], calendar: calendar).count == 1)
     }
 
+    @Test func protocolIDsMatchVerifiedSourceBytesAndIntersectOtherFilters() throws {
+        let rows = try WebRestoreSource(bytes: backup([fixture()] + vocalRows())).rows
+        let ids = Set(rows.map(HistoryProtocol.init))
+        #expect(ids == [.direction, .control, .matching])
+        for id in ids {
+            let query = RestoredFilters(webProtocol: id)
+            let results = query.rows(rows, calendar: .current)
+            let expected = rows.filter { $0.source.contains(#""protocolId":"\#(id.rawValue)","protocolVersion":1"#) }
+            #expect(query.active && !expected.isEmpty)
+            #expect(results == expected)
+        }
+        #expect(RestoredFilters(webProtocol: .noWebID).rows(rows, calendar: .current).isEmpty)
+        let conflict = RestoredFilters(exercise: .control, webProtocol: .matching)
+        #expect(conflict.rows(rows, calendar: .current).isEmpty)
+        let matching = RestoredFilters(webProtocol: .matching, mode: .assessment, feedback: "unassisted")
+        #expect(matching.rows(rows, calendar: .current).map(\.id) == ["test-vocal-4"])
+        let direction = try fixture()
+        let control = try vocalRows()[0]
+        let invalidDirection = direction.replacingOccurrences(of: "pitch-direction", with: "other")
+        #expect(throws: ManualError.self) { try WebRestoreSource(bytes: backup([invalidDirection], version: 1)) }
+        for invalid in [control.replacingOccurrences(of: "vocal-control", with: "vocal-matching"),
+                        control.replacingOccurrences(of: #""protocolVersion":1"#, with: #""protocolVersion":2"#)] {
+            #expect(throws: ManualError.self) { try WebRestoreSource(bytes: backup([direction, invalid])) }
+        }
+    }
+
     @Test func filteredSelectionNeverIncludesHiddenSessions() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
@@ -410,7 +436,9 @@ struct WebRestoreTests {
         #expect(intent.scope != second)
         intent.begin(from: owner, history: store)
         #expect(intent.selection == nil)
-        intent.begin(from: intent.scope, history: store, visible: [direction.id])
+        let filtered = RestoredFilters(webProtocol: .direction).rows(store.restoredSessions, calendar: .current)
+        #expect(filtered == [direction])
+        intent.begin(from: intent.scope, history: store, visible: Set(filtered.map(\.id)))
         let current = intent.scope
         #expect(!intent.changeFilters(in: editor))
         intent.set(voice.id, enabled: true, in: current, history: store)

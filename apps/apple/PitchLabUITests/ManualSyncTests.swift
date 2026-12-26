@@ -104,6 +104,29 @@ final class ManualSyncTests: XCTestCase {
         XCTAssertTrue(web.isHittable && web.label.contains("6 / 10"))
         XCTAssertFalse(app.buttons["history-export-csv"].exists)
         capture("FilterReset")
+
+        func protocolFilter(_ option: String) {
+            app.buttons["history-filters"].tap()
+            let picker = app.buttons["history-protocol-filter"].firstMatch
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            let choice = app.buttons[option].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 5))
+            choice.tap()
+            app.buttons["history-filters"].tap()
+        }
+        protocolFilter("pitch-direction v1")
+        XCTAssertTrue(web.isHittable && web.label.contains("6 / 10"))
+        XCTAssertFalse(apple.exists)
+        XCTAssertFalse(app.buttons["history-export-json"].exists)
+        capture("ProtocolWeb")
+        protocolFilter(pad ? "No Web protocol ID" : "无 Web 协议 ID")
+        XCTAssertTrue(apple.isHittable && apple.label.contains("8 / 10"))
+        XCTAssertFalse(web.exists)
+        XCTAssertFalse(app.buttons["history-export-json"].exists)
+        capture("ProtocolApple")
+        app.buttons["history-filter-reset"].tap()
+        XCTAssertTrue(web.isHittable && apple.isHittable)
     }
 
     func testPreviewCancelDownloadAndUploadWithSimulatedProviders() {
