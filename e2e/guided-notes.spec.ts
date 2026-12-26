@@ -1,3 +1,4 @@
+import { quickBack } from "./quickBack";
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const start = (page: Page) => page.getByRole("button", { name: /Start and play/ });
@@ -262,4 +263,36 @@ test("Chinese keyboard practice on a narrow screen", async ({ page }) => {
   await expect(page.locator("main")).toContainText("你的选择 D4");
   await button(page, "停止本组").press("Enter");
   await expect(page.locator("main")).toContainText("未作答题数 · 11");
+});
+
+test("immediate Back cancels pending unlock even if the destination had no time to paint", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override get state(): AudioContextState {
+        return "suspended";
+      }
+      override resume() {
+        return new Promise<void>((resolve) =>
+          Object.assign(window, {
+            release: () => {
+              Object.defineProperty(this, "state", { value: "running" });
+              resolve();
+            },
+          }),
+        );
+      }
+    };
+  });
+  await page.goto("/notes");
+  await start(page).click();
+  await expect(button(page, "E4")).toBeDisabled();
+  await quickBack(page.getByRole("link", { name: "Overview", exact: true }), "/", "/notes");
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await expect(start(page)).toBeEnabled();
+  expect((await capture(page)).tones).toEqual([]);
+  await expect(page.locator("main")).not.toContainText(
+    /Choose your answer|Could not finish|You chose/,
+  );
 });

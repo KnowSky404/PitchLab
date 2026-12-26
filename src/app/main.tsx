@@ -143,7 +143,8 @@ const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     <StrictMode>
-      <BrowserRouter>
+      {/* A link and immediate Back must retire pending audio and one-use confirmations. */}
+      <BrowserRouter useTransitions={false}>
         <Provider>
           <App />
         </Provider>

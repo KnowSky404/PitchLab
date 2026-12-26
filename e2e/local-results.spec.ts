@@ -1,3 +1,4 @@
+import { quickBack } from "./quickBack";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -207,4 +208,23 @@ test("picker dismissal, peer notification and persisted page exit remove reviewe
   expect(exposed).toBe(false);
   await expect(permission(page)).not.toBeChecked();
   await open(page, 2);
+});
+
+test("immediate Back revokes a pending clear and its one-time permission", async ({ page }) => {
+  await open(page, 0);
+  await restore(page, 2, 0);
+  await open(page, 2);
+  await button(page, "Clear all comparison records").click();
+  const confirm = button(page, "Confirm clear all");
+  await expect(confirm).toBeVisible();
+  await quickBack(
+    page.getByRole("link", { name: "Pitch and amplitude", exact: true }),
+    "/compare",
+    "/comparisons",
+  );
+  await expect(permission(page)).not.toBeChecked();
+  await expect(confirm).toHaveCount(0);
+  await expect(button(page, "Read local records")).toBeDisabled();
+  await open(page, 2);
+  expect((await download(page, "all")).attempts).toEqual([pitch, gain]);
 });
