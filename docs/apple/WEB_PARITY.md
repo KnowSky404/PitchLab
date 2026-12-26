@@ -92,7 +92,7 @@ Web can recover incomplete checkpoints and list unfinished sessions. Native does
 
 ### Completed response details
 
-As in [Web results](../../src/features/PitchPlot.tsx), the current completed response can show its reliable frame count, Control starting frequency, and Matching initial error, fraction of voiced time within tolerance, qualification time from first reliable pitch and change in absolute error. Missing windows or a missing hold are unavailable, not zero. Negative reduction means greater absolute error at the end. These observations are display-only after completion. They are absent from the saved summary, reports and sync. No live or intermediate cues are added to delayed or unassisted Matching.
+As in [Web results](../../src/features/PitchPlot.tsx), the current completed response can show its reliable frame count, Control starting frequency, and Matching initial error, fraction of voiced time within tolerance, qualification time from first reliable pitch and change in absolute error. Missing windows or a missing hold are unavailable, not zero. Negative reduction means greater absolute error at the end. The default summary does not include these observations. See [local indicators](#local-vocal-indicators) for the optional subset. Native reports and sync omit these indicators. No live or intermediate cues are added to delayed or unassisted Matching.
 
 ## Comparing restored Web vocal sessions
 
@@ -156,6 +156,16 @@ Only the saved local summary contains the descriptions. Reports, transfers, clou
 
 In **History**, expand a saved round and open **View conditions and comparison**. Comparison requires saved setup plus all six environment fields in both rounds. It shows the selected round and up to four strictly earlier native rounds under the current summary contract. Match mode, motion, tolerance, hold, complete setup including input rates, target settings and app volume, exact descriptions including notes, replay pattern and actual target sequence. This is deliberately stricter than Web grouping for random draws and missing descriptions. Device volume is self-reported. Neither that nor an equal input sample rate establishes acoustic equivalence.
 
-Coverage includes every response. Only measurable responses count toward success and only available measurable SD and mean absolute error contribute to their respective means. There is no rescore or zero substitution. Initial error, qualification time and independent direction correctness cannot be reconstructed from native summaries. No pooling or comparison with restored Web records.
+Coverage includes every response. Only measurable responses count toward success and only available measurable SD and mean absolute error contribute to their respective means. Existing scores stay unchanged. A plain summary cannot establish initial error, qualification time or independent direction correctness. No pooling or comparison with restored Web records.
 
 Synthetic acceptance covers cancellation on backgrounding, two completed rounds, fresh opt-in, reuse, relaunch, history review and hiding details on scene loss. Verify that the four native reports remain byte-identical without the private fields. These checks do not evaluate acoustic performance.
+
+### Local vocal indicators
+
+After completion the default-off **Keep indicators without pitch traces** choice can retain Control direction or steady correctness, or Matching signed initial error and time to hold, for this local summary. These values come directly from measured, scored trials. Time to hold starts at the first reliable pitch. Correct direction alone does not establish success because consistency also matters. Disabling the choice, leaving the exercise, losing the foreground or starting another round revokes the choice.
+
+Separately saved pitch windows already support these readings. Use the existing local trace validation path only when the full response and its original trial projection agree. Do not duplicate indicators when saving traces. Older summaries without windows or retained indicators have no readings. No stored scores are changed and no fields are inferred from outcome, delta or longest hold. An unsupported or contradictory record blocks rewriting. Use a supporting version to remove affected summaries before a downgrade if deletion is intended.
+
+Expand a completed local row in History for per-trial values. With matching setups and descriptions, the comparison shows direction or steady counts over available measured verdicts, or means of absolute initial errors and qualification times with their own sample counts. Guided, delayed and unassisted Matching stay separate. Missing or unmeasurable evidence contributes no sample. No pooling with Web or cloud records. No report, sync or Web schema changes.
+
+Synthetic acceptance covers foreground revocation, explicitly saving without traces, relaunch, old validated traces, two-round comparison, absent data and a correct direction that misses the consistency requirement. Real input routes and physical measurement remain separate checks.

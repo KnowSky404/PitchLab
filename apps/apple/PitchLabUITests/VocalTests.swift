@@ -94,6 +94,7 @@ final class VocalTests: XCTestCase {
                 tap("vocal-conditions-reuse")
                 XCTAssertEqual(app.textFields["vocal-condition-device"].firstMatch.value as? String, "101")
             }
+            enable("vocal-indicators-consent")
             reveal(save)
             XCTAssertTrue(save.isEnabled)
             save.tap()
@@ -106,6 +107,7 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 7))
         reveal(row)
         row.tap()
+        reveal(app.staticTexts[pad ? "本机指标" : "Local indicators"].firstMatch)
         let review = app.buttons[pad ? "查看训练条件和比较" : "View conditions and comparison"].firstMatch
         reveal(review)
         review.tap()
@@ -114,10 +116,50 @@ final class VocalTests: XCTestCase {
         snapshot("LocalComparison")
         let selected = app.staticTexts[pad ? "所选轮次" : "Selected round"].firstMatch
         reveal(selected)
+        let direction = app.staticTexts.matching(NSPredicate(format: "label == %@",
+            pad ? "音高走向或平稳保持是否正确" : "Direction or steady correct"))
+        XCTAssertGreaterThanOrEqual(direction.count, 2)
+        reveal(direction.element(boundBy: direction.count - 1))
         snapshot("SelectedRound")
         leaveAndReturn()
         XCTAssertFalse(selected.exists)
         XCTAssertFalse(comparison.exists)
+    }
+
+    func testOptInIndicatorsWithoutTraces() {
+        open("matching", chinese: pad)
+        target()
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        let consent = app.switches["vocal-indicators-consent"].firstMatch
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<9 where !element.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(element.isHittable)
+        }
+        reveal(consent)
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.switches.firstMatch.tap()
+        XCTAssertEqual(consent.value as? String, "1")
+        leaveAndReturn()
+        XCTAssertTrue(consent.waitForExistence(timeout: 6))
+        reveal(consent)
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.switches.firstMatch.tap()
+        XCTAssertFalse(app.buttons["vocal-save-traces"].exists)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tab("history", "History")
+        let row = app.buttons["vocal-history"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 7))
+        reveal(row)
+        row.tap()
+        reveal(app.staticTexts[pad ? "本机指标" : "Local indicators"].firstMatch)
+        reveal(app.staticTexts[pad ? "初始偏差" : "Initial error"].firstMatch)
+        reveal(app.staticTexts[pad ? "达标用时" : "Time to hold"].firstMatch)
+        XCTAssertFalse(app.staticTexts[pad ? "已保存的音高轨迹" : "Saved pitch traces"].exists)
+        snapshot("MatchingIndicators")
     }
 
     func testOptInCannotSurviveSceneLoss() {

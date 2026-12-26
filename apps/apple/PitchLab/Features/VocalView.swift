@@ -38,6 +38,7 @@ struct VocalView: View {
     @State private var practice: VocalPractice?
     @State private var choiceRevision = UUID()
     @State private var setupConsent: UUID?
+    @State private var indicatorConsent: UUID?
     @State private var conditions: VocalConditionDraft?
     @State private var prepareTraces = false
     @State private var retrySaveID: UUID?
@@ -105,8 +106,30 @@ struct VocalView: View {
                                         conditions = updated
                                     }
                                 ))
+                                if summary.includingIndicators(from: practice) != nil {
+                                    Toggle(isOn: Binding(
+                                        get: { indicatorConsent == summary.id },
+                                        set: { enabled in
+                                            guard visible, scene == .active, !active, choiceRevision == revision,
+                                                  self.practice === practice else { return }
+                                            choiceRevision = UUID()
+                                            indicatorConsent = enabled ? summary.id : nil
+                                        }
+                                    )) {
+                                        Text("Keep indicators without pitch traces", tableName: "VocalFeedback")
+                                    }
+                                    .accessibilityIdentifier("vocal-indicators-consent")
+                                    Group {
+                                        if matching {
+                                            Text("Save initial error and time to hold locally. Excluded from reports and sync.", tableName: "VocalFeedback")
+                                        } else {
+                                            Text("Save the direction or steady result locally. Excluded from reports and sync.", tableName: "VocalFeedback")
+                                        }
+                                    }
+                                    .font(.footnote).foregroundStyle(Color.pitchMuted)
+                                }
                                 if practice.traceOffer {
-                                    Text("Pitch traces can reveal your vocal range. Saved traces stay in local history and are excluded from reports and sync.", tableName: "VocalFeedback")
+                                    Text("Saved traces can show these indicators and reveal your vocal range. They stay in local history, outside reports and sync.", tableName: "VocalFeedback")
                                         .font(.footnote).foregroundStyle(Color.pitchMuted)
                                     Button {
                                         guard revision == choiceRevision, draft == conditions, authorizedSetup == setupConsent else { return }
@@ -191,6 +214,7 @@ struct VocalView: View {
         choiceRevision = UUID()
         prepareTraces = false
         setupConsent = nil
+        indicatorConsent = nil
         conditions = nil
         practice?.discardTraces()
     }
@@ -202,6 +226,11 @@ struct VocalView: View {
         choiceRevision = UUID()
         setupConsent = nil
         var selected = withTraces ? item?.includingTraces(from: session) : item
+        // A retained scoring window already supports the same validated readings.
+        if !withTraces, indicatorConsent == summary.id {
+            selected = selected?.includingIndicators(from: session)
+        }
+        indicatorConsent = nil
         if let conditions { selected = selected?.includingConditions(conditions.values) }
         conditions = nil
         session.discardTraces()

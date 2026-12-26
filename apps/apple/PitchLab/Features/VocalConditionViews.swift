@@ -135,6 +135,9 @@ struct SavedVocalConditions: View {
             Text("Matching local rounds", tableName: "VocalConditions")
                 .font(.headline).accessibilityIdentifier("vocal-comparison")
             Text("Up to five rounds ending here. Matching descriptions do not verify acoustics or show improvement.", tableName: "VocalConditions")
+            LabeledContent {
+                Text(summary.title)
+            } label: { Text("Same exercise and feedback", tableName: "VocalFeedback") }
             Text("Voiced time includes every response. Success and means use scored responses with available values. A dash means no data.", tableName: "VocalConditions")
                 .font(.footnote).foregroundStyle(Color.pitchMuted)
             ForEach(points.indices, id: \.self) { index in
@@ -154,23 +157,39 @@ struct SavedVocalConditions: View {
                         Text(verbatim: "— (n=0)")
                     }
                 } label: { Text("Goal reached / scored", tableName: "VocalConditions") }
-                mean("Pitch deviation (SD)", point.deviations)
-                if summary.mode != .control { mean("Mean absolute error", point.errors) }
+                mean(Text("Pitch deviation (SD)"), point.deviations)
+                if summary.mode == .control {
+                    LabeledContent {
+                        if point.directions.isEmpty {
+                            Text(verbatim: "— (n=0)")
+                        } else {
+                            Text(verbatim: "\(point.directions.count { $0 })/\(point.directions.count)")
+                        }
+                    } label: { Text("Direction or steady correct", tableName: "VocalFeedback") }
+                } else {
+                    mean(Text("Initial absolute error", tableName: "VocalFeedback"), point.initialErrors)
+                    mean(Text("Mean absolute error"), point.errors)
+                    mean(Text("Time to hold", tableName: "VocalFeedback"), point.qualificationTimes, milliseconds: true)
+                }
             }
         }
     }
 
-    private func mean(_ label: LocalizedStringKey, _ values: [Double]) -> some View {
-        LabeledContent(label) {
+    private func mean(_ label: Text, _ values: [Double], milliseconds: Bool = false) -> some View {
+        LabeledContent {
             if values.isEmpty {
                 Text(verbatim: "— (n=0)")
             } else {
                 let mean = values.reduce(0, +) / Double(values.count)
                 VStack(alignment: .trailing) {
-                    Text("\(mean, format: .number.precision(.fractionLength(1))) cents")
+                    if milliseconds {
+                        Text("\(mean, format: .number.precision(.fractionLength(0))) ms", tableName: "VocalFeedback")
+                    } else {
+                        Text("\(mean, format: .number.precision(.fractionLength(1))) cents")
+                    }
                     Text(verbatim: "n=\(values.count)").font(.caption)
                 }
             }
-        }
+        } label: { label }
     }
 }
