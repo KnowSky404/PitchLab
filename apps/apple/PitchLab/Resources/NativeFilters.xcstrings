@@ -1,0 +1,83 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Status": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态"
+          }
+        }
+      }
+    },
+    "All statuses": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部状态"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "Dates use local completion time or checkpoint start time. Cents match intervals or tolerance. Vocal checkpoints have no motion or tolerance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期按本地完成时间或进度记录的开始时间筛选。音分对应音高差或容差。人声进度记录未保存走向或容差。"
+          }
+        }
+      }
+    },
+    "Only matching completed Pitch Direction scores on this device are exported. No shared or iCloud-only scores.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅导出本机符合筛选条件的已完成音高辨别成绩，不含共享成绩或仅存于 iCloud 的成绩。"
+          }
+        }
+      }
+    },
+    "Only completed Pitch Direction scores on this device are exported. No shared or iCloud-only scores.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅导出本机已完成的音高辨别成绩，不含共享成绩或仅存于 iCloud 的成绩。"
+          }
+        }
+      }
+    },
+    "Clear filters to manage checkpoints or open vocal reports and restored Web sessions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除筛选后，可管理进度记录，查看人声报告或已恢复的 Web 训练。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -154,6 +154,28 @@ final class DirectionAttemptUITests: XCTestCase {
         app.terminate()
         try launch()
         history()
+        let filters = app.buttons["history-filters"]
+        let status = app.descendants(matching: .any)["history-status-filter"].firstMatch
+        let checkpoint = app.descendants(matching: .any)["attempt-abandoned"].firstMatch
+        tap(filters)
+        tap(status)
+        tap(app.buttons[pad ? "Completed" : "已完成"].firstMatch)
+        tap(filters, back: true)
+        XCTAssertTrue(app.staticTexts["history-no-filter-matches"].waitForExistence(timeout: 5))
+        XCTAssertFalse(checkpoint.exists)
+        tap(filters)
+        tap(status)
+        tap(app.buttons[pad ? "Abandoned round" : "本轮提前结束"].firstMatch)
+        tap(filters, back: true)
+        XCTAssertTrue(checkpoint.waitForExistence(timeout: 5))
+        XCTAssertTrue(checkpoint.label.contains(pad ? "Unanswered" : "未作答"))
+        XCTAssertFalse(app.buttons["attempt-delete"].exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "FilterCheckpoint"
+        capture.lifetime = .keepAlways
+        add(capture)
+        tap(app.buttons["history-filter-reset"], back: true)
         progress("abandoned", name: pad ? "Abandoned round" : "本轮提前结束")
         tap(app.buttons["attempt-delete"])
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))

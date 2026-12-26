@@ -97,6 +97,59 @@ final class VocalTests: XCTestCase {
         snapshot("Checkpoint-" + status)
     }
 
+    func testHistoryFiltersSeparateCompletedAndAbandonedControl() {
+        open("control", chinese: pad)
+        progressConsent()
+        start()
+        XCTAssertTrue(app.buttons["vocal-stop"].waitForExistence(timeout: 5))
+        app.buttons["vocal-stop"].tap()
+        progressConsent(enable: false)
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        reveal(app.buttons["vocal-save"].firstMatch)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 6))
+        reopenHistory(chinese: pad)
+
+        func topButton(_ id: String) {
+            let item = app.buttons[id].firstMatch
+            for _ in 0..<6 where !item.isHittable { app.swipeDown(velocity: .slow) }
+            XCTAssertTrue(item.isHittable)
+            item.tap()
+        }
+        func choose(_ id: String, _ label: String) {
+            topButton("history-filters")
+            let picker = app.descendants(matching: .any)[id].firstMatch
+            reveal(picker)
+            picker.tap()
+            let option = app.buttons[label].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+            topButton("history-filters")
+        }
+
+        let summary = app.buttons["vocal-history"].firstMatch
+        let checkpoint = app.descendants(matching: .any)["vocal-attempt-abandoned"].firstMatch
+        choose("history-exercise-filter", pad ? "音高控制" : "Pitch Control")
+        reveal(summary)
+        reveal(checkpoint)
+        XCTAssertTrue(checkpoint.label.contains("0 / 1"))
+        XCTAssertFalse(app.buttons["vocal-attempt-delete"].exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        snapshot("FilterBoth")
+        choose("history-status-filter", pad ? "已完成" : "Completed")
+        reveal(summary)
+        summary.tap()
+        XCTAssertFalse(checkpoint.exists)
+        XCTAssertFalse(app.buttons["vocal-delete"].exists)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        snapshot("FilterCompleted")
+        topButton("history-filter-reset")
+        XCTAssertTrue(app.buttons["vocal-reports"].waitForExistence(timeout: 5))
+        reveal(checkpoint)
+        reveal(app.buttons["vocal-attempt-delete"].firstMatch)
+    }
+
     func testProgressStopNextRoundOffRelaunchAndDelete() {
         open("control", chinese: pad)
         progressConsent()

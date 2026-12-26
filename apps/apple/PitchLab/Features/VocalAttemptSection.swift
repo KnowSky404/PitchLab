@@ -4,6 +4,7 @@ struct VocalAttemptSection: View {
     @Environment(VocalHistory.self) private var history
     @Environment(\.scenePhase) private var scene
     @Binding var rows: [VocalAttempt]?
+    let filtered: [VocalAttempt]?
     @State private var review: Review?
     @State private var confirming = false
 
@@ -18,18 +19,20 @@ struct VocalAttemptSection: View {
                 Text("Last saved status only. These records have no scores and cannot be resumed.", tableName: "Attempts")
                     .foregroundStyle(Color.pitchMuted)
                     .pitchRow()
-                ForEach(rows) { row in
+                ForEach(filtered ?? rows) { row in
                     VStack(alignment: .leading, spacing: 10) {
                         details(row)
-                        Button(role: .destructive) {
-                            guard scene == .active else { return }
-                            review = Review(row: row)
-                            confirming = true
-                        } label: {
-                            Text("Delete checkpoint", tableName: "Attempts").frame(minHeight: 44)
+                        if filtered == nil {
+                            Button(role: .destructive) {
+                                guard scene == .active else { return }
+                                review = Review(row: row)
+                                confirming = true
+                            } label: {
+                                Text("Delete checkpoint", tableName: "Attempts").frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("vocal-attempt-delete")
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityIdentifier("vocal-attempt-delete")
                     }
                     .padding(.vertical, 4)
                     .pitchRow()
@@ -45,7 +48,7 @@ struct VocalAttemptSection: View {
         .alert(Text("Delete this vocal checkpoint?", tableName: "Attempts"),
                isPresented: $confirming, presenting: review) { item in
             Button(role: .destructive) {
-                guard scene == .active, review?.id == item.id, rows?.contains(item.row) == true else { return }
+                guard filtered == nil, scene == .active, review?.id == item.id, rows?.contains(item.row) == true else { return }
                 review = nil
                 do {
                     try history.attempts.replace(item.row, with: nil)
@@ -59,6 +62,7 @@ struct VocalAttemptSection: View {
             Text(Date(timeIntervalSince1970: Double(item.row.started)),
                  format: .dateTime.year().month().day().hour().minute().second())
         }
+        .onChange(of: filtered != nil) { review = nil; confirming = false }
         .onDisappear { review = nil; confirming = false }
     }
 

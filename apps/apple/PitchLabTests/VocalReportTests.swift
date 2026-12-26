@@ -29,6 +29,22 @@ struct VocalReportTests {
         return try JSONDecoder().decode(VocalSummary.self, from: JSONSerialization.data(withJSONObject: source))
     }
 
+    @Test func sharedHistoryFiltersRequireTheRightModulePolicyAndKnownDifficulty() throws {
+        let control = try row(control: true), matching = try row()
+        let calendar = Calendar.current
+        let motion = HistorySelection(exercise: .control, status: .completed, feedback: .guided,
+                                      difficulty: .motion(.down))
+        #expect(motion.matches(control, in: calendar))
+        #expect(!motion.matches(matching, in: calendar))
+        let cents = HistorySelection(mode: .assessment, feedback: .unassisted, difficulty: .cents(25))
+        #expect(cents.matches(matching, in: calendar))
+        #expect(!cents.matches(control, in: calendar))
+        #expect(!cents.matches(mode: .assessment, level: 25, date: matching.date, in: calendar))
+        #expect(!HistorySelection(status: .invalid).matches(matching, in: calendar))
+        #expect(!HistorySelection(source: .webExchange).matches(matching, in: calendar))
+        #expect(!HistorySelection(from: matching.date.addingTimeInterval(86400)).matches(matching, in: calendar))
+    }
+
     @Test func filterByLocalDayAndExercise() throws {
         let first = try row(control: true, date: 30_000)
         let second = try row(date: 90_000)

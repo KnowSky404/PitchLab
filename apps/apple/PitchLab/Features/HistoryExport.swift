@@ -30,8 +30,8 @@ struct HistoryExport: View {
             .pitchRow()
         } footer: {
             Text(selection.isActive
-                 ? "Exports matching completed device records only. Shared and iCloud-only records are excluded."
-                 : "Exports completed device records only. Shared and iCloud-only records are excluded.")
+                 ? "Only matching completed Pitch Direction scores on this device are exported. No shared or iCloud-only scores."
+                 : "Only completed Pitch Direction scores on this device are exported. No shared or iCloud-only scores.", tableName: "NativeFilters")
                 .foregroundStyle(Color.pitchMuted)
         }
     }
