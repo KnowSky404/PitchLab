@@ -99,6 +99,23 @@ enum WebHistoryCSV {
         }
     }
 
+    /// Canonical byte fragments shared with the Markdown writer. Only read
+    /// rows after WebSessionFile.history checks the complete selected sources.
+    struct ReportFields {
+        let spec, gain, config, capture, conditions: String
+    }
+
+    static func reportFields(_ session: WebSession) throws -> ReportFields {
+        let row = try fields(session.source)
+        let spec = try nested(row, "protocol")
+        if session.isVocal {
+            return try ReportFields(spec: spec, gain: "null", config: nested(fields(spec), "config"),
+                                    capture: nested(row, "capture"), conditions: nested(row, "conditions"))
+        }
+        return try ReportFields(spec: spec, gain: nested(row, "gain"), config: "null",
+                                capture: "null", conditions: "null")
+    }
+
     static func encode(_ rows: [WebSession], trials: Bool) throws -> Data {
         guard !rows.isEmpty else { throw ManualError.invalid }
         var keys: [String] = []

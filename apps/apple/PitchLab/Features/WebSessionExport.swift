@@ -18,13 +18,22 @@ struct WebExportSelection: Equatable {
 @MainActor
 struct WebExportReview {
     enum Format {
-        case json, sessions, trials
+        case json, sessions, trials, markdown
 
         var filename: String {
             switch self {
             case .json: "pitchlab-restored-history.json"
             case .sessions: "pitchlab-sessions.csv"
             case .trials: "pitchlab-trials.csv"
+            case .markdown: "pitchlab-analysis.md"
+            }
+        }
+
+        var documentFormat: HistoryReportFormat {
+            switch self {
+            case .json: .json
+            case .sessions, .trials: .csv
+            case .markdown: .markdown
             }
         }
     }
@@ -59,7 +68,8 @@ struct WebExportReview {
         _ = try history.checkRestore(all, token: token, vocals: vocals)
     }
 
-    func data(history: HistoryStore, vocals: VocalHistory, at date: Date = .now, includingTraces: Bool = false) throws -> Data {
+    func data(history: HistoryStore, vocals: VocalHistory, at date: Date = .now, includingTraces: Bool = false,
+              locale: Locale = Locale(identifier: "zh-Hans")) throws -> Data {
         guard format != .json || traceCount == 0 || includingTraces, history.restoreRevision == revision, history.restoredSessions == archive,
               let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         else { throw ManualError.conflict }
@@ -67,7 +77,9 @@ struct WebExportReview {
         // Re-validate the exact sources before projecting any field into a report.
         let json = try WebSessionFile.history(rows, version: version, at: date)
         if format == .json { return json }
-        return try WebHistoryCSV.encode(rows.sorted { $0.start > $1.start }, trials: format == .trials)
+        let ordered = rows.sorted { $0.start > $1.start }
+        if format == .markdown { return try WebHistoryMarkdown(locale: locale).encode(ordered) }
+        return try WebHistoryCSV.encode(ordered, trials: format == .trials)
     }
 }
 
@@ -122,10 +134,11 @@ final class WebExportIntent {
         if review?.id == id { review = nil }
     }
 
-    func confirm(_ plan: WebExportReview, history: HistoryStore, vocals: VocalHistory) throws -> Data? {
+    func confirm(_ plan: WebExportReview, history: HistoryStore, vocals: VocalHistory,
+                 locale: Locale = Locale(identifier: "zh-Hans")) throws -> Data? {
         guard review?.id == plan.id, selection == plan.selection else { return nil }
         review = nil
-        return try plan.data(history: history, vocals: vocals, includingTraces: plan.format == .json && plan.traceCount > 0)
+        return try plan.data(history: history, vocals: vocals, includingTraces: plan.format == .json && plan.traceCount > 0, locale: locale)
     }
 }
 
@@ -135,6 +148,7 @@ struct WebSessionExport: View {
     @Environment(HistoryStore.self) private var history
     @Environment(VocalHistory.self) private var vocals
     @Environment(\.scenePhase) private var phase
+    @Environment(\.locale) private var locale
     @State private var exporting = false
     @State private var document: HistoryReportDocument?
     @State private var failed = false
@@ -144,6 +158,7 @@ struct WebSessionExport: View {
     private var prompt: Text {
         if intent.review?.format == .sessions { return Text("Save session CSV?", tableName: "WebRestore") }
         if intent.review?.format == .trials { return Text("Save trial CSV?", tableName: "WebRestore") }
+        if intent.review?.format == .markdown { return Text("Save Markdown analysis?", tableName: "WebReport") }
         return intent.selection == nil
             ? Text("Save all restored Web rounds as JSON?", tableName: "WebRestore")
             : Text("Save only selected Web rounds as JSON?", tableName: "WebRestore")
@@ -180,6 +195,13 @@ struct WebSessionExport: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("web-csv-export")
+                Button {
+                    guard selection == intent.selection else { return }
+                    prepare(.markdown, owner: owner)
+                } label: {
+                    Text("Selected rounds as Markdown · \(selection.ids.count)", tableName: "WebReport")
+                }
+                .accessibilityIdentifier("web-markdown-export")
             }
         }
         .disabled(exporting || selection?.ids.isEmpty == true)
@@ -191,9 +213,9 @@ struct WebSessionExport: View {
             Button {
                 guard phase == .active, !exporting else { return }
                 do {
-                    guard let data = try intent.confirm(plan, history: history, vocals: vocals) else { return }
+                    guard let data = try intent.confirm(plan, history: history, vocals: vocals, locale: locale) else { return }
                     filename = plan.format.filename
-                    document = HistoryReportDocument(content: data, format: plan.format == .json ? .json : .csv)
+                    document = HistoryReportDocument(content: data, format: plan.format.documentFormat)
                     exporting = true
                 } catch { failed = true }
             } label: {
@@ -205,6 +227,8 @@ struct WebSessionExport: View {
             switch plan.format {
             case .json:
                 Text("Rounds to export · \(plan.count). Vocal rounds · \(plan.vocalCount). Pitch traces · \(plan.traceCount). Includes results, capture details and any notes. No settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
+            case .markdown:
+                Text("Rounds · \(plan.count). Includes dates, grouped results, settings for each exercise, capture details and any notes. No session IDs, pitch traces, preferences or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebReport")
             case .sessions:
                 Text("Rounds · \(plan.count). Includes IDs, results, protocols, capture details and any notes. No pitch traces, settings or audio. Your Files provider may sync this plaintext copy. Anyone with access can read it.", tableName: "WebRestore")
             case .trials:
