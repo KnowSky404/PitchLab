@@ -39,7 +39,11 @@ const Adaptive = lazy(() => import("../features/Adaptive").catch(() => ({ defaul
 const GuidedNotes = lazy(() =>
   import("../features/GuidedNotes").catch(() => ({ default: LoadError })),
 );
+const RelativeDistance = lazy(() =>
+  import("../features/RelativeDistance").catch(() => ({ default: LoadError })),
+);
 const extraTitles: Record<string, string> = {
+  "/distance": t("音高跨度练习"),
   "/notes": t("参考音辨音"),
   "/adaptive": t("自适应音高练习"),
   "/compare": compare.title,
@@ -116,6 +120,14 @@ function App() {
             <Route key={path} path={path} element={<Page />} />
           ))}
           <Route path="/comparisons" element={<LocalResults />} />
+          <Route
+            path="/distance"
+            element={
+              <Suspense fallback={<p role="status">{extraTitles["/distance"]}…</p>}>
+                <RelativeDistance />
+              </Suspense>
+            }
+          />
           <Route
             path="/notes"
             element={
