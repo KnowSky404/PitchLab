@@ -867,7 +867,7 @@ extension HistoryStore {
         }
     }
 
-    private func rejectFileOverlap(_ ids: [String]) throws {
+    func rejectFileOverlap(_ ids: [String]) throws {
         guard Set(ids).isDisjoint(with: try checkedLibrary().rows.map { $0.id.uuidString })
         else { throw ManualError.conflict }
     }

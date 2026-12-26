@@ -158,20 +158,38 @@ extension WebPreferenceReview.Values {
     /// must never be silently normalized in a portable backup.
     init(verified defaults: UserDefaults) throws {
         self.init(defaults)
-        for (key, expected) in [("volume", volume), (DirectionSetup.preferenceKey, Double(difficulty)),
-                                (DirectionPracticeGoal.preferenceKey, Double(goal))] {
-            guard let value = defaults.object(forKey: key) else { continue }
-            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
-                  number.doubleValue == expected else { throw FilesIssue.preferences }
-        }
-        if let value = defaults.object(forKey: "solfege") {
-            guard let flag = value as? NSNumber, CFGetTypeID(flag) == CFBooleanGetTypeID(),
-                  flag.boolValue == solfege else { throw FilesIssue.preferences }
-        }
-        if let value = defaults.object(forKey: "appearance"), value as? String != theme.rawValue {
-            throw FilesIssue.preferences
+        for key in ["volume", DirectionSetup.preferenceKey, DirectionPracticeGoal.preferenceKey, "appearance", "solfege"]
+            where defaults.object(forKey: key) != nil {
+            guard matches(key, in: defaults) else { throw FilesIssue.preferences }
         }
         _ = try FilesBackup.Settings(current: self)
+    }
+
+    /// Require an actual value of the right type. Failed decoding to a fallback
+    /// must never count as proof of publication or as permission to overwrite.
+    func matches(_ key: String, in defaults: UserDefaults) -> Bool {
+        let value = defaults.object(forKey: key)
+        if key == "appearance" { return value as? String == theme.rawValue }
+        guard let number = value as? NSNumber else { return false }
+        if key == "solfege" { return CFGetTypeID(number) == CFBooleanGetTypeID() && number.boolValue == solfege }
+        guard CFGetTypeID(number) != CFBooleanGetTypeID() else { return false }
+        switch key {
+        case "volume": return number.doubleValue == volume
+        case DirectionSetup.preferenceKey: return number.doubleValue == Double(difficulty)
+        case DirectionPracticeGoal.preferenceKey: return number.doubleValue == Double(goal)
+        default: return false
+        }
+    }
+
+    func applying(_ settings: FilesBackup.Settings) throws -> Self {
+        guard let appearance = PitchAppearance(rawValue: settings.theme.rawValue) else { throw FilesIssue.preferences }
+        var result = self
+        result.theme = appearance
+        if abs(volume - Double(settings.volume) / 100) > 1e-12 { result.volume = Double(settings.volume) / 100 }
+        result.goal = settings.target
+        result.difficulty = settings.difficulty
+        result.solfege = settings.solfege
+        return result
     }
 }
 
@@ -238,7 +256,7 @@ final class FilesReview: Identifiable {
         prior = FilesLibrary(rows: history.importedFileRows)
         if let data {
             file = try FilesBackup.read(data)
-            changedSettings = WebPreferenceReview(file.settings, in: store.defaults).available.count
+            changedSettings = try before.differences(to: before.applying(file.settings)).count
             switch file {
             case .apple(_, let library):
                 let result = try history.fileMerge(library, vocals: vocals)
@@ -291,25 +309,25 @@ final class FilesReview: Identifiable {
 
         // Update only the five supported preferences, inside the file swap's
         // rollback window. A late file failure also compensates this publication.
-        var receipt: WebPreferenceReview.Receipt?
+        let target = try before.applying(file.settings)
+        let edits = before.differences(to: target)
+        var attempted = false
         func publishSettings() throws {
             try Task.checkCancellation()
             guard scope == history.fileScope, history.restoreRevision == revision,
                   try WebPreferenceReview.Values(verified: store.defaults) == before else { throw ManualError.conflict }
-            if case .web(_, let rows) = file {
-                try history.checkFileIDs(Set(rows.map(\.id)), vocals: vocals)
-            }
-            if changedSettings > 0 {
-                var review = WebPreferenceReview(file.settings, in: store.defaults)
-                review.selected = Set(review.available)
-                receipt = review.apply(in: store)
-                guard receipt != nil else {
-                    if WebPreferenceReview.Values(store.defaults) != before { throw ManualError.uncertain }
-                    throw ManualError.conflict
-                }
+            if let web { try web.checkOtherSources(in: history) }
+            if !edits.isEmpty {
+                guard !edits.keys.contains(where: store.isForced) else { throw ManualError.conflict }
+                attempted = true
+                store.publish(edits)
             }
             try Task.checkCancellation()
-            guard scope == history.fileScope else { throw ManualError.conflict }
+            guard scope == history.fileScope, history.restoreRevision == revision,
+                  try WebPreferenceReview.Values(verified: store.defaults) == target,
+                  edits.keys.allSatisfy({ target.matches($0, in: store.defaults) })
+            else { throw ManualError.conflict }
+            if let web { try web.checkOtherSources(in: history) }
         }
         do {
             if additions == 0 { try publishSettings() }
@@ -319,8 +337,17 @@ final class FilesReview: Identifiable {
                 _ = try web.confirm(in: history, validatePublication: publishSettings)
             } else { throw ManualError.invalid }
         } catch {
-            let failedUndo = receipt.map { !$0.undo(in: store) } ?? false
-            if failedUndo || (error as? ManualError) == .uncertain {
+            // Compensate only keys whose typed value is still ours. A
+            // malformed value, a missing key or a managed edit is not ours.
+            if attempted {
+                let rollback = target.differences(to: before).filter { key, _ in
+                    !store.isForced(key) && target.matches(key, in: store.defaults)
+                }
+                if !rollback.isEmpty { store.publish(rollback) }
+            }
+            let verified = !attempted || ((try? WebPreferenceReview.Values(verified: store.defaults)) == before &&
+                edits.keys.allSatisfy { before.matches($0, in: store.defaults) })
+            if !verified || (error as? ManualError) == .uncertain {
                 history.requireFilesRecovery()
                 throw ManualError.uncertain
             }

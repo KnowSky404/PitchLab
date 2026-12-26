@@ -95,6 +95,15 @@ struct WebRestoreReview {
         try archive.validate(next)
     }
 
+    // Called during a provisional Web swap. The target itself still has
+    // the old in-memory projection until the file publisher verifies it.
+    func checkOtherSources(in history: HistoryStore) throws {
+        let keys = Set(source.rows.map(\.id))
+        try history.checkFileIDs(keys, vocals: vocals)
+        try history.rejectFileOverlap(Array(keys))
+        guard try history.transferRows(.exchange) == outside else { throw ManualError.conflict }
+    }
+
     func matchesCurrentSources(in history: HistoryStore) throws -> Bool {
         guard history.restoreRevision == revision else { return false }
         return try history.checkRestore(source.rows, token: token, vocals: vocals) == outside

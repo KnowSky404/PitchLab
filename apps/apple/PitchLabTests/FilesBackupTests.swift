@@ -159,7 +159,55 @@ struct FilesBackupTests {
         #expect(HistoryStore(root: root).importedFileRows == [one])
     }
 
+    @Test(arguments: ["invalid", "missing", "undo"])
+    func invalidReadbackNeverBecomesAValidDefault(_ fault: String) throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        defaults.set(fault == "undo" ? "system" : "dark", forKey: "appearance")
+        let proposed = FilesBackup.Settings(theme: fault == "undo" ? .dark : .system, volume: 44,
+                                            difficulty: 1200, solfege: false, target: 80)
+        let data = try FilesBackup.apple(proposed, FilesLibrary(rows: [row()])).bytes()
+        var writes = 0
+        let injected = WebPreferenceReview.Store(defaults: defaults) { edits in
+            writes += 1
+            store.publish(edits)
+            if fault == "undo" && writes == 1 { history.suspend(); return }
+            if writes == 1 || fault == "undo" {
+                if fault == "missing" { defaults.removeObject(forKey: "appearance") }
+                else { defaults.set("unsupported", forKey: "appearance") }
+            } else {
+                #expect(edits["appearance"] == nil)
+            }
+        }
+        let plan = try FilesReview(history: history, vocals: vocals, store: injected, restoring: data)
+        #expect(throws: ManualError.uncertain) { try plan.confirm() }
+        #expect(history.filesRecoveryRequired)
+        #expect(defaults.string(forKey: "appearance") == (fault == "missing" ? nil : "unsupported"))
+        #expect(values.volume == 0.35 && values.solfege)
+        #expect(!FileManager.default.fileExists(atPath: archive.path))
+    }
+
     #if DEBUG && targetEnvironment(simulator)
+    @Test func accountForAnAppleReplacementDuringWebPublication() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        _ = try importing([row()], history).confirm()
+        defaults.set("light", forKey: "appearance")
+        let original = values
+        let data = try web([webRows()[0]])
+        let key = try WebFileInspection.sessions(data).rows[0].id
+        let id = try #require(UUID(uuidString: key))
+        let other = try FilesLibrary(rows: [row(id)]).bytes()
+        let review = try FilesReview(history: history, vocals: vocals, store: store, restoring: data)
+        history.afterFilePublication = { try other.write(to: archive, options: .atomic) }
+        #expect(throws: ManualError.conflict) { try review.confirm(allowingDetails: review.id) }
+        #expect(history.filesError && history.importedFileRows.isEmpty)
+        #expect(values == original && history.restoredSessions.isEmpty)
+        #expect(try Data(contentsOf: archive) == other)
+        let reopened = HistoryStore(root: root)
+        #expect(reopened.restoredSessions.isEmpty && reopened.importedFileRows.map(\.id) == [id])
+    }
+
     @Test func uncertainPublicationKeepsANonsensitiveRecoveryWarningBeyondRevocation() throws {
         defer { cleanup() }
         let history = HistoryStore(root: root)
