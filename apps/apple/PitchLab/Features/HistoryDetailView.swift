@@ -6,6 +6,7 @@ import SwiftUI
 struct HistoryDetailView: View {
     enum Source {
         case native(UUID)
+        case imported(UUID)
         case shared(String)
         case restored(String)
     }
@@ -23,8 +24,13 @@ struct HistoryDetailView: View {
         case .restored(let id):
             guard history.webRestoreToken != nil else { return nil }
             return history.restoredWeb.first { $0.id == id }
-        case .native: return nil
+        case .native, .imported: return nil
         }
+    }
+
+    private var isImported: Bool {
+        if case .imported = source { return true }
+        return false
     }
 
     var body: some View {
@@ -38,9 +44,11 @@ struct HistoryDetailView: View {
                     .pitchRow()
             }
             switch source {
-            case .native(let id):
-                if let entry = history.entries.first(where: { $0.id == id }) {
-                    let details = phase == .active ? history.deviceAnswers(entry) : nil
+            case .native(let id), .imported(let id):
+                let imported = isImported && phase == .active ? history.checkedFileRow(id) : nil
+                if let entry = isImported ? imported?.score : history.entries.first(where: { $0.id == id }) {
+                    let details = isImported ? imported?.answers?.trials :
+                        (phase == .active ? history.deviceAnswers(entry) : nil)
                     summary(mode: entry.mode, level: entry.level, completedAt: entry.completedAt,
                             correct: entry.correct, total: entry.total,
                             provenance: details == nil ? "Apple · Summary only" : "Apple · This device")
@@ -141,7 +149,8 @@ struct HistoryDetailView: View {
     private func summary(mode: DirectionMode, level: Int, completedAt: Date,
                          correct: Int, total: Int, provenance: LocalizedStringKey) -> some View {
         Section {
-            Text(provenance).pitchRow()
+            if isImported { Text("Imported Apple file", tableName: "FilesBackup").pitchRow() }
+            else { Text(provenance).pitchRow() }
             LabeledContent {
                 Text(mode == .practice ? "Practice" : "Assessment")
             } label: {

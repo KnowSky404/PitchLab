@@ -114,6 +114,14 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("apple-backups")
                 .pitchRow()
+                NavigationLink {
+                    FilesBackupView()
+                } label: {
+                    Label { Text("Backup and restore", tableName: "FilesBackup") }
+                        icon: { Image(systemName: "externaldrive") }
+                }
+                .accessibilityIdentifier("files-backups")
+                .pitchRow()
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")

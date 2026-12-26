@@ -25,6 +25,7 @@ struct HistoryView: View {
         let localCalendar = displayCalendar
         let nativeEntries = history.entries
         let exchangeEntries = history.sharedHistory
+        let hasFiles = !history.importedFileRows.isEmpty
         let hasRestored = history.webRestoreToken != nil && !history.restoredSessions.isEmpty
         let saved = vocals.visibleSummaries
         let hasApple = !nativeEntries.isEmpty || !saved.isEmpty || vocalAttempts?.isEmpty == false ||
@@ -59,6 +60,19 @@ struct HistoryView: View {
                 Text("Restored Web rounds could not be verified. Keep your backup and reopen the app.", tableName: "WebRestore")
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
+            }
+            if history.filesError {
+                Text("Imported Apple rounds could not be verified. Keep your file.", tableName: "FilesBackup")
+                    .foregroundStyle(Color.pitchNegative).pitchRow()
+            }
+            if hasFiles && !selection.isActive {
+                NavigationLink {
+                    ImportedFilesView()
+                } label: {
+                    Label { Text("Imported Apple rounds", tableName: "FilesBackup") }
+                        icon: { Image(systemName: "externaldrive") }
+                }
+                .accessibilityIdentifier("files-library").pitchRow()
             }
             if hasRestored && !selection.isActive {
                 NavigationLink {
@@ -145,7 +159,7 @@ struct HistoryView: View {
                 AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
             if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
-                !hasRestored && !history.restoreError && !vocals.failed && !selection.isActive &&
+                !hasFiles && !hasRestored && !history.restoreError && !vocals.failed && !selection.isActive &&
                 !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")

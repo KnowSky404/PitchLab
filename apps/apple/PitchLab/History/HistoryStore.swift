@@ -73,6 +73,8 @@ final class HistoryStore {
     private var verified: String?
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
+    private var importedFiles = FilesLibrary(rows: [])
+    private(set) var filesError = false
     private var restoredDirections: [ExchangeRow] = []
     private var restoredMixed: [WebSession] = []
     private(set) var restoreRevision = UUID()
@@ -199,6 +201,17 @@ final class HistoryStore {
             restoredMixed = mixed
         } catch {
             restoreError = true
+        }
+        do {
+            let saved = try manual.portableLibrary()
+            let keys = Set(saved.rows.map { $0.id.uuidString })
+            guard keys.isDisjoint(with: local.map { $0.id.uuidString }),
+                  keys.isDisjoint(with: exchange.map(\.id)),
+                  keys.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
+            if !keys.isEmpty { try manual.rejectAccountKeys(Array(keys)) }
+            importedFiles = saved
+        } catch {
+            filesError = true
         }
     }
 
@@ -336,6 +349,7 @@ final class HistoryStore {
         // Check both import orders without ever adding a restored row to a transfer.
         if incoming && !rows.isEmpty {
             guard !restoreError else { throw ManualError.conflict }
+            try rejectFileOverlap(rows.map(\.id))
             try verifyRestoredWeb()
             let imported = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
             for session in restoredSessions {
@@ -406,7 +420,8 @@ final class HistoryStore {
             return prior.mode == entry.mode && prior.level == entry.level && prior.correct == entry.correct
         }
         do {
-            guard !exchange.contains(where: { $0.id == id.uuidString }) else { return false }
+            guard !exchange.contains(where: { $0.id == id.uuidString }),
+                  !importedFiles.rows.contains(where: { $0.id == id }) else { return false }
             try device.save(entry)
             local.append(entry)
             if let playback, let scope = answerScope {
@@ -653,6 +668,7 @@ extension HistoryStore {
     func checkRestore(_ rows: [WebSession], token: UUID, vocals: VocalHistory) throws -> [ExchangeRow] {
         guard token == webRestoreToken else { throw ManualError.conflict }
         try verifyRestoredWeb()
+        try rejectFileOverlap(rows.map(\.id))
         try manual.rejectAccountKeys(rows.map(\.id))
         let native = try vocals.verifiedRows().map { $0.id.uuidString }
         guard Set(native).isDisjoint(with: rows.map(\.id)) else { throw ManualError.conflict }
@@ -666,7 +682,7 @@ extension HistoryStore {
 
     func replaceRestoredWeb(
         _ next: [WebSession], replacing prior: [WebSession], in archive: WebRestoreArchive,
-        token: UUID, revision: UUID
+        token: UUID, revision: UUID, validatePublication: () throws -> Void = {}
     ) throws {
         try Task.checkCancellation()
         guard token == webRestoreToken, revision == restoreRevision, prior == sessions(in: archive) else {
@@ -677,6 +693,7 @@ extension HistoryStore {
             #if DEBUG && targetEnvironment(simulator)
             try afterFilePublication?()
             #endif
+            try validatePublication()
             // The atomic swap only verifies its own target. A concurrent change
             // to the other store must abort publication before updating the UI.
             switch archive {
@@ -780,6 +797,7 @@ extension HistoryStore {
             else { throw ManualError.conflict }
             try verifyRestoredWeb()
             let keys = Set(ids.map(\.uuidString))
+            try rejectFileOverlap(Array(keys))
             guard keys.isDisjoint(with: exchange.map(\.id)),
                   keys.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
         }
@@ -818,5 +836,119 @@ extension HistoryStore {
         }
         local += plan.newRows
         return nil
+    }
+}
+
+extension HistoryStore {
+    var fileScope: UUID? { webRestoreToken != nil && !filesError ? answerScope : nil }
+    var importedFileRows: [FilesLibrary.Row] { fileScope == nil ? [] : importedFiles.rows }
+
+    private func checkedLibrary() throws -> FilesLibrary {
+        do {
+            guard !filesError, try manual.portableLibrary() == importedFiles else { throw ManualError.conflict }
+            return importedFiles
+        } catch {
+            filesError = true
+            throw error
+        }
+    }
+
+    private func rejectFileOverlap(_ ids: [String]) throws {
+        guard Set(ids).isDisjoint(with: try checkedLibrary().rows.map { $0.id.uuidString })
+        else { throw ManualError.conflict }
+    }
+
+    func checkedFileRow(_ id: UUID) -> FilesLibrary.Row? {
+        guard fileScope != nil else { return nil }
+        return try? checkedLibrary().rows.first { $0.id == id }
+    }
+
+    func checkFileIDs(_ keys: Set<String>, vocals: VocalHistory) throws {
+        guard fileScope != nil else { throw ManualError.conflict }
+        try manual.rejectAccountKeys(Array(keys))
+        let unused = try vocals.verifiedRows().map { $0.id.uuidString }
+        let inProgress = try Set(vocals.attempts.publishedIDs())
+            .union(attempts(for: .practice).publishedIDs())
+            .union(attempts(for: .assessment).publishedIDs())
+        guard keys.isDisjoint(with: unused), keys.isDisjoint(with: inProgress.map(\.uuidString)),
+              try practicePause.load().map({ !keys.contains($0.id.uuidString) }) ?? true
+        else { throw ManualError.conflict }
+    }
+
+    func fileSnapshot(includingAnswers: Bool, vocals: VocalHistory) throws -> FilesLibrary {
+        _ = try checkedAppleSource()
+        let prior = try checkedLibrary()
+        let native = try local.map { score in
+            let answers = includingAnswers ? try self.answers(for: score.mode).portableAnswer(for: score) : nil
+            if answers != nil {
+                // Never attach a stray sidecar to an imported summary.
+                guard let data = PracticeDetailFolder.readComplete(device.file(score.id), maximum: 1024),
+                      try ManualBackup.decodeScore(data) == score else { throw ManualError.conflict }
+            }
+            return FilesLibrary.Row(score: score, answers: answers)
+        }
+        let existing = prior.rows.map { FilesLibrary.Row(score: $0.score, answers: includingAnswers ? $0.answers : nil) }
+        let result = FilesLibrary(rows: (native + existing).sorted { $0.id.uuidString < $1.id.uuidString })
+        try checkFileIDs(Set(result.rows.map { $0.id.uuidString }), vocals: vocals)
+        _ = try result.bytes()
+        return result
+    }
+
+    func fileMerge(_ incoming: FilesLibrary, vocals: VocalHistory) throws -> FilesLibrary {
+        let old = try checkedLibrary()
+        _ = try checkedAppleSource()
+        try verifyRestoredWeb()
+        let keys = Set(incoming.rows.map { $0.id.uuidString })
+        try checkFileIDs(keys, vocals: vocals)
+        guard try manual.loadExchange() == exchange, keys.isDisjoint(with: exchange.map(\.id)),
+              keys.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
+        let deviceScores = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
+        var merged = Dictionary(uniqueKeysWithValues: old.rows.map { ($0.id, $0) })
+        for row in incoming.rows {
+            if let original = deviceScores[row.id] {
+                guard row.score == original else { throw ManualError.conflict }
+                if let detail = row.answers {
+                    guard try answers(for: original.mode).portableAnswer(for: original) == detail,
+                          try device.load(row.id) == original else { throw ManualError.conflict }
+                }
+            } else if let prior = merged[row.id] {
+                guard prior.score == row.score, row.answers == nil || row.answers == prior.answers
+                else { throw ManualError.conflict }
+            } else { merged[row.id] = row }
+        }
+        let next = FilesLibrary(rows: merged.values.sorted { $0.id.uuidString < $1.id.uuidString })
+        guard local.count + next.rows.count <= ManualBackup.maxEntries else { throw ManualError.tooLarge }
+        _ = try next.bytes()
+        return next
+    }
+
+    func commitFiles(_ next: FilesLibrary, from previous: FilesLibrary, scope: UUID,
+                     vocals: VocalHistory, validate: () throws -> Void) throws {
+        guard scope == fileScope, previous == importedFiles else { throw ManualError.conflict }
+        do {
+            try manual.commitPortable(next, replacing: previous) {
+                #if DEBUG && targetEnvironment(simulator)
+                try afterFilePublication?()
+                #endif
+                try Task.checkCancellation()
+                try validate()
+                guard scope == fileScope, previous == importedFiles else { throw ManualError.conflict }
+                let keys = Set(next.rows.map { $0.id.uuidString })
+                try checkFileIDs(keys, vocals: vocals)
+                _ = try checkedAppleSource()
+                try verifyRestoredWeb()
+                guard keys.isDisjoint(with: local.map { $0.id.uuidString }),
+                      keys.isDisjoint(with: restoredSessions.map(\.id)),
+                      try manual.loadExchange() == exchange, keys.isDisjoint(with: exchange.map(\.id))
+                else { throw ManualError.conflict }
+            }
+        } catch ManualError.uncertain {
+            filesError = true
+            throw ManualError.uncertain
+        } catch {
+            _ = try checkedLibrary()
+            throw error
+        }
+        importedFiles = next
     }
 }

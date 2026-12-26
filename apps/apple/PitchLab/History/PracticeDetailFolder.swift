@@ -22,7 +22,7 @@ struct PracticeDetailFolder {
         var direction: DirectionAnswer { self == .higher ? .higher : .lower }
     }
 
-    struct Trial: Codable, Identifiable, Sendable {
+    struct Trial: Codable, Equatable, Identifiable, Sendable {
         let id: Int
         let firstHz: Double
         let secondHz: Double
@@ -112,7 +112,7 @@ struct PracticeDetailFolder {
 
     // The native v2 receipt has a distinct prefix so the permissive v1
     // practice reader cannot consume a damaged or downgraded v2 document.
-    private struct Receipt: Codable {
+    struct Receipt: Codable, Equatable {
         let profile: String
         let summary: HistoryEntry
         let volume: Double
@@ -168,6 +168,23 @@ struct PracticeDetailFolder {
               let detail = try? JSONDecoder().decode(Detail.self, from: data),
               detail.agrees(with: entry) else { return nil }
         return detail
+    }
+
+    /// A pre-consent v1 detail remains readable, but is never portable.
+    func portableAnswer(for entry: HistoryEntry) throws -> Receipt? {
+        let path = file(entry.id)
+        let bytes: Data
+        do { bytes = try DirectionFileInput.verifiedBytes(path) }
+        catch ManualError.missing { return nil }
+        guard bytes.count <= Self.maxBytes else { throw ManualError.tooLarge }
+        guard bytes.starts(with: "2\n".utf8) else {
+            guard entry.mode == .practice, try JSONDecoder().decode(Detail.self, from: bytes).agrees(with: entry)
+            else { throw ManualError.invalid }
+            return nil
+        }
+        let answer = try JSONDecoder().decode(Receipt.self, from: bytes.dropFirst(2))
+        guard try answer.encoded() == bytes, answer.verified(for: entry) != nil else { throw ManualError.invalid }
+        return answer
     }
 
     // Never make room by deleting existing answers. One exclusive publication
