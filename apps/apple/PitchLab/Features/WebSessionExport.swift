@@ -191,6 +191,8 @@ struct WebSessionExport: View {
                     }
                 } label: {
                     Text("Selected rounds as CSV · \(selection.ids.count)", tableName: "WebRestore")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("web-csv-export")
                 Button {
