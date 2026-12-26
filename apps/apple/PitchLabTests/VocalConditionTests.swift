@@ -102,6 +102,46 @@ struct VocalConditionTests {
         return try reopened.performance(selection: selection, calendar: .current, revision: reopened.revision)
     }
 
+    @Test func homeUsesOnlyThreeLatestEligibleGroupsAndFiveRecentPoints() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = VocalHistory(folder: folder)
+        let empty = try VocalOverview(history: history, revision: history.revision)
+        #expect(empty.groups.isEmpty)
+        let series = try (1...7).map { try row($0) }
+        let assessment = try row(8, mode: "unassisted")
+        let delayed = try row(9, mode: "delayed")
+        let all = try series + [row(0, replay: true), assessment, delayed, row(10, setup: false),
+            row(11, conditions: .init(noise: "x")), row(12, mode: "unassisted", rates: [44100, 48000, 44100])]
+        // Reverse insertion order to make file order differ from completion order.
+        for item in all.reversed() { try #require(history.save(item)) }
+        let rev = history.revision
+        let data = try VocalOverview(history: history, revision: rev)
+        #expect(data.missingSetup == 1 && data.missingConditions == 1 && data.mixedRates == 1)
+        #expect(data.groups.map(\.mode) == [.delayed, .unassisted, .guided])
+        #expect(data.groups.map(\.sessions) == [1, 1, 7])
+        try #require(data.groups.count == 3)
+        #expect(data.groups[2].points.map(\.date) == series.suffix(5).map(\.date))
+        let missing = try #require(data.groups[0].points.first)
+        #expect(missing.measurable == 0 && missing.errors.isEmpty && missing.deviations.isEmpty)
+        let point = try #require(data.groups[1].points.first)
+        #expect(point.responses == 3 && point.measurable == 2 && point.successful == 1)
+        #expect(abs(point.coverage - 0.6) < 1e-10 && point.errors == [4, 10])
+        #expect(point.initialErrors.isEmpty && point.qualificationTimes.isEmpty)
+        let display = String(reflecting: data)
+        for secret in [conditions.device, conditions.noise, conditions.notes, "targetHz", "traceEvidence",
+                       assessment.id.uuidString, "VocalPerformance.Pair"] {
+            #expect(!display.contains(secret))
+        }
+        try #require(history.delete(delayed, reviewedAt: rev))
+        #expect(throws: ManualError.conflict) { try VocalOverview(history: history, revision: rev) }
+        let refreshed = try VocalOverview(history: history, revision: history.revision)
+        #expect(refreshed.groups.last?.replayed == true)
+        try FileManager.default.removeItem(at: folder.appending(path: "vocal-summaries-v1.json"))
+        #expect(throws: (any Error).self) { try VocalOverview(history: history, revision: history.revision) }
+        #expect(history.failed && history.visibleSummaries.isEmpty)
+    }
+
     @Test func pairsUseAllMatchingDrawsAndTrendsUseOnlyFiveRecentSessions() throws {
         var rows = try (1...7).map { try row($0) }
         rows += try [row(8, target: 221), row(9, mode: "unassisted", target: 221),

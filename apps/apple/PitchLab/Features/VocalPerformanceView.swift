@@ -104,19 +104,8 @@ struct VocalPerformanceView: View {
         ForEach(data.trends.indices, id: \.self) { index in
             let trend = data.trends[index]
             Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    switch trend.mode {
-                    case .control: Text(trend.motion?.title ?? "Pitch Control")
-                    case .guided: Text("Matching · Guided", tableName: "Attempts")
-                    case .delayed: Text("Matching · Delayed feedback", tableName: "Attempts")
-                    case .unassisted: Text("Matching · Unassisted assessment", tableName: "Attempts")
-                    }
-                    if let tolerance = trend.tolerance, let hold = trend.holdMs { settings(tolerance, hold) }
-                    if trend.replayed { Text("Reference replayed") }
-                    if trend.sessions == 1 {
-                        Text("One observation only", tableName: "VocalConditions").foregroundStyle(Color.pitchMuted)
-                    }
-                }.accessibilityElement(children: .combine)
+                VocalTrendHeading(trend: trend)
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("performance-series-\(index)").pitchRow()
                 ForEach(trend.points.indices, id: \.self) { position in
                     VStack(alignment: .leading, spacing: 8) {
@@ -131,5 +120,27 @@ struct VocalPerformanceView: View {
 
     private func settings(_ tolerance: Int, _ hold: Int) -> Text {
         Text("±\(tolerance) cents · \(hold) ms", tableName: "VocalConditions")
+    }
+}
+
+struct VocalTrendHeading: View {
+    let trend: VocalPerformance.Trend
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch trend.mode {
+            case .control: Text(trend.motion?.title ?? "Pitch Control")
+            case .guided: Text("Matching · Guided", tableName: "Attempts")
+            case .delayed: Text("Matching · Delayed feedback", tableName: "Attempts")
+            case .unassisted: Text("Matching · Unassisted assessment", tableName: "Attempts")
+            }
+            if let tolerance = trend.tolerance, let hold = trend.holdMs {
+                Text("±\(tolerance) cents · \(hold) ms", tableName: "VocalConditions")
+            }
+            if trend.replayed { Text("Reference replayed") }
+            if trend.sessions == 1 {
+                Text("One observation only", tableName: "VocalConditions").foregroundStyle(Color.pitchMuted)
+            }
+        }
     }
 }

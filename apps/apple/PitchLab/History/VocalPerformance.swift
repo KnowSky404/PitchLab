@@ -138,3 +138,17 @@ extension VocalHistory {
         return VocalPerformance(rows: selection.rows(rows, calendar: calendar))
     }
 }
+
+/// Home never retains the full report or matched feedback pairs.
+struct VocalOverview {
+    let groups: [VocalPerformance.Trend]
+    let missingSetup, missingConditions, mixedRates: Int
+
+    @MainActor init(history: VocalHistory, revision: UUID) throws {
+        let data = try history.performance(selection: .init(), calendar: .current, revision: revision)
+        groups = Array(data.trends.prefix(3))
+        missingSetup = data.missingSetup
+        missingConditions = data.missingConditions
+        mixedRates = data.mixedRates
+    }
+}
