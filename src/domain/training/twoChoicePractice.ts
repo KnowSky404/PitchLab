@@ -1,6 +1,7 @@
 import type { ToneEvent } from "../../audio/toneSchedule";
 
-export const practiceLength = 8;
+const perChoice = 4;
+export const practiceLength = perChoice * 2;
 export const replayLimit = 2;
 type Word = () => number;
 
@@ -15,8 +16,6 @@ export function sample(count: number, word: Word) {
   throw Error("Random source unavailable");
 }
 
-// Eight unscored questions. The protocol supplies immutable events and derives
-// feedback from them. The block retains only the current response.
 export function twoChoicePractice<
   Id extends string,
   C extends string,
@@ -26,9 +25,26 @@ export function twoChoicePractice<
   choices: readonly [C, C],
   create: (choice: C, word: Word, withinChoice: number) => P,
 ) {
-  if (choices[0] === choices[1]) throw RangeError("Expected distinct choices");
+  return balancedPractice(protocolId, choices, create);
+}
+
+// Four presentations per alternative. Preserve the original draw order by
+// generating one category at a time and then shuffling the entire block.
+export function balancedPractice<
+  Id extends string,
+  C extends string,
+  P extends readonly ToneEvent[],
+>(
+  protocolId: Id,
+  options: readonly [C, C] | readonly [C, C, C],
+  create: (choice: C, word: Word, withinChoice: number) => P,
+) {
+  const choices = Object.freeze([...options]);
+  if ((choices.length !== 2 && choices.length !== 3) || new Set(choices).size !== choices.length)
+    throw RangeError("Expected two or three distinct choices");
   type Practice = Readonly<{
     protocolId: Id;
+    choices: readonly C[];
     version: 1;
     volume: number;
     prompts: readonly P[];
@@ -39,9 +55,8 @@ export function twoChoicePractice<
   }>;
   function start(volume: number, word: Word): Practice {
     if (!Number.isInteger(volume) || volume < 1 || volume > 100) throw RangeError("Invalid volume");
-    const perChoice = practiceLength / 2;
-    const prompts = Array.from({ length: practiceLength }, (_, i) =>
-      create(choices[i < perChoice ? 0 : 1], word, i % perChoice),
+    const prompts = Array.from({ length: choices.length * perChoice }, (_, i) =>
+      create(choices[Math.floor(i / perChoice)], word, i % perChoice),
     );
     for (let i = prompts.length - 1; i > 0; i--) {
       const j = sample(i + 1, word);
@@ -49,6 +64,7 @@ export function twoChoicePractice<
     }
     return Object.freeze({
       protocolId,
+      choices,
       version: 1,
       volume,
       prompts: Object.freeze(prompts),
@@ -57,12 +73,22 @@ export function twoChoicePractice<
       phase: "playing",
     });
   }
+  function checkSet(r: Practice) {
+    if (
+      r.choices !== choices ||
+      r.protocolId !== protocolId ||
+      r.prompts.length !== choices.length * perChoice
+    )
+      throw RangeError("Wrong practice set");
+  }
   function ended(r: Practice): Practice {
+    checkSet(r);
     if (r.phase !== "playing") throw Error("Unexpected end");
     return Object.freeze({ ...r, phase: "ready" });
   }
   function playMore(r: Practice): Practice {
-    if (r.phase === "feedback" && r.index < practiceLength - 1)
+    checkSet(r);
+    if (r.phase === "feedback" && r.index < r.prompts.length - 1)
       return Object.freeze({
         ...r,
         index: r.index + 1,
@@ -74,12 +100,13 @@ export function twoChoicePractice<
     return Object.freeze({ ...r, replays: r.replays + 1, phase: "playing" });
   }
   function answer(r: Practice, response: C): Practice {
+    checkSet(r);
     if (r.phase !== "ready" || !choices.includes(response)) throw Error("Invalid response");
     return Object.freeze({
       ...r,
       response,
-      phase: r.index === practiceLength - 1 ? "done" : "feedback",
+      phase: r.index === r.prompts.length - 1 ? "done" : "feedback",
     });
   }
-  return { start, ended, playMore, answer };
+  return { choices, start, ended, playMore, answer };
 }
