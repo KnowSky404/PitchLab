@@ -527,6 +527,100 @@ struct WebRestoreTests {
         #expect(try intent.confirm(again, history: store, vocals: local) != nil)
     }
 
+    @Test func selectAllMatchesExportsExactlyTheFilteredRowsInEveryFormat() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = vocalStore
+        _ = try preview([fixture()] + vocalRows(), store).confirm(in: store)
+        let original = try Data(contentsOf: mixedFile)
+        let rows = store.restoredSessions
+        let filtered = RestoredFilters(webProtocol: .matching).rows(rows, calendar: .current)
+        let visible = Set(filtered.map(\.id))
+        #expect(visible == ["test-vocal-2", "test-vocal-3", "test-vocal-4"])
+        let intent = WebExportIntent()
+        intent.begin(from: intent.scope, history: store, visible: visible)
+        let empty = try #require(intent.selection)
+        #expect(empty.ids.isEmpty)
+        intent.set("test-vocal-2", enabled: true, in: empty.id, history: store)
+        intent.toggleAll(in: empty, history: store)
+        let partial = try #require(intent.selection)
+        #expect(partial.ids == ["test-vocal-2"])
+        intent.toggleAll(in: partial, history: store)
+        let full = try #require(intent.selection)
+        #expect(full.id != partial.id && full.ids == visible && intent.review == nil)
+        intent.set("test-vocal-3", enabled: false, in: partial.id, history: store)
+        try intent.prepare(in: partial.id, history: store, vocals: vocals)
+        #expect(intent.review == nil && intent.selection == full)
+
+        let ordered = rows.filter { visible.contains($0.id) }.sorted { $0.start > $1.start }
+        let locale = Locale(identifier: "en")
+        for format in [WebExportReview.Format.json, .sessions, .trials, .markdown] {
+            try intent.prepare(in: full.id, history: store, vocals: vocals, format: format)
+            let plan = try #require(intent.review)
+            #expect(plan.count == 3 && plan.vocalCount == 3)
+            intent.toggleAll(in: full, history: store)
+            #expect(intent.selection == full)
+            let result = try intent.confirm(plan, history: store, vocals: vocals, locale: locale)
+            let bytes = try #require(result)
+            switch format {
+            case .json:
+                #expect(try WebRestoreSource(bytes: bytes).rows == rows.filter { visible.contains($0.id) })
+            case .sessions, .trials:
+                #expect(try bytes == WebHistoryCSV.encode(ordered, trials: format == .trials))
+            case .markdown:
+                #expect(try bytes == WebHistoryMarkdown(locale: locale).encode(ordered))
+            }
+            #expect(try intent.confirm(plan, history: store, vocals: vocals) == nil)
+        }
+        intent.toggleAll(in: full, history: store)
+        #expect(intent.selection?.ids.isEmpty == true && intent.scope != full.id)
+        #expect(throws: ManualError.conflict) {
+            try intent.prepare(in: intent.scope, history: store, vocals: vocals)
+        }
+        #expect(try Data(contentsOf: mixedFile) == original)
+    }
+
+    @Test func bulkSelectionRejectsExpiredScopesAndStillRequiresTraceConsent() throws {
+        defer { cleanup() }
+        let store = HistoryStore(root: root)
+        let vocals = vocalStore
+        let points = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let traced = try vocalRows()[0].replacingOccurrences(of: #""trace":null"#, with: #""trace":[\#(points)]"#)
+        let plan = try preview([fixture(), traced], store)
+        let undo = try plan.confirm(in: store, allowingTracesFor: plan.id)
+        let ids = Set(store.restoredSessions.map(\.id))
+        let intent = WebExportIntent()
+        func start(_ visible: Set<String>?) throws -> WebExportSelection {
+            intent.reset()
+            intent.begin(from: intent.scope, history: store, visible: visible)
+            return try #require(intent.selection)
+        }
+        for invalid in [nil, Set<String>(), ids.union(["missing"])] {
+            let empty = try start(invalid)
+            intent.toggleAll(in: empty, history: store)
+            #expect(intent.selection == empty)
+        }
+        let old = try start(ids)
+        let current = try start(ids)
+        intent.toggleAll(in: old, history: store)
+        #expect(intent.selection == current)
+        intent.toggleAll(in: current, history: store)
+        try intent.prepare(in: intent.scope, history: store, vocals: vocals)
+        let export = try #require(intent.review)
+        #expect(export.traceCount == 1 && export.count == 2)
+        #expect(throws: ManualError.conflict) { try export.data(history: store, vocals: vocals) }
+        intent.dismiss(export.id)
+        let selected = try #require(intent.selection)
+        intent.toggleAll(in: selected, history: store)
+        let cleared = try #require(intent.selection)
+        intent.toggleAll(in: cleared, history: store)
+        #expect(try intent.confirm(export, history: store, vocals: vocals) == nil)
+        let stale = try start(ids)
+        try undo.confirm(in: store)
+        intent.toggleAll(in: stale, history: store)
+        #expect(intent.selection == stale && intent.review == nil)
+    }
+
     @Test func selectionNeverExpandsAndRechecksEvenExcludedRows() throws {
         defer { cleanup() }
         let store = HistoryStore(root: root)
