@@ -3,14 +3,14 @@ import { leadMs, prepareLegacy, prepareTones, type Sound, type ToneEvent } from 
 const reference: Sound = { durationMs: 820, gapMs: 0, attackMs: 12, releaseMs: 35, peakGain: 0.16 };
 type Outcome = "ended" | "cancelled" | "error";
 type Plan = ReturnType<typeof prepareTones>;
-type Voice = { osc: OscillatorNode; gain?: GainNode };
+type Voice = { osc: OscillatorNode; gain: GainNode };
 const graceMs = 4000;
 function watchdog(fail: () => void, ms: number) {
   const timer = setTimeout(fail, ms);
   return () => clearTimeout(timer);
 }
 
-function dispose({ osc, gain }: Voice) {
+function dispose({ osc, gain }: { osc: OscillatorNode; gain?: GainNode }) {
   try {
     osc.stop();
   } catch {
@@ -28,26 +28,24 @@ function dispose({ osc, gain }: Voice) {
   }
 }
 
-function configureVoice(ctx: AudioContext, tone: ReturnType<Plan["scheduleAt"]>[number]) {
-  const { frequencyHz, peak, at, attackEnd, releaseStart, end } = tone;
+function allocateVoice(ctx: AudioContext): Voice {
   const osc = ctx.createOscillator();
-  const voice: Voice = { osc };
   try {
-    const gain = ctx.createGain();
-    voice.gain = gain;
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(frequencyHz, at);
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(peak, attackEnd);
-    gain.gain.setValueAtTime(peak, releaseStart);
-    gain.gain.linearRampToValueAtTime(0, end);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    return voice;
+    return { osc, gain: ctx.createGain() };
   } catch (error) {
-    dispose(voice);
+    dispose({ osc });
     throw error;
   }
+}
+
+function configureVoice({ osc, gain }: Voice, tone: ReturnType<Plan["scheduleAt"]>[number]) {
+  const { frequencyHz, peak, at, attackEnd, releaseStart, end } = tone;
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(frequencyHz, at);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(peak, attackEnd);
+  gain.gain.setValueAtTime(peak, releaseStart);
+  gain.gain.linearRampToValueAtTime(0, end);
 }
 
 export class Engine {
@@ -125,12 +123,29 @@ export class Engine {
         ctx.addEventListener("statechange", check);
         check();
         if (!current()) return;
-        const now = ctx.currentTime;
-        const tones = plan.scheduleAt(now, ctx.sampleRate);
-        for (const tone of tones) {
-          const voice = configureVoice(ctx, tone);
+        // A cold oscillator allocation can take longer than the scheduling lead.
+        // Preflight the entire plan first, then allocate only disconnected nodes.
+        const checkedAt = ctx.currentTime;
+        const count = plan.scheduleAt(checkedAt, ctx.sampleRate).length;
+        for (let i = 0; i < count; i++) {
+          const voice = allocateVoice(ctx);
           if (!current()) return dispose(voice);
           voices.push(voice);
+        }
+        check();
+        if (!current()) return;
+        // Anchor automation once. Never shift an armed schedule or retry a late start.
+        const now = ctx.currentTime;
+        if (now < checkedAt || now - checkedAt >= graceMs / 1000) return fail();
+        const tones = plan.scheduleAt(now, ctx.sampleRate);
+        for (const [i, tone] of tones.entries()) {
+          const voice = voices[i];
+          configureVoice(voice, tone);
+          if (!current()) return;
+          voice.osc.connect(voice.gain);
+          if (!current()) return;
+          voice.gain.connect(ctx.destination);
+          if (!current()) return;
         }
         let remaining = voices.length;
         for (const { osc } of voices) {

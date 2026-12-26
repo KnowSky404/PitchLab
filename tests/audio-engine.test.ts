@@ -255,6 +255,47 @@ test("interruption, closed or suspended context and playback deadline are termin
   }
 });
 
+test("cold allocation precedes the single scheduling origin for both APIs", async () => {
+  for (const legacy of [false, true]) {
+    const { engine, ctx, calls, oscillators, retired } = harness();
+    ctx.inject = (stage, i) => {
+      if (stage === "osc" && i === 0) ctx.currentTime += 0.05;
+    };
+    const result = legacy
+      ? engine.play([440, 880], 35, protocol("practice", 1200))
+      : engine.playSchedule(pair, 35);
+    await flush();
+    const origin = 1.05 + 0.035;
+    expect(calls("start")).toEqual([
+      ["start", 0, origin],
+      ["start", 1, origin + 0.6],
+    ]);
+    expect(calls("frequency")).toEqual([
+      ["frequency", 0, 440, origin],
+      ["frequency", 1, 880, origin + 0.6],
+    ]);
+    for (const osc of oscillators) osc.onended?.();
+    expect(await result).toBe("ended");
+    retired();
+  }
+});
+
+test("clock regression, stalls and interruption during allocation release the disconnected graph", async () => {
+  for (const clock of [0.99, 5, Infinity, NaN, 1]) {
+    const { engine, ctx, calls, retired } = harness();
+    ctx.inject = (stage, i) => {
+      if (stage === "gain" && i === 1) {
+        ctx.currentTime = clock;
+        if (clock === 1) ctx.state = "interrupted";
+      }
+    };
+    expect(await engine.playSchedule(pair, 35)).toBe("error");
+    expect(calls("frequency")).toHaveLength(0);
+    expect(calls("start")).toHaveLength(0);
+    retired();
+  }
+});
+
 test("an expired, regressing or invalid clock after setup starts nothing", async () => {
   for (const clock of [1.035, 1.04, 0.9, NaN, Infinity]) {
     const { engine, ctx, calls, retired } = harness();
@@ -290,7 +331,7 @@ test("failure at each setup and scheduling stage unwinds even partial allocation
 });
 
 test("cancellation during setup or between starts clears all handlers before stop", async () => {
-  for (const stage of ["gain", "output", "start", "end"]) {
+  for (const stage of ["gain", "frequency", "wire", "output", "start", "end"]) {
     const { engine, ctx, calls, oscillators, retired } = harness();
     const handlers: number[] = [];
     ctx.inject = (op, i) => {
@@ -300,6 +341,7 @@ test("cancellation during setup or between starts clears all handlers before sto
     };
     expect(await engine.playSchedule(pair, 35)).toBe("cancelled");
     expect(calls("start")).toHaveLength(["start", "end"].includes(stage) ? 1 : 0);
+    if (stage === "frequency" || stage === "wire") expect(calls("output")).toHaveLength(0);
     expect(handlers.every((n) => n === 0)).toBe(true);
     retired();
   }
