@@ -677,3 +677,113 @@ extension HistoryStore {
         restoreRevision = UUID()
     }
 }
+
+extension HistoryStore {
+    /// One explicit Files review. Never promote a shared or account record to local history.
+    struct AppleFileReview: Identifiable {
+        let id = UUID()
+        fileprivate let token: UUID
+        fileprivate let local: [HistoryEntry]
+        fileprivate let original: Data?
+        fileprivate let incoming: [HistoryEntry]?
+        fileprivate let newRows: [HistoryEntry]
+        var restoring: Bool { incoming != nil }
+        var count: Int { incoming?.count ?? local.count }
+        var additions: Int { newRows.count }
+        var duplicates: Int { count - additions }
+    }
+
+    func reviewAppleFile(_ data: Data? = nil, vocals: VocalHistory) throws -> AppleFileReview {
+        try Task.checkCancellation()
+        guard let token = webRestoreToken else { throw ManualError.conflict }
+        let incoming = try data.map(ManualBackup.decode)
+        return try appleFilePlan(token: token, original: checkedAppleSource(), incoming: incoming, vocals: vocals)
+    }
+
+    private func checkedAppleSource() throws -> Data? {
+        do {
+            let original = try manual.applePreimage()
+            let prior = try original.map(ManualBackup.decode) ?? []
+            let rows = try device.backupScores() + prior
+            guard Set(rows.map(\.id)).count == rows.count,
+                  rows.sorted(by: Self.newestFirst) == local.sorted(by: Self.newestFirst)
+            else { throw ManualError.conflict }
+            return original
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            invalidateBackupCache()
+            throw error
+        }
+    }
+
+    private func invalidateBackupCache() {
+        // Hide unverifiable imports. Never delete a file or publish an
+        // independently changed row. Keep verified original device scores.
+        storageError = true
+        let verified = (try? device.backupScores()) ?? []
+        let original = Dictionary(verified.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        local.removeAll { original[$0.id] != $0 }
+    }
+
+    private func appleFilePlan(
+        token: UUID, original: Data?, incoming: [HistoryEntry]?, vocals: VocalHistory
+    ) throws -> AppleFileReview {
+        guard token == webRestoreToken else { throw ManualError.conflict }
+        let rows = local.sorted(by: Self.newestFirst)
+        guard !(incoming ?? rows).isEmpty else { throw ManualError.invalid }
+        let combined = try ManualBackup.merge(rows, incoming ?? [])
+        _ = try ManualBackup.encode(combined)
+        try manual.rejectAccountIDs(in: combined)
+        let additions = Array(combined.dropFirst(rows.count))
+        if !additions.isEmpty {
+            let ids = Set(additions.map(\.id))
+            guard try manual.loadExchange() == exchange,
+                  ids.isDisjoint(with: try vocals.verifiedRows().map(\.id)),
+                  ids.isDisjoint(with: try vocals.attempts.publishedIDs()),
+                  ids.isDisjoint(with: try attempts(for: .practice).publishedIDs()),
+                  ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs()),
+                  try practicePause.load().map({ !ids.contains($0.id) }) ?? true
+            else { throw ManualError.conflict }
+            try verifyRestoredWeb()
+            let keys = Set(ids.map(\.uuidString))
+            guard keys.isDisjoint(with: exchange.map(\.id)),
+                  keys.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
+        }
+        return AppleFileReview(token: token, local: rows, original: original, incoming: incoming, newRows: additions)
+    }
+
+    /// No suspension between source revalidation, publishing and updating the visible store.
+    func confirmAppleFile(_ plan: AppleFileReview, vocals: VocalHistory) throws -> Data? {
+        try Task.checkCancellation()
+        guard plan.token == webRestoreToken else { throw ManualError.conflict }
+        let current = try appleFilePlan(token: plan.token, original: checkedAppleSource(),
+                                        incoming: plan.incoming, vocals: vocals)
+        guard current.local == plan.local, current.original == plan.original,
+              current.newRows == plan.newRows else { throw ManualError.conflict }
+        if !plan.restoring { return try ManualBackup.encode(plan.local) }
+        guard !plan.newRows.isEmpty else { return nil }
+        let prior = try plan.original.map(ManualBackup.decode) ?? []
+        do {
+            try manual.commitAppleBackup(prior + plan.newRows, replacing: plan.original) {
+                #if DEBUG && targetEnvironment(simulator)
+                try afterFilePublication?()
+                #endif
+                try Task.checkCancellation()
+                guard try (device.backupScores() + prior).sorted(by: Self.newestFirst) == plan.local,
+                      try appleFilePlan(token: plan.token, original: plan.original,
+                                        incoming: plan.incoming, vocals: vocals).local == plan.local
+                else { throw ManualError.conflict }
+                try Task.checkCancellation()
+            }
+        } catch ManualError.uncertain {
+            invalidateBackupCache()
+            throw ManualError.uncertain
+        } catch {
+            _ = try checkedAppleSource()
+            throw error
+        }
+        local += plan.newRows
+        return nil
+    }
+}

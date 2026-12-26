@@ -66,6 +66,7 @@ struct VocalAttempts {
         }
     }
 
+    func publishedIDs() throws -> [UUID] { try file.publishedIDs() }
     func load() throws -> [VocalAttempt] { try file.load() }
 
     func replace(_ old: VocalAttempt?, with next: VocalAttempt?) throws {

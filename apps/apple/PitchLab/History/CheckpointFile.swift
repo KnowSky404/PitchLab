@@ -21,6 +21,9 @@ struct CheckpointFile<Row: Identifiable & Equatable> {
         Data((["1"] + rows.map(line)).joined(separator: "\n").utf8)
     }
 
+    // Backup collision checks must not perform restart cleanup.
+    func publishedIDs() throws -> [Row.ID] { try readPublished().map(\.id) }
+
     func load() throws -> [Row] {
         try discardPending()
         return try readPublished()
