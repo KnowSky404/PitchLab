@@ -474,6 +474,10 @@ final class HistoryStore {
         invalidate()
         defaults.removeObject(forKey: consentKey)
         binding = nil
+        returnToLocalHistory()
+    }
+
+    private func returnToLocalHistory() {
         // Account cache entries may have arrived while local files were
         // hidden. Apply the same conflict policy here and on cold launch.
         if !importedFiles.rows.isEmpty {
@@ -487,7 +491,8 @@ final class HistoryStore {
         answerEpoch = UUID()
         guard enabled || operation != nil else { return }
         invalidate()
-        status = enabled ? .pending : .local
+        if enabled { status = .pending }
+        else { returnToLocalHistory() }
     }
 
     func accountChanged() {

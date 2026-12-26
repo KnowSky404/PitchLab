@@ -12,10 +12,12 @@ private final class MemoryCloud: HistoryCloud {
     var failWrites = false
     var accountFailure: HistoryCloudError?
     var readFailure: HistoryCloudError?
+    var onAccount: (() -> Void)?
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
 
     func account() throws -> String {
+        onAccount?()
         if let accountFailure { throw accountFailure }
         guard let current else { throw HistoryCloudError.unavailable }
         return current
@@ -67,7 +69,8 @@ struct HistorySyncTests {
         return round
     }
 
-    @Test func laterAccountCollisionKeepsOriginalsAndHidesImportedAnswersUntilResolved() async throws {
+    @Test(arguments: [false, true])
+    func laterAccountCollisionKeepsOriginalsAndHidesImportedAnswersUntilResolved(_ interrupt: Bool) async throws {
         defer { cleanup() }
         let phone = try device("phone")
         let pad = try device("pad")
@@ -85,11 +88,22 @@ struct HistorySyncTests {
         let original = root.appending(path: "pad/manual").appending(path: FilesLibrary.filename)
         let preimage = try Data(contentsOf: original)
         cloud.rows["A"] = [score]
+        var checks = 0
+        cloud.onAccount = { [weak pad] in
+            checks += 1
+            // The third check occurs after caching and before consent publication.
+            if checks == 3 && interrupt { pad?.suspend() }
+        }
         pad.enable()
         await pad.waitForIdle()
-        #expect(pad.entries == [score])
+        #expect(checks == 3)
         #expect(pad.checkedFileRow(score.id) == nil)
-        pad.disable()
+        if interrupt {
+            #expect(!pad.enabled && pad.status == .local && pad.entries.isEmpty)
+        } else {
+            #expect(pad.entries == [score])
+            pad.disable()
+        }
         for history in [pad, try device("pad")] {
             #expect(history.filesError && history.importedFileRows.isEmpty)
             #expect(history.checkedFileRow(score.id) == nil)
