@@ -21,7 +21,7 @@ struct DirectionView: View {
     @State private var previous = 0
     @State private var pauseFailed = false
     @State private var consentID = UUID()
-    @State private var keepAttempt = false
+    @State private var retainedMode: DirectionMode?
     @State private var attemptStart = ContinuousClock.now
     @State private var writer = AttemptWriter()
     @State private var attemptFailed = false
@@ -165,16 +165,22 @@ struct DirectionView: View {
             }
             primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
                     icon: "play.fill", id: "start-round", action: start)
-            if setupState.mode == .practice && history.allowsAttempt {
+            if history.allowsAttempt {
                 let consent = consentID
-                Toggle(isOn: Binding(get: { keepAttempt }, set: { enabled in
-                    guard scene == .active, round == nil, consentID == consent else { return }
-                    keepAttempt = enabled
+                let mode = setupState.mode
+                Toggle(isOn: Binding(get: { retainedMode == mode }, set: { enabled in
+                    guard scene == .active, round == nil, consentID == consent,
+                          history.allowsAttempt, setupState.mode == mode else { return }
+                    retainedMode = enabled ? mode : nil
                 })) {
-                    Text("Keep progress if this round ends early", tableName: "Attempts")
+                    Text(mode == .practice ? "Keep progress if this round ends early"
+                         : "Keep counts if this assessment ends early", tableName: "Attempts")
                 }
-                .accessibilityIdentifier("keep-attempt")
-                Text("Only completed rounds count. Keep an ID, start time, elapsed time, mode, interval and counts on this device until deleted in History. No answers, sync or resume. Up to 32 unfinished rounds.", tableName: "Attempts")
+                .id(mode.rawValue)
+                .accessibilityIdentifier(mode == .practice ? "keep-attempt" : "keep-assessment")
+                Text(mode == .practice
+                     ? "Only completed rounds count. Keep an ID, start time, elapsed time, mode, interval and counts on this device until deleted in History. No answers, sync or resume. Up to 32 unfinished rounds."
+                     : "For this assessment only. Keep an ID, start time, elapsed time, difficulty, status and counts on this device until deleted in History. No answers, score, sync, export or resume. Up to 32 unfinished assessments.", tableName: "Attempts")
                     .font(.footnote).foregroundStyle(Color.pitchMuted)
             } else {
                 Text("Only completed rounds are added to History.")
@@ -556,13 +562,13 @@ struct DirectionView: View {
 
     private func resetConsent() {
         consentID = UUID()
-        keepAttempt = false
+        retainedMode = nil
     }
 
     private func start() {
         guard scene == .active, round == nil else { return }
         writer = AttemptWriter()
-        let optedIn = keepAttempt && setupState.mode == .practice && history.allowsAttempt
+        let optedIn = retainedMode == setupState.mode && history.allowsAttempt
         resetConsent()
         attemptFailed = false
         do {
@@ -586,10 +592,10 @@ struct DirectionView: View {
         if begin { attemptStart = .now }
         let next = retire || !history.allowsAttempt ? nil : DirectionAttempt(
             round, id: playback.id, started: checkpoint?.started ?? Int64(Date.now.timeIntervalSince1970),
-            elapsed: attemptStart.duration(to: .now).components.seconds
+            elapsed: attemptStart.duration(to: .now).components.seconds, for: round.mode
         )
         do {
-            try writer.update(next, begin: begin, in: history.attempts)
+            try writer.update(next, begin: begin, in: history.attempts(for: round.mode))
         } catch {
             attemptFailed = true
         }

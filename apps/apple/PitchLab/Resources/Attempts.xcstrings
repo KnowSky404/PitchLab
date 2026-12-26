@@ -67,17 +67,6 @@
         }
       }
     },
-    "Unfinished Pitch Direction · This device": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未完成的音高辨别 · 本机"
-          }
-        }
-      }
-    },
     "Delete this checkpoint?": {
       "extractionState": "manual",
       "localizations": {
@@ -118,6 +107,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "成绩无法核对。删除此进度记录不会改变任何成绩。"
+          }
+        }
+      }
+    },
+    "Keep counts if this assessment ends early": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次评估提前结束时保留计数"
+          }
+        }
+      }
+    },
+    "For this assessment only. Keep an ID, start time, elapsed time, difficulty, status and counts on this device until deleted in History. No answers, score, sync, export or resume. Up to 32 unfinished assessments.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅本次评估有效。编号、开始时间、用时、难度、状态和计数仅保存在本机，直到从「记录」删除。未完成评估不含答案或成绩，不同步、不导出、不能续答。最多保留 32 条。"
+          }
+        }
+      }
+    },
+    "Last saved counts only. No answers or score. Start a new assessment to try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示最后保存的计数，不含答案或成绩。要再次评估，请重新开始。"
+          }
+        }
+      }
+    },
+    "Unfinished practice · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的音高辨别练习 · 本机"
+          }
+        }
+      }
+    },
+    "Unfinished assessments · This device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的音高辨别评估 · 本机"
+          }
+        }
+      }
+    },
+    "Delete this assessment checkpoint?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条评估进度记录？"
           }
         }
       }

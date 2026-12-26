@@ -33,12 +33,12 @@ struct DirectionAttemptTests {
         let first = r.play()
         let playing = try row(r)
         try log.replace(nil, with: playing)
-        #expect(try store.unfinishedPractice().rows == [playing])
+        #expect(try store.unfinished(.practice).rows == [playing])
         #expect(playing.valid == 0 && playing.invalid == 1 && playing.omissions == 10)
         r.finish(token: try #require(first), success: true, now: 0)
         let waiting = try row(r)
         try log.replace(playing, with: waiting)
-        #expect(try store.unfinishedPractice().rows == [waiting])
+        #expect(try store.unfinished(.practice).rows == [waiting])
         #expect(waiting.valid == 1 && waiting.invalid == 0 && waiting.omissions == 10)
         let second = r.play()
         try log.replace(waiting, with: playing)
@@ -48,7 +48,7 @@ struct DirectionAttemptTests {
         r.answer(.higher, now: 333)
         let answered = try row(r, elapsed: 4)
         try log.replace(playing, with: answered)
-        #expect(try store.unfinishedPractice().rows == [answered])
+        #expect(try store.unfinished(.practice).rows == [answered])
         #expect(try String(contentsOf: file, encoding: .utf8) == "1\n\(id.uuidString):1800000000:practice:700:incomplete:1:1:0:4")
         #expect(try store.manualRows().isEmpty)
         #expect(store.entries.isEmpty && store.sharedHistory.isEmpty)
@@ -73,14 +73,14 @@ struct DirectionAttemptTests {
             #expect(saved.valid == 1 && saved.invalid == 1 && saved.omissions == 9)
             try log.replace(nil, with: saved)
         }
-        #expect(try store.unfinishedPractice().rows == [left, invalid])
+        #expect(try store.unfinished(.practice).rows == [left, invalid])
         #expect(store.entries.isEmpty)
         #expect(throws: (any Error).self) { try log.replace(left, with: invalid) }
         try log.replace(left, with: nil)
         #expect(try log.load() == [invalid])
     }
 
-    @Test func excludeAssessmentsEmptyAndCompleted() throws {
+    @Test func practiceDefaultExcludesAssessmentsEmptyAndCompleted() throws {
         for value in [try round(), try round(.assessment, answered: 1), try round(answered: 10)] {
             #expect(DirectionAttempt(value, id: id, started: 0, elapsed: 0) == nil)
         }
@@ -94,13 +94,13 @@ struct DirectionAttemptTests {
         r.finish(token: try #require(token), success: true, now: 55)
         let pending = try row(r)
         try log.replace(nil, with: pending)
-        #expect(try store.unfinishedPractice().rows == [pending])
+        #expect(try store.unfinished(.practice).rows == [pending])
         r.answer(.higher, now: 110)
         #expect(store.record(r, id: id))
-        #expect(try store.unfinishedPractice().rows.isEmpty)
+        #expect(try store.unfinished(.practice).rows.isEmpty)
         #expect(try log.load().isEmpty)
         #expect(try store.manualRows().map(\.id) == [id])
-        #expect(try store.unfinishedPractice().rows.isEmpty)
+        #expect(try store.unfinished(.practice).rows.isEmpty)
     }
 
     @Test func failedUpdateRetainsOldValueForCompletionButNeverResurrectsDeletion() throws {
@@ -121,10 +121,10 @@ struct DirectionAttemptTests {
         #expect(!FileManager.default.fileExists(atPath: file.path))
         try FileManager.default.moveItem(at: backup, to: file)
         #expect(try store.record(round(answered: 10), id: id))
-        let recovered = try store.unfinishedPractice()
+        let recovered = try store.unfinished(.practice)
         #expect(recovered.rows == [first] && recovered.conflicts == [id])
         try writer.update(nil, in: log)
-        #expect(try store.unfinishedPractice().rows.isEmpty)
+        #expect(try store.unfinished(.practice).rows.isEmpty)
         #expect(try store.manualRows().map(\.id) == [id])
     }
 
@@ -135,11 +135,11 @@ struct DirectionAttemptTests {
         #expect(try store.record(round(.assessment, answered: 20), id: id))
         let other = try row(round(answered: 1), other: UUID())
         try log.replace(nil, with: other)
-        let list = try store.unfinishedPractice()
+        let list = try store.unfinished(.practice)
         #expect(list.conflicts == [id])
         #expect(list.rows == [other, partial])
         try log.replace(partial, with: nil)
-        #expect(try store.unfinishedPractice() == AttemptList(rows: [other]))
+        #expect(try store.unfinished(.practice) == AttemptList(rows: [other]))
         #expect(store.entries.first?.mode == .assessment)
     }
 
@@ -201,7 +201,7 @@ struct DirectionAttemptTests {
         try Data([42]).write(to: unrelated)
         let bytes = Data(("1\n" + second.line).utf8)
         try bytes.write(to: pending)
-        #expect(try store.unfinishedPractice().rows == [first])
+        #expect(try store.unfinished(.practice).rows == [first])
         #expect(!FileManager.default.fileExists(atPath: pending.path))
         try Data(bytes.prefix(12)).write(to: pending)
         try log.replace(first, with: nil)
@@ -209,7 +209,7 @@ struct DirectionAttemptTests {
         #expect(!FileManager.default.fileExists(atPath: pending.path))
         try FileManager.default.removeItem(at: file)
         try bytes.write(to: pending)
-        #expect(try store.unfinishedPractice().rows.isEmpty)
+        #expect(try store.unfinished(.practice).rows.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: pending.path))
         #expect(try Data(contentsOf: unrelated) == Data([42]))
     }
