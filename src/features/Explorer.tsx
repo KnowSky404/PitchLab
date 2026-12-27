@@ -2,13 +2,19 @@ import { Link } from "react-router";
 import { compare } from "../i18n/comparison";
 import { t } from "../i18n/locale";
 import { Minus, Plus, Square } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from "react";
 import { useData } from "../app/data";
 import { audio } from "../audio/engine";
 import { note } from "../domain/music";
 import { Button } from "../components/Button";
 import { audioError } from "../i18n/zh";
 const shortcuts = "awsedftgyhuj";
+
+// A partly visible button can still be behind the mobile navigation at high zoom.
+function revealControl({ currentTarget }: FocusEvent<HTMLButtonElement>) {
+  if (currentTarget.matches(":focus-visible")) currentTarget.scrollIntoView({ block: "nearest" });
+}
+
 export function Explorer() {
   const { settings } = useData();
   const [octave, setOctave] = useState(4),
@@ -48,7 +54,7 @@ export function Explorer() {
     setOctave((o) => o + by);
   }
   return (
-    <div className="stack">
+    <div className="stack explorer">
       <h1>{t("音符探索")}</h1>
       <section className="panel stack">
         <div className="line flex-wrap gap-3">
@@ -58,8 +64,13 @@ export function Explorer() {
             </h2>
             <p>MIDI {active.midi} · A4 = 440 Hz</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" disabled={!playing} onClick={() => audio.stop()}>
+          <div className="explorer-controls flex items-center gap-3">
+            <Button
+              variant="ghost"
+              disabled={!playing}
+              onFocus={revealControl}
+              onClick={() => audio.stop()}
+            >
               <Square />
               {t("停止")}
             </Button>
@@ -67,6 +78,7 @@ export function Explorer() {
               aria-label={t("降低八度")}
               variant="outline"
               disabled={octave === 2}
+              onFocus={revealControl}
               onClick={() => shift(-1)}
             >
               <Minus />
@@ -78,6 +90,7 @@ export function Explorer() {
               aria-label={t("升高八度")}
               variant="outline"
               disabled={octave === 6}
+              onFocus={revealControl}
               onClick={() => shift(1)}
             >
               <Plus />
@@ -96,6 +109,7 @@ export function Explorer() {
                 className={black ? "black" : "white"}
                 aria-pressed={i === selected}
                 aria-keyshortcuts={key}
+                onFocus={revealControl}
                 style={
                   black
                     ? { left: `${(([1, 3, 6, 8, 10].indexOf(i) + (i > 4 ? 2 : 1)) * 100) / 7}%` }
