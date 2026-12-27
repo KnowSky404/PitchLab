@@ -5,6 +5,7 @@ import { begin, measure, parseVocal, type Config } from "../src/domain/vocal/ses
 import { defaults, type TrainingRecord } from "../src/storage/schema";
 import { protocol } from "../src/domain/training/protocol";
 import { Training } from "../src/domain/training/session";
+import { duration } from "../src/i18n/zh";
 
 const matching: Config = {
   kind: "matching",
@@ -52,6 +53,42 @@ function vocalAt(order: number, volume = 30) {
   });
 }
 
+async function dashboard(sessions: TrainingRecord[]) {
+  mock.module("../src/app/data", () => ({
+    useData: () => ({ sessions, settings: defaults }),
+  }));
+  const { Dashboard } = await import("../src/features/Dashboard");
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
+}
+
+test("training time rounds once after summing raw durations, including partial sessions", async () => {
+  const partial = new Training(protocol("practice", 100), 30, "partial", () => 0.25, {
+    now: () => 0,
+    iso: () => new Date(0).toISOString(),
+  }).snapshot();
+  const total = async (...times: number[]) => {
+    const rows = times.map((durationMs, i) => ({
+      ...partial,
+      sessionId: String(i),
+      durationMs,
+    }));
+    const text = (await dashboard(rows)).replace(/<[^>]+>/g, "");
+    expect(rows.map((row) => row.durationMs)).toEqual(times);
+    return text;
+  };
+  expect(await total()).toContain("累计训练时长0 秒");
+  expect(await total(19721.5)).toContain(`累计训练时长${duration(19721.5)}`);
+  expect(await total(10400, 10400)).toContain("累计训练时长21 秒");
+  expect(await total(59499)).toContain("累计训练时长59 秒");
+  expect(await total(59500)).toContain("累计训练时长约 1 分钟");
+  expect(await total(89999)).toContain("累计训练时长约 1 分钟");
+  expect(await total(90000)).toContain("累计训练时长约 2 分钟");
+});
+
 test("dashboard finds five complete vocal sessions even behind newer unrelated rounds", async () => {
   const vocals = Array.from({ length: 6 }, (_, i) => vocalAt(6 - i));
   const sessions: TrainingRecord[] = [
@@ -66,15 +103,7 @@ test("dashboard finds five complete vocal sessions even behind newer unrelated r
     vocalAt(-1, 21),
     vocalAt(-2, 22),
   ];
-  mock.module("../src/app/data", () => ({
-    useData: () => ({ sessions, settings: defaults }),
-  }));
-  const { Dashboard } = await import("../src/features/Dashboard");
-  const markup = renderToStaticMarkup(
-    <MemoryRouter>
-      <Dashboard />
-    </MemoryRouter>,
-  );
+  const markup = await dashboard(sessions);
   expect(markup).toContain("发声表现");
   expect(markup).toContain("n=6");
   expect(markup).toContain("音量 20%");

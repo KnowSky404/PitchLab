@@ -26,9 +26,10 @@ import { Button } from "../components/Button";
 import { modes, audioError, answers, statuses } from "../i18n/zh";
 import { Summary } from "./History";
 
-function feedback(trial: Trial) {
+function feedback(trial: Trial, last = false) {
   return (
     <div className="feedback" role="status">
+      {last && <h3>{t("最后一题")}</h3>}
       <strong className={trial.correct ? "success" : "wrong"}>
         {trial.correct ? <CircleCheck /> : <CircleX />}
         {trial.correct ? t("回答正确") : t("回答错误")}
@@ -41,6 +42,10 @@ function feedback(trial: Trial) {
       </small>
     </div>
   );
+}
+// Move focus once when the answer controls disappear, never on a later save update.
+function focusResult(heading: HTMLHeadingElement | null) {
+  if (document.hasFocus() && document.activeElement === document.body) heading?.focus();
 }
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 export function Direction() {
@@ -138,7 +143,7 @@ export function Direction() {
   const phase = session?.state;
   const current = session?.current;
   return (
-    <div className="narrow stack">
+    <div className="narrow stack direction">
       <h1>{t("音高辨别")}</h1>
       {!session || !p ? (
         <section className="panel stack setup">
@@ -190,8 +195,8 @@ export function Direction() {
           </Button>
         </section>
       ) : phase === "finished" ? (
-        <section className="panel stack">
-          <h2>
+        <section className="panel stack direction-result">
+          <h2 ref={focusResult} tabIndex={-1} aria-describedby="direction-summary">
             {modes[p.mode]}
             {english ? " " : ""}
             {statuses[session.snapshot().status]}
@@ -199,15 +204,22 @@ export function Direction() {
           {current?.reason === "audio" && <div role="alert">{audioError}</div>}
           {session.snapshot().status === "completed" ? (
             <>
-              {p.replay && current && feedback(current)}
-              <Summary s={session.snapshot()} />
-              <p aria-live="polite">
-                {!outcome
-                  ? t("正在保存结果…")
-                  : outcome.state === "failed"
-                    ? t("训练结果未保存")
-                    : t("训练结果已保存")}
+              <div id="direction-summary">
+                <Summary s={session.snapshot()} />
+              </div>
+              <p aria-live="polite" aria-atomic="true">
+                <span>
+                  {!outcome
+                    ? t("正在保存结果…")
+                    : outcome.state === "failed"
+                      ? t("训练结果未保存")
+                      : t("训练结果已保存")}
+                </span>
+                {outcome?.state === "refresh-failed" && (
+                  <small>{t("训练记录未能刷新。请重新加载页面查看已保存的结果。")}</small>
+                )}
               </p>
+              {p.replay && current && feedback(current, true)}
               {p.mode === "assessment" && (
                 <p>
                   {t(
@@ -217,7 +229,9 @@ export function Direction() {
               )}
             </>
           ) : (
-            <p>{t("训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。")}</p>
+            <p id="direction-summary">
+              {t("训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。")}
+            </p>
           )}
           <div className="flex flex-wrap gap-3">
             <Button

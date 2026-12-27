@@ -45,6 +45,7 @@ const catalog = {
   已完成训练: "Completed",
   次: "sessions",
   累计训练时长: "Training time",
+  约: "About",
   秒: "sec",
   分钟: "min",
   最近测评: "Last assessment",
@@ -68,6 +69,7 @@ const catalog = {
   最近练习: "Recent practice",
   回答正确: "Correct",
   回答错误: "Incorrect",
+  最后一题: "Last question",
   第二个音: "Second tone · ",
   "音分）": " cents)",
   "Hz · 频率越高，音越高。": "Hz · Higher frequencies sound higher.",
@@ -89,6 +91,8 @@ const catalog = {
   开始: "Start ",
   关闭提示: "Dismiss notice",
   训练结果已保存: "Results saved",
+  "训练记录未能刷新。请重新加载页面查看已保存的结果。":
+    "History could not refresh. Reload the page to see the saved result.",
   "记录已保存，但训练记录刷新失败。请重新加载页面。":
     "Record saved, but history could not refresh. Reload the page.",
   训练结果未保存: "Results not saved",

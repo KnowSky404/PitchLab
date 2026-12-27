@@ -17,8 +17,11 @@ export const audioError = t("无法播放声音，请检查浏览器的音频权
 export function percent(n: number | null) {
   return n === null ? "—" : `${Math.round(n * 100)}%`;
 }
+export function roundedSeconds(ms: number) {
+  return Math.round(ms / 1000);
+}
 export function duration(ms: number) {
-  const seconds = Math.round(ms / 1000);
+  const seconds = roundedSeconds(ms);
   if (locale === "en")
     return seconds < 60 ? `${seconds} sec` : `${Math.floor(seconds / 60)} min ${seconds % 60} sec`;
   return seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;

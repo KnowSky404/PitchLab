@@ -1,5 +1,91 @@
 import { expect, test, type Page } from "@playwright/test";
 
+for (const en of [false, true]) {
+  test(`overview and direction controls reflow at high zoom (${en ? "en" : "zh"})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: en ? "dark" : "light" });
+    if (en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "en"));
+    await page.goto("/");
+    const start = page.getByRole("link", { name: en ? "Start training" : "开始训练" });
+    await expect(start).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", en ? "dark" : "light");
+    async function checkTargets() {
+      // A 320px window at 200% browser zoom has 160 CSS pixels available.
+      for (const width of [320, 160]) {
+        await page.setViewportSize({ width, height: 360 });
+        const small = await page
+          .locator("header .icon, nav a, main a, main button")
+          .evaluateAll((els) =>
+            els
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width < 44 || r.height < 44;
+              })
+              .map((el) => el.outerHTML),
+          );
+        expect(small).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+    }
+    await checkTargets();
+    await start.click();
+    await expect(
+      page.getByRole("button", { name: en ? "Start Practice" : "开始练习" }),
+    ).toBeVisible();
+    await checkTargets();
+  });
+}
+
+for (const correct of [false, true]) {
+  test(`practice summary precedes a separately labelled ${correct ? "correct" : "incorrect"} last answer`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 360 });
+    await page.goto("/");
+    await page.getByRole("link", { name: "开始训练" }).click();
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("开始练习").click();
+    let hits = 0;
+    for (let i = 0; i < 9; i++) {
+      await button("更高").click();
+      const status = page.getByRole("status");
+      await expect(status).toContainText(/回答正确|回答错误/);
+      if ((await status.innerText()).includes("回答正确")) hits++;
+      await expect(page.getByText("最后一题")).toHaveCount(0);
+      await button("播放下一题").click();
+    }
+    // The first nine answers reveal the remaining sign in a balanced block.
+    const choice = button((hits === 4) === correct ? "更高" : "更低");
+    await expect(choice).toBeEnabled();
+    await choice.press("Enter");
+    const title = page.getByRole("heading", { name: "练习已完成" });
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAccessibleDescription(
+      new RegExp(`答对 ${hits + Number(correct)} / 10`),
+    );
+    const last = page.getByRole("status");
+    await expect(last.getByRole("heading", { name: "最后一题" })).toBeVisible();
+    await expect(last).toContainText(correct ? "回答正确" : "回答错误");
+    await expect(page.locator("main")).toContainText(/正确率.*答对.*最后一题/s);
+    await expect(page.getByText("训练结果已保存")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(button("重新选择")).toBeFocused();
+    await expect(button("重新选择")).toBeInViewport({ ratio: 1 });
+    expect(
+      await button("重新选择").evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(rect.left + 10, rect.bottom - 2));
+      }),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}
+
 async function finishRound(page: Page, mode = "练习", count = 10) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button(`${mode}模式`).click();
@@ -34,6 +120,11 @@ for (const [mode, count] of [
     // Balanced pairs guarantee half correct when always answering higher.
     await expect(page.locator(".summary")).toContainText(`答对 ${count / 2} / ${count}`);
     await expect(page.locator(".summary")).toContainText("50%");
+    if (mode === "测评") {
+      await expect(page.getByText("最后一题")).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/回答正确|回答错误|Hz/);
+      await expect(page.locator("main")).toContainText("不能确定听辨阈值");
+    }
     await page.getByRole("button", { name: "关闭提示" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("训练结果未保存")).toBeVisible();
@@ -66,6 +157,10 @@ test("a committed result survives a failed history refresh without a second writ
   await finishRound(page);
   await expect(page.getByRole("alert")).toContainText("训练记录刷新失败");
   await expect(page.getByText("训练结果已保存", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "关闭提示" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator('main [aria-live="polite"]')).toContainText("训练记录未能刷新");
+  await expect(page.locator(".summary")).toContainText("答对 5 / 10");
   await expect(page.getByText("训练结果未保存")).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-commits", "1");
   await page.goto("/history");
@@ -117,9 +212,11 @@ for (const late of [false, true]) {
       await expect(page.getByText("正在保存结果…")).toBeVisible();
       await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
       if (!late) {
+        await page.getByRole("button", { name: "重新选择" }).focus();
         await reject();
         await expect(page.getByText("训练结果未保存")).toBeVisible();
         await expect(page.getByRole("alert")).toBeVisible();
+        await expect(page.getByRole("button", { name: "重新选择" })).toBeFocused();
       }
       await page.getByRole("button", { name: "重新选择" }).click();
       await expect(page.getByRole("alert")).toHaveCount(0);
