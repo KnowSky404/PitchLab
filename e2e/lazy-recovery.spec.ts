@@ -128,6 +128,8 @@ for (const [index, [path, chunk]] of routes.entries()) {
       await expect(main.getByRole("checkbox")).not.toBeChecked();
       await expect(main.getByRole("checkbox")).toBeVisible();
     } else await expect(main.locator("button:enabled").first()).toBeVisible();
+    if (path === "beat" || path === "patterns")
+      await expect(main.getByRole("status")).toBeFocused();
     await expect(alert).toHaveCount(0);
     await expect(page).toHaveURL(`/${path}`);
     await quiet();
@@ -135,6 +137,64 @@ for (const [index, [path, chunk]] of routes.entries()) {
     await page.goBack();
     await expect(entry).toBeVisible();
   });
+}
+
+for (const [path, chunk, language] of [
+  ["beat", "Beat", "en"],
+  ["patterns", "Patterns", "zh-CN"],
+]) {
+  for (const entry of ["overview", "direct", "back"]) {
+    test(`delayed /${path} preserves header focus via ${entry}`, async ({ page }) => {
+      await muteAndObserve(page);
+      await page.addInitScript((lang) => localStorage.setItem("pitchlab.language", lang), language);
+      await page.setViewportSize({ width: 320, height: 460 });
+      const url = `**/assets/${chunk}-*.js`;
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(url, async (route) => {
+        await pending;
+        await route.continue();
+      });
+      const main = page.locator("main");
+      const link = main.locator(`a[href="/${path}"]`);
+      if (entry === "direct") await page.goto(`/${path}`, { waitUntil: "domcontentloaded" });
+      else {
+        await page.goto("/");
+        await link.press("Enter");
+      }
+      await expect(main.locator("p[role=status]")).toBeVisible();
+      if (entry === "back") {
+        await page.goBack();
+        await expect(link).toBeVisible();
+      }
+      const en = language === "en";
+      const volume = page.getByRole("button", { name: en ? "Volume" : "音量", exact: true });
+      await volume.press("Enter");
+      // Move past Settings to the slider using the real header tab order.
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      const slider = page.getByRole("slider");
+      await expect(slider).toBeFocused();
+      const done = page.getByRole("button", { name: en ? "Done" : "完成", exact: true });
+      if (entry === "direct") await page.keyboard.press("Tab");
+      const active = entry === "direct" ? done : slider;
+      await expect(active).toBeFocused();
+      const loaded = page.waitForResponse(url);
+      release();
+      await (await loaded).finished();
+      if (entry === "back") {
+        await expect(page).toHaveURL("/");
+        await expect(link).toBeVisible();
+      } else
+        await expect(main.getByRole("button", { name: /Start and play|开始并播放/ })).toBeEnabled();
+      await expect(active).toBeFocused();
+      if (entry !== "direct") await page.keyboard.press("Tab");
+      await expect(done).toBeFocused();
+      expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
+    });
+  }
 }
 
 for (const records of [false, true]) {

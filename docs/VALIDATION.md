@@ -1,5 +1,7 @@
 # Browser and audio validation
 
+Delay Beat practice and Rhythm patterns. From the overview and on a direct visit, use the keyboard to reach the volume slider or Done before the instructions load. Keep focus there when loading finishes. Check Back before completion and explicit reload after failure. With no active control, focus the instructions. Loading alone must never start audio, request the microphone or write records.
+
 In `e2e/lazy-recovery.spec.ts`, block the six individual practice modules and both entries to the shared comparison module. Check keyboard access and narrow screens. While offline, keep the overview link and browser history usable. Reconnecting must only enable Reload. A persistent failure must offer both actions again. Restore the module and explicitly reload the same route. Verify no automatic retry, playback, microphone request or write, and compare the synthetic unfinished assessment, settings and archived exchange before and after recovery.
 
 Delay the comparison module, leave before it loads and check that its late arrival cannot start practice or open the separate records database. After it loads, visit both pages offline in the same tab. Access to records still requires explicit permission. Verify Overview and ordinary History load without the comparison module.
