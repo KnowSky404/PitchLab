@@ -73,6 +73,7 @@ final class ComparisonLibrary {
         let opened = try directory()
         defer { close(opened) }
         var path = folder
+        path.removeAllCachedResourceValues()
         if try path.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup != true {
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
@@ -80,12 +81,21 @@ final class ComparisonLibrary {
         }
     }
 
-    private func source() throws -> Source {
+    private func source(stage: String? = nil) throws -> Source {
         let fd = try directory()
         defer { close(fd) }
         var info = stat()
         guard fstat(fd, &info) == 0 else { throw ManualError.invalid }
-        let names = try ClearFile.names(in: folder)
+        var path = folder
+        path.removeAllCachedResourceValues()
+        guard try path.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+            throw ManualError.invalid
+        }
+        var names = try ClearFile.names(in: folder)
+        if let stage {
+            guard let index = names.firstIndex(of: stage) else { throw ManualError.conflict }
+            names.remove(at: index)
+        }
         guard names.isEmpty || names == [url.lastPathComponent] else { throw ManualError.invalid }
         let file = names.isEmpty ? nil : try ClearFile(url, maximum: Row.limit)
         return try Source(directory: info.st_ino, volume: info.st_dev, file: file,
@@ -161,12 +171,24 @@ final class ComparisonLibrary {
         if case .export = plan.change { return plan.bytes }
 
         defer { revision = UUID() }
-        if let file = plan.source.file {
-            try file.replace(with: plan.bytes, validate: validate)
-        } else {
-            try insert(plan, validate: validate)
+        func check(_ stage: String?) throws {
+            let published = try source(stage: stage)
+            guard published.directory == plan.source.directory, published.volume == plan.source.volume,
+                  published.bytes == plan.bytes else { throw ManualError.conflict }
         }
-        guard try source().bytes == plan.bytes else { throw ManualError.uncertain }
+        if let file = plan.source.file {
+            try file.replaceReviewed(with: plan.bytes) { stage in
+                try validate()
+                try check(stage)
+            }
+        } else {
+            try insert(plan) {
+                try validate()
+                try check(nil)
+            }
+        }
+        do { try check(nil) }
+        catch { throw ManualError.uncertain }
         return nil
     }
 
@@ -184,9 +206,14 @@ final class ComparisonLibrary {
             try ClearFile.erase([stage], validate: {})
             throw ManualError.conflict
         }
-        let published = try ClearFile(url, maximum: Row.limit)
-        guard published.stamp.inode == stage.stamp.inode, published.stamp.device == stage.stamp.device,
-              try published.verified() == plan.bytes else { throw ManualError.uncertain }
+        // After publication a failed read cannot establish what now occupies
+        // the path. Never remove an unverified replacement or recommend retry.
+        let published: ClearFile
+        do {
+            published = try ClearFile(url, maximum: Row.limit)
+            guard published.stamp.inode == stage.stamp.inode, published.stamp.device == stage.stamp.device,
+                  try published.verified() == plan.bytes else { throw ManualError.uncertain }
+        } catch { throw ManualError.uncertain }
         do {
             try validate()
             guard try published.verified() == plan.bytes else { throw ManualError.uncertain }

@@ -72,6 +72,49 @@ struct ComparisonLibraryTests {
         }
     }
 
+    @Test func protectionLossAndUnexpectedSiblingsFailClosed() async throws {
+        try await fixture { library, file in
+            let row = try sample()
+            let insert = try library.review(.save(row), in: await library.read())
+            var path = library.folder
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = false
+            try path.setResourceValues(values)
+            #expect(throws: Error.self) { try library.confirm(insert) }
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+
+            let outside = path.appending(path: "other")
+            let marker = Data("preserve".utf8)
+            let retried = try library.review(.save(row), in: await library.read())
+            #expect(throws: Error.self) {
+                try library.confirm(retried) { try marker.write(to: outside) }
+            }
+            #expect(try Data(contentsOf: outside) == marker)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+            try FileManager.default.removeItem(at: outside)
+
+            _ = try library.confirm(library.review(.save(row), in: await library.read()))
+            let before = try Data(contentsOf: file)
+            let clear = try library.review(.clear, in: await library.read())
+            #expect(throws: Error.self) {
+                try library.confirm(clear) { try marker.write(to: outside) }
+            }
+            #expect(try Data(contentsOf: file) == before)
+            #expect(try Data(contentsOf: outside) == marker)
+        }
+    }
+
+    @Test func unverifiedFirstPublicationNeverRemovesAnotherWriter() async throws {
+        try await fixture { library, file in
+            let insert = try library.review(.save(sample()), in: await library.read())
+            let other = try Row.backup([sample(gain: false)])
+            #expect(throws: ManualError.uncertain) {
+                try library.confirm(insert) { try other.write(to: file, options: .atomic) }
+            }
+            #expect(try Data(contentsOf: file) == other)
+        }
+    }
+
     @Test func rollbackAndForeignReplacement() async throws {
         try await fixture { library, file in
             let row = try sample()
