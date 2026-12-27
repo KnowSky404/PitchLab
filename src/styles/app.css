@@ -604,6 +604,15 @@ input[type="checkbox"] {
   width: 20px;
   height: 20px;
 }
+.explorer {
+  overflow-wrap: anywhere;
+}
+.explorer button {
+  scroll-margin-block: 8px;
+}
+.explorer-controls button {
+  min-width: 44px;
+}
 .keyboard {
   position: relative;
   display: flex;
@@ -636,6 +645,8 @@ kbd {
 }
 .black {
   position: absolute;
+  /* A focused white key must never intercept a tap on a sharp. */
+  z-index: 3;
   width: 9%;
   height: 58%;
   color: white;
@@ -908,15 +919,6 @@ meter {
   .filters {
     gap: 7px;
   }
-  .keyboard button {
-    font-size: 12px;
-    gap: 2px;
-    padding-bottom: 8px;
-  }
-  .keyboard span,
-  kbd {
-    font-size: 10px;
-  }
   .black {
     width: 11%;
   }
@@ -972,8 +974,67 @@ meter {
   .feature p {
     font-size: 13px;
   }
+}
+/* Below a 44px black key, keep all twelve notes in chromatic and Tab order. */
+@media (max-width: 479px) {
+  .explorer-controls {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto 44px 1fr 44px;
+    text-align: center;
+    gap: 8px;
+  }
+  .explorer-controls button {
+    padding-inline: 10px;
+  }
+  .keyboard {
+    display: grid;
+    grid-template-columns: repeat(var(--keys-per-row, 6), minmax(0, 1fr));
+    height: auto;
+    gap: 12px 8px;
+  }
   .keyboard button {
-    font-size: 10px;
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+    min-height: 84px;
+    justify-content: center;
+    padding-block: 8px;
+    gap: 2px;
+    border-radius: 10px;
+  }
+  .keyboard button:focus-visible {
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 379px) {
+  .keyboard {
+    --keys-per-row: 4;
+  }
+}
+@media (max-width: 307px) {
+  .explorer-controls {
+    grid-template-columns: 44px 1fr 44px;
+  }
+  .explorer-controls button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 259px) {
+  .keyboard {
+    --keys-per-row: 3;
+  }
+  .explorer-controls {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .explorer-controls strong {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+@media (max-width: 209px) {
+  .keyboard {
+    --keys-per-row: 2;
   }
 }
 :lang(en).feature h2 {
