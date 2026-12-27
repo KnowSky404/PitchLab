@@ -23,10 +23,12 @@ test("standard assessment conceals answers and scores all twenty once", async ({
     await expect(higher).toBeDisabled();
     await expect(higher).toBeEnabled();
     await expect(p.locator("main")).not.toContainText(/Hz|正确|错误|重播|[+-]1200|答对|频率/);
+    await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
     await higher.click();
   }
   await expect(p.getByText("测评已完成")).toBeVisible();
   await expect(p.getByText("答对 10 / 20")).toBeVisible();
+  await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   await p.getByText("查看训练记录").click();
   await p.reload();
   await expect(p.locator("summary")).toContainText("50%");
@@ -73,7 +75,9 @@ test("practice replay, feedback, persistence, filter and delete", async ({ page:
   await expect(button(p, "所选 JSON")).toBeEnabled();
   await p.locator("summary").click();
   await expect(p.locator("tbody tr")).toHaveCount(10);
+  await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   const [s] = await backup(p);
+  expect(JSON.stringify(s)).not.toMatch(/轻轻往[上下]哼|gently hum/);
   expect(s.trials[0].replayCount).toBe(1);
   expect(s.summary.accuracy).toBe(0.5);
   p.once("dialog", (d) => d.accept());
@@ -87,6 +91,7 @@ test("cancellation, rapid start, navigation, delete all", async ({ page: p }) =>
   await button(p, "开始练习").dblclick();
   await button(p, "取消播放").click();
   await expect(p.getByText("练习无效")).toBeVisible();
+  await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   await button(p, "重新选择").click();
   await button(p, "开始练习").click();
   await p.getByText("训练记录", { exact: true }).first().click();
@@ -202,6 +207,7 @@ test("changing volume stops measurement and stores the reason", async ({ page: p
   await p.getByRole("slider").press("ArrowRight");
   await button(p, "完成").click();
   await expect(p.getByText("练习已中止")).toBeVisible();
+  await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   await p.getByText("查看训练记录").click();
   const [s] = await backup(p);
   expect(s.volume).toBe(35);
