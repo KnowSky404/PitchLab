@@ -52,6 +52,11 @@ extension ManualArchive {
                         matches: { try FilesLibrary.decode($0) == prior }, afterPublication: afterPublication)
     }
 
+    @MainActor func createVocalLibrary(_ bytes: Data, verify: () throws -> Void) throws {
+        try publishFile(bytes, name: VocalArchive.filename, empty: true, matches: { _ in false },
+                        afterPublication: verify)
+    }
+
     @MainActor private func publishFile(
         _ newBytes: Data, name: String, empty: Bool,
         matches: (Data) throws -> Bool, afterPublication: () throws -> Void

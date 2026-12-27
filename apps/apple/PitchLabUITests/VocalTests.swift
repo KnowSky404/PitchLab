@@ -376,6 +376,39 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(group.waitForNonExistence(timeout: 5))
     }
 
+    func testDeviceResultsRequireFreshFileConsent() {
+        open("control", chinese: pad)
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        reveal(app.buttons["vocal-save"].firstMatch)
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        tab("settings", "Settings")
+        func press(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            for _ in 0..<10 where !button.exists || !button.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(button.isHittable, id)
+            button.tap()
+        }
+        press("files-backups")
+        press("vocal-files")
+        press("voice-device")
+        XCTAssertTrue(app.staticTexts["voice-count"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["voice-count"].label.contains("1"))
+        snapshot("BackupDevice")
+        let confirm = app.buttons["voice-confirm"].firstMatch
+        reveal(confirm)
+        XCTAssertFalse(confirm.isEnabled)
+        let grant = app.switches["voice-grant"].firstMatch
+        let toggle = grant.switches.firstMatch
+        (toggle.exists ? toggle : grant).tap()
+        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        press("voice-cancel")
+        press("voice-device")
+        reveal(confirm)
+        XCTAssertFalse(confirm.isEnabled)
+    }
+
     func testPerformanceMissingSetup() {
         open("control", chinese: pad)
         start()

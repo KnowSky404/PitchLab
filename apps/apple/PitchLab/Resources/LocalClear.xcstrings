@@ -243,6 +243,17 @@
         }
       }
     },
+    "Restored Apple vocal summaries": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复的 Apple 人声摘要"
+          }
+        }
+      }
+    },
     "Rounds with saved conditions or setup": {
       "extractionState": "manual",
       "localizations": {

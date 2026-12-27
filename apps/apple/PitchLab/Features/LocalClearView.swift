@@ -10,10 +10,10 @@ private extension ClearCategory {
         case .direction(_, .assessment, true): "Assessment answers only"
         case .direction(_, .practice, false): "Practice scores and attached details"
         case .direction(_, .assessment, false): "Assessment scores and attached details"
-        case .vocal(.control): "Pitch Control"
-        case .vocal(.guided): "Matching · Guided"
-        case .vocal(.delayed): "Matching · Delayed"
-        case .vocal(.unassisted): "Matching · Unassisted"
+        case .vocal(.control), .restoredVocal(.control): "Pitch Control"
+        case .vocal(.guided), .restoredVocal(.guided): "Matching · Guided"
+        case .vocal(.delayed), .restoredVocal(.delayed): "Matching · Delayed"
+        case .vocal(.unassisted), .restoredVocal(.unassisted): "Matching · Unassisted"
         }
     }
 
@@ -23,6 +23,7 @@ private extension ClearCategory {
         case .direction(.scores, _, _): "Imported Apple scores · v1"
         case .direction(.files, _, _): "Restored Apple rounds · v2"
         case .vocal: "On-device vocal summaries"
+        case .restoredVocal: "Restored Apple vocal summaries"
         }
     }
 
@@ -31,6 +32,7 @@ private extension ClearCategory {
         case .direction(let source, let mode, let details):
             "\(source.rawValue)-\(mode.rawValue)-\(details ? "answers" : "scores")"
         case .vocal(let mode): "voice-\(mode.rawValue)"
+        case .restoredVocal(let mode): "restored-voice-\(mode.rawValue)"
         }
     }
 }
@@ -70,6 +72,14 @@ struct LocalClearView: View {
                 } header: { Text("On-device vocal summaries", tableName: "LocalClear") }
                 direction(.scores, current)
                 direction(.files, current)
+                if history.hasRestoredVocal {
+                    Section {
+                        choice(.restoredVocal(.control), current)
+                        choice(.restoredVocal(.guided), current)
+                        choice(.restoredVocal(.delayed), current)
+                        choice(.restoredVocal(.unassisted), current)
+                    } header: { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
+                }
                 exclusions
             }
         }
@@ -132,7 +142,7 @@ struct LocalClearView: View {
                 if scope.removedScores == 0 {
                     Text("Scores stay. Saved answers and playback conditions will be removed.", tableName: "LocalClear")
                 }
-            } else {
+            } else if case .vocal = scope.category {
                 count("Summaries with derived traces", scope.traces, "traces")
                 count("Summaries with additional indicators", scope.indicators, "indicators")
             }

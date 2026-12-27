@@ -404,3 +404,22 @@ extension VocalHistory {
         }
     }
 }
+
+extension VocalHistory {
+    /// Verify the opaque original before projecting existing result columns.
+    /// Never evaluate trace windows or derive new metrics during transfer.
+    func backupSource() throws -> [VocalSummary] {
+        guard !failed, exportLease == nil else { throw VocalFileIssue.stale }
+        do {
+            let current: Data?
+            do { current = try DirectionFileInput.verifiedBytes(file, maximum: 1_310_720) }
+            catch ManualError.missing { current = nil }
+            guard current == source else { throw VocalFileIssue.stale }
+        } catch {
+            if !(error is CancellationError) { failed = true }
+            throw error
+        }
+        if let source { try ClearScope.verifyFields(summaries, source) }
+        return summaries
+    }
+}

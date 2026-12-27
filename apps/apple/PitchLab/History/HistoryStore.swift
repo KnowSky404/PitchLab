@@ -73,6 +73,10 @@ final class HistoryStore {
     private var verified: String?
     private var local: [HistoryEntry] = []
     private var exchange: [ExchangeRow] = []
+    private var vocalStamp: ClearFile?
+    private var vocalIDs: Set<UUID> = []
+    private(set) var vocalArchiveFailed = false
+    private(set) var vocalRevision = UUID()
     private var importedFiles = FilesLibrary(rows: [])
     private(set) var filesError = false
     private(set) var filesRecoveryRequired = false
@@ -216,6 +220,8 @@ final class HistoryStore {
         } catch {
             filesError = true
         }
+        do { indexVocal(try VocalArchive(root: root)) }
+        catch { vocalArchiveFailed = true }
     }
 
     private var device: HistoryFolder { HistoryFolder(url: root.appending(path: "device")) }
@@ -426,7 +432,7 @@ final class HistoryStore {
             return prior.mode == entry.mode && prior.level == entry.level && prior.correct == entry.correct
         }
         do {
-            guard !exchange.contains(where: { $0.id == id.uuidString }),
+            guard !vocalIDs.contains(id), !exchange.contains(where: { $0.id == id.uuidString }),
                   !importedFiles.rows.contains(where: { $0.id == id }) else { return false }
             try device.save(entry)
             local.append(entry)
@@ -874,6 +880,7 @@ extension HistoryStore {
     }
 
     func rejectFileOverlap(_ ids: [String]) throws {
+        try rejectVocalOverlap(ids)
         guard Set(ids).isDisjoint(with: try checkedLibrary().rows.map { $0.id.uuidString })
         else { throw ManualError.conflict }
     }
@@ -884,6 +891,7 @@ extension HistoryStore {
     }
 
     func checkFileIDs(_ keys: Set<String>, vocals: VocalHistory) throws {
+        try rejectVocalOverlap(Array(keys))
         guard fileScope != nil else { throw ManualError.conflict }
         try manual.rejectAccountKeys(Array(keys))
         let unused = try vocals.verifiedRows().map { $0.id.uuidString }
@@ -989,6 +997,16 @@ extension HistoryStore {
         let legacy = try original.map(ManualBackup.decode) ?? []
         let imported = try checkedLibrary()
         switch category {
+        case .restoredVocal(let mode):
+            let archive = try checkedVocalArchive()
+            guard let snapshot = archive.snapshot else { throw ClearIssue.empty }
+            try checkVocalTransfer(archive.records, including: archive.records, vocals: vocals)
+            plan.files = [snapshot]
+            for row in archive.records.rows where row.mode == mode {
+                plan.ids.insert(row.id)
+                plan.trials += row.trials.count
+                plan.removedScores += 1
+            }
         case .vocal(let mode):
             try vocals.includeVocal(mode, in: &plan)
             guard plan.ids.isDisjoint(with: local.map(\.id)),
@@ -1048,16 +1066,24 @@ extension HistoryStore {
     }
 
     private func checkClearIsolation(_ plan: ClearScope, vocals: VocalHistory) throws {
+        let excluded: DirectionMode?
+        if case let .direction(.device, mode, _) = plan.category { excluded = mode }
+        else { excluded = nil }
+        try checkReservedIDs(plan.ids, vocals: vocals, excludingAnswers: excluded)
+    }
+
+    private func checkReservedIDs(_ ids: Set<UUID>, vocals: VocalHistory,
+                                  excludingAnswers: DirectionMode? = nil) throws {
         // Never leave a matching answer in the wrong folder, including one
         // that could attach to a subsequent import or a reused UUID.
-        let selected = Set(plan.ids.map { $0.uuidString + ".JSON" })
+        let selected = Set(ids.map { $0.uuidString + ".JSON" })
         for mode in DirectionMode.allCases {
-            if case let .direction(.device, selectedMode, _) = plan.category, selectedMode == mode { continue }
+            if excludingAnswers == mode { continue }
             guard try selected.isDisjoint(with: ClearFile.names(in: answers(for: mode).url).map { $0.uppercased() })
             else { throw ClearIssue.protected }
         }
         try verifyRestoredWeb()
-        let keys = Set(plan.ids.map(\.uuidString))
+        let keys = Set(ids.map(\.uuidString))
         for name in try ClearFile.names(in: root) where name.hasPrefix("cache-") || name.hasPrefix("pending-") {
             let reserved = try ClearFile.names(in: root.appending(path: name))
             guard reserved.allSatisfy({ !keys.contains(($0 as NSString).deletingPathExtension.uppercased()) })
@@ -1066,10 +1092,10 @@ extension HistoryStore {
         guard try manual.loadExchange() == exchange,
               keys.isDisjoint(with: exchange.map { $0.id.uppercased() }),
               keys.isDisjoint(with: restoredSessions.map { $0.id.uppercased() }),
-              plan.ids.isDisjoint(with: try vocals.attempts.publishedIDs()),
-              plan.ids.isDisjoint(with: try attempts(for: .practice).publishedIDs()),
-              plan.ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs()),
-              try practicePause.load().map({ !plan.ids.contains($0.id) }) ?? true
+              ids.isDisjoint(with: try vocals.attempts.publishedIDs()),
+              ids.isDisjoint(with: try attempts(for: .practice).publishedIDs()),
+              ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs()),
+              try practicePause.load().map({ !ids.contains($0.id) }) ?? true
         else { throw ClearIssue.protected }
     }
 
@@ -1119,6 +1145,11 @@ extension HistoryStore {
         defer { practiceDetailsRevision = UUID() }
         do {
             switch plan.category {
+            case .restoredVocal(let mode):
+                let prior = try checkedVocalArchive()
+                let retained = VocalFiles(.restored, prior.records.rows.filter { $0.mode != mode })
+                try publishVocal(retained, prior: prior, scope: plan.generation, vocals: vocals,
+                                 revision: plan.vocalRevision, including: prior.records)
             case .vocal:
                 try vocals.clearVocal(plan, validate: checkPublication)
             case .direction(.device, _, _):
@@ -1149,7 +1180,7 @@ extension HistoryStore {
             switch plan.category {
             case .direction(.device, _, _), .direction(.scores, _, _): invalidateBackupCache()
             case .direction(.files, _, _): filesError = true
-            case .vocal: break
+            case .vocal, .restoredVocal: break
             }
             throw ClearIssue.recovery
         } catch {
@@ -1157,6 +1188,102 @@ extension HistoryStore {
             // have changed independently while the operation was in flight.
             _ = try? checkedAppleSource()
             _ = try? checkedLibrary()
+            throw error
+        }
+    }
+}
+
+extension HistoryStore {
+    var vocalFileScope: UUID? { vocalArchiveFailed ? nil : fileScope }
+    var hasRestoredVocal: Bool { vocalFileScope != nil && !vocalIDs.isEmpty }
+
+    private func indexVocal(_ archive: VocalArchive) {
+        vocalIDs = Set(archive.records.rows.map(\.id))
+        vocalStamp = archive.snapshot
+        vocalRevision = UUID()
+    }
+
+    // Reverse collisions are checked by identity only. A provider or an
+    // unrelated import never needs the actual vocal measurements.
+    private func rejectVocalOverlap(_ ids: [String]) throws {
+        guard !ids.isEmpty else { return }
+        let url = root.appending(path: "manual").appending(path: VocalArchive.filename)
+        do {
+            let current: ClearFile?
+            do { current = try ClearFile(url, maximum: VocalFiles.limit) }
+            catch ManualError.missing { current = nil }
+            guard current == vocalStamp, !vocalArchiveFailed else { throw ManualError.conflict }
+        } catch {
+            vocalArchiveFailed = true
+            throw error
+        }
+        guard vocalIDs.isDisjoint(with: ids.compactMap(UUID.init(uuidString:))) else { throw ManualError.conflict }
+    }
+
+    func checkedVocalArchive() throws -> VocalArchive {
+        guard vocalFileScope != nil else { throw VocalFileIssue.stale }
+        do {
+            let saved = try VocalArchive(root: root)
+            guard saved.snapshot == vocalStamp else { throw VocalFileIssue.stale }
+            return saved
+        } catch {
+            vocalArchiveFailed = true
+            throw error
+        }
+    }
+
+    func restoredVocalRows(vocals: VocalHistory) throws -> [VocalFileRow] {
+        let saved = try checkedVocalArchive()
+        try checkVocalTransfer(saved.records, including: saved.records, vocals: vocals)
+        return saved.records.rows.sorted { $0.date > $1.date }
+    }
+
+    func checkVocalTransfer(_ next: VocalFiles, including file: VocalFiles, vocals: VocalHistory) throws {
+        guard vocalFileScope != nil else { throw VocalFileIssue.stale }
+        _ = try checkedAppleSource()
+        let apple = try checkedLibrary()
+        let native = try vocals.backupSource()
+        let ids = Set(next.rows.map(\.id)).union(file.rows.map(\.id))
+        guard ids.isDisjoint(with: local.map(\.id)),
+              ids.isDisjoint(with: apple.rows.map(\.id)),
+              Set(next.rows.map(\.id)).union(vocalIDs).isDisjoint(with: native.map(\.id))
+        else { throw ManualError.conflict }
+        try checkReservedIDs(ids, vocals: vocals)
+    }
+
+    func publishVocal(_ next: VocalFiles, prior: VocalArchive, scope: UUID,
+                      vocals: VocalHistory, revision: UUID, including file: VocalFiles) throws {
+        guard scope == vocalFileScope, try checkedVocalArchive() == prior,
+              revision == vocals.revision else { throw VocalFileIssue.stale }
+        let bytes = try next.bytes()
+        func verify() throws {
+            #if DEBUG && targetEnvironment(simulator)
+            try afterFilePublication?()
+            #endif
+            try Task.checkCancellation()
+            guard scope == vocalFileScope, revision == vocals.revision else { throw VocalFileIssue.stale }
+            try checkVocalTransfer(next, including: file, vocals: vocals)
+        }
+        do {
+            if let snapshot = prior.snapshot {
+                try snapshot.replace(with: bytes, validate: verify)
+            } else {
+                try manual.createVocalLibrary(bytes, verify: verify)
+            }
+            guard let saved = try? VocalArchive(root: root), saved.records == next else { throw ManualError.uncertain }
+            indexVocal(saved)
+        } catch {
+            // A compensating swap can update ctime. Only accept the original
+            // inode and verified original payload, never a different writer.
+            guard error as? ManualError != .uncertain,
+                  let restored = try? VocalArchive(root: root), restored.records == prior.records,
+                  restored.snapshot?.stamp.inode == prior.snapshot?.stamp.inode,
+                  restored.snapshot?.stamp.device == prior.snapshot?.stamp.device else {
+                vocalArchiveFailed = true
+                filesRecoveryRequired = true
+                throw ManualError.uncertain
+            }
+            indexVocal(restored)
             throw error
         }
     }
