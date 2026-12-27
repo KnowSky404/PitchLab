@@ -238,7 +238,7 @@ private struct ComparisonView: View {
         warning.foregroundStyle(Color.pitchMuted)
     }
 
-    private func feedback(_ response: Round.Response) -> some View {
+    private func feedback(_ response: Round.Response, reviewing: Bool = false) -> some View {
         let pair = response.pair
         let hz = FloatingPointFormatStyle<Double>().precision(.fractionLength(2))
         return VStack(alignment: .leading, spacing: 6) {
@@ -249,7 +249,8 @@ private struct ComparisonView: View {
         }
         .monospacedDigit()
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("compare-feedback-\(response.number)")
+        .accessibilityIdentifier(reviewing && response.number == session.round?.feedback?.number
+                                  ? "compare-review-last" : "compare-feedback-\(response.number)")
     }
 
     private func label(_ group: Round.Group) -> Text {
@@ -287,12 +288,13 @@ private struct ComparisonView: View {
         }
         DisclosureGroup {
             ForEach(round.completed ?? [], id: \.number) { response in
-                feedback(response).padding(.vertical, 8)
+                feedback(response, reviewing: true).padding(.vertical, 8)
             }
         } label: {
+            // A group identifier would override the individual pair identifiers.
             copy("Review pairs").frame(minHeight: 44)
+                .accessibilityIdentifier("compare-review")
         }
-        .accessibilityIdentifier("compare-review")
         hint
         limits
         control(copy("Back to setup"), "reset", .reset)

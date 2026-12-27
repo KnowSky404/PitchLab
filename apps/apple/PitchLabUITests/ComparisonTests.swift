@@ -128,6 +128,7 @@ final class ComparisonTests: XCTestCase {
         let first = app.descendants(matching: .any)["compare-feedback-1"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.label.contains("Correct choice"))
+        capture("Review")
         tab(app, id: "settings", title: "Settings")
         tab(app, id: "home", title: "Home")
         XCTAssertFalse(result.exists)
