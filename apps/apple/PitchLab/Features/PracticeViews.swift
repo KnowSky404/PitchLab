@@ -110,7 +110,7 @@ private struct HomeLinkStyle: ButtonStyle {
         }
         .multilineTextAlignment(.leading)
         .foregroundStyle(Color.pitch)
-        .frame(minHeight: 44)
+        .frame(minHeight: 48)
         .contentShape(Rectangle())
         .background(configuration.isPressed ? Color.pitchSelection : Color.clear, in: RoundedRectangle(cornerRadius: 8))
     }
