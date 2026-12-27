@@ -57,6 +57,10 @@ const catalog = {
   回答正确: "Correct",
   回答错误: "Incorrect",
   最后一题: "Last question",
+  "想试试的话，在舒适范围内轻轻往上哼，只模仿方向，不用唱到原音，不舒服就停下。":
+    "If you like, gently hum upward in a comfortable range without matching the notes, and stop if uncomfortable.",
+  "想试试的话，在舒适范围内轻轻往下哼，只模仿方向，不用唱到原音，不舒服就停下。":
+    "If you like, gently hum downward in a comfortable range without matching the notes, and stop if uncomfortable.",
   第二个音: "Second tone · ",
   "音分）": " cents)",
   "Hz · 频率越高，音越高。": "Hz · Higher frequencies sound higher.",

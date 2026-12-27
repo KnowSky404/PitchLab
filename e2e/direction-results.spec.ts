@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { capture, muteAndObserve } from "./mutedListening";
 
 for (const en of [false, true]) {
   test(`overview and direction controls reflow at high zoom (${en ? "en" : "zh"})`, async ({
@@ -55,6 +56,7 @@ for (const correct of [false, true]) {
       await expect(status).toContainText(/回答正确|回答错误/);
       if ((await status.innerText()).includes("回答正确")) hits++;
       await expect(page.getByText("最后一题")).toHaveCount(0);
+      await expect(page.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
       await button("播放下一题").click();
     }
     // The first nine answers reveal the remaining sign in a balanced block.
@@ -70,6 +72,9 @@ for (const correct of [false, true]) {
     await expect(last.getByRole("heading", { name: "最后一题" })).toBeVisible();
     await expect(last).toContainText(correct ? "回答正确" : "回答错误");
     await expect(page.locator("main")).toContainText(/正确率.*答对.*最后一题/s);
+    await expect(page.locator(".direction-result .feedback + p")).toHaveText(
+      `想试试的话，在舒适范围内轻轻往${hits === 4 ? "上" : "下"}哼，只模仿方向，不用唱到原音，不舒服就停下。`,
+    );
     await expect(page.getByText("训练结果已保存")).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(button("重新选择")).toBeFocused();
@@ -83,6 +88,45 @@ for (const correct of [false, true]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+  });
+
+  test(`English humming cue follows the played pair after a ${correct ? "correct" : "wrong"} answer`, async ({
+    page,
+  }) => {
+    await muteAndObserve(page);
+    await page.setViewportSize({ width: 160, height: 360 });
+    await page.goto("/direction");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Start Practice").click();
+    for (let i = 0; i < 9; i++) {
+      await button("Higher").click();
+      await expect(page.getByText(/gently hum/)).toHaveCount(0);
+      await button("Play next").click();
+    }
+    await expect(button("Higher")).toBeEnabled();
+    const before = await capture(page);
+    expect(before.tones).toHaveLength(20);
+    const rising = before.tones[19] > before.tones[18];
+    await button(rising === correct ? "Higher" : "Lower").press("Enter");
+    await expect(page.getByText("Results saved", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status").locator("strong")).toHaveText(
+      correct ? "Correct" : "Incorrect",
+    );
+    await expect(page.locator(".direction-result .feedback + p")).toHaveText(
+      `If you like, gently hum ${rising ? "upward" : "downward"} in a comfortable range without matching the notes, and stop if uncomfortable.`,
+    );
+    await expect(page.locator(".direction-result h2")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button("Choose again")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const after = await capture(page);
+    expect(after.tones).toEqual(before.tones);
+    expect(after.mic).toBe(0);
+    expect(after.writes).toEqual([...before.writes, "pitchlab"]);
+    await button("Choose again").click();
+    await expect(page.getByText(/gently hum/)).toHaveCount(0);
   });
 }
 
@@ -121,6 +165,7 @@ for (const [mode, count] of [
     await expect(page.locator(".summary")).toContainText(`答对 ${count / 2} / ${count}`);
     await expect(page.locator(".summary")).toContainText("50%");
     if (mode === "测评") {
+      await expect(page.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
       await expect(page.getByText("最后一题")).toHaveCount(0);
       await expect(page.locator("main")).not.toContainText(/回答正确|回答错误|Hz/);
       await expect(page.locator("main")).toContainText("不能确定听辨阈值");

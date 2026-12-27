@@ -220,6 +220,17 @@ export function Direction() {
                 )}
               </p>
               {p.replay && current && feedback(current, true)}
+              {p.mode === "practice" && current && (
+                <p>
+                  {direction(current) === "higher"
+                    ? t(
+                        "想试试的话，在舒适范围内轻轻往上哼，只模仿方向，不用唱到原音，不舒服就停下。",
+                      )
+                    : t(
+                        "想试试的话，在舒适范围内轻轻往下哼，只模仿方向，不用唱到原音，不舒服就停下。",
+                      )}
+                </p>
+              )}
               {p.mode === "assessment" && (
                 <p>
                   {t(
