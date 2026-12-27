@@ -8,7 +8,6 @@ import {
   ChartNoAxesColumn,
   CircleCheck,
   Clock3,
-  Lightbulb,
   Headphones,
   Mic,
   Drum,
@@ -23,6 +22,7 @@ import { VocalTrends, sessionPercent } from "./Analysis";
 import { modules } from "../i18n/vocal";
 import { Records, Trends } from "./History";
 import { SoundCheck } from "./SoundCheck";
+import { PracticeAdvice } from "./PracticeAdvice";
 
 const paths = [
   {
@@ -111,11 +111,12 @@ function Wave() {
   );
 }
 export function Dashboard() {
-  const { sessions: all, settings } = useData();
+  const { sessions: all, settings, historyWarning } = useData();
   const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
-  const { practice, last, next, advanced, goalMet } = recommend(complete, settings.target);
+  const recommendation = recommend(complete, settings.target);
+  const { practice, last } = recommendation;
   const totalMs = all.reduce((sum, s) => sum + s.durationMs, 0);
   const seconds = roundedSeconds(totalMs);
   return (
@@ -226,35 +227,11 @@ export function Dashboard() {
           </div>
           <Records rows={all.slice(0, 3)} />
         </section>
-        <section className="panel advice">
-          <h2 className="flex items-center gap-3">
-            <Lightbulb />
-            {t("今日建议")}
-          </h2>
-          {last ? (
-            <p>
-              {t("上次练习了")} {last.protocol.difficulty} {t("音分，答对")} {last.summary.correct}/
-              {last.summary.answered} {t("题。")}
-              {goalMet ? t("最近两次同条件练习都达到了目标。") : t("先让每一组的表现稳定下来。")}
-              {goalMet && !advanced ? t("已是最难的预设，建议继续练习") : t("建议下一组练习")}{" "}
-              {next} {t("音分。")}
-              <small>
-                {t("依据设置中的练习目标（")}
-                {settings.target}
-                {t("%）推荐，仅供学习参考。")}
-              </small>
-            </p>
-          ) : (
-            <p>
-              {t(
-                "初次练习，建议先从相差一个八度（1200 音分）的两个音开始。听一听第二个音是往上走还是往下走，熟悉后再缩小音高差。",
-              )}
-            </p>
-          )}
-          <Link className="text-link" to={`/direction?level=${next}`}>
-            {t("开始音高辨别训练")} <ArrowRight />
-          </Link>
-        </section>
+        <PracticeAdvice
+          recommendation={recommendation}
+          historyWarning={historyWarning}
+          target={settings.target}
+        />
       </div>
       <Trends rows={sessions} />
       <VocalTrends rows={all} overview />

@@ -22,6 +22,7 @@ type DirectionSave =
   | { sessionId: string; state: "saved" | "refresh-failed" }
   | { sessionId: string; state: "failed"; message: string };
 interface Store extends Data {
+  readonly historyWarning: "pending" | "unverified" | undefined;
   directionSave?: DirectionSave;
   dismissDirectionWarning: () => void;
   configure: (patch: Partial<Settings>) => void;
@@ -53,6 +54,8 @@ export function Provider({ children }: { children: ReactNode }) {
   const [review, set] = useState<Review>();
   const data = review?.data;
   const [notice, setNotice] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [unverifiedHistory, setUnverifiedHistory] = useState(false);
   const [archiveError, setArchiveError] = useState(false);
   const [error, report] = useState("");
   const [directionSave, setDirectionSave] = useState<DirectionSave>();
@@ -67,6 +70,7 @@ export function Provider({ children }: { children: ReactNode }) {
   }, [pathname, directionSave]);
   const latestWrite = useRef<Promise<void> | undefined>(undefined);
   const latestRefresh = useRef<Promise<Review> | undefined>(undefined);
+  const latestSelection = useRef<Settings | undefined>(undefined);
   const fail = useCallback((e: unknown) => report(storageError(e)), []);
   useEffect(() => {
     void db.review().then(set).catch(fail);
@@ -93,11 +97,30 @@ export function Provider({ children }: { children: ReactNode }) {
         )}
       </main>
     );
-  function update(work: Promise<unknown>) {
-    void work
-      .then(() => db.review())
-      .then(set)
-      .catch(fail);
+  // A committed change makes the old snapshot unsuitable for advice. Only
+  // the newest read can publish a snapshot. A failed read requires reload,
+  // independent of transient save outcomes, notices and subsequent actions.
+  async function refreshAfterCommit() {
+    const selectionAtRead = latestSelection.current;
+    const refresh = db.review();
+    latestRefresh.current = refresh;
+    setRefreshing(true);
+    try {
+      const next = await refresh;
+      if (latestRefresh.current !== refresh) return;
+      // The review also contains preferences. Preserve any newer local choice.
+      const settings = latestSelection.current;
+      set(
+        settings && settings !== selectionAtRead
+          ? { ...next, data: { ...next.data, settings } }
+          : next,
+      );
+    } catch (e) {
+      setUnverifiedHistory(true);
+      throw e;
+    } finally {
+      if (latestRefresh.current === refresh) setRefreshing(false);
+    }
   }
   async function trackDirection({ sessionId, status }: Session, write: Promise<void>) {
     latestWrite.current = write;
@@ -112,17 +135,15 @@ export function Provider({ children }: { children: ReactNode }) {
     if (status === "incomplete") return;
     if (latestWrite.current === write) setDirectionSave({ sessionId, state: "saved" });
 
-    // A previous round can still refresh history, but cannot replace a newer read or save outcome.
-    const refresh = db.review();
-    latestRefresh.current = refresh;
     try {
-      const next = await refresh;
-      if (latestRefresh.current === refresh) set(next);
+      await refreshAfterCommit();
     } catch {
       if (latestWrite.current === write) setDirectionSave({ sessionId, state: "refresh-failed" });
     }
   }
   const store: Store = {
+    historyWarning:
+      unverifiedHistory || notice || error ? "unverified" : refreshing ? "pending" : undefined,
     directionSave,
     dismissDirectionWarning: () => setDismissed(directionSave),
     ...data,
@@ -131,11 +152,12 @@ export function Provider({ children }: { children: ReactNode }) {
       const write = db.save(session);
       if (session.module === "direction") void trackDirection(session, write);
       else if (session.status === "incomplete") void write.catch(fail);
-      else update(write);
+      else void write.then(refreshAfterCommit).catch(fail);
     },
     configure(patch) {
       const settings = { ...data.settings, ...patch };
-      set({ ...review, data: { ...data, settings } });
+      latestSelection.current = settings;
+      set((current) => current && { ...current, data: { ...current.data, settings } });
       void db.configure(settings).catch(fail);
     },
     async remove(id) {
@@ -163,7 +185,7 @@ export function Provider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        set(await db.review());
+        await refreshAfterCommit();
       } catch {
         setNotice(
           tr(
@@ -194,16 +216,16 @@ export function Provider({ children }: { children: ReactNode }) {
     directionSnapshot: () => db.directionSnapshot(),
     async confirmDirection(...args) {
       await db.confirmDirection(...args);
-      if (args[2]) set(await db.review());
+      if (args[2]) await refreshAfterCommit();
     },
     snapshot: () => db.snapshot(),
     async restore(input) {
       await db.restore(input);
-      set(await db.review());
+      await refreshAfterCommit();
     },
     async importJSON(input) {
       await db.importJSON(input);
-      set(await db.review());
+      await refreshAfterCommit();
     },
     download() {
       void db

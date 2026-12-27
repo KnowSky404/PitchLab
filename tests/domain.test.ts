@@ -1,3 +1,4 @@
+import { round } from "./practice-fixture";
 import { practiceTargets, trends, recommend } from "../src/domain/training/analytics";
 import { expect, test } from "bun:test";
 import {
@@ -174,4 +175,34 @@ test("preserve a restored practice target in the preset menu without duplicating
   expect(practiceTargets(95)).toEqual([60, 70, 80, 90, 95, 100]);
   expect(practiceTargets(60)).toEqual([60, 70, 80, 90, 100]);
   expect(practiceTargets(81)).toEqual([60, 70, 80, 81, 90, 100]);
+});
+
+test("goal evidence is the newest matching practice pair, without changing the source", () => {
+  const latest = round(10, 9);
+  const earlier = round(1, 8);
+  const extras = [
+    round(9, 20, 200, 35, "assessment"),
+    round(8, 10, 100),
+    round(7, 10, 200, 36),
+    { ...round(6, 10), gain: latest.gain / 2 },
+    { ...round(5, 10), protocol: protocol("practice", 200, { minHz: 120, maxHz: 880 }) },
+    ...(["incomplete", "abandoned", "invalid"] as const).map((status, i) => ({
+      ...round(4 - i, 10),
+      status,
+    })),
+  ];
+  const rows = [latest, ...extras, earlier, round(0, 10)];
+  const before = structuredClone(rows);
+  expect(recommend(rows, 89)).toMatchObject({
+    evidence: [
+      { correct: 9, answered: 10 },
+      { correct: 8, answered: 10 },
+    ],
+    goalMet: false,
+    next: 200,
+  });
+  expect(recommend(rows, 80)).toMatchObject({ goalMet: true, next: 100 });
+  expect(recommend([latest, ...extras], 90).evidence).toEqual([{ correct: 9, answered: 10 }]);
+  expect(recommend([extras[0], ...extras.slice(-3)], 90).evidence).toEqual([]);
+  expect(rows).toEqual(before);
 });
