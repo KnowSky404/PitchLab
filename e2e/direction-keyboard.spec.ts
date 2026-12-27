@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -46,17 +47,17 @@ for (const assessment of [false, true]) {
       await expect(higher).toBeDisabled();
       await expect(higher).toBeEnabled();
       await expect(question).toBeFocused();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(higher).toBeFocused();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(lower).toBeFocused();
     }
     if (assessment) await button("测评模式").press("Enter");
     await button(assessment ? "开始测评" : "开始练习").press("Enter");
     await reachAnswers();
     if (!assessment) {
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
+      await traverse(page);
+      await traverse(page);
       await expect(button("重播")).toBeFocused();
       await page.keyboard.press("Space");
       await reachAnswers();
@@ -64,13 +65,13 @@ for (const assessment of [false, true]) {
     await page.keyboard.press("Enter");
     const notice = assessment ? page.getByText("答案已提交，准备下一题") : page.getByRole("status");
     await expect(notice).toBeFocused();
-    await page.keyboard.press("Tab");
+    await traverse(page);
     await expect(button("播放下一题")).toBeFocused();
     await page.keyboard.press("Enter");
     await reachAnswers();
     await page.keyboard.press("Enter");
     await expect(notice).toBeFocused();
-    await page.keyboard.press("Tab");
+    await traverse(page);
     await expect(button("播放下一题")).toBeFocused();
     await page.keyboard.press("Enter");
     await button("取消播放").focus();
@@ -100,7 +101,7 @@ for (const assessment of [false, true]) {
     for (const width of [320, 160]) {
       await page.setViewportSize({ width, height: 360 });
       await expect(button("Higher")).toBeEnabled();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(button("Higher")).toBeFocused();
       await page.keyboard.down("Enter");
       const notice = assessment
@@ -112,12 +113,12 @@ for (const assessment of [false, true]) {
       await expect(notice).toBeFocused();
       if (assessment) await expect(page.locator("main")).not.toContainText(/Hz|correct|Replay/i);
       else await expect(notice).toContainText(/correct/i);
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await checkFocus("Play next");
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await checkFocus("End session");
       if (width === 320) {
-        await page.keyboard.press("Shift+Tab");
+        await traverse(page, "backward");
         await checkFocus("Play next");
       }
       const observed = await capture(page);

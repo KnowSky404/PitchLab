@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -76,7 +77,7 @@ for (const correct of [false, true]) {
       `想试试的话，在舒适范围内轻轻往${hits === 4 ? "上" : "下"}哼，只模仿方向，不用唱到原音，不舒服就停下。`,
     );
     await expect(page.getByText("训练结果已保存")).toBeVisible();
-    await page.keyboard.press("Tab");
+    await traverse(page);
     await expect(button("重新选择")).toBeFocused();
     await expect(button("重新选择")).toBeInViewport({ ratio: 1 });
     expect(
@@ -116,7 +117,7 @@ for (const correct of [false, true]) {
       `If you like, gently hum ${rising ? "upward" : "downward"} in a comfortable range without matching the notes, and stop if uncomfortable.`,
     );
     await expect(page.locator(".direction-result h2")).toBeFocused();
-    await page.keyboard.press("Tab");
+    await traverse(page);
     await expect(button("Choose again")).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

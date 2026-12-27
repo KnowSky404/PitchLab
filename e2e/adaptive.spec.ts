@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { test, expect, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -197,7 +198,7 @@ test("Chinese keyboard flow retains visible focus and fits a small screen", asyn
   const higher = button(page, "更高");
   await expect(higher).toBeEnabled();
   await page.locator("main").getByRole("status").focus();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(higher).toBeFocused();
   expect(await higher.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
   await page.keyboard.press("Enter");

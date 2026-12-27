@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { round } from "../tests/practice-fixture";
@@ -93,7 +94,7 @@ for (const [index, [path, chunk]] of routes.entries()) {
       records ? "记录页面加载失败" : en ? "Practice failed to load" : "练习加载失败",
     );
     await expect(main.locator("h1")).toBeFocused();
-    await page.keyboard.press("Tab");
+    await traverse(page);
     await expect(retry).toBeFocused();
     for (const width of [160, 320]) {
       await page.setViewportSize({ width, height: 480 });
@@ -173,12 +174,12 @@ for (const [path, chunk, language] of [
       const volume = page.getByRole("button", { name: en ? "Volume" : "音量", exact: true });
       await volume.press("Enter");
       // Move past Settings to the slider using the real header tab order.
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
+      await traverse(page);
+      await traverse(page);
       const slider = page.getByRole("slider");
       await expect(slider).toBeFocused();
       const done = page.getByRole("button", { name: en ? "Done" : "完成", exact: true });
-      if (entry === "direct") await page.keyboard.press("Tab");
+      if (entry === "direct") await traverse(page);
       const active = entry === "direct" ? done : slider;
       await expect(active).toBeFocused();
       const loaded = page.waitForResponse(url);
@@ -190,7 +191,7 @@ for (const [path, chunk, language] of [
       } else
         await expect(main.getByRole("button", { name: /Start and play|开始并播放/ })).toBeEnabled();
       await expect(active).toBeFocused();
-      if (entry !== "direct") await page.keyboard.press("Tab");
+      if (entry !== "direct") await traverse(page);
       await expect(done).toBeFocused();
       expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
     });

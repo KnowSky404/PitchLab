@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -24,7 +25,7 @@ for (const en of [false, true]) {
     async function tabThroughNotes() {
       await up.focus();
       for (const key of await keys.all()) {
-        await page.keyboard.press("Tab");
+        await traverse(page);
         await expect(key).toBeFocused();
         expect(
           await key.evaluate((el) => {
@@ -58,7 +59,7 @@ for (const en of [false, true]) {
       if (width === 480 || width === 1280) {
         await up.focus();
         for (const key of await keys.all()) {
-          await page.keyboard.press("Tab");
+          await traverse(page);
           await expect(key).toBeFocused();
           // Check both sides of every sharp even when an adjacent white key has focus.
           const covered = await page.locator(".keyboard .black").evaluateAll((sharps) =>

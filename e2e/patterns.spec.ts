@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -102,7 +103,7 @@ test("all rhythm pairs use neutral controls, the same deadline and exact replays
       await page.keyboard.up("Space");
       await page.keyboard.up("Enter");
       await expect(main.getByRole("status")).toBeFocused();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(first).toBeFocused();
       for (let n = 0; n < 2; n++) {
         await button(page, `Replay · ${n}/2`).click();
@@ -191,7 +192,7 @@ test("Chinese mobile feedback describes both groups without relying on the diagr
   await page.goto("/patterns");
   await page.getByRole("button", { name: /开始并播放/ }).press("Enter");
   await expect(button(page, "相同")).toBeEnabled();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(button(page, "相同")).toBeFocused();
   await page.keyboard.press("Enter");
   const main = page.locator("main");

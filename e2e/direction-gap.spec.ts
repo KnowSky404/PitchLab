@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -49,7 +50,7 @@ for (const en of [false, true]) {
           : `${cents} 音分 = ${steps} 个半音`,
       );
       await expect(option).toBeFocused();
-      await page.keyboard.press("Tab");
+      await traverse(page);
     }
     await expect(button(en ? "Start Practice" : "开始练习")).toBeFocused();
     for (const [width, size] of [

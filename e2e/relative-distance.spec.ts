@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { test, expect, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -109,7 +110,7 @@ test("Chinese keyboard navigation stays visible at 320px", async ({ page }) => {
   await page.goto("/distance");
   await page.getByRole("button", { name: /开始并播放/ }).press("Enter");
   await expect(button(page, "第一组")).toBeEnabled();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(button(page, "第一组")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(button(page, "播放下一题")).toBeEnabled();

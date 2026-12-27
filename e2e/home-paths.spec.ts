@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 import { quickBack } from "./quickBack";
@@ -67,7 +68,7 @@ test("rising and falling examples need gestures, finish in order and stay outsid
   await expect(down).toBeDisabled();
   await expect(status(page)).toContainText("second tone is higher");
   await expect(up).toBeFocused();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(down).toBeFocused();
   await page.keyboard.press("Space");
   await expect(status(page)).toContainText("second tone is lower");
@@ -194,7 +195,7 @@ for (const en of [true, false]) {
         .getByRole("link", { name: en ? "Start training" : "开始训练", exact: true })
         .focus();
       for (const link of await page.locator(".sound-check button, .practice-paths a").all()) {
-        await page.keyboard.press("Tab");
+        await traverse(page);
         await expect(link).toBeFocused();
         expect(
           await link.evaluate((el) => {
