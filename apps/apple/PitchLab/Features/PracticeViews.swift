@@ -48,6 +48,8 @@ struct HomeView: View {
                 }
                 .buttonStyle(PitchActionStyle(role: .secondary))
                 .accessibilityIdentifier("home-direction")
+                ComparisonLink()
+                    .buttonStyle(PitchActionStyle(role: .secondary))
                 PracticeGoalView()
                 RecentActivityView()
                 let layout = size == .regular && !type.isAccessibilitySize
@@ -146,6 +148,7 @@ struct TrainingView: View {
                     }
                 }
                 .accessibilityIdentifier("explorer")
+                ComparisonLink()
                 NavigationLink {
                     MonitorView()
                 } label: {

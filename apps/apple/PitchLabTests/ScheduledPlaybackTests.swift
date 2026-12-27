@@ -4,7 +4,7 @@ import Testing
 
 /// Intentionally allow the simulated delegate to deliver success after
 /// cancellation. The main actor must still reject that superseded result.
-private actor ControlledOutput: ToneSink {
+actor ControlledOutput: ToneSink {
     private var signals: [AsyncStream<Bool>.Continuation] = []
     var starts: Int { signals.count }
     private(set) var rendering = false

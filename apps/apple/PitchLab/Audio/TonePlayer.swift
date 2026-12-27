@@ -56,8 +56,13 @@ actor ToneOutput: ToneSink {
     func play(_ tone: ToneRequest) async throws {
         #if DEBUG
         if SilentDirectionPlayback.session != nil {
-            // The legacy one-second fixture cannot attest to a schedule.
-            guard case .reference = tone else { throw PlaybackError.incomplete }
+            // Only the explicitly scoped Comparison UI fixture accepts the
+            // fixed one-second pair. General schedules still fail closed.
+            if case .schedule(let plan) = tone {
+                guard SilentDirectionPlayback.comparison, plan.frameCount == ToneWave.rate
+                else { throw PlaybackError.incomplete }
+                _ = try plan.waveData()
+            }
             try await SilentDirectionPlayback.waitForPair()
             return
         }
@@ -131,7 +136,32 @@ final class TonePlayer {
     private let output: any ToneSink
     @ObservationIgnored private var scheduleID: UUID?
 
-    init(output: any ToneSink = ToneOutput()) {
+    // Keep the route observers alive between pairs, even when output is idle.
+    @ObservationIgnored private var block: (id: UUID, invalidated: @MainActor () -> Void)?
+
+    func beginBlock(_ id: UUID, invalidated: @escaping @MainActor () -> Void) -> Bool {
+        guard block == nil, monitorLease == nil, !isPlaying else { return false }
+        block = (id, invalidated)
+        if observers.isEmpty { observeAudioChanges() }
+        return true
+    }
+
+    func endBlock(_ id: UUID) {
+        guard block?.id == id else { return }
+        block = nil
+        if scheduleID != nil { stop() }
+        else if operation == nil { removeObservers() }
+    }
+
+    private func removeObservers() {
+        observers.forEach(center.removeObserver)
+        observers.removeAll()
+    }
+
+    private let center: NotificationCenter
+
+    init(output: any ToneSink = ToneOutput(), center: NotificationCenter = .default) {
+        self.center = center
         self.output = output
     }
 
@@ -191,9 +221,11 @@ final class TonePlayer {
     /// Each play or replay has a distinct owner. A disappearing view can
     /// relinquish its own request without cancelling another exercise.
     @discardableResult
-    func playSchedule(_ plan: ToneSchedule, completion: @escaping @MainActor (Bool) -> Void) -> UUID {
+    func playSchedule(
+        _ plan: ToneSchedule, inBlock owner: UUID? = nil, completion: @escaping @MainActor (Bool) -> Void
+    ) -> UUID {
         let id = UUID()
-        replace(with: .schedule(plan), schedule: id, completion: completion)
+        replace(with: .schedule(plan), schedule: id, owner: owner, completion: completion)
         return id
     }
 
@@ -202,7 +234,7 @@ final class TonePlayer {
     }
 
     func invalidateSchedule() {
-        if scheduleID != nil { stop() }
+        if scheduleID != nil || block != nil { stop() }
     }
 
     func stop() {
@@ -210,9 +242,18 @@ final class TonePlayer {
     }
 
     private func replace(
-        with tone: ToneRequest?, schedule: UUID? = nil, interrupted: Bool = false,
+        with tone: ToneRequest?, schedule: UUID? = nil, owner: UUID? = nil, interrupted: Bool = false,
         completion: (@MainActor (Bool) -> Void)? = nil
     ) {
+        if let owner {
+            guard owner == block?.id, !isPlaying else {
+                completion?(false)
+                return
+            }
+        } else if let displaced = block {
+            block = nil
+            displaced.invalidated()
+        }
         if monitorLease != nil {
             guard tone != nil else { return }
             failed = true
@@ -265,8 +306,7 @@ final class TonePlayer {
             guard !Task.isCancelled else { return }
             await output.releaseSession()
             guard !Task.isCancelled else { return }
-            observers.forEach(NotificationCenter.default.removeObserver)
-            observers.removeAll()
+            if block == nil { removeObservers() }
             isPlaying = false
             scheduleID = nil
             operation = nil
@@ -279,7 +319,7 @@ final class TonePlayer {
             AVAudioSession.mediaServicesWereLostNotification, AVAudioSession.mediaServicesWereResetNotification
         ]
         observers = names.map { name in
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] event in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] event in
                 if name == AVAudioSession.routeChangeNotification,
                    let raw = event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                    AVAudioSession.RouteChangeReason(rawValue: raw) == .categoryChange { return }
