@@ -14,7 +14,7 @@ struct DirectionView: View {
     @AppStorage("volume") private var volume = 0.35
     @State private var epoch = ContinuousClock.now
     @AppStorage(DirectionSetup.preferenceKey) private var preferredLevel = DirectionSetup.fallback
-    @State private var setupState = DirectionSetup()
+    @State private var setupState: DirectionSetup
     @State private var round: DirectionRound?
     @State private var setupFailed = false
     @State private var paused: PracticePause?
@@ -39,6 +39,10 @@ struct DirectionView: View {
 
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
     private var title: Text { Text("Pitch Direction") }
+
+    init(practiceLevel: Int? = nil) {
+        _setupState = State(initialValue: DirectionSetup(selection: practiceLevel))
+    }
 
     var body: some View {
         ScrollView {

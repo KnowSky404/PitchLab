@@ -46,16 +46,32 @@ struct PracticeComparison: Hashable, Sendable {
     struct Point: Equatable, Sendable {
         let completedAt: Date
         let correct: Int
+        let total: Int
     }
 
     struct Series: Sendable {
         let chronological: [Point]
-        let previousCorrect: Int
+        let level: Int
+        let volume: Double
+        var previousCorrect: Int { chronological[chronological.count - 2].correct }
 
-        fileprivate init?(newestFirst points: [Point]) {
+        #if DEBUG && targetEnvironment(simulator)
+        // A presentation-only example. Never insert it into history or the comparison reader.
+        static var silentExample: Self? {
+            guard let id = SilentDirectionPlayback.session,
+                  ProcessInfo.processInfo.arguments.contains("--pitchlab-advice-example=" + id) else { return nil }
+            return Self(newestFirst: [
+                Point(completedAt: Date(timeIntervalSince1970: 2), correct: 9, total: 10),
+                Point(completedAt: Date(timeIntervalSince1970: 1), correct: 10, total: 10)
+            ], level: 200, volume: 0.35)
+        }
+        #endif
+
+        fileprivate init?(newestFirst points: [Point], level: Int, volume: Double) {
             guard points.count >= 2 else { return nil }
             chronological = points.reversed()
-            previousCorrect = points[1].correct
+            self.level = level
+            self.volume = volume
         }
     }
 
@@ -88,10 +104,11 @@ struct PracticeComparison: Hashable, Sendable {
                 } else {
                     baseline = evidence
                 }
-                points.append(Point(completedAt: row.completedAt, correct: row.correct))
+                points.append(Point(completedAt: row.completedAt, correct: row.correct, total: row.total))
                 if points.count == 5 { break }
             }
-            return Task.isCancelled ? nil : Series(newestFirst: points)
+            guard !Task.isCancelled, let baseline, let latest = request.candidates.first else { return nil }
+            return Series(newestFirst: points, level: latest.level, volume: baseline.volume)
         }
 
         // A manual import has no matching original device summary. Read a bounded

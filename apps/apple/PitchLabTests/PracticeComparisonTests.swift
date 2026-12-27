@@ -32,6 +32,52 @@ struct PracticeComparisonTests {
         try #require(saved)
     }
 
+    @Test func adviceUsesOnlyTheLastTwoVerifiedRoundsAtTheCurrentGoal() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = HistoryStore(root: root)
+        try add(history, at: 1, correct: 1, volume: 0.35)
+        try add(history, at: 2, correct: 10, volume: 0.35)
+        try add(history, at: 3, correct: 1, volume: 0.40)
+        try add(history, at: 4, correct: 9, volume: 0.35)
+        try add(history, at: 5, correct: 20, volume: 0.35, mode: .assessment)
+        let request = try #require(goal.home(in: history).comparison)
+        let loaded = await request.series()
+        let series = try #require(loaded)
+        #expect(series.level == 200)
+        #expect(series.volume == 0.35)
+        #expect(series.chronological.map(\.correct) == [1, 10, 9])
+        #expect(series.chronological.map(\.total) == [10, 10, 10])
+        let snapshot = history.entries
+        let chosen = try #require(DirectionPracticeGoal(89).advice(for: series))
+        #expect(chosen == .init(previousMet: true, next: 100, bothMet: true))
+        #expect(DirectionPracticeGoal(100).advice(for: series) == .init(previousMet: true, next: 200, bothMet: false))
+        #expect(history.entries == snapshot)
+        var setup = DirectionSetup(selection: chosen.next)
+        #expect(setup.level(preference: 25) == 100)
+        setup.mode = .assessment
+        #expect(setup.level(preference: 25) == 1200)
+        setup.mode = .practice
+        #expect(setup.level(preference: 25) == 25)
+        #expect(!request.mayPresent(in: history, sceneActive: false))
+        try add(history, at: 6, correct: 10, volume: 0.35)
+        #expect(!request.mayPresent(in: history, sceneActive: true))
+        let updated = await goal.home(in: history).comparison?.series()
+        let newer = try #require(updated)
+        #expect(DirectionPracticeGoal(100).advice(for: newer) == .init(previousMet: false, next: 200, bothMet: false))
+    }
+
+    @Test func adviceNeverDescendsPastTheFloor() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let history = HistoryStore(root: root)
+        try add(history, at: 1, correct: 6, level: 10)
+        #expect(goal.home(in: history).comparison == nil)
+        try add(history, at: 2, correct: 6, level: 10)
+        let loaded = await goal.home(in: history).comparison?.series()
+        let series = try #require(loaded)
+        #expect(DirectionPracticeGoal(60).advice(for: series) == .init(previousMet: true, next: 10, bothMet: true))
+        #expect(DirectionPracticeGoal(61).advice(for: series) == .init(previousMet: false, next: 10, bothMet: false))
+    }
+
     @Test func fiveNewestMatchingScoresAreShownOldestFirst() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)

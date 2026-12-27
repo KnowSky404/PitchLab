@@ -5,6 +5,8 @@ struct PracticeGoalView: View {
     @Environment(HistoryStore.self) private var history
     @AppStorage(DirectionPracticeGoal.preferenceKey) private var target = DirectionPracticeGoal.fallback
 
+    @State private var selectedGap: Int?
+
     var body: some View {
         let goal = DirectionPracticeGoal(target)
         let home: DirectionPracticeGoal.Home = phase == .active ? goal.home(in: history) : .unavailable
@@ -18,6 +20,16 @@ struct PracticeGoalView: View {
                 Text("Latest practice unavailable. Check History for details.", tableName: "DirectionPractice")
                     .accessibilityIdentifier("practice-goal-unavailable")
             case .empty:
+                #if DEBUG && targetEnvironment(simulator)
+                if let sample = PracticeComparison.Series.silentExample, let decision = goal.advice(for: sample) {
+                    Text(verbatim: "UI TEST · 9/10 + 10/10")
+                        .accessibilityIdentifier("goal-example")
+                    PracticeAdvice(goal: goal, series: sample, decision: decision) {
+                        guard phase == .active, selectedGap == nil else { return }
+                        selectedGap = decision.next
+                    }
+                }
+                #endif
                 Text("Aim for at least \(goal.minimumCorrect) correct out of \(goal.total).", tableName: "DirectionPractice")
                     .accessibilityIdentifier("practice-goal-aim")
             case let .practice(completed, level, correct, met):
@@ -29,23 +41,29 @@ struct PracticeGoalView: View {
                     .monospacedDigit()
                     .privacySensitive()
                     .accessibilityIdentifier("practice-goal-score")
-                PracticeGoalFeedback(goal: goal, level: level, met: met, comparison: home.comparison)
+                PracticeGoalFeedback(goal: goal, level: level, met: met, comparison: home.comparison,
+                                     selectedGap: $selectedGap)
                     .id(home.comparison)
             }
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
+        .navigationDestination(item: $selectedGap) { level in
+            DirectionView(practiceLevel: level)
+        }
     }
 }
 
 /// Identity changes on new evidence, visibility changes or local detail deletion.
-/// Only verified dates and counts live in view state, never an account row or trial.
+/// Keep only the verified series and its common settings, never an account row or trial.
 private struct PracticeGoalFeedback: View {
     let goal: DirectionPracticeGoal
     let level: Int
     let met: Bool
     let comparison: PracticeComparison?
+    @Binding var selectedGap: Int?
+    @AppStorage(DirectionPracticeGoal.preferenceKey) private var target = DirectionPracticeGoal.fallback
     @Environment(\.scenePhase) private var phase
     @Environment(HistoryStore.self) private var history
     @State private var activeRead: UUID?
@@ -57,19 +75,11 @@ private struct PracticeGoalFeedback: View {
                  tableName: "DirectionPractice")
                 .privacySensitive()
                 .accessibilityIdentifier("practice-goal-verdict")
-            if let series, comparison != nil {
-                let previous = series.previousCorrect
-                Text("Previous on this device at the same interval and app volume · \(previous) of \(goal.total) correct",
-                     tableName: "DirectionPractice")
-                    .foregroundStyle(Color.pitchMuted)
-                    .monospacedDigit()
-                    .privacySensitive()
-                    .accessibilityIdentifier("practice-goal-previous")
-                if let suggestion = goal.suggestion(level: level, latestMet: met, verifiedPrevious: previous) {
-                    advice(suggestion)
-                        .fontWeight(.medium)
-                        .privacySensitive()
-                        .accessibilityIdentifier("practice-goal-suggestion")
+            if let series, let comparison, let ticket = activeRead, let decision = goal.advice(for: series) {
+                PracticeAdvice(goal: goal, series: series, decision: decision) {
+                    guard selectedGap == nil, activeRead == ticket, goal.percent == DirectionPracticeGoal(target).percent,
+                          comparison.mayPresent(in: history, sceneActive: phase == .active) else { return }
+                    selectedGap = decision.next
                 }
                 PracticeSeriesView(series: series, level: level, total: goal.total)
             }
@@ -86,20 +96,59 @@ private struct PracticeGoalFeedback: View {
         .onDisappear { reset() }
     }
 
-    private func advice(_ suggestion: DirectionPracticeGoal.Suggestion) -> Text {
-        switch suggestion {
-        case .smaller(let next):
-            Text("Both rounds met your goal. Try a smaller interval of \(next) cents next time.",
-                 tableName: "DirectionPractice")
-        case .stay(let current):
-            Text("Both rounds met your goal. Keep practicing at \(current) cents, the smallest preset.",
-                 tableName: "DirectionPractice")
-        }
-    }
-
     private func reset() {
         activeRead = nil
         series = nil
+    }
+}
+
+private struct PracticeAdvice: View {
+    let goal: DirectionPracticeGoal
+    let series: PracticeComparison.Series
+    let decision: DirectionPracticeGoal.Advice
+    let select: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Aim for at least \(goal.minimumCorrect) correct out of \(goal.total).", tableName: "DirectionPractice")
+                .accessibilityIdentifier("advice-minimum")
+            Text("Previous on this device at the same interval and app volume · \(series.previousCorrect) of \(goal.total) correct",
+                 tableName: "DirectionPractice")
+                .monospacedDigit()
+                .accessibilityIdentifier("practice-goal-previous")
+            Text(decision.previousMet ? "Previous round met this goal." : "Previous round fell below this goal.",
+                 tableName: "DirectionPractice")
+                .accessibilityIdentifier("advice-previous-verdict")
+            Text("\(series.level) cents · App volume \(series.volume, format: .percent.precision(.fractionLength(0...4))) · 110–880 Hz",
+                 tableName: "DirectionPractice")
+                .monospacedDigit()
+                .accessibilityIdentifier("advice-conditions")
+            reason.fontWeight(.medium)
+                .accessibilityIdentifier("practice-goal-suggestion")
+            Text("Practice guidance only. Replays and listening conditions can differ. Only the interval will be preselected.",
+                 tableName: "DirectionPractice")
+                .font(.footnote)
+                .foregroundStyle(Color.pitchMuted)
+            Button(action: select) {
+                Text("Try \(decision.next) cents", tableName: "DirectionPractice")
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(PitchActionStyle(role: .secondary))
+            .accessibilityIdentifier("advice-try")
+        }
+        .privacySensitive()
+    }
+
+    private var reason: Text {
+        if !decision.bothMet {
+            Text("At least one round fell below your goal. Try the same interval again.", tableName: "DirectionPractice")
+        } else if decision.next == series.level {
+            Text("Both rounds met your goal. Keep practicing at \(series.level) cents, the smallest preset.",
+                 tableName: "DirectionPractice")
+        } else {
+            Text("Both rounds met your goal. Try a smaller interval of \(decision.next) cents next time.",
+                 tableName: "DirectionPractice")
+        }
     }
 }
 

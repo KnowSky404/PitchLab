@@ -30,6 +30,25 @@ struct DirectionPracticeGoal {
         return .smaller(levels[index + 1])
     }
 
+    struct Advice: Equatable {
+        let previousMet: Bool
+        let next: Int
+        let bothMet: Bool
+    }
+
+    // Only a verified series supplies scores. Never average the two rounds.
+    func advice(for series: PracticeComparison.Series) -> Advice? {
+        let pair = series.chronological.suffix(2)
+        guard pair.count == 2, let latest = pair.last, let previous = pair.first,
+              pair.allSatisfy({ $0.total == total && (0...$0.total).contains($0.correct) }),
+              DirectionRound.levels.contains(series.level) else { return nil }
+        let previousMet = previous.correct * 100 >= previous.total * percent
+        let latestMet = latest.correct * 100 >= latest.total * percent
+        let recommendation = suggestion(level: series.level, latestMet: latestMet, verifiedPrevious: previous.correct)
+        let next = if case .smaller(let value) = recommendation { value } else { series.level }
+        return Advice(previousMet: previousMet, next: next, bothMet: latestMet && previousMet)
+    }
+
     enum Latest: Equatable {
         case unavailable, empty
         case practice(completed: Date, level: Int, correct: Int, met: Bool)
