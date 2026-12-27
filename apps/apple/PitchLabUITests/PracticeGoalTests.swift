@@ -62,7 +62,12 @@ final class PracticeGoalTests: XCTestCase {
         tap(action)
         func checkSetup(_ level: Int) {
             XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.buttons["interval-\(level)"].isSelected)
+            // Accessibility sizes use a single-column lazy grid. Materialize
+            // the lower presets without tapping or altering the selection.
+            let preset = app.buttons["interval-\(level)"]
+            for _ in 0..<5 where !preset.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(preset.exists)
+            XCTAssertTrue(preset.isSelected)
             XCTAssertFalse(app.staticTexts["awaiting-answer"].exists)
             XCTAssertFalse(app.staticTexts["playing-pair"].exists)
         }
