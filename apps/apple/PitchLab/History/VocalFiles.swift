@@ -31,6 +31,8 @@ struct VocalFileRow: Codable, Equatable, Identifiable {
         guard (0..<253_402_300_800).contains(date.timeIntervalSince1970),
               trials.count == (mode == .unassisted ? 3 : 1),
               trials.allSatisfy(\.plausible) else { return false }
+        let span = 1200 * log2(PitchDetector.maxHz / PitchDetector.minHz)
+        guard trials.allSatisfy({ ($0.sdCents ?? 0) <= span / 2 + 1e-8 }) else { return false }
         if mode == .control {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)),
                   tolerance == nil, holdMs == nil else { return false }
@@ -58,6 +60,18 @@ struct VocalFileRow: Codable, Equatable, Identifiable {
                 let upper = (inside * band + (valid - inside) * limit) / valid
                 guard mae <= upper + 1e-8, duration > 0 || mae >= band - 1e-8,
                       let sd = trial.sdCents, sd * sd <= mae * limit + 1e-8 else { return false }
+                // Absolute error has no greater variance than signed error.
+                // A final median has at least half of a 240 ms stable window
+                // on the side away from MAE, less the allowed joint gaps.
+                let varianceBudget = valid * sd * sd + 1e-6
+                let excess = max(0, mae - band)
+                guard inside * excess * excess <= varianceBudget else { return false }
+                if let final = trial.finalCents {
+                    let support = 120.0 - 126e-6
+                    let delta = abs(final) - mae
+                    guard support * abs(final) <= valid * mae + 1e-6,
+                          support * delta * delta <= varianceBudget else { return false }
+                }
                 if duration == VocalResponseTrace.responseMs {
                     guard let final = trial.finalCents, abs(final) <= band,
                           mae <= band + 1e-8, sd <= band + 1e-8 else { return false }
@@ -72,6 +86,20 @@ struct VocalFileRow: Codable, Equatable, Identifiable {
     private func controlFieldsCanCoexist(_ trial: VocalSummary.Trial, motion: VocalControl.Motion) -> Bool {
         let valid = trial.coverage * VocalResponseTrace.responseMs
         let turn = motion == .arch || motion == .dip
+        // Each median has at least 75 ms of support beyond it. For
+        // disjoint bins separated by d, their weighted squared deviation
+        // is at least 2 * 75 * (d / 2)^2. A pivot is between its medians.
+        let sd = trial.sdCents ?? 0
+        let change = trial.changeCents ?? 0
+        let pivotDelta = trial.turnCents ?? 0
+        var distance = max(abs(change), abs(pivotDelta))
+        if turn, trial.turnCents != nil, trial.changeCents != nil {
+            distance = max(distance, abs(pivotDelta - change))
+        }
+        if let consistency = trial.consistency, consistency < 1 {
+            distance = max(distance, motion == .steady ? 35 : 10)
+        }
+        guard 37.5 * distance * distance <= valid * sd * sd + 1e-6 else { return false }
         // VocalControl uses ten 500 ms bins with at least 150 ms of voice.
         for bins in 0..<(1 << 10) {
             let count = Double(bins.nonzeroBitCount)

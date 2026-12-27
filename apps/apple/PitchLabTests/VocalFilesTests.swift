@@ -188,8 +188,12 @@ struct VocalFilesTests {
         }
         let full = try VocalResponseTrace(observations)
         let sparse = try VocalResponseTrace(Array(observations.dropFirst(30)))
+        let varied = try VocalResponseTrace((0..<125).map { index in
+            let hz = 180.0 + Double((index / 11) * 12)
+            return VocalResponseTrace.Observation(elapsedMs: Double(index * 40), frequencyHz: hz)
+        })
         for motion in VocalControl.Motion.allCases {
-            for window in [full, sparse] {
+            for window in [full, sparse, varied] {
                 let trial = try VocalSummary.project(.control(VocalControl.evaluate(window, motion: motion)))
                 let bytes = try document(trial, motion: motion)
                 #expect(try VocalFiles.decode(bytes).rows.first?.trials == [trial])
@@ -201,9 +205,18 @@ struct VocalFilesTests {
         inconsistent.consistency = 0.9
         #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(inconsistent, motion: .down)) }
 
+        let constant = VocalSummary.Trial(outcome: .success, coverage: 1, changeCents: 100,
+                                          consistency: 1, sdCents: 0)
+        #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(constant, motion: .up)) }
+        let variedScore = try VocalMatching.evaluate(varied, targetHz: 220, tolerance: .twentyFive, hold: .oneSecond)
+        let variedMatch = VocalSummary.project(.matching(targetHz: 220, replayed: false, metrics: variedScore))
+        #expect(try VocalFiles.decode(document(variedMatch)).rows.first?.trials == [variedMatch])
         let metrics = try VocalMatching.evaluate(full, targetHz: 220, tolerance: .twentyFive, hold: .oneSecond)
         var match = VocalSummary.project(.matching(targetHz: 220, replayed: false, metrics: metrics))
         #expect(try VocalFiles.decode(document(match)).rows.first?.trials == [match])
+        match.finalCents = 20
+        #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(match)) }
+        match.finalCents = 0
         match.meanAbsoluteCents = 500
         #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(match)) }
     }
