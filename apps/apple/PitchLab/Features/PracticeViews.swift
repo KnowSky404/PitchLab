@@ -89,6 +89,8 @@ struct HomeView: View {
             Text(hint)
                 .font(.subheadline)
                 .foregroundStyle(Color.pitchMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier(id + "-hint")
             links()
                 .buttonStyle(HomeLinkStyle())
         }

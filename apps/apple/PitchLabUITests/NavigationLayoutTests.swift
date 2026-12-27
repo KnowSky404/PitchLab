@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 @MainActor
 final class NavigationLayoutTests: XCTestCase {
@@ -77,6 +78,10 @@ final class NavigationLayoutTests: XCTestCase {
                              ("home-rhythm", english ? "Feel the beat" : "听节奏")] {
             XCTAssertEqual(app.descendants(matching: .any)[key].firstMatch.label, title)
         }
+        let hint = app.staticTexts["home-hum-hint"]
+        XCTAssertTrue(hint.label.contains(english ? "Start the mic only when ready." : "准备好再开启麦克风。"))
+        // At the tested default and accessibility-large sizes this copy needs multiple lines.
+        XCTAssertGreaterThan(hint.frame.height, UIFont.preferredFont(forTextStyle: .subheadline).lineHeight)
         visit("home-direction", "start-round")
         visit("daily", "play")
         visit("comparison", "compare-start")
