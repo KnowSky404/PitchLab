@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { round } from "../tests/practice-fixture";
 const archive = readFileSync("shared/test-vectors/direction-exchange-v1.txt", "utf8").trimEnd();
 const [apple, web] = JSON.parse(archive).entries;
 const local = JSON.parse(web.source);
@@ -332,3 +333,76 @@ test("UUID aliases block the whole Web import across reload without a shared arc
   await remove(page);
   await expect(page.getByText("暂无训练记录", { exact: true })).toBeVisible();
 });
+
+for (const fault of ["enqueue", "abort"]) {
+  test(`Web import with shared promotion rolls back on second insert ${fault} and retries explicitly`, async ({
+    page,
+  }) => {
+    const en = fault === "abort";
+    if (en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "en"));
+    const existing = { ...round(1, 8), appVersion: "00.05.0" };
+    const assessment = round(2, 20, 1200, 35, "assessment");
+    const partial = {
+      ...assessment,
+      appVersion: "0.5.0-beta.1",
+      status: "incomplete",
+      endedAt: null,
+      trials: assessment.trials.slice(0, 3),
+      summary: { ...assessment.summary, answered: 3, valid: 3, correct: 3, omissions: 17 },
+    };
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/history");
+    const input = page.getByLabel(en ? "Import JSON" : "导入 JSON");
+    await input.waitFor();
+    const before = await database(page, { row: existing, raw: archive });
+    await page.reload();
+    const merge = async (confirm: boolean) => {
+      page.once("dialog", (d) => (confirm ? d.accept() : d.dismiss()));
+      await input.setInputFiles({
+        name: "synthetic.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({ schemaVersion: 1, exportVersion: 1, sessions: [local, partial] }),
+        ),
+      });
+    };
+    await merge(false);
+    expect(await database(page)).toEqual(before);
+    await page.evaluate((fault) => {
+      const add = IDBObjectStore.prototype.add;
+      let n = 0;
+      IDBObjectStore.prototype.add = function (value, ...args) {
+        if (this.name !== "sessions" || ++n !== 2) return add.call(this, value, ...args);
+        IDBObjectStore.prototype.add = add;
+        document.body.dataset.secondInsert = fault;
+        if (fault === "enqueue") throw new DOMException("synthetic", "QuotaExceededError");
+        const request = add.call(this, value, ...args);
+        request.addEventListener("success", () => this.transaction.abort());
+        return request;
+      };
+    }, fault);
+    await merge(true);
+    await expect(page.locator(".exports [role=status]")).toContainText(
+      en ? "Import failed" : "导入失败",
+    );
+    await expect(page.locator("body")).toHaveAttribute("data-second-insert", fault);
+    expect(await database(page)).toEqual(before);
+    expect(errors).toEqual([]);
+    await page.reload();
+    expect(await database(page)).toEqual(before);
+    await merge(true);
+    await expect(page.locator(".exports [role=status]")).toHaveText(
+      en ? "Import complete" : "导入完成",
+    );
+    await page.reload();
+    const backup = JSON.parse(
+      (await download(page, en ? "Selected JSON" : "所选 JSON")).toString(),
+    );
+    expect(backup.sessions).toEqual([local, partial, existing]);
+    expect((await database(page)).raw).toEqual(
+      JSON.stringify({ ...JSON.parse(archive), entries: [apple] }),
+    );
+    expect(errors).toEqual([]);
+  });
+}
