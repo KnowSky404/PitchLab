@@ -14,14 +14,7 @@ import {
 } from "../storage/exercises/comparisons";
 import type { Attempt } from "../storage/exercises/format";
 import { useLocalAction } from "./useLocalAction";
-
-export function LocalLink() {
-  return (
-    <Link className="text-link min-h-11" to="/comparisons">
-      {l.title} →
-    </Link>
-  );
-}
+import { LocalLink } from "./LocalLink";
 
 function describe(row: Attempt) {
   const task = comparisonTask(row);

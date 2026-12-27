@@ -1,6 +1,8 @@
 # Browser and audio validation
 
-In `e2e/lazy-recovery.spec.ts`, block each of the six lazy practice modules. Check keyboard access and narrow screens. While offline, keep the overview link and browser history usable. Reconnecting must only enable Reload. A persistent failure must offer both actions again. Restore the module and explicitly reload the same route to reach setup. Verify no automatic retry, playback, microphone request or write, and compare the synthetic unfinished assessment, settings and archived exchange before and after recovery.
+In `e2e/lazy-recovery.spec.ts`, block the six individual practice modules and both entries to the shared comparison module. Check keyboard access and narrow screens. While offline, keep the overview link and browser history usable. Reconnecting must only enable Reload. A persistent failure must offer both actions again. Restore the module and explicitly reload the same route. Verify no automatic retry, playback, microphone request or write, and compare the synthetic unfinished assessment, settings and archived exchange before and after recovery.
+
+Delay the comparison module, leave before it loads and check that its late arrival cannot start practice or open the separate records database. After it loads, visit both pages offline in the same tab. Access to records still requires explicit permission. Verify Overview and ordinary History load without the comparison module.
 
 Use Bun 1.4.4 and Node 24. Install the locked dependencies with `bun install --frozen-lockfile`. Run `bun run check`, then `bun x playwright install --with-deps chromium firefox webkit` and `bun run test:e2e`. On Linux, Firefox needs an output device. Start PulseAudio (e.g. `pulseaudio --start --exit-idle-time=-1`) on a headless runner. A virtual sink suffices. Playwright builds the app and starts Wrangler locally on 127.0.0.1:4173. Keep that port free.
 

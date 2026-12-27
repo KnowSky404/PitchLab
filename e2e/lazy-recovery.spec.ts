@@ -53,6 +53,8 @@ const routes = [
   ["patterns", "Patterns"],
   ["notes", "GuidedNotes"],
   ["adaptive", "Adaptive"],
+  ["compare", "ComparisonRoutes"],
+  ["comparisons", "ComparisonRoutes"],
 ];
 for (const [index, [path, chunk]] of routes.entries()) {
   test(`/${path} offers explicit reload and offline escape after a failed import`, async ({
@@ -60,8 +62,9 @@ for (const [index, [path, chunk]] of routes.entries()) {
     context,
   }) => {
     const en = index % 2 === 0;
+    const records = path === "comparisons";
     await muteAndObserve(page);
-    await page.goto("/");
+    await page.goto(records ? "/history" : "/");
     const main = page.getByRole("main");
     const entry = main.locator(`a[href="/${path}"]`);
     await expect(entry).toBeVisible();
@@ -86,7 +89,9 @@ for (const [index, [path, chunk]] of routes.entries()) {
       expect(await snapshot(page)).toBe(before);
     };
     await entry.click();
-    await expect(alert).toContainText(en ? "Practice failed to load" : "练习加载失败");
+    await expect(alert).toContainText(
+      records ? "记录页面加载失败" : en ? "Practice failed to load" : "练习加载失败",
+    );
     await expect(main.locator("h1")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(retry).toBeFocused();
@@ -103,7 +108,7 @@ for (const [index, [path, chunk]] of routes.entries()) {
     await expect(alert).toContainText(en ? "offline" : "离线");
     await expect(retry).toBeDisabled();
     await home.click();
-    await expect(entry).toBeVisible();
+    await expect(records ? main.locator(".dashboard") : entry).toBeVisible();
     await page.goBack();
     await expect(retry).toBeDisabled();
     await context.setOffline(false);
@@ -119,7 +124,10 @@ for (const [index, [path, chunk]] of routes.entries()) {
     expect([docs, requests]).toEqual([1, 2]);
     fail = false;
     await Promise.all([page.waitForEvent("domcontentloaded"), retry.press("Enter")]);
-    await expect(main.locator("button:enabled").first()).toBeVisible();
+    if (records) {
+      await expect(main.getByRole("checkbox")).not.toBeChecked();
+      await expect(main.getByRole("checkbox")).toBeVisible();
+    } else await expect(main.locator("button:enabled").first()).toBeVisible();
     await expect(alert).toHaveCount(0);
     await expect(page).toHaveURL(`/${path}`);
     await quiet();
@@ -128,3 +136,95 @@ for (const [index, [path, chunk]] of routes.entries()) {
     await expect(entry).toBeVisible();
   });
 }
+
+for (const records of [false, true]) {
+  test(`slow comparison import via ${records ? "records" : "practice"} cannot open storage or start training`, async ({
+    page,
+    context,
+  }) => {
+    await muteAndObserve(page);
+    await page.addInitScript(
+      (language) => {
+        localStorage.setItem("pitchlab.language", language);
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (...args) {
+          if (args[0] === "pitchlab-exercises")
+            document.documentElement.dataset.exercises = "opened";
+          return open.apply(this, args);
+        };
+      },
+      records ? "en" : "zh-CN",
+    );
+    await page.setViewportSize({ width: 320, height: 460 });
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let requests = 0;
+    await page.route("**/assets/ComparisonRoutes-*.js", async (route) => {
+      requests++;
+      await wait;
+      await route.continue();
+    });
+    await page.goto("/");
+    const main = page.locator("main");
+    await expect(main.locator(".dashboard")).toBeVisible();
+    if (records) await page.locator('header a[href="/history"]').click();
+    const practice = main.locator('a[href="/compare"]');
+    const results = main.locator('a[href="/comparisons"]');
+    const entry = records ? results : practice;
+    await expect(entry).toBeVisible();
+    expect(requests).toBe(0);
+    await entry.press("Enter");
+    await expect(main.getByRole("status")).toHaveText(
+      records ? "Pitch and amplitude records…" : "音高与振幅…",
+    );
+    await expect.poll(() => requests).toBe(1);
+    await expect(main.locator("button,input,select")).toHaveCount(0);
+    await page.goBack();
+    await expect(entry).toBeVisible();
+    const loaded = page.waitForResponse("**/assets/ComparisonRoutes-*.js");
+    release();
+    await (await loaded).finished();
+    await expect(entry).toBeVisible();
+    await expect(page).toHaveURL(records ? "/history" : "/");
+    await context.setOffline(true);
+    await entry.press("Enter");
+    const consent = main.getByRole("checkbox");
+    const choice = main.locator("select").first();
+    await expect(records ? consent : choice).toBeVisible();
+    await (records ? practice : results).press("Enter");
+    await expect(records ? choice : consent).toBeVisible();
+    if (records) await results.press("Enter");
+    await expect(consent).not.toBeChecked();
+    await expect(main.getByRole("button").first()).toBeDisabled();
+    await expect(page.locator("html")).not.toHaveAttribute("data-exercises", "opened");
+    await expect(main.getByRole("alert")).toHaveCount(0);
+    expect(requests).toBe(1);
+    expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
+  });
+}
+
+test("a late practice mount respects keyboard focus in the volume control", async ({ page }) => {
+  await muteAndObserve(page);
+  await page.setViewportSize({ width: 320, height: 480 });
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/ComparisonRoutes-*.js", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.locator('main a[href="/compare"]').press("Enter");
+  await expect(page.locator("main p[role=status]")).toBeVisible();
+  await page.getByRole("button", { name: "Volume", exact: true }).press("Enter");
+  const slider = page.getByRole("slider");
+  await slider.focus();
+  await expect(slider).toBeFocused();
+  release();
+  await expect(page.getByRole("combobox", { name: "Exercise" })).toBeVisible();
+  await expect(slider).toBeFocused();
+  expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
+});

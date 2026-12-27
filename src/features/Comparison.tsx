@@ -1,4 +1,5 @@
-import { LocalSave, LocalLink } from "./LocalResults";
+import { LocalSave } from "./LocalResults";
+import { LocalLink } from "./LocalLink";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
@@ -97,8 +98,15 @@ export function Comparison() {
   const heading = useRef<HTMLHeadingElement>(null);
   const section =
     state.kind === "block" ? (state.round.phase === "done" ? "done" : "active") : "setup";
+  const previous = useRef(section);
   useLayoutEffect(() => {
-    if (section) heading.current?.focus();
+    // On a slow first visit the user may already be adjusting the header volume.
+    if (
+      previous.current !== section ||
+      (document.hasFocus() && document.activeElement === document.body)
+    )
+      heading.current?.focus();
+    previous.current = section;
   }, [section]);
   const status = useRef<HTMLDivElement>(null);
   const phase = state.kind === "block" ? state.round.phase : null;

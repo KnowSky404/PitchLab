@@ -1,4 +1,3 @@
-import { LocalResults } from "../features/LocalResults";
 import { local } from "../i18n/localResults";
 import { t, tr } from "../i18n/locale";
 import {
@@ -23,7 +22,6 @@ import {
   Settings as Cog,
   Volume2,
 } from "lucide-react";
-import { Comparison } from "../features/Comparison";
 import { compare } from "../i18n/comparison";
 import { Dashboard } from "../features/Dashboard";
 import { Direction } from "../features/Direction";
@@ -49,13 +47,18 @@ function subscribeConnectivity(update: () => void) {
 
 function LoadError() {
   const { pathname } = useLocation();
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  const failure =
+    path === "/comparisons"
+      ? tr("记录页面加载失败。", "Records page failed to load. ")
+      : tr("练习加载失败。", "Practice failed to load. ");
   const online = useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
   const [reloading, setReloading] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (document.hasFocus() && document.activeElement === document.body) heading.current?.focus();
   }, []);
-  // React.lazy caches this fallback. Only an explicit reload should replace the document.
+  // Loaders cache failure. Only an explicit reload should replace the document.
   function retry() {
     if (reloading || !navigator.onLine) return;
     setReloading(true);
@@ -64,17 +67,18 @@ function LoadError() {
   return (
     <div className="narrow stack wrap-anywhere">
       <h1 tabIndex={-1} ref={heading}>
-        {extraTitles[pathname] ?? tr("练习", "Practice")}
+        {extraTitles[path] ?? tr("练习", "Practice")}
       </h1>
       <p role="alert" id="load-error">
+        {failure}
         {online
           ? tr(
-              "练习加载失败。请检查网络连接，然后重新加载此页。",
-              "Practice failed to load. Check your connection, then reload this page.",
+              "请检查网络连接，然后重新加载此页。",
+              "Check your connection, then reload this page.",
             )
           : tr(
-              "练习加载失败。当前离线，联网后可重新加载此页。",
-              "Practice failed to load. You’re offline. Reconnect to reload this page.",
+              "当前离线，联网后可重新加载此页。",
+              "You’re offline. Reconnect to reload this page.",
             )}
       </p>
       <div className="flex flex-wrap gap-3">
@@ -103,6 +107,26 @@ const RelativeDistance = lazy(() =>
 const Intervals = lazy(() => import("../features/Intervals").catch(() => ({ default: LoadError })));
 const Patterns = lazy(() => import("../features/Patterns").catch(() => ({ default: LoadError })));
 const Beat = lazy(() => import("../features/Beat").catch(() => ({ default: LoadError })));
+// One request for both pages. Show the new route immediately and avoid a
+// second Suspense delay when moving from practice to the loaded records UI.
+type ComparisonRoutes = typeof import("../features/ComparisonRoutes");
+let comparisonRequest: Promise<ComparisonRoutes | null> | undefined;
+function ComparisonPage({ records = false }: { records?: boolean }) {
+  const [routes, setRoutes] = useState<ComparisonRoutes | null>();
+  useEffect(() => {
+    let active = true;
+    comparisonRequest ??= import("../features/ComparisonRoutes").catch(() => null);
+    void comparisonRequest.then((result) => {
+      if (active) setRoutes(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (routes === null) return <LoadError />;
+  if (!routes) return <p role="status">{records ? local.title : compare.title}…</p>;
+  return records ? <routes.LocalResults /> : <routes.Comparison />;
+}
 const extraTitles: Record<string, string> = {
   "/intervals": t("音程辨认练习"),
   "/patterns": t("节奏对比练习"),
@@ -183,7 +207,7 @@ function App() {
           {pages.map(([path, , , Page]) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
-          <Route path="/comparisons" element={<LocalResults />} />
+          <Route path="/comparisons" element={<ComparisonPage records />} />
           <Route
             path="/distance"
             element={
@@ -232,7 +256,7 @@ function App() {
               </Suspense>
             }
           />
-          <Route path="/compare" element={<Comparison />} />
+          <Route path="/compare" element={<ComparisonPage />} />
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
       </main>
