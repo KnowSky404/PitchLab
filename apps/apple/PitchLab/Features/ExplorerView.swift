@@ -86,6 +86,7 @@ struct ExplorerView: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.pitchMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                ComparisonLink()
             }
             .frame(maxWidth: 740)
             .padding(20)

@@ -1,0 +1,567 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "12 pairs. Replay up to 32 times before answering. Feedback after each answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 12 题。每题作答前最多重播 32 次，作答后立即反馈。"
+          }
+        }
+      }
+    },
+    "24 pairs. Listen once per pair. Feedback appears only at the end.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 24 题。每题只听一次，全部答完后显示反馈。"
+          }
+        }
+      }
+    },
+    "Answered": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已作答"
+          }
+        }
+      }
+    },
+    "Assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评"
+          }
+        }
+      }
+    },
+    "Back to setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回选择"
+          }
+        }
+      }
+    },
+    "Block results": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本组结果"
+          }
+        }
+      }
+    },
+    "Block stopped without a score. Unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本组已中止，不计分。未作答题数"
+          }
+        }
+      }
+    },
+    "Both tones are A4 (440 Hz). Compare peaks of 0.08 and 0.16 before master scaling. One tone’s level may reveal the order.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两音都是 A4（440 Hz）。比较调节主音量前的数字峰值振幅 0.08 和 0.16。单个音的振幅就可能提示顺序。"
+          }
+        }
+      }
+    },
+    "cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音分"
+          }
+        }
+      }
+    },
+    "Check the reference level in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设置中检查参考音音量。"
+          }
+        }
+      }
+    },
+    "Choose your answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择答案"
+          }
+        }
+      }
+    },
+    "Correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答正确"
+          }
+        }
+      }
+    },
+    "Correct / trials · accuracy · 95% Wilson limits. Descriptive only, assuming independent trials with constant accuracy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答对数 / 题数 · 正确率 · 95% Wilson 区间。假设各题独立且答对概率相同，仅供描述。"
+          }
+        }
+      }
+    },
+    "Correct choice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确选项"
+          }
+        }
+      }
+    },
+    "Digital amplitude": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字振幅辨别"
+          }
+        }
+      }
+    },
+    "Equal gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增益相同"
+          }
+        }
+      }
+    },
+    "Examples · unscored": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听示例 · 不计分"
+          }
+        }
+      }
+    },
+    "Falling gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增益下降"
+          }
+        }
+      }
+    },
+    "First": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一个"
+          }
+        }
+      }
+    },
+    "Higher": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更高"
+          }
+        }
+      }
+    },
+    "Incorrect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答错误"
+          }
+        }
+      }
+    },
+    "Is the second tone higher or lower?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音更高还是更低？"
+          }
+        }
+      }
+    },
+    "Listen for pitch. Gain may stay the same or change. A fixed rule using gain order alone gets 50% across the block. Either frequency can give extra clues.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注意音高变化。增益可能相同，也可能不同。整组只按增益顺序固定作答的正确率为 50%。单个音的频率仍可能提供线索。"
+          }
+        }
+      }
+    },
+    "Lower": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更低"
+          }
+        }
+      }
+    },
+    "Master volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主音量"
+          }
+        }
+      }
+    },
+    "Opposite directions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高与增益反向"
+          }
+        }
+      }
+    },
+    "Overall": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "Pitch and amplitude": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高与振幅"
+          }
+        }
+      }
+    },
+    "Pitch difference": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高差"
+          }
+        }
+      }
+    },
+    "Pitch with varying gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "变增益音高辨别"
+          }
+        }
+      }
+    },
+    "Play next pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放下一题"
+          }
+        }
+      }
+    },
+    "Playback unavailable. Check your audio output and reference level before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法播放，请检查音频输出与参考音音量后重试。"
+          }
+        }
+      }
+    },
+    "Playing…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放中…"
+          }
+        }
+      }
+    },
+    "Playing… Stop example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放中… 停止试听"
+          }
+        }
+      }
+    },
+    "Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习"
+          }
+        }
+      }
+    },
+    "Replay": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播"
+          }
+        }
+      }
+    },
+    "Results last only on this screen. Nothing is saved or synced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结果仅在当前页面显示，不保存或同步。"
+          }
+        }
+      }
+    },
+    "Review pairs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题回顾"
+          }
+        }
+      }
+    },
+    "Rise 1200 cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升高 1200 音分"
+          }
+        }
+      }
+    },
+    "Rise 700 cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升高 700 音分"
+          }
+        }
+      }
+    },
+    "Rising gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增益上升"
+          }
+        }
+      }
+    },
+    "Same A4 · second peak larger": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A4 同音 · 第二个振幅更大"
+          }
+        }
+      }
+    },
+    "Same direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高与增益同向"
+          }
+        }
+      }
+    },
+    "Second": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个"
+          }
+        }
+      }
+    },
+    "Start and play": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始并播放"
+          }
+        }
+      }
+    },
+    "Start at low volume. Stop and rest if uncomfortable. Digital amplitude does not establish perceived loudness or sound pressure.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先调低音量。如感不适，请停止并休息。数字振幅不能确定实际响度或声压。"
+          }
+        }
+      }
+    },
+    "Stop block": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止本组"
+          }
+        }
+      }
+    },
+    "Stopping, leaving or changing volume ends this block without a score.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止、切换页面或改变音量会中止本组，不计分。"
+          }
+        }
+      }
+    },
+    "Unequal gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增益不同"
+          }
+        }
+      }
+    },
+    "Uniform guessing gives 50%. This block alone cannot establish relative pitch ability or a hearing threshold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均匀随机猜测的正确率为 50%。本组结果不能单独测出相对音高能力或听辨阈值。"
+          }
+        }
+      }
+    },
+    "Which signal has the larger digital peak?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪个信号的生成振幅更大？"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
