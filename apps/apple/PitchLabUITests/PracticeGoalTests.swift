@@ -36,6 +36,20 @@ final class PracticeGoalTests: XCTestCase {
                 else { app.swipeUp(velocity: .slow) }
             }
             XCTAssertTrue(item.isHittable)
+            // The large Home header can still be settling after a swipe.
+            // Require a stable hit target before sending a single tap.
+            var frame = item.frame
+            var settled = false
+            for _ in 0..<15 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                let current = item.frame
+                if current == frame && item.isHittable {
+                    settled = true
+                    break
+                }
+                frame = current
+            }
+            XCTAssertTrue(settled)
             item.tap()
         }
         let action = app.buttons["advice-try"]
