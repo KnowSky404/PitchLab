@@ -9,13 +9,13 @@ enum DirectionFileInput {
         return try DirectionExchange.decode(data)
     }
 
-    static func selectedBytes(_ selected: URL) async throws -> Data {
+    static func selectedBytes(_ selected: URL, maximum: Int = DirectionExchange.limit) async throws -> Data {
         try Task.checkCancellation()
         let scoped = selected.startAccessingSecurityScopedResource()
         defer { if scoped { selected.stopAccessingSecurityScopedResource() } }
         // A sandboxed local URL may not require a security scope. The open
         // operation still has to succeed and satisfy the same checks.
-        let before = try identity(selected)
+        let before = try identity(selected, maximum: maximum)
         var error: NSError?
         var result: Result<Data, Error>?
         NSFileCoordinator().coordinate(readingItemAt: selected, options: .withoutChanges, error: &error) { url in
@@ -24,7 +24,7 @@ enum DirectionFileInput {
         try Task.checkCancellation()
         guard error == nil, let result else { throw ManualError.invalid }
         let data = try result.get()
-        guard try identity(selected) == before else { throw ManualError.conflict }
+        guard try identity(selected, maximum: maximum) == before else { throw ManualError.conflict }
         return data
     }
 

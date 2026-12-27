@@ -397,17 +397,6 @@
         }
       }
     },
-    "Results last only on this screen. Nothing is saved or synced.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "结果仅在当前页面显示，不保存或同步。"
-          }
-        }
-      }
-    },
     "Review pairs": {
       "extractionState": "manual",
       "localizations": {

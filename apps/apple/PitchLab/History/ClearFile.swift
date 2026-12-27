@@ -99,6 +99,11 @@ struct ClearFile: Equatable {
     /// A library or vocal category lives in one file. Swap only that file,
     /// verify both sides and remove the displaced copy before reporting success.
     @MainActor func replace(with data: Data, validate: () throws -> Void) throws {
+        try replaceReviewed(with: data) { _ in try validate() }
+    }
+
+    /// Allow a closed directory to check its exact layout before committing.
+    @MainActor func replaceReviewed(with data: Data, validateStage: (String) throws -> Void) throws {
         let original = try verified()
         let dir = try directory()
         defer { close(dir) }
@@ -132,7 +137,7 @@ struct ClearFile: Equatable {
             return file
         }
         do {
-            try validate()
+            try validateStage(stage.lastPathComponent)
             _ = try checked(url, staged, data)
             try checked(stage, self, original).remove()
         } catch {
