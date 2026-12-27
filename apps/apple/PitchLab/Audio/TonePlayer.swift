@@ -56,12 +56,19 @@ actor ToneOutput: ToneSink {
     func play(_ tone: ToneRequest) async throws {
         #if DEBUG
         if SilentDirectionPlayback.session != nil {
-            // Only the explicitly scoped Comparison UI fixture accepts the
-            // fixed one-second pair. General schedules still fail closed.
+            // Single-note previews require their own opt-in on an isolated simulator.
             if case .schedule(let plan) = tone {
-                guard SilentDirectionPlayback.comparison, plan.frameCount == ToneWave.rate
+                let preview = plan.frameCount == ToneWave.rate * 2 / 5
+                let pair = plan.frameCount == ToneWave.rate
+                guard (pair && SilentDirectionPlayback.comparison) ||
+                      ((preview || pair) && SilentDirectionPlayback.listening)
                 else { throw PlaybackError.incomplete }
                 _ = try plan.waveData()
+                if preview {
+                    try await Task.sleep(for: .milliseconds(400))
+                    try Task.checkCancellation()
+                    return
+                }
             }
             try await SilentDirectionPlayback.waitForPair()
             return

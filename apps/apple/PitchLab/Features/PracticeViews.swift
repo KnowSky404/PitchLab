@@ -52,6 +52,8 @@ struct HomeView: View {
                     .buttonStyle(PitchActionStyle(role: .secondary))
                 PracticeGoalView()
                 RecentActivityView()
+                ListeningLinks()
+                    .buttonStyle(PitchActionStyle(role: .secondary))
                 let layout = size == .regular && !type.isAccessibilitySize
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
@@ -167,6 +169,7 @@ struct TrainingView: View {
                     Label("Vocal Pitch Matching", systemImage: "mic")
                 }
                 .accessibilityIdentifier("vocal-matching")
+                ListeningLinks()
             }
             .pitchRow()
         }

@@ -23,6 +23,11 @@ enum SilentDirectionPlayback {
         return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-comparison=" + session)
     }
 
+    static var listening: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-listening=" + session)
+    }
+
     enum Failure: Error { case timedOut }
 
     /// Match the pair's 400 + 200 + 400 ms envelope. A suspended task must

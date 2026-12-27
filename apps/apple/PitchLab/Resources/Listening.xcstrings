@@ -1,0 +1,622 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Adaptive pitch practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自适应音高练习"
+          }
+        }
+      }
+    },
+    "Answer submitted. Ready for the next pair.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答案已提交，准备下一题。"
+          }
+        }
+      }
+    },
+    "Assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测评"
+          }
+        }
+      }
+    },
+    "At the edge. The gap stays the same.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到边界，音高差不变。"
+          }
+        }
+      }
+    },
+    "Back to instructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回练习说明"
+          }
+        }
+      }
+    },
+    "Back to setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回设置"
+          }
+        }
+      }
+    },
+    "Block results": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本组结果"
+          }
+        }
+      }
+    },
+    "Cancel playback": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消播放"
+          }
+        }
+      }
+    },
+    "Check your audio output and reference volume, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查音频输出和参考音量后再试。"
+          }
+        }
+      }
+    },
+    "Choose your answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择答案。"
+          }
+        }
+      }
+    },
+    "Correct answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答对题数"
+          }
+        }
+      }
+    },
+    "Correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答正确"
+          }
+        }
+      }
+    },
+    "Each note appears eight times. Listen once per question. Feedback appears only at the end.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个音出现 8 次。每题只听一次，全部答完后查看结果。"
+          }
+        }
+      }
+    },
+    "Each note appears four times. Replay up to twice per question and get immediate feedback.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个音出现 4 次。每题最多重播两次，作答后立即反馈。"
+          }
+        }
+      }
+    },
+    "Equal digital gain. Loudness is uncalibrated. Start low and rest if uncomfortable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两音的数字增益相同。响度未经校准，请从低音量开始，如有不适请停止并休息。"
+          }
+        }
+      }
+    },
+    "Errors": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "错误"
+          }
+        }
+      }
+    },
+    "Expected accuracy for uniform guesses": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均匀随机猜测的预期正确率"
+          }
+        }
+      }
+    },
+    "Gaps in cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高差（音分）"
+          }
+        }
+      }
+    },
+    "Guided note identification": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考音辨音"
+          }
+        }
+      }
+    },
+    "Guided notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考音辨音"
+          }
+        }
+      }
+    },
+    "Higher": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更高"
+          }
+        }
+      }
+    },
+    "Incorrect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答错误"
+          }
+        }
+      }
+    },
+    "Is the second tone higher or lower?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音更高还是更低？"
+          }
+        }
+      }
+    },
+    "Listen to C4, then a second note. Use the distance from C4 to name the second note.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先听参考音 C4，再听第二个音。根据两音的距离，选出第二个音的音名。"
+          }
+        }
+      }
+    },
+    "Lower": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更低"
+          }
+        }
+      }
+    },
+    "Mistaken choices": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "误选"
+          }
+        }
+      }
+    },
+    "Next gap": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一题音高差"
+          }
+        }
+      }
+    },
+    "Notes occur equally often. Counting, remembering previews or recognizing a single note can help. This block cannot establish absolute pitch or general ability.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各音出现次数相同。数题、记住试听内容或单独认出一个音都可能有帮助。本组结果不能衡量绝对音感或总体能力。"
+          }
+        }
+      }
+    },
+    "Nothing is saved. Leaving, interruptions or volume changes end the session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结果不保存。离开页面、中断或改变音量会结束本组。"
+          }
+        }
+      }
+    },
+    "Octave 4 · Equal temperament · A4 = 440 Hz": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 4 八度 · 十二平均律 · A4 = 440 Hz"
+          }
+        }
+      }
+    },
+    "One more correct answer will try a narrower gap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再答对一次就尝试缩小音高差。"
+          }
+        }
+      }
+    },
+    "Output is uncalibrated. Start low and rest if uncomfortable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量未经校准。请从低音量开始，如有不适请停止并休息。"
+          }
+        }
+      }
+    },
+    "Play next pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放下一题"
+          }
+        }
+      }
+    },
+    "Playing…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放…"
+          }
+        }
+      }
+    },
+    "Practice finished. Suggested next gap": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习完成，建议下次尝试的音高差"
+          }
+        }
+      }
+    },
+    "Practice stopped. No result was generated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习已中止，未生成结果。"
+          }
+        }
+      }
+    },
+    "Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习"
+          }
+        }
+      }
+    },
+    "Preview one note without scoring": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单音试听，不计分"
+          }
+        }
+      }
+    },
+    "Questions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "题数"
+          }
+        }
+      }
+    },
+    "Reference C4": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考音 C4"
+          }
+        }
+      }
+    },
+    "Replay": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重播"
+          }
+        }
+      }
+    },
+    "Review answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐题查看"
+          }
+        }
+      }
+    },
+    "Second tone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音"
+          }
+        }
+      }
+    },
+    "Start 100 cents apart. Listen once per pair. Two correct answers in a row narrow the gap. One miss widens it. Each attempted change resets the streak.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从相差 100 音分的两个音开始。每题只听一次。连续答对两次就缩小一档，答错一次就扩大一档。每次尝试调整后重新累计。"
+          }
+        }
+      }
+    },
+    "Start and play": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始并播放"
+          }
+        }
+      }
+    },
+    "Stop block": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止本组"
+          }
+        }
+      }
+    },
+    "Stop practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止练习"
+          }
+        }
+      }
+    },
+    "Stopped without a score. Unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本组已中止，未计分。未作答题数"
+          }
+        }
+      }
+    },
+    "Target": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际音"
+          }
+        }
+      }
+    },
+    "Three changes were blocked. Practice ended without a suggestion. Take a break.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三次调整达到边界，本次练习结束，不给出建议。请休息后再试。"
+          }
+        }
+      }
+    },
+    "Uniform guesses average 50%. A single frequency can give clues. This practice cannot measure a hearing threshold or ability.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均匀随机猜测的正确概率为 50%。单个音的频率也可能提供线索。这项练习不能测量听辨阈值或能力。"
+          }
+        }
+      }
+    },
+    "Up to 16 pairs. Three blocked changes end the run without a suggestion.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 16 题。累计三次无法继续缩小或扩大时停止，不给出建议。"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主音量"
+          }
+        }
+      }
+    },
+    "Which note came second?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音是哪个音？"
+          }
+        }
+      }
+    },
+    "You chose": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的选择"
+          }
+        }
+      }
+    },
+    "cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音分"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
