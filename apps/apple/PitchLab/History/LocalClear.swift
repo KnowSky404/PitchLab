@@ -5,6 +5,7 @@ enum ClearCategory: Equatable {
     enum Source: String { case device, scores, files }
     case direction(Source, DirectionMode, detailsOnly: Bool)
     case vocal(VocalSummary.Mode)
+    case restoredVocal(VocalSummary.Mode)
 }
 
 enum ClearIssue: Error { case empty, busy, protected, changed, recovery }

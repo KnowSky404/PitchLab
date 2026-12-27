@@ -35,10 +35,12 @@ final class FilesBackupUITests: XCTestCase {
         button.tap()
     }
 
-    private func launch() {
+    private func launch(systemAppearance: Bool = false) {
         continueAfterFailure = false
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchArguments = ["-language", pad ? "zh-Hans" : "en"]
+        // The Web settings test can leave a dark override in this simulator.
+        if systemAppearance { app.launchArguments += ["-appearance", "system"] }
         app.launch()
         tab("settings", "Settings")
         tap("files-backups")
@@ -81,8 +83,8 @@ final class FilesBackupUITests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PITCHLAB_FILES_FIXTURE"] == "isolated")
     }
 
-    private func pick(_ filename: String) {
-        tap("files-select")
+    private func pick(_ filename: String, voice: Bool = false) {
+        tap(voice ? "voice-choose" : "files-select")
         let local = app.staticTexts[pad ? "On My iPad" : "On My iPhone"].firstMatch
         let item = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", filename)).firstMatch
         let browse = app.buttons["Browse"].firstMatch
@@ -99,7 +101,7 @@ final class FilesBackupUITests: XCTestCase {
         let open = app.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 1) && open.isHittable { open.tap() }
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["files-new"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[voice ? "voice-new" : "files-new"].waitForExistence(timeout: 10))
     }
 
     private func authorize() {
@@ -165,6 +167,76 @@ final class FilesBackupUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["history-detail-summary-only"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertFalse(app.descendants(matching: .any)["history-detail-local-trial-1"].exists)
         snapshot("ImportedHistory")
+    }
+
+    func testVocalImportReviewReexportAndScopedClear() throws {
+        try requireFixture()
+        launch(systemAppearance: true)
+        tap("vocal-files")
+        let approve = app.buttons["voice-confirm"].firstMatch
+        func consent() {
+            let grant = app.switches["voice-grant"].firstMatch
+            reach(grant)
+            for _ in 0..<3 where !approve.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(approve.exists)
+            XCTAssertFalse(approve.isEnabled)
+            reach(grant)
+            let control = grant.switches.firstMatch
+            (control.exists ? control : grant).tap()
+            XCTAssertTrue(approve.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        }
+        pick("PitchLabVocal", voice: true)
+        XCTAssertTrue(app.staticTexts["voice-new"].label.contains("4"))
+        snapshot("VoiceReview")
+        consent()
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.buttons["voice-choose"].waitForExistence(timeout: 10))
+        XCTAssertFalse(approve.exists)
+        pick("PitchLabVocal", voice: true)
+        XCTAssertTrue(app.staticTexts["voice-new"].label.contains("4"))
+        consent()
+        tap("voice-confirm")
+        XCTAssertTrue(app.staticTexts["voice-notice"].waitForExistence(timeout: 8))
+        tap("voice-restored")
+        XCTAssertTrue(app.staticTexts["voice-count"].label.contains("4"))
+        consent()
+        snapshot("VoiceExport")
+        tap("voice-confirm")
+        let save = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR (elementType == %d AND label IN %@)",
+            "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, ["Save", "存储", "保存"] as NSArray
+        )).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"] as NSArray)).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 8))
+        func history() {
+            app.terminate()
+            app.launch()
+            tab("history", "History")
+            XCTAssertFalse(app.buttons["vocal-reports"].exists)
+            tap("vocal-imports")
+            XCTAssertTrue(app.staticTexts["voice-provenance"].waitForExistence(timeout: 8))
+        }
+        history()
+        let control = app.descendants(matching: .any)["restored-vocal-control"].firstMatch
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        snapshot("VoiceImported")
+        app.terminate()
+        app.launch()
+        tab("settings", "Settings")
+        tap("clear-training")
+        tap("clear-restored-voice-control")
+        XCTAssertTrue(app.staticTexts["clear-selection"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["clear-count-scores"].label, "1")
+        tap("clear-confirm")
+        XCTAssertTrue(app.staticTexts["clear-result"].waitForExistence(timeout: 8))
+        history()
+        XCTAssertTrue(app.descendants(matching: .any)["restored-vocal-guided"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(control.exists)
     }
 }
 #endif

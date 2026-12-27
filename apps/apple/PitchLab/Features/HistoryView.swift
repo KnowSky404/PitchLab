@@ -65,6 +65,15 @@ struct HistoryView: View {
                 Text("Imported Apple rounds could not be verified. Keep your file.", tableName: "FilesBackup")
                     .foregroundStyle(Color.pitchNegative).pitchRow()
             }
+            if history.vocalArchiveFailed {
+                Text("Restored vocal summaries cannot be verified. Keep the original backup.", tableName: "VocalFiles")
+                    .foregroundStyle(Color.pitchNegative).pitchRow()
+            } else if history.hasRestoredVocal && !selection.isActive {
+                NavigationLink { RestoredVocalView() } label: {
+                    Label { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
+                        icon: { Image(systemName: "externaldrive") }
+                }.accessibilityIdentifier("vocal-imports").pitchRow()
+            }
             if hasFiles && !selection.isActive {
                 NavigationLink {
                     ImportedFilesView()
@@ -159,7 +168,7 @@ struct HistoryView: View {
                 AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
             if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
-                !hasFiles && !hasRestored && !history.restoreError && !vocals.failed && !selection.isActive &&
+                !hasFiles && !hasRestored && !history.hasRestoredVocal && !history.restoreError && !vocals.failed && !selection.isActive &&
                 !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")

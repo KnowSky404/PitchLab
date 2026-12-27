@@ -70,6 +70,10 @@ struct FilesBackupView: View {
                     Text("No shared or iCloud records, unfinished rounds, native vocal results, audio or traces. Files may sync plaintext to your chosen provider.", tableName: "FilesBackup")
                 }
                 .pitchRow()
+                NavigationLink { VocalFilesView() } label: {
+                    Label { Text("Apple vocal backups", tableName: "VocalFiles") }
+                        icon: { Image(systemName: "waveform") }
+                }.accessibilityIdentifier("vocal-files").pitchRow()
             }
         }
         .pitchListPage()

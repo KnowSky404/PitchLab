@@ -1,0 +1,259 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Apple vocal backups": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 人声摘要备份"
+          }
+        }
+      }
+    },
+    "Apple vocal v1 · Completed summaries only. No settings, answers, audio, traces, notes, recording setup or extra indicators.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 人声 v1 · 仅包含已完成训练的摘要。不含偏好、答案、音频、轨迹、备注、采集参数或附加指标。"
+          }
+        }
+      }
+    },
+    "Apple vocal v1 · Device results": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 人声 v1 · 本机训练"
+          }
+        }
+      }
+    },
+    "Apple vocal v1 · Restored copies": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 人声 v1 · 已恢复副本"
+          }
+        }
+      }
+    },
+    "Cannot verify this file. Choose an unchanged Apple vocal v1 backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证该文件。请选择未被修改的 Apple 人声 v1 备份。"
+          }
+        }
+      }
+    },
+    "Choose an Apple vocal backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Apple 人声摘要备份"
+          }
+        }
+      }
+    },
+    "Contains round IDs, dates, task settings and per-trial vocal results, including targets where recorded. A valid file does not prove who made it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含训练 ID、日期、任务设置和逐题人声结果，包括已记录的目标音高。文件校验无法证明来源身份。"
+          }
+        }
+      }
+    },
+    "Could not verify the save. Check the destination before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认是否保存成功。请先检查目标位置。"
+          }
+        }
+      }
+    },
+    "Imported results only. These summaries do not contribute to training metrics, reports or sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅为导入结果。这些摘要不参与训练统计、报告或同步。"
+          }
+        }
+      }
+    },
+    "Include sensitive vocal results in this file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意将这些敏感人声结果写入文件"
+          }
+        }
+      }
+    },
+    "Limit of 50 summaries or 256 KiB exceeded. No older results were evicted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出 50 条摘要或 256 KiB 上限。未移除旧记录。"
+          }
+        }
+      }
+    },
+    "No completed summaries available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可用的已完成人声摘要。"
+          }
+        }
+      }
+    },
+    "Protected or conflicting IDs, changed storage or active export. Check History before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录 ID 受保护或冲突、存储已变更，或正在导出。请先检查历史记录。"
+          }
+        }
+      }
+    },
+    "Restore sensitive results to a separate local archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意将这些敏感结果恢复到独立本机档案"
+          }
+        }
+      }
+    },
+    "Restored on this device. Open History to review your records.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复至本机。请在历史记录中查看。"
+          }
+        }
+      }
+    },
+    "Restored vocal summaries cannot be verified. Keep the original backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证已恢复的人声摘要。请保留原始备份。"
+          }
+        }
+      }
+    },
+    "Review on-device summaries": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览本机人声摘要"
+          }
+        }
+      }
+    },
+    "Review restored summaries": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览已恢复的人声摘要"
+          }
+        }
+      }
+    },
+    "Rounds with saved traces are skipped in full. Restored results stay separate from device training and sync. Manage them under Clear local training data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存轨迹的训练将整轮跳过。恢复结果独立存放，不计入本机训练或同步。可在“清除本机训练数据”中管理。"
+          }
+        }
+      }
+    },
+    "Rounds with saved traces cannot be transferred or replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含轨迹的训练不可备份或替换。"
+          }
+        }
+      }
+    },
+    "Skipped with traces · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "因含轨迹跳过 · %lld 轮"
+          }
+        }
+      }
+    },
+    "The JSON file is plaintext. Your Files provider may sync a copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON 是明文文件。所选的文件服务商可能会同步副本。"
+          }
+        }
+      }
+    },
+    "Review checksum and round IDs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看校验值和训练编号"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -51,6 +51,25 @@ struct VocalTraceTests {
         #expect(steady.setupEvidence == nil && steady.traceEvidence?.windows.count == 1)
         #expect(saved.traceEvidence?.windows.count == 3)
         #expect(summary.includingTraces(from: assessment) == nil)
+        #if DEBUG && targetEnvironment(simulator)
+        // The backup never turns a traced source into an untraced import.
+        let portable = VocalHistory(folder: root.appending(path: "portable"))
+        let owner = HistoryStore(root: root.appending(path: "history"))
+        #expect(portable.save(saved))
+        #expect(throws: VocalFileIssue.traced) {
+            try VocalFileReview(.export(.device), history: owner, vocals: portable)
+        }
+        let collision = try VocalFiles(.device, [VocalFileRow(summary)]).bytes()
+        #expect(throws: VocalFileIssue.traced) {
+            try VocalFileReview(.restore(collision), history: owner, vocals: portable)
+        }
+        #expect(portable.save(control))
+        let export = try VocalFileReview(.export(.device), history: owner, vocals: portable)
+        #expect(export.excluded == 1 && export.file.rows.map(\.id) == [control.id])
+        let data = try #require(try export.confirm(grant: export.id)).bytes
+        #expect(!String(decoding: data, as: UTF8.self).contains(saved.id.uuidString))
+        #expect(portable.summaries == [control, saved])
+        #endif
         let store = VocalHistory(folder: root)
         #expect(store.save(steady))
         #expect(store.save(saved))
