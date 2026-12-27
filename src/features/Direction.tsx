@@ -9,7 +9,7 @@ import {
   CircleX,
   Square,
 } from "lucide-react";
-import { useState, useRef, useEffect, useReducer } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useReducer, type Ref } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   protocol,
@@ -26,9 +26,9 @@ import { Button } from "../components/Button";
 import { modes, audioError, answers, statuses } from "../i18n/zh";
 import { Summary } from "./History";
 
-function feedback(trial: Trial, last = false) {
+function feedback(trial: Trial, last = false, notice?: Ref<HTMLDivElement>) {
   return (
-    <div className="feedback" role="status">
+    <div className="feedback" role="status" ref={notice} tabIndex={notice ? -1 : undefined}>
       {last && <h3>{t("最后一题")}</h3>}
       <strong className={trial.correct ? "success" : "wrong"}>
         {trial.correct ? <CircleCheck /> : <CircleX />}
@@ -58,6 +58,8 @@ export function Direction() {
   const [session, setSession] = useState<Training>();
   const [, refresh] = useReducer((n) => n + 1, 0);
   const question = useRef<HTMLHeadingElement>(null);
+  const answerKey = useRef<HTMLButtonElement | null>(null);
+  const notice = useRef<HTMLDivElement>(null);
   const active = useRef<Training | undefined>(undefined);
   const persist = useRef(save);
   persist.current = save;
@@ -127,8 +129,9 @@ export function Direction() {
     setSession(s);
     void play(s, keyboard);
   }
-  function answer(choice: Answer) {
+  function answer(choice: Answer, keyboardSource: HTMLButtonElement | null) {
     if (session?.state !== "waiting") return;
+    answerKey.current = keyboardSource;
     session.answer(choice);
     sync(session);
   }
@@ -142,6 +145,17 @@ export function Direction() {
   const p = session?.protocol;
   const phase = session?.state;
   const current = session?.current;
+  const answered = phase === "feedback" || phase === "ready";
+  useLayoutEffect(() => {
+    // Repeated Enter on a held key must not start another pair or end the session.
+    const source = answerKey.current;
+    answerKey.current = null;
+    if (phase === "finished") return; // The result heading owns final focus.
+    if (!source || !notice.current || !document.hasFocus()) return;
+    if (document.activeElement !== source && document.activeElement !== document.body) return;
+    notice.current.focus({ preventScroll: true });
+    notice.current.scrollIntoView({ block: "center" });
+  }, [phase]);
   return (
     <div className="narrow stack direction">
       <h1>{t("音高辨别")}</h1>
@@ -301,7 +315,11 @@ export function Direction() {
             <h2 ref={question} tabIndex={-1}>
               {t("第二个音更高还是更低？")}
             </h2>
-            <div aria-live="polite">
+            <div
+              aria-live="polite"
+              ref={phase === "ready" ? notice : undefined}
+              tabIndex={phase === "ready" ? -1 : undefined}
+            >
               {phase === "playing"
                 ? t("正在播放，请仔细听…")
                 : phase === "waiting"
@@ -317,26 +335,16 @@ export function Direction() {
                 key={choice}
                 variant="outline"
                 disabled={phase !== "waiting"}
-                onClick={() => answer(choice)}
+                onClick={(event) => answer(choice, event.detail === 0 ? event.currentTarget : null)}
               >
                 {choice === "higher" ? <ArrowUp /> : <ArrowDown />}
                 {answers[choice]}
               </Button>
             ))}
           </div>
-          {phase === "feedback" && current && feedback(current)}
-          <div className="line">
-            <Button variant="ghost" onClick={cancel}>
-              <Square />
-              {phase === "playing" ? t("取消播放") : t("结束训练")}
-            </Button>
-            {phase === "waiting" && p.replay && (
-              <Button variant="outline" onClick={(event) => play(session, event.detail === 0)}>
-                <RotateCcw />
-                {t("重播")}
-              </Button>
-            )}
-            {(phase === "ready" || phase === "feedback") && (
+          {phase === "feedback" && current && feedback(current, false, notice)}
+          <div className={answered ? "line next-pair" : "line"}>
+            {answered && (
               <Button
                 onClick={(event) => {
                   session.next();
@@ -345,6 +353,16 @@ export function Direction() {
               >
                 <Play />
                 {t("播放下一题")}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={cancel}>
+              <Square />
+              {phase === "playing" ? t("取消播放") : t("结束训练")}
+            </Button>
+            {phase === "waiting" && p.replay && (
+              <Button variant="outline" onClick={(event) => play(session, event.detail === 0)}>
+                <RotateCcw />
+                {t("重播")}
               </Button>
             )}
           </div>
