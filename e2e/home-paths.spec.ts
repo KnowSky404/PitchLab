@@ -1,0 +1,221 @@
+import { expect, test, type Page } from "@playwright/test";
+import { capture, muteAndObserve } from "./mutedListening";
+import { quickBack } from "./quickBack";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const start = (page: Page) => page.getByRole("link", { name: "Start training", exact: true });
+const status = (page: Page) =>
+  page.getByRole("region", { name: "Sound check" }).getByRole("status");
+
+test.beforeEach(async ({ page }) => muteAndObserve(page));
+
+test("all three paths open the existing tools without audio, writes or microphone access", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await expect(page.locator("main .primary")).toHaveCount(1);
+  await expect(start(page)).toHaveAttribute("href", "/direction");
+  for (const [name, routes] of [
+    ["Listen", ["explorer", "distance", "notes", "intervals", "compare", "adaptive"]],
+    ["Hum along", ["monitor", "control", "matching"]],
+    ["Feel the beat", ["beat", "patterns"]],
+  ] as const) {
+    const group = page.getByRole("region", { name, exact: true });
+    await expect(group.getByRole("link")).toHaveCount(routes.length);
+    for (const route of routes) {
+      await group.locator(`a[href="/${route}"]`).click();
+      await expect(page).toHaveURL(`/${route}`);
+      await expect(page.locator("main h1")).toBeVisible();
+      await page.goBack();
+      await expect(group).toBeVisible();
+    }
+  }
+  expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
+});
+
+test("two keyboard activations start practice with the learner’s saved interval and goal intact", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Default interval").selectOption("25");
+  await page.getByLabel("Practice goal").selectOption("90");
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await start(page).press("Enter");
+  await expect(button(page, "25 cents")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Practice mode")).toHaveAttribute("aria-pressed", "true");
+  expect((await capture(page)).tones).toEqual([]);
+  await button(page, "Start Practice").press("Enter");
+  await expect(button(page, "Higher")).toBeEnabled();
+  expect((await capture(page)).tones).toHaveLength(2);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Practice goal")).toHaveValue("90");
+  await expect(page.getByLabel("Default interval")).toHaveValue("25");
+});
+
+test("rising and falling examples need gestures, finish in order and stay outside assessment", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const up = button(page, "Play rising");
+  const down = button(page, "Play falling");
+  await expect(up).toHaveAccessibleDescription(/low volume.*unscored and never saved/);
+  const before = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(await page.evaluate(() => "audioNow" in window)).toBe(false);
+  await up.press("Enter");
+  await expect(down).toBeDisabled();
+  await expect(status(page)).toContainText("second tone is higher");
+  await expect(up).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(down).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(status(page)).toContainText("second tone is lower");
+  const log = await capture(page);
+  expect(log).toMatchObject({
+    tones: [220, 440, 440, 220],
+    ended: 4,
+    retired: 4,
+    writes: [],
+    mic: 0,
+  });
+  expect(log.peaks).toHaveLength(4);
+  for (const peak of log.peaks) expect(peak).toBeCloseTo(0.12 * 0.35);
+  for (const i of [0, 2]) expect(log.onsets[i + 1] - log.onsets[i]).toBeCloseTo(0.6);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
+  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await start(page).click();
+  await button(page, "Assessment mode").click();
+  await button(page, "Start Assessment").click();
+  await expect(button(page, "Higher")).toBeEnabled();
+  await expect(page.locator("main")).not.toContainText(
+    /rising|falling|Hz|correct|replay|sound check/i,
+  );
+  await expect(status(page)).toHaveCount(0);
+  expect((await capture(page)).tones).toHaveLength(6);
+});
+
+test("stop, background, route exit and volume change retire each example", async ({ page }) => {
+  await page.goto("/");
+  const play = button(page, "Play rising");
+  await play.press("Space");
+  await expect(button(page, "Stop")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Playback stopped.");
+  await expect(play).toBeFocused();
+  const first = (await capture(page)).tones.length;
+  await play.click();
+  await expect.poll(async () => (await capture(page)).tones.length).toBe(first + 2);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect(status(page)).toHaveText("Playback stopped.");
+  await play.click();
+  await expect.poll(async () => (await capture(page)).tones.length).toBe(first + 4);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(status(page)).toHaveText("Playback stopped.");
+  await play.click();
+  await expect.poll(async () => (await capture(page)).tones.length).toBe(first + 6);
+  await start(page).click();
+  await expect(button(page, "Start Practice")).toBeVisible();
+  await page.goBack();
+  await expect(status(page)).toBeEmpty();
+  expect(await capture(page)).toMatchObject({ retired: first + 6, writes: [], mic: 0 });
+  await play.click();
+  await button(page, "Volume").click();
+  await page.getByRole("slider").press("ArrowLeft");
+  await expect(status(page)).toHaveText("Playback stopped.");
+  const log = await capture(page);
+  expect(log.retired).toBe(log.tones.length);
+});
+
+test("immediate Back while unlocking cannot start a late example", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override get state(): AudioContextState {
+        return "suspended";
+      }
+      override resume() {
+        return new Promise<void>((resolve) => {
+          window.addEventListener(
+            "release",
+            () => {
+              Object.defineProperty(this, "state", { value: "running" });
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      }
+    };
+  });
+  await page.goto("/");
+  await button(page, "Play falling").click();
+  await expect(button(page, "Stop")).toBeVisible();
+  await quickBack(start(page), "/direction", "/");
+  await page.evaluate(() => window.dispatchEvent(new Event("release")));
+  await expect(button(page, "Play falling")).toBeEnabled();
+  await expect(status(page)).toBeEmpty();
+  expect(await capture(page)).toMatchObject({ tones: [], writes: [], mic: 0 });
+});
+
+test("audio failure is announced and retry requires a new gesture", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const Base = window.AudioContext;
+    window.AudioContext = new Proxy(Base, {
+      construct() {
+        window.AudioContext = Base;
+        throw Error("Output unavailable");
+      },
+    });
+  });
+  await button(page, "Play rising").click();
+  await expect(status(page)).toContainText("Playback unavailable");
+  expect((await capture(page)).tones).toEqual([]);
+  await button(page, "Play falling").click();
+  await expect(status(page)).toContainText("second tone is lower");
+  expect(await capture(page)).toMatchObject({ tones: [440, 220], writes: [], mic: 0 });
+});
+
+for (const en of [true, false]) {
+  test(`short viewport keyboard navigation in ${en ? "English" : "Chinese"}`, async ({ page }) => {
+    const colorScheme = en ? "light" : "dark";
+    await page.emulateMedia({ colorScheme });
+    if (!en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "zh-CN"));
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    for (const width of [320, 160]) {
+      await page.setViewportSize({ width, height: 360 });
+      await page
+        .getByRole("link", { name: en ? "Start training" : "开始训练", exact: true })
+        .focus();
+      for (const link of await page.locator(".sound-check button, .practice-paths a").all()) {
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        expect(
+          await link.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            const nav = document.querySelector("nav");
+            const bottom =
+              nav && getComputedStyle(nav).position === "fixed"
+                ? nav.getBoundingClientRect().top
+                : innerHeight;
+            return (
+              rect.width >= 44 &&
+              rect.height >= 44 &&
+              rect.top >= 7 &&
+              rect.bottom + 7 <= bottom &&
+              getComputedStyle(el).outlineStyle !== "none" &&
+              document.documentElement.scrollWidth <= innerWidth
+            );
+          }),
+          JSON.stringify([width, await link.innerText(), await link.boundingBox()]),
+        ).toBe(true);
+      }
+    }
+  });
+}
