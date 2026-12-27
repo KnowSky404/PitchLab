@@ -30,12 +30,9 @@ export function RhythmPractice<B extends RhythmBlock, C extends string>({
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
   useLayoutEffect(() => {
-    if (
-      phase === "setup" ||
-      phase === "done" ||
-      phase === "playing" ||
-      document.activeElement === document.body
-    )
+    // A late setup must leave focus on a control the learner has already reached.
+    if (phase === "setup" && !document.hasFocus()) return;
+    if (phase === "done" || phase === "playing" || document.activeElement === document.body)
       status.current?.focus();
   }, [phase]);
 
