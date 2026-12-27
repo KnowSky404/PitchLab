@@ -1,4 +1,4 @@
-import { t, english } from "../i18n/locale";
+import { t, tr, english } from "../i18n/locale";
 import {
   ArrowUp,
   ArrowDown,
@@ -149,7 +149,7 @@ export function Direction() {
         <section className="panel stack setup">
           <div>
             <h2>{t("第二个音更高还是更低？")}</h2>
-            <p>{t("先调低音量，依次听两个音。注意声音的高低，不用猜音名，也不用比较响度。")}</p>
+            <p>{t("先调低音量。声音更响，音高不一定更高。只听高低，无需猜音名。")}</p>
           </div>
           <div className="toggle">
             {(["practice", "assessment"] as const).map((m) => (
@@ -174,16 +174,39 @@ export function Direction() {
               : t("共 10 题，可重播，每题作答后立即查看答案。")}
           </p>
           <div>
-            <h3>{t("选择音高差")}</h3>
-            <p>{t("音分越小，两个音越接近。初次练习建议从 1200 音分开始。")}</p>
+            <div className="line">
+              <h3 id="gap-title">{t("选择音高差")}</h3>
+              {mode === "practice" && (
+                <output
+                  className="basis-[13em] font-semibold text-[var(--purple)] tabular-nums"
+                  aria-atomic="true"
+                >
+                  {tr(
+                    `${level} 音分 = ${level / 100} 个半音`,
+                    `${level} cents = ${level / 100} ${level === 100 ? "semitone" : "semitones"}`,
+                  )}
+                </output>
+              )}
+            </div>
+            <p id="gap-guide" className="mt-2">
+              {mode === "practice"
+                ? t(
+                    "音分越少，两个音越接近。十二平均律中，100 音分是一个半音。可先试 1200 音分（一个八度）。",
+                  )
+                : t("音分越少，两个音越接近。")}
+            </p>
           </div>
-          <div className="levels">
+          <fieldset
+            className="levels min-w-0"
+            aria-labelledby="gap-title"
+            aria-describedby="gap-guide"
+          >
             {levels.map((l) => (
               <button type="button" key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>
                 {l} <span>{t("音分")}</span>
               </button>
             ))}
-          </div>
+          </fieldset>
           <small>
             {t("当前音量")} {settings.volume}
             {t("%。切到后台、离开页面或更改音量将中止本组训练。")}
