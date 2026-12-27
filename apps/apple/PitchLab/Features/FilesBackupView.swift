@@ -148,23 +148,39 @@ struct FilesBackupView: View {
                 Text("Already present · \(file.count - plan.additions)", tableName: "DirectionImport")
                 Text("Settings that will change · \(plan.changedSettings)", tableName: "FilesBackup")
             }
-            LabeledContent("Appearance") { Text((PitchAppearance(rawValue: prefs.theme.rawValue) ?? .system).title) }
-            LabeledContent("Reference tone level") { Text(Double(prefs.volume) / 100, format: .percent) }
-            LabeledContent { Text("\(prefs.difficulty) cents") } label: {
-                Text("Default practice difficulty", tableName: "DirectionPractice")
+            let old = plan.previousSettings
+            setting("theme", Text("Appearance"), old?.theme, prefs.theme) {
+                Text((PitchAppearance(rawValue: $0.rawValue) ?? .system).title)
             }
-            LabeledContent("Show solfège") { Text(prefs.solfege ? "On" : "Off", tableName: "WebInspection") }
-            LabeledContent { Text(Double(prefs.target) / 100, format: .percent) } label: {
-                Text("Practice goal", tableName: "DirectionPractice")
+            setting("volume", Text("Reference tone level"), old?.volume, prefs.volume) {
+                Text(Double($0) / 100, format: .percent)
+            }
+            if let old, prefs.volume > old.volume {
+                Label {
+                    Text("The reference tone level will increase. Lower your device volume before listening.",
+                         tableName: "FilesBackup")
+                } icon: { Image(systemName: "speaker.wave.3") }
+                .accessibilityIdentifier("files-level-increase")
+            }
+            setting("difficulty", Text("Default practice difficulty", tableName: "DirectionPractice"),
+                    old?.difficulty, prefs.difficulty) { Text("\($0) cents") }
+            setting("solfege", Text("Show solfège"), old?.solfege, prefs.solfege) {
+                Text($0 ? "On" : "Off", tableName: "WebInspection")
+            }
+            setting("goal", Text("Practice goal", tableName: "DirectionPractice"), old?.target, prefs.target) {
+                Text(Double($0) / 100, format: .percent)
             }
         }.pitchRow().privacySensitive()
         Section {
-            if plan.restoring {
-                Text("Apply these five settings and add new records to the separate local Apple or Web library in History. Existing scores stay unchanged. No automatic undo.", tableName: "FilesBackup")
+            if let effect = plan.restoreEffect {
+                destination(effect).accessibilityIdentifier("files-effect")
+                if effect != .unchanged {
+                    Text("Only this device changes. Existing scores stay unchanged. No automatic undo.", tableName: "FilesBackup")
+                }
             } else {
                 Text("Save a new plaintext file containing these settings, IDs and completion dates. Your Files destination may sync a copy.", tableName: "FilesBackup")
             }
-            if file.detailed > 0 {
+            if file.detailed > 0, plan.restoreEffect != .unchanged {
                 Toggle(isOn: Binding(get: { grant == plan.id }, set: {
                     guard available, review?.id == plan.id else { return }
                     grant = $0 ? plan.id : nil
@@ -173,7 +189,7 @@ struct FilesBackupView: View {
                          tableName: "FilesBackup")
                 }.accessibilityIdentifier("files-authorize")
             }
-            if !plan.restoring || plan.additions > 0 || plan.changedSettings > 0 {
+            if plan.restoreEffect != .unchanged {
                 Button { confirm(plan) } label: {
                     Text(plan.restoring ? "Confirm restore" : "Continue to Files", tableName: "FilesBackup")
                 }
@@ -183,6 +199,37 @@ struct FilesBackupView: View {
             Button("Cancel", role: .cancel) { if review?.id == plan.id { reset() } }
                 .accessibilityIdentifier("files-cancel")
         }.pitchRow()
+    }
+
+    @ViewBuilder
+    private func setting<Value: Equatable>(_ id: String, _ label: Text, _ current: Value?, _ incoming: Value,
+                                           format: (Value) -> Text) -> some View {
+        if let current {
+            VStack(alignment: .leading, spacing: 4) {
+                label.font(.headline)
+                if current == incoming {
+                    Text("Unchanged · \(format(current))", tableName: "FilesBackup")
+                } else {
+                    Text("Current · \(format(current))", tableName: "WebInspection")
+                        .foregroundStyle(Color.pitchMuted)
+                    Text("After restore · \(format(incoming))", tableName: "FilesBackup")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("files-setting-" + id)
+        } else {
+            LabeledContent { format(incoming) } label: { label }
+        }
+    }
+
+    private func destination(_ effect: FilesReview.RestoreEffect) -> Text {
+        switch effect {
+        case .unchanged: Text("Nothing to restore. Settings and records already match.", tableName: "FilesBackup")
+        case .settingsOnly: Text("Only settings will change. No rounds will be added.", tableName: "FilesBackup")
+        case .appleRounds: Text("New rounds go to History → Imported Apple rounds.", tableName: "FilesBackup")
+        case .webRounds: Text("New rounds go to History → Restored Web rounds on this device.", tableName: "FilesBackup")
+        }
     }
 
     private func confirm(_ plan: FilesReview) {
@@ -197,7 +244,14 @@ struct FilesBackupView: View {
                 document = HistoryReportDocument(content: data, format: .json)
                 name = plan.file.name
                 exporting = true
-            } else { notice = "Restored on this device. Open History to review your records." }
+            } else {
+                switch plan.restoreEffect {
+                case .settingsOnly: notice = "Settings restored. No rounds added."
+                case .appleRounds: notice = "Restored to History → Imported Apple rounds."
+                case .webRounds: notice = "Restored to History → Restored Web rounds on this device."
+                case .unchanged, nil: break
+                }
+            }
         } catch { fail(error) }
     }
 
