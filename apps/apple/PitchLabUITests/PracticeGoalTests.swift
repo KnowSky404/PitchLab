@@ -77,7 +77,18 @@ final class PracticeGoalTests: XCTestCase {
         tap(app.segmentedControls.buttons.element(boundBy: 0))
         checkSetup(25)
         app.navigationBars.buttons.firstMatch.tap()
-        tap(app.buttons["home-direction"])
+        // A sliver underneath the translucent navigation bar can report
+        // hittable. Reveal the full Home link before making the one tap.
+        let home = app.buttons["home-direction"]
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        let bar = app.navigationBars.firstMatch
+        for _ in 0..<8 {
+            if home.frame.minY > bar.frame.maxY && home.isHittable { break }
+            app.swipeDown(velocity: .slow)
+        }
+        XCTAssertGreaterThan(home.frame.minY, bar.frame.maxY)
+        XCTAssertLessThan(home.frame.maxY, app.frame.maxY)
+        tap(home)
         checkSetup(25)
     }
 
