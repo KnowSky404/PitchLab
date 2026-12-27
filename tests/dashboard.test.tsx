@@ -1,3 +1,4 @@
+import { round } from "./practice-fixture";
 import { expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -53,9 +54,9 @@ function vocalAt(order: number, volume = 30) {
   });
 }
 
-async function dashboard(sessions: TrainingRecord[]) {
+async function dashboard(sessions: TrainingRecord[], target = defaults.target) {
   mock.module("../src/app/data", () => ({
-    useData: () => ({ sessions, settings: defaults }),
+    useData: () => ({ sessions, settings: { ...defaults, target } }),
   }));
   const { Dashboard } = await import("../src/features/Dashboard");
   return renderToStaticMarkup(
@@ -115,4 +116,34 @@ test("dashboard finds five complete vocal sessions even behind newer unrelated r
   const history = renderToStaticMarkup(<VocalTrends rows={sessions} />);
   expect(history).toContain("音量 22%");
   expect(history.match(/<th>[^<]* · 1\/1<\/th>/g)).toHaveLength(8);
+});
+
+test("practice goal uses the exact current percentage and rounds the required count up", async () => {
+  const rows = [round(2, 9), round(1, 9)];
+  for (const [target, minimum] of [
+    [60, 6],
+    [80, 8],
+    [81, 9],
+    [89, 9],
+    [90, 9],
+    [91, 10],
+    [100, 10],
+  ]) {
+    const view = await dashboard(rows, target);
+    expect(view).toContain(`当前目标 ${target}%`);
+    expect(view).toContain(`至少答对 ${minimum} 题`);
+    expect(view).toContain(`href="/direction?level=${target <= 90 ? 100 : 200}"`);
+  }
+});
+
+test("advice separates practice from assessment and vocal results, and honors the smallest preset", async () => {
+  const other = [vocalAt(6), round(5, 20, 10, 35, "assessment")];
+  const current = round(4, 9, 10);
+  const older = round(3, 10, 10);
+  expect(await dashboard(other)).toContain("可以先听相差一个八度");
+  expect(await dashboard([...other, current])).toContain("目前只有一组");
+  const smallest = await dashboard([...other, current, older]);
+  expect(smallest).toContain("已是最小预设");
+  expect(smallest).toContain('href="/direction?level=10"');
+  expect(smallest).not.toContain("两组都达标了，可以试试更小");
 });

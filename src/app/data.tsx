@@ -22,6 +22,7 @@ type DirectionSave =
   | { sessionId: string; state: "saved" | "refresh-failed" }
   | { sessionId: string; state: "failed"; message: string };
 interface Store extends Data {
+  readonly historyWarning: boolean;
   directionSave?: DirectionSave;
   dismissDirectionWarning: () => void;
   configure: (patch: Partial<Settings>) => void;
@@ -53,6 +54,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [review, set] = useState<Review>();
   const data = review?.data;
   const [notice, setNotice] = useState("");
+  const [importRefreshFailed, setImportRefreshFailed] = useState(false);
   const [archiveError, setArchiveError] = useState(false);
   const [error, report] = useState("");
   const [directionSave, setDirectionSave] = useState<DirectionSave>();
@@ -122,7 +124,20 @@ export function Provider({ children }: { children: ReactNode }) {
       if (latestWrite.current === write) setDirectionSave({ sessionId, state: "refresh-failed" });
     }
   }
+  // The import has already committed. Keep its existing error path, but don't
+  // recommend from the previous snapshot if the follow-up read fails.
+  async function refreshAfterImport() {
+    try {
+      set(await db.review());
+      setImportRefreshFailed(false);
+    } catch (e) {
+      setImportRefreshFailed(true);
+      throw e;
+    }
+  }
   const store: Store = {
+    historyWarning:
+      importRefreshFailed || !!notice || !!error || directionSave?.state === "refresh-failed",
     directionSave,
     dismissDirectionWarning: () => setDismissed(directionSave),
     ...data,
@@ -199,11 +214,11 @@ export function Provider({ children }: { children: ReactNode }) {
     snapshot: () => db.snapshot(),
     async restore(input) {
       await db.restore(input);
-      set(await db.review());
+      await refreshAfterImport();
     },
     async importJSON(input) {
       await db.importJSON(input);
-      set(await db.review());
+      await refreshAfterImport();
     },
     download() {
       void db
