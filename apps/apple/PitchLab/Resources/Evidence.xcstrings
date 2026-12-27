@@ -1,0 +1,204 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Pitch Direction · Fixed-level assessments": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · 固定难度测评"
+          }
+        }
+      }
+    },
+    "Could not verify the selected records. Reopen History and check their source.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法核验所选记录。请重新打开历史记录并检查来源。"
+          }
+        }
+      }
+    },
+    "Fixed-level evidence needs verified local history with sync off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定难度统计仅在同步关闭且本地记录可核验时可用。"
+          }
+        }
+      }
+    },
+    "No verified complete assessments match these conditions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前条件下没有可核验的完整测评。"
+          }
+        }
+      }
+    },
+    "Only original device assessments with verified retained answers qualify. Imported, shared and simulated results are excluded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅统计本机完成且已保存、可核验逐题答案的测评。不含导入、共享及模拟结果。"
+          }
+        }
+      }
+    },
+    "Selected summaries without eligible evidence": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选结果中未纳入统计的摘要"
+          }
+        }
+      }
+    },
+    "Unfinished checkpoints lack exact playback conditions and cannot be grouped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完成的进度缺少确切播放条件，无法分组。"
+          }
+        }
+      }
+    },
+    "Only completed restored Web trials are available. Unfinished sessions are not restored. Each archive is shown separately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅统计已恢复的完整网页测评。未完成的记录不会恢复。各档案分开显示。"
+          }
+        }
+      }
+    },
+    "All eligible completed rounds in the current filters. Uniform guessing gives 50%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计当前筛选范围内全部符合条件的完整测评。两选一随机猜对的概率为 50%。"
+          }
+        }
+      }
+    },
+    "Descriptive limits assume independent answers and constant accuracy. Balanced questions, repetition, selection, early exits and device differences can affect the estimate. No acoustic equivalence, progress or hearing threshold can be inferred.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区间仅供描述，假设每题独立且答对概率不变。题目配比、重复练习、筛选、中途退出和设备差异均会影响估计。不能由此认定设备听感一致，也不能判断进步或听辨阈值。"
+          }
+        }
+      }
+    },
+    "This device · Apple assessment v1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机 · Apple 测评 v1"
+          }
+        }
+      }
+    },
+    "Web v1 · Restored Direction archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网页 v1 · 已恢复的音高辨别档案"
+          }
+        }
+      }
+    },
+    "Web v1 · Restored mixed archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网页 v1 · 已恢复的混合档案"
+          }
+        }
+      }
+    },
+    "Accuracy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正确率"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        }
+      }
+    },
+    "Fixed gain": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定增益"
+          }
+        }
+      }
+    },
+    "Completed assessments": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整测评"
+          }
+        }
+      }
+    },
+    "95% Wilson interval": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "95% Wilson 区间"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

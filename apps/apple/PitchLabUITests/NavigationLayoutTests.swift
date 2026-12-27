@@ -2,6 +2,47 @@ import XCTest
 
 @MainActor
 final class NavigationLayoutTests: XCTestCase {
+    #if DEBUG && targetEnvironment(simulator)
+    func testAllListeningRoutesOpenAndReturnWithoutStarting() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let id = UUID().uuidString
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
+        app.launchArguments = ["-language", pad ? "zh-Hans" : "en", "-appearance", "system",
+                               "--pitchlab-silent-direction=" + id, "--pitchlab-silent-comparison=" + id,
+                               "--pitchlab-silent-listening=" + id, "--pitchlab-silent-gaps=" + id,
+                               "--pitchlab-silent-rhythm=" + id]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 15))
+        func tab(_ id: String, _ title: String) {
+            let button = pad ? app.buttons[id] : app.tabBars.buttons[title]
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+        }
+        func visit(_ id: String, _ destination: String) {
+            let link = app.buttons[id].firstMatch
+            for _ in 0..<8 where !link.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(link.isHittable, id)
+            link.tap()
+            let action = app.descendants(matching: .any)[destination].firstMatch
+            XCTAssertTrue(action.waitForExistence(timeout: 8), destination)
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 6))
+            back.tap()
+            XCTAssertTrue(link.waitForExistence(timeout: 6), id)
+            XCTAssertTrue(action.waitForNonExistence(timeout: 6), id)
+        }
+        tab("training", "Training")
+        visit("comparison", "compare-start")
+        for id in ["adaptive", "guided", "distance", "intervals", "beat", "patterns"] {
+            visit(id, "listen-start")
+        }
+        tab("history", "History")
+        visit("comparison-files", "records-grant")
+    }
+    #endif
+
     func testNativeNavigationPlacementAndRotation() {
         continueAfterFailure = false
         let pad = UIDevice.current.userInterfaceIdiom == .pad

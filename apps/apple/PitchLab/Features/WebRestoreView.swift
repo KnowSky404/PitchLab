@@ -208,6 +208,12 @@ struct WebRestoreView: View {
             }
             .accessibilityIdentifier("choose-web-rounds")
             .pitchRow()
+            if rows.contains(where: {
+                if case .direction(let entry) = $0 { return entry.mode == .assessment }
+                return false
+            }) {
+                FixedEvidenceView(filter: .web(current), calendar: localCalendar)
+            }
             localRounds(rows)
         }
     }

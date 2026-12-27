@@ -494,6 +494,15 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(row.label.contains("1200"))
         XCTAssertTrue(row.label.contains("10 / 20"))
         capture("HistoryAssessment")
+        if silent {
+            let panel = app.buttons["fixed-evidence"].firstMatch
+            XCTAssertTrue(panel.wait(for: \.isHittable, toEqual: true, timeout: 6))
+            panel.tap()
+            XCTAssertTrue(app.staticTexts["fixed-empty"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.descendants(matching: .any)["fixed-group"].firstMatch.exists)
+            panel.tap()
+            XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        }
         row.tap()
         let first = app.descendants(matching: .any)["history-detail-local-trial-1"].firstMatch
         if retain {

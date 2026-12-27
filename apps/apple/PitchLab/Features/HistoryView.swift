@@ -128,6 +128,9 @@ struct HistoryView: View {
                     .font(.footnote).foregroundStyle(Color.pitchMuted)
                     .pitchRow()
             }
+            if native.contains(where: { $0.mode == .assessment }) {
+                FixedEvidenceView(filter: .device(selection), calendar: localCalendar)
+            }
             if !shared.isEmpty {
                 Section("Shared Pitch Direction") {
                     ForEach(shared) { row in
