@@ -5,7 +5,7 @@ import PitchLabCore
 protocol ListeningRun: Sendable {
     associatedtype Answer
     var phase: ListeningPhase { get }
-    var playingPair: ListeningPair? { get }
+    var playingPairs: [ListeningPair] { get }
     var unanswered: Int? { get }
     var canReplay: Bool { get }
     mutating func more() throws
@@ -14,24 +14,41 @@ protocol ListeningRun: Sendable {
 }
 
 extension AdaptivePractice: ListeningRun {
-    var playingPair: ListeningPair? { phase == .playing ? pair : nil }
+    var playingPairs: [ListeningPair] { phase == .playing ? [pair] : [] }
     var unanswered: Int? { nil } // No fixed denominator.
     var canReplay: Bool { false }
     mutating func more() throws { try next() }
 }
 
+extension GapPractice: ListeningRun {
+    var unanswered: Int? { remaining }
+}
+
 extension GuidedNotes: ListeningRun {
+    var playingPairs: [ListeningPair] { playingPair.map { [$0] } ?? [] }
     var unanswered: Int? { count - answered }
 }
 
 extension ToneSchedule {
     static func listening(first: Double, second: Double? = nil, volume: Int) throws -> ToneSchedule {
-        func tone(_ onset: Double, _ hz: Double) -> Event {
-            Event(onsetMs: onset, durationMs: 400, attackMs: 12, releaseMs: 25, frequencyHz: hz, peakGain: 0.12)
-        }
-        var events = [tone(0, first)]
-        if let second { events.append(tone(600, second)) }
+        var events = [listeningTone(0, first)]
+        if let second { events.append(listeningTone(600, second)) }
         return try ToneSchedule(events, volume: volume)
+    }
+
+    static func listening(pairs: [ListeningPair], volume: Int) throws -> ToneSchedule {
+        guard (1...2).contains(pairs.count) else { throw ListeningError.transition }
+        var events: [Event] = []
+        for (index, pair) in pairs.enumerated() {
+            let start = Double(index * 1600)
+            events.append(listeningTone(start, pair.firstHz))
+            events.append(listeningTone(start + 600, pair.secondHz))
+        }
+        return try ToneSchedule(events, volume: volume)
+    }
+
+    private static func listeningTone(_ onset: Double, _ hz: Double) -> Event {
+        Event(onsetMs: onset, durationMs: 400, attackMs: 12, releaseMs: 25, frequencyHz: hz, peakGain: 0.12)
     }
 }
 
@@ -69,6 +86,11 @@ final class ListeningSession<Run: ListeningRun> {
         if active, (0.01...1).contains(volume), abs(scaled - scaled.rounded()) < 1e-9 {
             percent = Int(scaled.rounded())
         }
+    }
+
+    func dismissSetupNotice() {
+        guard owner == nil, run == nil else { return }
+        clear()
     }
 
     func leave() {
@@ -143,10 +165,13 @@ final class ListeningSession<Run: ListeningRun> {
                 return
             }
 
-            let pair = run?.playingPair
-            guard let id = owner, let percent, let first = pair?.firstHz ?? preview?.frequency
-            else { throw ListeningError.transition }
-            let plan = try ToneSchedule.listening(first: first, second: pair?.secondHz, volume: percent)
+            guard let id = owner, let percent else { throw ListeningError.transition }
+            let plan: ToneSchedule
+            if let preview {
+                plan = try .listening(first: preview.frequency, volume: percent)
+            } else {
+                plan = try .listening(pairs: run?.playingPairs ?? [], volume: percent)
+            }
             let pending = UUID()
             revision = pending
             player.playSchedule(plan, inBlock: id) { [weak self] success in

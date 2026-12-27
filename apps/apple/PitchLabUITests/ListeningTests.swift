@@ -13,6 +13,9 @@ final class ListeningTests: XCTestCase {
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
         app.launchArguments = ["-language", chinese ? "zh-Hans" : "en", "-volume", "0.35",
                                "--pitchlab-silent-direction=" + id, "--pitchlab-silent-listening=" + id]
+        if route == "distance" || route == "intervals" {
+            app.launchArguments.append("--pitchlab-silent-gaps=" + id)
+        }
         if hold { app.launchArguments.append("--pitchlab-wait-for-stop=" + id) }
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
         app.launch()
@@ -187,6 +190,113 @@ final class ListeningTests: XCTestCase {
         XCTAssertFalse(answer.exists)
         XCTAssertFalse(app.staticTexts["Check your audio output and reference volume, then try again."].exists)
         capture("Stopped")
+    }
+}
+
+extension ListeningTests {
+    func testDistanceFromHome() throws {
+        let app = try open("distance", home: true)
+        let status = app.descendants(matching: .any)["gap-status"].firstMatch
+        let first = app.buttons["listen-gap-0"]
+        let replay = app.buttons["listen-replay"]
+        capture("Distance")
+        tap("listen-start", in: app)
+        var correct = 0
+        for i in 1...8 {
+            ready(first)
+            XCTAssertFalse(status.label.contains("cents"))
+            XCTAssertFalse(status.label.contains("Correct"))
+            if i == 1 {
+                for n in 1...2 {
+                    tap("listen-replay", in: app)
+                    ready(first)
+                    XCTAssertTrue(replay.label.contains("\(n)/2"))
+                }
+                XCTAssertFalse(replay.isEnabled)
+                capture("DistanceReplay")
+            }
+            first.tap()
+            expectStatus(status, "700 cents")
+            XCTAssertTrue(status.label.contains("300 cents"))
+            XCTAssertFalse(replay.exists)
+            if status.label.contains("Correct") { correct += 1 }
+            else { XCTAssertTrue(status.label.contains("You chose")) }
+            if i < 8 { tap("listen-next", in: app) }
+        }
+        XCTAssertEqual(correct, 4)
+        XCTAssertTrue(status.label.contains("Practice complete"))
+        XCTAssertFalse(app.buttons["listen-next"].exists)
+        capture("DistanceEnd")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["listen-start"].waitForExistence(timeout: 6))
+        XCTAssertFalse(status.exists)
+        XCTAssertFalse(app.staticTexts["listen-stopped"].exists)
+    }
+
+    func testIntervalSetAndFeedbackInChinese() throws {
+        let app = try open("intervals", chinese: true)
+        let status = app.descendants(matching: .any)["gap-status"].firstMatch
+        let third = app.buttons["listen-gap-3"], fourth = app.buttons["listen-gap-5"]
+        tap("listen-start", in: app)
+        ready(third)
+        XCTAssertFalse(fourth.exists)
+        XCTAssertTrue(status.label.contains("1 / 8"))
+        third.tap()
+        expectStatus(status, "音分")
+        tap("listen-stop", in: app)
+        let stopped = app.staticTexts["listen-stopped"].firstMatch
+        XCTAssertTrue(stopped.waitForExistence(timeout: 5))
+        XCTAssertTrue(stopped.label.contains("7"))
+        tap("listen-three", in: app)
+        XCTAssertFalse(stopped.exists)
+        capture("IntervalSet")
+        tap("listen-start", in: app)
+        var counts = [300: 0, 500: 0, 700: 0]
+        for i in 1...12 {
+            ready(fourth)
+            XCTAssertTrue(status.label.contains("\(i) / 12"))
+            XCTAssertFalse(status.label.contains("音分"))
+            XCTAssertFalse(status.label.contains("实心"))
+            XCTAssertFalse(app.buttons["listen-two"].exists)
+            if i == 1 {
+                tap("listen-replay", in: app)
+                ready(fourth)
+                capture("IntervalReady")
+            }
+            fourth.tap()
+            expectStatus(status, "实心")
+            for gap in [300, 500, 700] where status.label.contains("\(gap) 音分") {
+                counts[gap, default: 0] += 1
+                XCTAssertTrue(status.label.contains(gap == 500 ? "回答正确" : "回答错误"))
+            }
+            if i == 1 { capture("IntervalDiagram") }
+            if i < 12 { tap("listen-next", in: app) }
+        }
+        XCTAssertEqual(counts, [300: 4, 500: 4, 700: 4])
+        XCTAssertTrue(status.label.contains("练习完成"))
+        capture("IntervalEnd")
+        tap("listen-reset", in: app)
+        XCTAssertFalse(status.exists)
+        XCTAssertTrue(app.buttons["listen-three"].isSelected)
+    }
+
+    func testDistanceLargeTextSceneLoss() throws {
+        let app = try open("distance", hold: true, large: true)
+        tap("listen-start", in: app)
+        let first = app.buttons["listen-gap-0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 6))
+        XCTAssertFalse(first.isEnabled)
+        XCTAssertFalse(app.buttons["listen-replay"].isEnabled)
+        capture("DistanceLarge")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let stopped = app.staticTexts["listen-stopped"].firstMatch
+        XCTAssertTrue(stopped.waitForExistence(timeout: 6))
+        XCTAssertTrue(stopped.label.contains("8"))
+        XCTAssertFalse(first.exists)
+        XCTAssertFalse(app.staticTexts["Check your audio output and reference volume, then try again."].exists)
+        capture("DistanceStop")
     }
 }
 #endif

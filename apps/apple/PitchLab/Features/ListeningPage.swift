@@ -19,6 +19,20 @@ struct ListeningLinks: View {
                 .frame(minHeight: 44)
         }
         .accessibilityIdentifier("guided")
+        NavigationLink {
+            PitchDistanceView()
+        } label: {
+            Label { listeningText("Pitch distance practice") } icon: { Image(systemName: "arrow.up.and.down.square") }
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("distance")
+        NavigationLink {
+            IntervalPracticeView()
+        } label: {
+            Label { listeningText("Interval practice") } icon: { Image(systemName: "music.note") }
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("intervals")
     }
 }
 

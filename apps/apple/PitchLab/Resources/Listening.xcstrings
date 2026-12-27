@@ -12,6 +12,17 @@
         }
       }
     },
+    "An interval is the distance between two notes. Listen to a rising pair and name the jump.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音程是两个音之间的距离。听两个从低到高的音，判断第二个音升高了多少。"
+          }
+        }
+      }
+    },
     "Answer submitted. Ready for the next pair.": {
       "extractionState": "manual",
       "localizations": {
@@ -155,6 +166,39 @@
         }
       }
     },
+    "Each step is one semitone. Filled dots mark the two notes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每格代表一个半音，实心圆点表示两个音。"
+          }
+        }
+      }
+    },
+    "Eight questions, four per interval. Uniform guesses average 50%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 8 题，每种音程各 4 题。均匀猜测平均答对 50%。"
+          }
+        }
+      }
+    },
+    "Eight questions. Each pair is wider four times.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 8 题，第一组和第二组各有 4 次跨度更大。"
+          }
+        }
+      }
+    },
     "Equal digital gain. Loudness is uncalibrated. Start low and rest if uncomfortable.": {
       "extractionState": "manual",
       "localizations": {
@@ -162,6 +206,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "两音的数字增益相同。响度未经校准，请从低音量开始，如有不适请停止并休息。"
+          }
+        }
+      }
+    },
+    "Equal temperament · A4 = 440 Hz": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十二平均律 · A4 = 440 Hz"
           }
         }
       }
@@ -184,6 +239,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "均匀随机猜测的预期正确率"
+          }
+        }
+      }
+    },
+    "First pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一组"
           }
         }
       }
@@ -232,6 +298,17 @@
         }
       }
     },
+    "How far did the pitch rise?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二个音升高了多少？"
+          }
+        }
+      }
+    },
     "Incorrect": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +316,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "回答错误"
+          }
+        }
+      }
+    },
+    "Interval practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音程辨认练习"
           }
         }
       }
@@ -254,6 +342,28 @@
         }
       }
     },
+    "Larger gap · 700 cents (perfect fifth)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大跨度 · 700 音分（纯五度）"
+          }
+        }
+      }
+    },
+    "Larger · Perfect fifth": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大跨度 · 纯五度"
+          }
+        }
+      }
+    },
     "Listen to C4, then a second note. Use the distance from C4 to name the second note.": {
       "extractionState": "manual",
       "localizations": {
@@ -265,6 +375,17 @@
         }
       }
     },
+    "Listen to two pairs. Which spans a wider pitch gap? Ignore whether the notes rise or fall.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听两组音，每组两个音。判断哪一组的音高跨度更大，不用管音是升高还是降低。"
+          }
+        }
+      }
+    },
     "Lower": {
       "extractionState": "manual",
       "localizations": {
@@ -272,6 +393,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "更低"
+          }
+        }
+      }
+    },
+    "Middle · Perfect fourth": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中等跨度 · 纯四度"
           }
         }
       }
@@ -353,7 +485,29 @@
         }
       }
     },
+    "Pitch distance practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高跨度练习"
+          }
+        }
+      }
+    },
     "Play next pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放下一题"
+          }
+        }
+      }
+    },
+    "Play next question": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
@@ -375,6 +529,17 @@
         }
       }
     },
+    "Practice complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习完成"
+          }
+        }
+      }
+    },
     "Practice finished. Suggested next gap": {
       "extractionState": "manual",
       "localizations": {
@@ -382,6 +547,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "练习完成，建议下次尝试的音高差"
+          }
+        }
+      }
+    },
+    "Practice only. No total or saved results. Leaving, switching tabs or changing volume ends the block.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只练习，不计总分，不保存。离开页面、切换标签或更改音量会结束本组练习。"
           }
         }
       }
@@ -441,6 +617,17 @@
         }
       }
     },
+    "Replay each question up to twice. Check your answer after responding.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每题可重播两次，作答后立即查看反馈。"
+          }
+        }
+      }
+    },
     "Replay": {
       "extractionState": "manual",
       "localizations": {
@@ -463,6 +650,17 @@
         }
       }
     },
+    "Second pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二组"
+          }
+        }
+      }
+    },
     "Second tone": {
       "extractionState": "manual",
       "localizations": {
@@ -470,6 +668,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "第二个音"
+          }
+        }
+      }
+    },
+    "Smaller gap · 300 cents (minor third)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小跨度 · 300 音分（小三度）"
+          }
+        }
+      }
+    },
+    "Smaller · Minor third": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小跨度 · 小三度"
           }
         }
       }
@@ -540,6 +760,17 @@
         }
       }
     },
+    "The starting note varies. An extreme second note or counting previous intervals can give clues. This exercise cannot measure general pitch ability.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起音随机。特别高或低的第二个音可能提示答案，记住每种音程出现的次数也有帮助。本练习不能衡量整体音感。"
+          }
+        }
+      }
+    },
     "Three changes were blocked. Practice ended without a suggestion. Take a break.": {
       "extractionState": "manual",
       "localizations": {
@@ -551,6 +782,39 @@
         }
       }
     },
+    "Three choices": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三选一"
+          }
+        }
+      }
+    },
+    "Twelve questions, four per interval. Uniform guesses average 33⅓%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 12 题，每种音程各 4 题。均匀猜测平均答对 33⅓%。"
+          }
+        }
+      }
+    },
+    "Two choices": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二选一"
+          }
+        }
+      }
+    },
     "Uniform guesses average 50%. A single frequency can give clues. This practice cannot measure a hearing threshold or ability.": {
       "extractionState": "manual",
       "localizations": {
@@ -558,6 +822,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "均匀随机猜测的正确概率为 50%。单个音的频率也可能提供线索。这项练习不能测量听辨阈值或能力。"
+          }
+        }
+      }
+    },
+    "Uniform guesses average 50%. Hearing the first pair cross from low to high notes or back can reveal the answer. This exercise cannot measure general pitch ability.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均匀猜测平均答对 50%。这些音分成高低两组，听出第一对音是否跨组就可能答对。本练习不能衡量整体音感。"
           }
         }
       }
@@ -595,6 +870,17 @@
         }
       }
     },
+    "Which pair has the wider gap?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪一组的音高跨度更大？"
+          }
+        }
+      }
+    },
     "You chose": {
       "extractionState": "manual",
       "localizations": {
@@ -613,6 +899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "音分"
+          }
+        }
+      }
+    },
+    "semitones": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个半音"
           }
         }
       }
