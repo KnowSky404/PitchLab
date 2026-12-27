@@ -34,6 +34,18 @@ async function readArchive(store: { getAll(key: string): Promise<unknown[]> }) {
   };
 }
 
+function reviewedSessions(rows: Session[]) {
+  const sessions: Session[] = [];
+  for (const row of rows) {
+    try {
+      sessions.push(parseRecord(row));
+    } catch {
+      /* Keep corrupt rows intact, warn the user. */
+    }
+  }
+  return sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
 export function repository(name = "pitchlab", blocked?: () => void) {
   const db = Promise.resolve().then(() =>
     openDB<Database>(name, 3, {
@@ -62,15 +74,7 @@ export function repository(name = "pitchlab", blocked?: () => void) {
         read.done,
       ]);
       const settings = settingsSchema.parse(prefs ?? defaults);
-      const sessions: Session[] = [];
-      for (const row of rows) {
-        try {
-          sessions.push(parseRecord(row));
-        } catch {
-          /* Keep corrupt rows intact, warn the user. */
-        }
-      }
-      sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      const sessions = reviewedSessions(rows);
       const shared: { exchanged?: ExchangeRow[]; exchangeError?: boolean } = {};
       if (saved.present) {
         try {
@@ -88,6 +92,16 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       return {
         data,
         archivePresent: saved.present,
+        async sessionsCurrent() {
+          // A result delivered after its transaction retired cannot verify it.
+          const tx = connection.transaction("sessions");
+          const current = await Promise.race([tx.store.getAll(), tx.done]);
+          await tx.done;
+          if (!current || current.length !== rows.length) return false;
+          // Verify exactly what can be exported. Skipped rows contribute
+          // only their count. Legacy summaries are recomputed on both reads.
+          return equivalent(sessions, reviewedSessions(current), true);
+        },
         async originalArchive() {
           const current = (await readArchive(connection.transaction("settings").store)).text();
           if (typeof current !== "string" || current !== saved.text()) throw Error("archive");
@@ -260,7 +274,11 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       await (await db).put("settings", settingsSchema.parse(value), "user");
     },
     async export() {
-      const { sessions, skipped } = await this.load();
+      // Independent of the UI snapshot. A delayed read must still match
+      // storage when it arrives, even if another client sent no notification.
+      const current = await this.review();
+      if (!(await current.sessionsCurrent())) throw Error("stale");
+      const { sessions, skipped } = current.data;
       return exportJSON(sessions, skipped);
     },
     async close() {

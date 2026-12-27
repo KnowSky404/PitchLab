@@ -222,7 +222,7 @@ export function Trends({ rows }: { rows: Session[] }) {
   );
 }
 export function History() {
-  const { sessions: all, download, exchanged, exchangeError } = useData();
+  const { sessions: all, download, exchanged, exchangeError, historyWarning } = useData();
   const [end, setEnd] = useState(""),
     [policy, setPolicy] = useState(""),
     [status, setStatus] = useState(""),
@@ -367,7 +367,7 @@ export function History() {
           </p>
         )}
         <Export rows={rows} />
-        {kind === "no-match" ? (
+        {historyWarning ? null : kind === "no-match" ? (
           <p className="empty" role="status">
             {tr("没有符合当前筛选的训练记录。", "No sessions match the selected filters.")}
           </p>

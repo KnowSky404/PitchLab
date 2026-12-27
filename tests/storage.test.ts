@@ -43,6 +43,12 @@ test("migrate without losing sessions, validate, recompute, export and delete", 
   await expect((await reopened.review()).removeReviewed()).rejects.toThrow("invalid");
   const legacy = await openDB("migration", 3);
   expect(await legacy.get("sessions", "bad")).toBeDefined();
+  await legacy.put("sessions", { sessionId: "bad", invalid: new Date(0) });
+  expect(JSON.parse(await reopened.export())).toMatchObject({
+    sessions: [fixture("2")],
+    skipped: 1,
+  });
+  expect((await legacy.get("sessions", "bad")).invalid).toEqual(new Date(0));
   await legacy.delete("sessions", "bad");
   legacy.close();
   await (await reopened.review()).removeReviewed();
@@ -52,6 +58,31 @@ test("migrate without losing sessions, validate, recompute, export and delete", 
     settings: { theme: "dark" },
   });
   await reopened.close();
+});
+test("a reviewed Web export needs the same readable sessions across connections", async () => {
+  const db = repository("reviewed-export");
+  const other = repository("reviewed-export");
+  const original = fixture("a");
+  await db.save(original);
+  const legacy = await openDB("reviewed-export", 3);
+  await legacy.put("sessions", { ...original, summary: new Date(0) });
+  expect(JSON.parse(await db.export())).toMatchObject({ sessions: [original], skipped: 0 });
+  expect((await legacy.get("sessions", "a")).summary).toEqual(new Date(0));
+  legacy.close();
+  const first = await db.review();
+  await other.configure({ ...defaults, theme: "dark" });
+  expect(await first.sessionsCurrent()).toBe(true);
+  await other.save({ ...original, durationMs: original.durationMs + 1 });
+  expect(await first.sessionsCurrent()).toBe(false);
+  const updated = await db.review();
+  await other.save(fixture("b"));
+  expect(await updated.sessionsCurrent()).toBe(false);
+  const both = await db.review();
+  await (await other.review()).removeReviewed("a");
+  expect(await both.sessionsCurrent()).toBe(false);
+  expect(JSON.parse(await db.export()).sessions).toEqual([fixture("b")]);
+  await db.close();
+  await other.close();
 });
 test("validation and write errors propagate to UI", async () => {
   const db = repository("failure");

@@ -4,12 +4,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useMatch } from "react-router";
 import type { TrainingRecord as Session } from "../storage/schema";
 import { repository } from "../storage";
 import type { Settings } from "../storage/schema";
@@ -23,6 +24,7 @@ type DirectionSave =
   | { sessionId: string; state: "failed"; message: string };
 interface Store extends Data {
   readonly historyWarning: "pending" | "unverified" | undefined;
+  verifyHistory: () => Promise<boolean>;
   directionSave?: DirectionSave;
   dismissDirectionWarning: () => void;
   configure: (patch: Partial<Settings>) => void;
@@ -53,7 +55,7 @@ export function useData() {
 
 // Keep the lock across History remounts. A read can be discarded, but once
 // handed to IndexedDB the transaction must finish before another import.
-function useHistoryImport(refresh: () => Promise<void>) {
+function useHistoryImport(write: (input: unknown) => Promise<void>, refresh: () => Promise<void>) {
   const [state, setState] = useState<
     "idle" | "reading" | "saving" | "cancelled" | "failed" | "complete" | "refresh-failed"
   >("idle");
@@ -90,7 +92,7 @@ function useHistoryImport(refresh: () => Promise<void>) {
         const input = JSON.parse(text);
         operation.saving = true;
         setState("saving");
-        await db.importJSON(input);
+        await write(input);
       } catch {
         if (active.current !== operation) return;
         active.current = undefined;
@@ -119,7 +121,42 @@ export function Provider({ children }: { children: ReactNode }) {
   const [error, report] = useState("");
   const [directionSave, setDirectionSave] = useState<DirectionSave>();
   const [dismissed, setDismissed] = useState<DirectionSave>();
-  const historyImport = useHistoryImport(refreshImportedHistory);
+  const [mutations, setMutations] = useState(0);
+  const channel = useRef<BroadcastChannel | undefined>(undefined);
+  const checking = useRef<symbol | undefined>(undefined);
+  const backup = useRef<symbol | undefined>(undefined);
+  const historyImport = useHistoryImport(
+    (input) => mutate(() => db.importJSON(input)),
+    refreshImportedHistory,
+  );
+  useEffect(() => {
+    function invalidate() {
+      checking.current = undefined;
+      backup.current = undefined;
+      setUnverifiedHistory(true);
+    }
+    function transition(event: PageTransitionEvent) {
+      checking.current = undefined;
+      backup.current = undefined;
+      if (event.persisted) invalidate();
+    }
+    window.addEventListener("pagehide", transition);
+    window.addEventListener("pageshow", transition);
+    // Share only an invalidation signal. Export always rechecks IndexedDB,
+    // including for older tabs and browsers without BroadcastChannel.
+    try {
+      channel.current = new BroadcastChannel("pitchlab-history");
+      channel.current.onmessage = invalidate;
+    } catch {
+      // A restricted context may disallow cross-tab notifications.
+    }
+    return () => {
+      window.removeEventListener("pagehide", transition);
+      window.removeEventListener("pageshow", transition);
+      channel.current?.close();
+      channel.current = undefined;
+    };
+  }, []);
   // Retire only the outcome already shown on the page we left. A pending write
   // can still surface its own warning on the destination, even in the same render.
   const { pathname } = useLocation();
@@ -131,10 +168,53 @@ export function Provider({ children }: { children: ReactNode }) {
   const latestWrite = useRef<Promise<void> | undefined>(undefined);
   const latestRefresh = useRef<Promise<Review> | undefined>(undefined);
   const latestSelection = useRef<Settings | undefined>(undefined);
+  const historyRoute = !!useMatch("/history");
+  const visit = useRef(0);
+  // Coalesce returns during a read into one fresh snapshot. Keep the same
+  // promise for import waiters, and never restart a superseded read.
+  const readCurrent = useCallback(() => {
+    async function read(): Promise<Review> {
+      const started = visit.current;
+      const next = await db.review();
+      if (started !== visit.current && latestRefresh.current === pending) return read();
+      return next;
+    }
+    const pending = read();
+    latestRefresh.current = pending;
+    return pending;
+  }, []);
+  // Older clients may not signal changes. Verify on return without
+  // superseding a pending refresh or changing this tab's preferences.
+  const recheck = useEffectEvent(() => {
+    visit.current++;
+    if (!review || mutations || refreshing || unverifiedHistory || notice || error) return;
+    void refreshHistory(false).catch(() => {
+      // The failed read already latched the reload notice.
+    });
+  });
+  useLayoutEffect(() => {
+    backup.current = undefined;
+    if (pathname !== "/" && !historyRoute) return;
+    recheck();
+    const focus = () => recheck();
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [pathname, historyRoute]);
   const fail = useCallback((e: unknown) => report(storageError(e)), []);
   useEffect(() => {
-    void db.review().then(set).catch(fail);
-  }, [fail]);
+    let active = true;
+    void readCurrent().then(
+      (next) => {
+        if (active) set(next);
+      },
+      (error) => {
+        if (active) fail(error);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [fail, readCurrent]);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -157,24 +237,44 @@ export function Provider({ children }: { children: ReactNode }) {
         )}
       </main>
     );
-  // A committed change makes the old snapshot unsuitable for advice. Only
+  async function mutate(write: () => Promise<void>) {
+    checking.current = undefined;
+    backup.current = undefined;
+    setMutations((count) => count + 1);
+    try {
+      await write();
+    } finally {
+      setMutations((count) => count - 1);
+    }
+  }
+  // A committed change makes the old snapshot unsuitable for display. Only
   // the newest read can publish a snapshot. A failed read requires reload,
   // independent of transient save outcomes, notices and subsequent actions.
-  async function refreshAfterCommit() {
+  function refreshAfterCommit() {
+    backup.current = undefined;
+    try {
+      channel.current?.postMessage(null);
+    } catch {
+      // Notification failure must not skip local refresh after a commit.
+    }
+    return refreshHistory(true);
+  }
+  async function refreshHistory(afterCommit: boolean) {
+    checking.current = undefined;
     const selectionAtRead = latestSelection.current;
-    const refresh = db.review();
-    latestRefresh.current = refresh;
+    const refresh = readCurrent();
     setRefreshing(true);
     try {
       const next = await refresh;
       if (latestRefresh.current !== refresh) return;
       // The review also contains preferences. Preserve any newer local choice.
-      const settings = latestSelection.current;
-      set(
-        settings && settings !== selectionAtRead
-          ? { ...next, data: { ...next.data, settings } }
-          : next,
-      );
+      const settings =
+        latestSelection.current !== selectionAtRead
+          ? latestSelection.current
+          : afterCommit
+            ? undefined
+            : data?.settings;
+      set(settings ? { ...next, data: { ...next.data, settings } } : next);
     } catch (e) {
       setUnverifiedHistory(true);
       throw e;
@@ -218,12 +318,30 @@ export function Provider({ children }: { children: ReactNode }) {
       if (latestWrite.current === write) setDirectionSave({ sessionId, state: "refresh-failed" });
     }
   }
+  const historyWarning =
+    unverifiedHistory || notice || error
+      ? "unverified"
+      : refreshing || mutations
+        ? "pending"
+        : undefined;
   const store: Store = {
-    historyWarning:
-      unverifiedHistory || notice || error ? "unverified" : refreshing ? "pending" : undefined,
+    historyWarning,
+    async verifyHistory() {
+      if (historyWarning || checking.current) return false;
+      const token = Symbol();
+      checking.current = token;
+      const valid = await review.sessionsCurrent().catch(() => false);
+      if (checking.current !== token) return false;
+      checking.current = undefined;
+      if (!valid) setUnverifiedHistory(true);
+      return valid;
+    },
     directionSave,
     dismissDirectionWarning: () => setDismissed(directionSave),
     ...data,
+    // Withhold the snapshot from all history consumers, including previous
+    // vocal settings. Full backup and restore use their own database reads.
+    ...(historyWarning && { sessions: [], exchanged: undefined, skipped: 0 }),
     error,
     save(session) {
       const write = db.save(session);
@@ -251,7 +369,7 @@ export function Provider({ children }: { children: ReactNode }) {
       if (!window.confirm(prompt)) return;
       setNotice("");
       try {
-        await review.removeReviewed(id);
+        await mutate(() => review.removeReviewed(id));
       } catch {
         setNotice(
           tr(
@@ -292,19 +410,23 @@ export function Provider({ children }: { children: ReactNode }) {
       : undefined,
     directionSnapshot: () => db.directionSnapshot(),
     async confirmDirection(...args) {
-      await db.confirmDirection(...args);
+      if (args[2]) await mutate(() => db.confirmDirection(...args));
+      else await db.confirmDirection(...args);
       if (args[2]) await refreshAfterCommit();
     },
     snapshot: () => db.snapshot(),
     async restore(input) {
-      await db.restore(input);
+      await mutate(() => db.restore(input));
       await refreshAfterCommit();
     },
     historyImport,
     download() {
+      const token = Symbol();
+      backup.current = token;
       void db
         .export()
         .then((json) => {
+          if (backup.current !== token) return;
           const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
           const a = document.createElement("a");
           a.href = url;
@@ -312,7 +434,9 @@ export function Provider({ children }: { children: ReactNode }) {
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 10000);
         })
-        .catch(fail);
+        .catch((error) => {
+          if (backup.current === token) fail(error);
+        });
     },
   };
   const warning =
@@ -341,7 +465,7 @@ export function Provider({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
-      {data.skipped > 0 && (
+      {!historyWarning && data.skipped > 0 && (
         <div role="alert">
           {t("有")} {data.skipped} {t("条记录无法验证，已从统计和导出中排除。")}
         </div>
