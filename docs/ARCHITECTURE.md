@@ -85,4 +85,6 @@ Verify Web changes locally in Codex Cloud before merge under [the review policy]
 
 ## Web route cleanup
 
+Pitch and amplitude practice and its separate records share [one on-demand module](../src/features/ComparisonRoutes.ts). The first visit to either page needs that module. After it loads, the same document can switch between the two pages without another request. Ordinary History imports only the [link](../src/features/LocalLink.tsx) to this area. Loading the module does not authorize access to local records.
+
 The Web router opts out of deferred transitions. A link activation and immediate Back can otherwise coalesce into a single render of the original route. Its cleanup would never run, allowing an old audio gesture or one-time confirmation to survive. Keep route changes immediate so existing layout-effect cleanup retires each owner. Lazy exercises have a localized loading state while the new module loads.

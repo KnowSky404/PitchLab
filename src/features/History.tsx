@@ -1,4 +1,4 @@
-import { LocalLink } from "./LocalResults";
+import { LocalLink } from "./LocalLink";
 import { local } from "../i18n/localResults";
 import { AssessmentEvidence } from "./AssessmentEvidence";
 import { SingleExport, Export, VocalTrends, sessionPercent } from "./Analysis";
