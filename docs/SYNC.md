@@ -16,6 +16,8 @@ Automated tests intercept requests with synthetic providers. For manual validati
 
 ## Mixed records and recovery
 
+For Web and shared downloads, **Saved on this device** means the local write finished. Wait for History to refresh. If the records cannot be verified, reload the page and inspect History before taking any other action. You do not need to download again. Reloading reads local data and does not contact the provider.
+
 IndexedDB version 3 retains the same stores and keys. The upgrade is a version fence with no data rewrite. A version 1 database also gains the settings store. Older version 2 clients cannot reopen the upgraded database. Close older tabs and upgrade all devices. Direction records stay schema 1. Control and matching use schema 2, including protocol, effective capture, optional user conditions, trial metrics and recomputed summary. Raw samples and hardware identifiers are excluded. The anchor and language remain local preferences. An anchor used as a target is reflected in trial data.
 
 Session-only JSON has exportVersion and schemaVersion 1 for direction-only selections or 2 for mixed or vocal selections. It includes appVersion, UTC export time, skipped count and individual versioned records. Use History to import either format without replacing settings. Duplicate IDs within input, unknown versions and conflicts abort the whole merge. The same record can be imported repeatedly. Invalid database rows are left in place and excluded with a warning. A full manual clear also clears unreadable rows. Preserve backups before clearing.

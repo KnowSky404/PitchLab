@@ -20,6 +20,8 @@ The suite exercises Web Audio scheduling and completion events, real browser Ind
 
 Mocked provider tests exercise first upload, repeat upload and download after reload without entering a file name or ID. Check that duplicate secret Gists require selection. For live verification on a separate device, follow [Manual sync](SYNC.md) using disposable data.
 
+In `e2e/restore-status.spec.ts`, intercept both kinds of download. Cancel before committing, abort a local transaction, then delay or reject a review after commit. Check that a saved download stays distinct from a failed write in both languages at 320 CSS pixels. Return to Settings while a newer import is pending and invalidate a review from another tab. Verify the lock, credential clearing, the separate backups and reload recovery without another write or automatic request.
+
 ## Pitch and amplitude
 
 Run `bun test tests/comparison.test.ts` and `bun run test:e2e e2e/comparison.spec.ts` alongside the full gates. Check the [fixed protocols](WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory), endpoint draws, modulo rejection, gain cells, all eight order rules, answer timing, duplicate guards and replay cap. On silent native clocks complete both modes of both exercises. Always choose the first option and require exactly half correct. Check visible and accessible feedback, exact replay, cancellation before and after playback, late unlock, volume, interruption, backgrounding, navigation and restart. Confirm the three examples never create results. Check both languages, keyboard access, narrow screens, dark appearance and enlarged text. Verify that reload and returning to the previous bundle discard results without touching legacy records. No physical audibility or calibration is established.
