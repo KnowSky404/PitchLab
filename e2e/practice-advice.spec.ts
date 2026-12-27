@@ -59,6 +59,7 @@ test("advice uses exactly the matching scores and re-evaluates them against the 
   await expect(panel).toContainText("Current goal 89%");
   await expect(panel).toContainText("At least 9 correct out of 10");
   await expect(panel).toContainText("200 cents · App volume 35% · 110–880 Hz");
+  await expect(panel).toContainText("The link selects only the pitch gap");
   await expect(panel.locator("dd")).toHaveText(["9/10 Goal met", "10/10 Goal met"]);
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=100");
   await panel.getByRole("link").press("Enter");
@@ -108,6 +109,7 @@ test("deleting and reimporting a Web round updates the pair without using the sh
   await expect(page.locator("summary")).toHaveCount(1);
   await link(page, "训练概览").click();
   await expect(panel).toContainText("目前只有一组");
+  await expect(panel).toContainText("只选择音高差");
   await expect(panel.locator("dd")).toHaveText(["9/10 达标"]);
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=700");
   await link(page, "训练记录").click();
@@ -125,16 +127,149 @@ test("deleting and reimporting a Web round updates the pair without using the sh
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=400");
 });
 
+async function importRound(page: Page, row: ReturnType<typeof round>) {
+  page.once("dialog", (d) => d.accept());
+  await page.getByLabel("Import JSON").setInputFiles({
+    name: "synthetic.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, exportVersion: 1, sessions: [row] })),
+  });
+}
+
 async function failRefresh(page: Page) {
   await page.evaluate(() => {
     const getAll = IDBObjectStore.prototype.getAll;
     IDBObjectStore.prototype.getAll = function (...args) {
-      if (this.name === "sessions" && this.transaction.mode === "readonly")
+      if (this.name === "sessions" && this.transaction.mode === "readonly") {
+        IDBObjectStore.prototype.getAll = getAll;
         throw Error("synthetic");
+      }
       return getAll.apply(this, args);
     };
   });
 }
+
+// Defer only delivery of one IndexedDB result, keeping the actual request intact.
+async function holdRead(page: Page, mode: "readonly" | "readwrite") {
+  await page.evaluate((mode) => {
+    const getAll = IDBObjectStore.prototype.getAll;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      const request = getAll.apply(this, args);
+      if (this.name === "sessions" && this.transaction.mode === mode) {
+        IDBObjectStore.prototype.getAll = getAll;
+        request.addEventListener(
+          "success",
+          (event) => {
+            event.stopImmediatePropagation();
+            window.addEventListener(
+              "resume-read",
+              () => request.dispatchEvent(new Event("success")),
+              { once: true },
+            );
+            document.body.dataset.held = "yes";
+          },
+          { once: true },
+        );
+      }
+      return request;
+    };
+  }, mode);
+  return () =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event("resume-read"));
+    });
+}
+
+async function stored(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("pitchlab");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction(["sessions", "settings"]);
+    const rows = tx.objectStore("sessions").getAll();
+    const settings = tx.objectStore("settings").get("user");
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    return { rows: rows.result, settings: settings.result };
+  });
+}
+
+test("advice waits for the committed deletion to be reflected in history", async ({ page }) => {
+  const remaining = round(1, 10);
+  await seed(page, [round(2, 9), remaining]);
+  const { settings } = await stored(page);
+  await page.locator("summary").first().click();
+  const resume = await holdRead(page, "readonly");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await expect(advice(page)).toContainText("Refreshing practice records");
+  await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  await resume();
+  await expect(advice(page).locator("dd")).toHaveText(["10/10 Goal met"]);
+  await expect(advice(page).locator("a")).toHaveCount(1);
+  expect(await stored(page)).toEqual({ rows: [remaining], settings });
+  expect((await capture(page)).writes).toEqual(["pitchlab"]);
+});
+
+test("a late read keeps the goal and volume chosen while it was pending", async ({ page }) => {
+  const remaining = round(1, 9);
+  await seed(page, [round(2, 10), remaining]);
+  const { settings } = await stored(page);
+  await page.locator("summary").first().click();
+  const resume = await holdRead(page, "readonly");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await link(page, "Settings").click();
+  await page.getByLabel("Practice goal").selectOption("100");
+  await page
+    .locator("main")
+    .getByRole("slider", { name: /Master volume/ })
+    .press("ArrowLeft");
+  const expected = { rows: [remaining], settings: { ...settings, target: 100, volume: 34 } };
+  await expect.poll(() => stored(page)).toEqual(expected);
+  await link(page, "Overview").click();
+  await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  await resume();
+  await expect(advice(page)).toContainText("Current goal 100%");
+  await expect(advice(page).locator("dd")).toHaveText(["9/10 Below goal"]);
+  await advice(page).getByRole("link").click();
+  await expect(page.locator(".setup")).toContainText("34%");
+  expect(await stored(page)).toEqual(expected);
+  expect((await capture(page)).writes).toEqual(["pitchlab", "pitchlab", "pitchlab"]);
+});
+
+test("a late deletion read cannot replace the newer imported snapshot", async ({ page }) => {
+  await seed(page, [round(2, 9), round(1, 10)]);
+  await page.locator("summary").first().click();
+  const resume = await holdRead(page, "readonly");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await link(page, "History").click();
+  await importRound(page, round(3, 7));
+  await expect(page.getByText("Import complete")).toBeVisible();
+  await link(page, "Overview").click();
+  const pair = ["7/10 Below goal", "10/10 Goal met"];
+  await expect(advice(page).locator("dd")).toHaveText(pair);
+  const current = await stored(page);
+  await resume();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await expect(advice(page).locator("dd")).toHaveText(pair);
+  expect((await capture(page)).writes).toEqual(["pitchlab", "pitchlab"]);
+  expect(await stored(page)).toEqual(current);
+});
 
 test("a failed history refresh after import suppresses stale advice until reload", async ({
   page,
@@ -142,20 +277,23 @@ test("a failed history refresh after import suppresses stale advice until reload
   await seed(page, [round(1, 10)]);
   await link(page, "History").click();
   await failRefresh(page);
-  page.once("dialog", (d) => d.accept());
-  await page.getByLabel("Import JSON").setInputFiles({
-    name: "synthetic.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(
-      JSON.stringify({ schemaVersion: 1, exportVersion: 1, sessions: [round(2, 9)] }),
-    ),
-  });
+  await importRound(page, round(2, 9));
   await expect(page.getByText(/Import failed/)).toBeVisible();
   await link(page, "Overview").click();
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  const committed = await stored(page);
+  await link(page, "History").click();
+  await importRound(page, round(2, 9));
+  await expect(page.getByText("Import complete")).toBeVisible();
+  await link(page, "Overview").click();
+  await expect(advice(page)).toContainText("Reload the page");
+  await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  expect((await capture(page)).writes).toEqual(["pitchlab", "pitchlab"]);
+  expect(await stored(page)).toEqual(committed);
   await page.reload();
   await expect(advice(page).locator("dd")).toHaveText(["9/10 Goal met", "10/10 Goal met"]);
+  expect(await stored(page)).toEqual(committed);
   await silent(page);
 });
 
@@ -170,15 +308,29 @@ test("a failed history refresh after deletion suppresses stale advice until relo
   await expect(page.getByRole("alert")).toContainText("Deletion committed");
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  const committed = await stored(page);
+  const resume = await holdRead(page, "readwrite");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(advice(page)).toContainText("Reload the page");
+  await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  await resume();
+  await expect(page.getByRole("alert")).toContainText("Deletion did not complete");
+  await expect(advice(page).locator("dd, a")).toHaveCount(0);
+  expect((await capture(page)).writes).toEqual(["pitchlab", "pitchlab"]);
+  expect(await stored(page)).toEqual(committed);
   await page.reload();
   await expect(advice(page).locator("dd")).toHaveText(["10/10 Goal met"]);
+  expect(await stored(page)).toEqual(committed);
   await silent(page);
 });
 
 for (const english of [false, true]) {
   test(`smallest preset and short keyboard layout (${english ? "en" : "zh"})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: english ? "dark" : "light" });
-    const rows = [round(2, 10, 10), round(1, 9, 10)].map((row) => ({
+    const rows = [round(2, 10, 10, 26), round(1, 9, 10, 26)].map((row) => ({
       ...row,
       protocol: { ...row.protocol, minHz: 109.12345678901234, maxHz: 880.1234567890123 },
     }));
@@ -186,6 +338,8 @@ for (const english of [false, true]) {
     const panel = advice(page),
       action = panel.getByRole("link");
     await expect(panel).toContainText(english ? "smallest preset" : "最小预设");
+    await expect(panel).toContainText(english ? "custom frequency range" : "自定频率范围");
+    await expect(panel).toContainText("26%");
     await expect(action).toHaveAttribute("href", "/direction?level=10");
     for (const width of [320, 160]) {
       await page.setViewportSize({ width, height: 360 });
@@ -212,6 +366,10 @@ for (const english of [false, true]) {
       ).toBe(true);
       expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
+    const before = await stored(page);
+    await action.press("Enter");
+    await expect(page.locator(".setup")).toContainText("35%");
+    expect(await stored(page)).toEqual(before);
     await silent(page);
   });
 }

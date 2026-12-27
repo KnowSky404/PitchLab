@@ -228,7 +228,8 @@ export function Dashboard() {
           <Records rows={all.slice(0, 3)} />
         </section>
         <PracticeAdvice
-          recommendation={historyWarning ? undefined : recommendation}
+          recommendation={recommendation}
+          historyWarning={historyWarning}
           target={settings.target}
         />
       </div>

@@ -12,8 +12,8 @@ function reason({ evidence, goalMet, advanced }: Recommendation) {
     );
   if (evidence.length === 1)
     return tr(
-      "目前只有一组可比练习。再用相同设置完成一组，就能对照两次结果。",
-      "There’s one matching round so far. Finish another with the same settings to compare them.",
+      "目前只有一组可比练习。想对照两次结果，可以先核对上面的设置。",
+      "There’s one matching round so far. Check the settings above if you want to compare rounds.",
     );
   if (!goalMet)
     return tr(
@@ -31,24 +31,30 @@ function reason({ evidence, goalMet, advanced }: Recommendation) {
   );
 }
 
-type Props = { recommendation: Recommendation | undefined; target: number };
+type Props = {
+  recommendation: Recommendation;
+  target: number;
+  historyWarning?: "pending" | "unverified";
+};
 
-export function PracticeAdvice({ recommendation, target }: Props) {
+export function PracticeAdvice({ recommendation, target, historyWarning }: Props) {
   const title = (
     <h2 id="advice-title" className="flex items-center gap-3">
       <Lightbulb />
       {t("今日建议")}
     </h2>
   );
-  if (!recommendation)
+  if (historyWarning)
     return (
       <section className="panel advice" aria-labelledby="advice-title">
         {title}
         <p>
-          {tr(
-            "记录可能不是最新的。请重新加载页面后再查看建议。",
-            "Records may be out of date. Reload the page to see your suggestion.",
-          )}
+          {historyWarning === "pending"
+            ? tr("正在刷新训练记录…", "Refreshing practice records…")
+            : tr(
+                "记录可能不是最新的。请重新加载页面后再查看建议。",
+                "Records may be out of date. Reload the page to see your suggestion.",
+              )}
         </p>
       </section>
     );
@@ -102,6 +108,14 @@ export function PracticeAdvice({ recommendation, target }: Props) {
         </>
       )}
       <p>{reason(recommendation)}</p>
+      {last && (
+        <small>
+          {tr(
+            "下方链接只选择音高差，不会恢复以前的音量、自定频率范围或设备。",
+            "The link selects only the pitch gap. It won’t restore the previous volume, custom frequency range or device.",
+          )}
+        </small>
+      )}
       <Link className="text-link" to={`/direction?level=${next}`}>
         {tr(`试试 ${next} 音分`, `Try ${next} cents`)} <ArrowRight />
       </Link>
