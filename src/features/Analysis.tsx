@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import type { TrainingRecord } from "../storage/schema";
@@ -34,9 +34,83 @@ export function SingleExport({ row }: { row: TrainingRecord }) {
     </Button>
   );
 }
+function HistoryImport() {
+  const { historyImport } = useData();
+  const { state, cancelRead, reset } = historyImport;
+  const input = useRef<HTMLInputElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const busy = state === "reading" || state === "saving";
+  const wasBusy = useRef(false);
+  useLayoutEffect(() => {
+    const node = input.current;
+    const dismissed = () => void historyImport.select();
+    node?.addEventListener("cancel", dismissed);
+    return () => node?.removeEventListener("cancel", dismissed);
+  }, [historyImport]);
+  useLayoutEffect(() => {
+    window.addEventListener("pagehide", cancelRead);
+    return () => {
+      window.removeEventListener("pagehide", cancelRead);
+      reset();
+      cancelRead();
+    };
+  }, [cancelRead, reset]);
+  useLayoutEffect(() => {
+    if (
+      document.hasFocus() &&
+      (document.activeElement === document.body || document.activeElement === input.current)
+    ) {
+      if (state === "reading") cancel.current?.focus();
+      else if (wasBusy.current && !busy) input.current?.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy, state]);
+  const message = {
+    idle: "",
+    reading: tr("正在读取文件…", "Reading file…"),
+    saving: tr("正在导入记录，请稍候…", "Importing sessions…"),
+    cancelled: tr("已取消导入，记录未更改。", "Import cancelled. Sessions unchanged."),
+    complete: tr("导入完成", "Import complete"),
+    failed: tr(
+      "导入失败。请检查文件、版本、记录冲突或存储空间。",
+      "Import failed. Check the file, versions, conflicting records or storage space.",
+    ),
+    "refresh-failed": tr(
+      "记录已导入，但训练记录刷新失败。请重新加载页面核对。",
+      "Import committed. History failed to refresh. Reload the page to check your sessions.",
+    ),
+  }[state];
+  return (
+    <>
+      <label>
+        {tr("导入 JSON", "Import JSON")}
+        <input
+          ref={input}
+          className="block max-w-full min-h-11"
+          type="file"
+          accept=".json"
+          disabled={busy}
+          onClick={reset}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void historyImport.select(file);
+          }}
+        />
+      </label>
+      {state === "reading" && (
+        <Button ref={cancel} type="button" variant="outline" onClick={cancelRead}>
+          {tr("取消导入", "Cancel import")}
+        </Button>
+      )}
+      <small role="status" aria-atomic="true">
+        {message}
+      </small>
+    </>
+  );
+}
 export function Export({ rows }: { rows: TrainingRecord[] }) {
-  const { importJSON, skipped } = useData();
-  const [message, notify] = useState("");
+  const { skipped } = useData();
   return (
     <div className="exports">
       <small>
@@ -70,36 +144,7 @@ export function Export({ rows }: { rows: TrainingRecord[] }) {
       >
         {tr("分析报告", "Analysis report")} (.md)
       </Button>
-      <label>
-        {tr("导入 JSON", "Import JSON")}
-        <input
-          className="block max-w-full"
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (
-              !file ||
-              !confirm(
-                tr("合并训练记录？设置不会改变。", "Merge sessions and keep current settings?"),
-              )
-            )
-              return;
-            try {
-              await importJSON(JSON.parse(await file.text()));
-              notify(tr("导入完成", "Import complete"));
-            } catch {
-              notify(
-                tr(
-                  "导入失败。请检查版本、记录冲突或存储空间。",
-                  "Import failed. Check versions, conflicting records or storage space.",
-                ),
-              );
-            }
-          }}
-        />
-      </label>
+      <HistoryImport />
       {rows.some(progressOnly) && (
         <small className="w-full">
           {tr(
@@ -108,7 +153,6 @@ export function Export({ rows }: { rows: TrainingRecord[] }) {
           )}
         </small>
       )}
-      {message && <small role="status">{message}</small>}
     </div>
   );
 }

@@ -34,7 +34,7 @@ interface Store extends Data {
   snapshot: typeof db.snapshot;
   restore: typeof db.restore;
   download: () => void;
-  importJSON: (input: unknown) => Promise<void>;
+  historyImport: ReturnType<typeof useHistoryImport>;
   error: string;
 }
 function storageError(e: unknown) {
@@ -50,6 +50,65 @@ export function useData() {
   if (!data) throw new Error("Missing store");
   return data;
 }
+
+// Keep the lock across History remounts. A read can be discarded, but once
+// handed to IndexedDB the transaction must finish before another import.
+function useHistoryImport(refresh: () => Promise<void>) {
+  const [state, setState] = useState<
+    "idle" | "reading" | "saving" | "cancelled" | "failed" | "complete" | "refresh-failed"
+  >("idle");
+  const active = useRef<{ saving: boolean } | undefined>(undefined);
+  const reset = useCallback(() => {
+    if (!active.current) setState("idle");
+  }, []);
+  const cancelRead = useCallback(() => {
+    if (!active.current || active.current.saving) return;
+    active.current = undefined;
+    setState("cancelled");
+  }, []);
+  return {
+    state,
+    cancelRead,
+    reset,
+    async select(file?: File) {
+      if (active.current) return;
+      if (
+        !file ||
+        !window.confirm(
+          tr("合并训练记录？设置不会改变。", "Merge sessions and keep current settings?"),
+        )
+      ) {
+        setState("cancelled");
+        return;
+      }
+      const operation = { saving: false };
+      active.current = operation;
+      setState("reading");
+      try {
+        const text = await file.text();
+        if (active.current !== operation) return;
+        const input = JSON.parse(text);
+        operation.saving = true;
+        setState("saving");
+        await db.importJSON(input);
+      } catch {
+        if (active.current !== operation) return;
+        active.current = undefined;
+        setState("failed");
+        return;
+      }
+      try {
+        await refresh();
+        setState("complete");
+      } catch {
+        setState("refresh-failed");
+      } finally {
+        active.current = undefined;
+      }
+    },
+  };
+}
+
 export function Provider({ children }: { children: ReactNode }) {
   const [review, set] = useState<Review>();
   const data = review?.data;
@@ -60,6 +119,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [error, report] = useState("");
   const [directionSave, setDirectionSave] = useState<DirectionSave>();
   const [dismissed, setDismissed] = useState<DirectionSave>();
+  const historyImport = useHistoryImport(refreshImportedHistory);
   // Retire only the outcome already shown on the page we left. A pending write
   // can still surface its own warning on the destination, even in the same render.
   const { pathname } = useLocation();
@@ -120,6 +180,23 @@ export function Provider({ children }: { children: ReactNode }) {
       throw e;
     } finally {
       if (latestRefresh.current === refresh) setRefreshing(false);
+    }
+  }
+  // A newer commit can supersede our review while History is unmounted.
+  // The newer review already has its publisher attached. Follow it without
+  // issuing another read or letting a discarded snapshot unlock the picker.
+  async function refreshImportedHistory() {
+    let pending: Promise<unknown> = refreshAfterCommit();
+    while (true) {
+      const current = latestRefresh.current;
+      try {
+        await pending;
+      } catch (error) {
+        if (current === latestRefresh.current) throw error;
+      }
+      const newer = latestRefresh.current;
+      if (!newer || newer === current) return;
+      pending = newer;
     }
   }
   async function trackDirection({ sessionId, status }: Session, write: Promise<void>) {
@@ -223,10 +300,7 @@ export function Provider({ children }: { children: ReactNode }) {
       await db.restore(input);
       await refreshAfterCommit();
     },
-    async importJSON(input) {
-      await db.importJSON(input);
-      await refreshAfterCommit();
-    },
+    historyImport,
     download() {
       void db
         .export()
