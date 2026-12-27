@@ -33,11 +33,15 @@ enum SilentDirectionPlayback {
         return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-gaps=" + session)
     }
 
+    static var rhythm: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-rhythm=" + session)
+    }
+
     enum Failure: Error { case timedOut }
 
-    /// Wait for the whole prompt, including gaps between pairs. A suspended task must
-    /// not report success after the real player's four-second watchdog.
-    static func waitForPair(duration: Duration = .seconds(1)) async throws {
+    /// Rhythm uses the same full-buffer deadline as the production scheduler.
+    static func waitForPair(duration: Duration = .seconds(1), deadline: Duration = .seconds(4)) async throws {
         #if targetEnvironment(simulator)
         // Cancellation tests must never pass just because the one-second
         // simulation completed while XCTest was switching tabs or apps.
@@ -49,11 +53,11 @@ enum SilentDirectionPlayback {
         let start = ContinuousClock.now
         try await Task.sleep(for: duration)
         try Task.checkCancellation()
-        try checkDeadline(elapsed: start.duration(to: .now))
+        try checkDeadline(elapsed: start.duration(to: .now), deadline: deadline)
     }
 
-    static func checkDeadline(elapsed: Duration) throws {
-        if elapsed >= .seconds(4) { throw Failure.timedOut }
+    static func checkDeadline(elapsed: Duration, deadline: Duration = .seconds(4)) throws {
+        if elapsed >= deadline { throw Failure.timedOut }
     }
 }
 #endif

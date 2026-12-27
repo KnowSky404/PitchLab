@@ -16,6 +16,9 @@ final class ListeningTests: XCTestCase {
         if route == "distance" || route == "intervals" {
             app.launchArguments.append("--pitchlab-silent-gaps=" + id)
         }
+        if route == "beat" || route == "patterns" {
+            app.launchArguments.append("--pitchlab-silent-rhythm=" + id)
+        }
         if hold { app.launchArguments.append("--pitchlab-wait-for-stop=" + id) }
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
         app.launch()
@@ -297,6 +300,125 @@ extension ListeningTests {
         XCTAssertFalse(first.exists)
         XCTAssertFalse(app.staticTexts["Check your audio output and reference volume, then try again."].exists)
         capture("DistanceStop")
+    }
+}
+
+extension ListeningTests {
+    private func rhythmReady(_ item: XCUIElement) {
+        XCTAssertTrue(item.waitForExistence(timeout: 6))
+        XCTAssertTrue(item.wait(for: \.isEnabled, toEqual: true, timeout: 11))
+    }
+
+    func testBeatFromHome() throws {
+        let app = try open("beat", home: true)
+        let status = app.descendants(matching: .any)["rhythm-status"].firstMatch
+        let early = app.buttons["listen-early"], late = app.buttons["listen-late"]
+        let replay = app.buttons["listen-replay"]
+        capture("BeatSetup")
+        tap("listen-start", in: app)
+        var hits = 0
+        for i in 1...8 {
+            rhythmReady(early)
+            XCTAssertTrue(late.isEnabled)
+            XCTAssertFalse(status.label.contains("dashed"))
+            XCTAssertFalse(status.label.contains("quarter"))
+            XCTAssertTrue(status.label.contains("\(i) / 8"))
+            if i == 1 {
+                for n in 1...2 {
+                    tap("listen-replay", in: app)
+                    rhythmReady(early)
+                    XCTAssertTrue(replay.label.contains("\(n)/2"))
+                }
+                XCTAssertFalse(replay.isEnabled)
+                capture("BeatReady")
+            }
+            early.tap()
+            expectStatus(status, "dashed")
+            XCTAssertFalse(early.exists)
+            XCTAssertFalse(replay.exists)
+            if status.label.contains("Correct") {
+                XCTAssertTrue(status.label.contains("three quarters"))
+                if hits == 0 { capture("BeatEarly") }
+                hits += 1
+            } else {
+                XCTAssertTrue(status.label.contains("one and a quarter"))
+                if i - hits == 1 { capture("BeatLate") }
+            }
+            if i < 8 { tap("listen-next", in: app) }
+        }
+        XCTAssertEqual(hits, 4)
+        XCTAssertTrue(status.label.contains("Practice complete"))
+        XCTAssertFalse(app.buttons["listen-next"].exists)
+        capture("BeatEnd")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["listen-start"].waitForExistence(timeout: 6))
+        XCTAssertFalse(status.exists)
+        XCTAssertFalse(app.staticTexts["listen-stopped"].exists)
+    }
+
+    func testPatternComparisonInChinese() throws {
+        let app = try open("patterns", chinese: true)
+        let same = app.buttons["listen-same"], different = app.buttons["listen-different"]
+        let status = app.descendants(matching: .any)["rhythm-status"].firstMatch
+        let replay = app.buttons["listen-replay"]
+        capture("PatternsSetup")
+        tap("listen-start", in: app)
+        var groups: [String: Int] = [:]
+        for i in 1...8 {
+            rhythmReady(same)
+            XCTAssertTrue(different.isEnabled)
+            XCTAssertFalse(status.label.contains("第三下"))
+            XCTAssertFalse(status.label.contains("竖线"))
+            if i == 1 {
+                for n in 1...2 {
+                    tap("listen-replay", in: app)
+                    rhythmReady(same)
+                    XCTAssertTrue(replay.label.contains("\(n)/2"))
+                }
+                XCTAssertFalse(replay.isEnabled)
+                capture("PatternsReady")
+            }
+            same.tap()
+            expectStatus(status, "竖线")
+            let label = status.label
+            let a = label.contains("第一组 · 均匀") ? "A" : "B"
+            let b = label.contains("第二组 · 均匀") ? "A" : "B"
+            if a == "B" { XCTAssertTrue(label.contains("第一组 · 第三下晚半拍")) }
+            if b == "B" { XCTAssertTrue(label.contains("第二组 · 第三下晚半拍")) }
+            XCTAssertTrue(label.contains(a == b ? "回答正确" : "回答错误"))
+            if groups[a + b] == nil { capture("Patterns" + a + b) }
+            groups[a + b, default: 0] += 1
+            if i < 8 { tap("listen-next", in: app) }
+        }
+        XCTAssertEqual(groups, ["AA": 2, "BB": 2, "AB": 2, "BA": 2])
+        XCTAssertTrue(status.label.contains("练习完成"))
+        capture("PatternsEnd")
+        tap("listen-reset", in: app)
+        XCTAssertFalse(status.exists)
+    }
+
+    func testPatternLargeTextStopAndSceneLoss() throws {
+        let app = try open("patterns", hold: true, large: true)
+        tap("listen-start", in: app)
+        let same = app.buttons["listen-same"]
+        XCTAssertTrue(same.waitForExistence(timeout: 6))
+        XCTAssertFalse(same.isEnabled)
+        XCTAssertFalse(app.buttons["listen-replay"].isEnabled)
+        capture("PatternsLarge")
+        tap("listen-stop", in: app)
+        let stopped = app.staticTexts["listen-stopped"].firstMatch
+        XCTAssertTrue(stopped.waitForExistence(timeout: 6))
+        XCTAssertTrue(stopped.label.contains("8"))
+        tap("listen-start", in: app)
+        XCTAssertTrue(same.waitForExistence(timeout: 6))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(stopped.waitForExistence(timeout: 6))
+        XCTAssertTrue(stopped.label.contains("8"))
+        XCTAssertFalse(same.exists)
+        XCTAssertFalse(app.staticTexts["Check your audio output and reference volume, then try again."].exists)
+        capture("PatternsStop")
     }
 }
 #endif

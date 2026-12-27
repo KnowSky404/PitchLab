@@ -5,7 +5,7 @@ import PitchLabCore
 protocol ListeningRun: Sendable {
     associatedtype Answer
     var phase: ListeningPhase { get }
-    var playingPairs: [ListeningPair] { get }
+    func schedule(volume: Int) throws -> ToneSchedule
     var unanswered: Int? { get }
     var canReplay: Bool { get }
     mutating func more() throws
@@ -14,18 +14,40 @@ protocol ListeningRun: Sendable {
 }
 
 extension AdaptivePractice: ListeningRun {
-    var playingPairs: [ListeningPair] { phase == .playing ? [pair] : [] }
+    func schedule(volume: Int) throws -> ToneSchedule {
+        try .listening(pairs: phase == .playing ? [pair] : [], volume: volume)
+    }
     var unanswered: Int? { nil } // No fixed denominator.
     var canReplay: Bool { false }
     mutating func more() throws { try next() }
 }
 
+extension RhythmPractice: ListeningRun {
+    var unanswered: Int? { remaining }
+
+    func schedule(volume: Int) throws -> ToneSchedule {
+        guard let prompt = playingPrompt else { throw ListeningError.transition }
+        let events = prompt.onsetsMs.map {
+            ToneSchedule.Event(onsetMs: $0, durationMs: 60, attackMs: 12, releaseMs: 25,
+                               frequencyHz: 440, peakGain: 0.12)
+        }
+        return try ToneSchedule(events, volume: volume, finishMs: prompt.finishMs)
+    }
+}
+
 extension GapPractice: ListeningRun {
+    func schedule(volume: Int) throws -> ToneSchedule {
+        try .listening(pairs: playingPairs, volume: volume)
+    }
+
     var unanswered: Int? { remaining }
 }
 
 extension GuidedNotes: ListeningRun {
-    var playingPairs: [ListeningPair] { playingPair.map { [$0] } ?? [] }
+    func schedule(volume: Int) throws -> ToneSchedule {
+        try .listening(pairs: playingPair.map { [$0] } ?? [], volume: volume)
+    }
+
     var unanswered: Int? { count - answered }
 }
 
@@ -170,7 +192,8 @@ final class ListeningSession<Run: ListeningRun> {
             if let preview {
                 plan = try .listening(first: preview.frequency, volume: percent)
             } else {
-                plan = try .listening(pairs: run?.playingPairs ?? [], volume: percent)
+                guard let run else { throw ListeningError.transition }
+                plan = try run.schedule(volume: percent)
             }
             let pending = UUID()
             revision = pending

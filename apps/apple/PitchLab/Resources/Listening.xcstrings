@@ -45,6 +45,28 @@
         }
       }
     },
+    "At 90 beats per minute, each group is steady or has a third pulse half a beat late, bringing the last two closer together.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每分钟 90 拍。每组可能均匀，也可能第三下晚半拍，最后两下挨得更近。"
+          }
+        }
+      }
+    },
+    "At 90 beats per minute, the fifth pulse comes a quarter beat early or late. Just listen. No tapping required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每分钟 90 拍。第五下会提前或延后四分之一拍。只需听，不用跟着敲。"
+          }
+        }
+      }
+    },
     "At the edge. The gap stays the same.": {
       "extractionState": "manual",
       "localizations": {
@@ -74,6 +96,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回设置"
+          }
+        }
+      }
+    },
+    "Beat practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "节拍练习"
           }
         }
       }
@@ -144,6 +177,50 @@
         }
       }
     },
+    "Different": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不同"
+          }
+        }
+      }
+    },
+    "Do the rhythms match?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两组节奏相同吗？"
+          }
+        }
+      }
+    },
+    "Dots show pulses. Vertical lines mark beats.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圆点表示每一下，竖线表示拍点。"
+          }
+        }
+      }
+    },
+    "Dots show the pulses. The dashed line marks the expected fifth beat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圆点表示每一下，虚线是预期的第五拍。"
+          }
+        }
+      }
+    },
     "Each note appears eight times. Listen once per question. Feedback appears only at the end.": {
       "extractionState": "manual",
       "localizations": {
@@ -173,6 +250,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "每格代表一个半音，实心圆点表示两个音。"
+          }
+        }
+      }
+    },
+    "Early": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早了"
+          }
+        }
+      }
+    },
+    "Eight questions, four early and four late.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 8 题，早晚各 4 题。"
+          }
+        }
+      }
+    },
+    "Eight questions, four matches and four differences.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 8 题，相同和不同各 4 题。"
           }
         }
       }
@@ -239,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "均匀随机猜测的预期正确率"
+          }
+        }
+      }
+    },
+    "First group": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一组"
           }
         }
       }
@@ -364,6 +485,17 @@
         }
       }
     },
+    "Late": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晚了"
+          }
+        }
+      }
+    },
     "Listen to C4, then a second note. Use the distance from C4 to name the second note.": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +503,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "先听参考音 C4，再听第二个音。根据两音的距离，选出第二个音的音名。"
+          }
+        }
+      }
+    },
+    "Listen to four steady pulses. Keep counting in your head. Does the fifth pulse come before or after the beat?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先听四下均匀的节拍，心里继续数拍。第五下比预期的拍点早，还是晚？"
+          }
+        }
+      }
+    },
+    "Listen to two groups of four pulses with an extra beat between groups. Do the rhythms match?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听两组节奏，每组四下。两组间会多空一拍。判断两组的节奏是否相同。"
           }
         }
       }
@@ -551,6 +705,17 @@
         }
       }
     },
+    "Practice only. No measure of rhythm skill, total score or saved result. Leaving, switching tabs or changing volume ends practice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只练习，不衡量节奏能力，不计总分，不保存。离开页面、切换到后台或调整音量会中止练习。"
+          }
+        }
+      }
+    },
     "Practice only. No total or saved results. Leaving, switching tabs or changing volume ends the block.": {
       "extractionState": "manual",
       "localizations": {
@@ -650,6 +815,39 @@
         }
       }
     },
+    "Rhythm patterns": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "节奏对比练习"
+          }
+        }
+      }
+    },
+    "Same": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相同"
+          }
+        }
+      }
+    },
+    "Second group": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二组"
+          }
+        }
+      }
+    },
     "Second pair": {
       "extractionState": "manual",
       "localizations": {
@@ -716,6 +914,17 @@
         }
       }
     },
+    "Steady, one beat between pulses.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "均匀，每两下相隔一拍。"
+          }
+        }
+      }
+    },
     "Stop block": {
       "extractionState": "manual",
       "localizations": {
@@ -760,6 +969,28 @@
         }
       }
     },
+    "The fifth pulse came a quarter beat early. The last gap was three quarters of a beat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五下提前了四分之一拍，最后两下相隔四分之三拍。"
+          }
+        }
+      }
+    },
+    "The fifth pulse came a quarter beat late. The last gap was one and a quarter beats.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五下延后了四分之一拍，最后两下相隔一拍又四分之一。"
+          }
+        }
+      }
+    },
     "The starting note varies. An extreme second note or counting previous intervals can give clues. This exercise cannot measure general pitch ability.": {
       "extractionState": "manual",
       "localizations": {
@@ -767,6 +998,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "起音随机。特别高或低的第二个音可能提示答案，记住每种音程出现的次数也有帮助。本练习不能衡量整体音感。"
+          }
+        }
+      }
+    },
+    "Third pulse half a beat late, half a beat between the last two.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三下晚半拍，最后两下只隔半拍。"
           }
         }
       }
@@ -815,6 +1057,17 @@
         }
       }
     },
+    "Uniform guesses average 50%. A close pair in just one group means the rhythms differ. Counting previous answers can also help.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机二选一平均答对一半。只出现一次紧挨的两下，就说明两组不同。记住两种答案各出现了几次也有帮助。"
+          }
+        }
+      }
+    },
     "Uniform guesses average 50%. A single frequency can give clues. This practice cannot measure a hearing threshold or ability.": {
       "extractionState": "manual",
       "localizations": {
@@ -837,6 +1090,17 @@
         }
       }
     },
+    "Uniform guesses average 50%. The last gap and the wait before you can answer can give clues. Counting earlier answers can also help. Device timing varies.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机二选一平均答对一半。最后两下的间隔和作答前的等待时间都可能提示答案，记住两种答案出现的次数也有帮助。设备响应时间会波动。"
+          }
+        }
+      }
+    },
     "Up to 16 pairs. Three blocked changes end the run without a suggestion.": {
       "extractionState": "manual",
       "localizations": {
@@ -855,6 +1119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "主音量"
+          }
+        }
+      }
+    },
+    "Was the fifth pulse early or late?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五下是早了还是晚了？"
           }
         }
       }

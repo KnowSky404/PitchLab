@@ -33,6 +33,20 @@ struct ListeningLinks: View {
                 .frame(minHeight: 44)
         }
         .accessibilityIdentifier("intervals")
+        NavigationLink {
+            RhythmPracticeView(kind: .beat)
+        } label: {
+            Label { listeningText("Beat practice") } icon: { Image(systemName: "metronome") }
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("beat")
+        NavigationLink {
+            RhythmPracticeView(kind: .patterns)
+        } label: {
+            Label { listeningText("Rhythm patterns") } icon: { Image(systemName: "waveform") }
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("patterns")
     }
 }
 
