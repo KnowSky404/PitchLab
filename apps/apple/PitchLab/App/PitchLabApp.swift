@@ -7,6 +7,7 @@ import SwiftUI
 struct PitchLabApp: App {
     @State private var vocals = VocalHistory.live()
     @State private var player = TonePlayer()
+    @AppStorage("volume") private var volume = 0.35
 
     @State private var history = HistoryStore.live()
     @Environment(\.scenePhase) private var phase
@@ -17,7 +18,9 @@ struct PitchLabApp: App {
                 .environment(player)
                 .environment(history)
                 .environment(vocals)
+                .onChange(of: volume) { player.invalidateSchedule() }
                 .onChange(of: phase, initial: true) {
+                    if phase != .active { player.invalidateSchedule() }
                     if phase == .active { history.refresh() }
                     if phase == .background { history.suspend() }
                 }

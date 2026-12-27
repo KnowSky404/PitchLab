@@ -19,20 +19,51 @@ final class PlaybackDelegate: NSObject, AVAudioPlayerDelegate {
     }
 }
 
+enum ToneRequest: Sendable {
+    case reference(ReferenceTone)
+    case schedule(ToneSchedule)
+
+    func waveData() throws -> Data {
+        switch self {
+        case .reference(let tone): tone.waveData()
+        case .schedule(let plan): try plan.waveData()
+        }
+    }
+
+    func watchdog(decodedSeconds: Double) throws -> Duration {
+        guard case .schedule(let plan) = self else { return .seconds(4) }
+        let frames = decodedSeconds * Double(ToneWave.rate)
+        guard decodedSeconds > 0, decodedSeconds <= 20,
+              abs(frames - Double(plan.frameCount)) < 0.5 else { throw ToneSchedule.Invalid.timing }
+        return .seconds(decodedSeconds) + .seconds(4)
+    }
+}
+
+protocol ToneSink: Actor {
+    var rendering: Bool { get }
+    func play(_ tone: ToneRequest) async throws
+    func stop(fade: Bool) async
+    func releaseSession()
+}
+
 /// The system can activate a session inside AVAudioPlayer.play() too. Keep all
 /// blocking output work, including synthesis, off the UI actor.
-private actor ToneOutput {
+actor ToneOutput: ToneSink {
     private var player: AVAudioPlayer?
     private var active = false
     var rendering: Bool { player?.isPlaying == true }
 
-    func play(_ tone: ReferenceTone) async throws {
+    func play(_ tone: ToneRequest) async throws {
         #if DEBUG
         if SilentDirectionPlayback.session != nil {
+            // The legacy one-second fixture cannot attest to a schedule.
+            guard case .reference = tone else { throw PlaybackError.incomplete }
             try await SilentDirectionPlayback.waitForPair()
             return
         }
         #endif
+        let data = try tone.waveData()
+        try Task.checkCancellation()
         if !active {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, options: .mixWithOthers)
@@ -40,25 +71,33 @@ private actor ToneOutput {
             active = true
         }
         try Task.checkCancellation()
-        let next = try AVAudioPlayer(data: tone.waveData(), fileTypeHint: AVFileType.wav.rawValue)
+        let next = try AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue)
+        let allowance = try tone.watchdog(decodedSeconds: next.duration)
         try Task.checkCancellation()
         let (results, signal) = AsyncStream<Bool>.makeStream()
         let delegate = PlaybackDelegate(signal)
         next.delegate = delegate
+        try Task.checkCancellation()
         guard next.play() else { throw PlaybackError.couldNotStart }
         player = next
 
-        // Interruption or a silently stopped player may deliver no completion at all.
+        defer { withExtendedLifetime(delegate) { next.delegate = nil } }
+        try await Self.awaitCompletion(results, signal: signal, deadline: ContinuousClock.now + allowance)
+    }
+
+    // A timer can only invalidate playback. Only a successful callback
+    // from this player's delegate before the deadline may open an answer.
+    static func awaitCompletion(
+        _ results: AsyncStream<Bool>, signal: AsyncStream<Bool>.Continuation,
+        deadline: ContinuousClock.Instant
+    ) async throws {
         let watchdog = Task {
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
             signal.finish()
         }
-        defer {
-            watchdog.cancel()
-            withExtendedLifetime(delegate) { next.delegate = nil }
-        }
+        defer { watchdog.cancel() }
         for await success in results {
-            if success { return }
+            if success && !Task.isCancelled && ContinuousClock.now < deadline { return }
             break
         }
         throw PlaybackError.incomplete
@@ -89,7 +128,13 @@ final class TonePlayer {
     private(set) var audition = Audition.idle
     private(set) var isPlaying = false
     private(set) var failed = false
-    private let output = ToneOutput()
+    private let output: any ToneSink
+    @ObservationIgnored private var scheduleID: UUID?
+
+    init(output: any ToneSink = ToneOutput()) {
+        self.output = output
+    }
+
     @ObservationIgnored private var operation: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
@@ -114,7 +159,7 @@ final class TonePlayer {
 
     func play(frequency: Double, volume: Double) {
         let tone = ReferenceTone(frequency: frequency, volume: volume)
-        replace(with: tone)
+        replace(with: tone.map(ToneRequest.reference))
         if tone == nil { failed = true }
     }
 
@@ -124,7 +169,7 @@ final class TonePlayer {
             audition = .failed
             return
         }
-        replace(with: tone)
+        replace(with: .reference(tone))
         audition = .playing
     }
 
@@ -139,8 +184,25 @@ final class TonePlayer {
         completion: @escaping @MainActor (Bool) -> Void
     ) {
         let tone = ReferenceTone(firstHz: firstHz, secondHz: secondHz, volume: volume)
-        replace(with: tone, completion: completion)
+        replace(with: tone.map(ToneRequest.reference), completion: completion)
         if tone == nil { failed = true }
+    }
+
+    /// Each play or replay has a distinct owner. A disappearing view can
+    /// relinquish its own request without cancelling another exercise.
+    @discardableResult
+    func playSchedule(_ plan: ToneSchedule, completion: @escaping @MainActor (Bool) -> Void) -> UUID {
+        let id = UUID()
+        replace(with: .schedule(plan), schedule: id, completion: completion)
+        return id
+    }
+
+    func stopSchedule(ownedBy id: UUID) {
+        if scheduleID == id { stop() }
+    }
+
+    func invalidateSchedule() {
+        if scheduleID != nil { stop() }
     }
 
     func stop() {
@@ -148,7 +210,7 @@ final class TonePlayer {
     }
 
     private func replace(
-        with tone: ReferenceTone?, interrupted: Bool = false,
+        with tone: ToneRequest?, schedule: UUID? = nil, interrupted: Bool = false,
         completion: (@MainActor (Bool) -> Void)? = nil
     ) {
         if monitorLease != nil {
@@ -157,6 +219,7 @@ final class TonePlayer {
             completion?(false)
             return
         }
+        scheduleID = schedule
         audition = .idle
         isPlaying = tone != nil
         failed = false
@@ -186,6 +249,7 @@ final class TonePlayer {
                     try await output.play(tone)
                     guard !Task.isCancelled else { return }
                     // Start response timing at playback completion, before session teardown.
+                    scheduleID = nil
                     isPlaying = false
                     audition = .idle
                     callback?(true)
@@ -204,6 +268,7 @@ final class TonePlayer {
             observers.forEach(NotificationCenter.default.removeObserver)
             observers.removeAll()
             isPlaying = false
+            scheduleID = nil
             operation = nil
         }
     }
