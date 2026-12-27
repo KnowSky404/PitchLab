@@ -58,6 +58,9 @@ final class ListeningSession<Run: ListeningRun> {
     func update(player: TonePlayer, active: Bool, volume: Double) {
         guard self.player !== player || !active || self.volume != volume else { return }
         if run != nil || preview != nil { interrupt() }
+        // The app may revoke the audio lease before the screen observes
+        // inactivity or a level change. Keep omissions but clear the old error.
+        failed = false
         revision = UUID()
         self.player = player
         self.volume = active ? volume : nil

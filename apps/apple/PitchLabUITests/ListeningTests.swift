@@ -185,6 +185,7 @@ final class ListeningTests: XCTestCase {
         XCTAssertTrue(stopped.label.contains("8"))
         XCTAssertFalse(app.staticTexts["guided-total"].exists)
         XCTAssertFalse(answer.exists)
+        XCTAssertFalse(app.staticTexts["Check your audio output and reference volume, then try again."].exists)
         capture("Stopped")
     }
 }

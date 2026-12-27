@@ -106,6 +106,23 @@ struct ListeningSessionTests {
         }
     }
 
+    @Test func appInvalidationBeforeSceneOrVolumeUpdate() throws {
+        let player = TonePlayer(output: ControlledOutput(), center: .init())
+        let notes = Guided()
+        defer { notes.leave() }
+        for inactive in [true, false] {
+            notes.update(player: player, active: true, volume: 0.35)
+            notes.send(start, from: notes.revision)
+            let stale = notes.revision
+            player.invalidateSchedule()
+            #expect(notes.failed && notes.missing == 8)
+            notes.update(player: player, active: !inactive, volume: 0.36)
+            notes.update(player: player, active: true, volume: 0.36)
+            notes.send(.answer(64), from: stale)
+            #expect(notes.stopped && !notes.failed && notes.missing == 8 && notes.run == nil)
+        }
+    }
+
     @Test func invalidSetupFailureAndLeaseExclusion() async throws {
         let output = ControlledOutput()
         let player = TonePlayer(output: output, center: .init())
