@@ -557,6 +557,15 @@ dl.advice-scores > div {
 .direction .line {
   flex-wrap: wrap;
 }
+.direction .setup {
+  overflow-wrap: anywhere;
+}
+.direction .toggle {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+}
+:where(.direction) .toggle button {
+  padding-inline: 6px;
+}
 .direction-result .summary b {
   font-size: 1.25em;
 }
