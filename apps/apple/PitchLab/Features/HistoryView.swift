@@ -45,6 +45,7 @@ struct HistoryView: View {
             )
         }
         List {
+            ComparisonFilesLink().pitchRow()
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.pitchNegative)

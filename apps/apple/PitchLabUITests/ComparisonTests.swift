@@ -43,6 +43,133 @@ final class ComparisonTests: XCTestCase {
         add(attachment)
     }
 
+
+    private func reach(_ item: XCUIElement, _ app: XCUIApplication) {
+        for _ in 0..<10 where !item.isHittable {
+            if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(item.isHittable, item.identifier)
+    }
+
+    private func action(_ id: String, _ app: XCUIApplication) {
+        let button = app.buttons["records-" + id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 8), id)
+        reach(button, app)
+        button.tap()
+    }
+
+    private func toggle(_ id: String, _ app: XCUIApplication) {
+        let item = app.switches["records-" + id].firstMatch
+        reach(item, app)
+        let embedded = item.switches.firstMatch
+        (embedded.exists ? embedded : item).tap()
+    }
+
+    private func authorize(_ app: XCUIApplication) {
+        let read = app.buttons["records-read"].firstMatch
+        XCTAssertTrue(read.waitForExistence(timeout: 6))
+        XCTAssertFalse(read.isEnabled)
+        toggle("grant", app)
+        XCTAssertTrue(read.wait(for: \.isEnabled, toEqual: true, timeout: 4))
+        action("read", app)
+    }
+
+    // Only seeded local storage on an explicitly isolated, disposable simulator.
+    func testReviewedComparisonFiles() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PITCHLAB_FILES_FIXTURE"] == "isolated")
+        let app = try launch("en")
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let total = app.staticTexts["records-total"]
+        let notice = app.staticTexts["records-notice"]
+        let confirm = app.buttons["records-confirm"]
+        let first = "00000000-0000-4000-8000-000000000001"
+        @MainActor func enter() {
+            tab(app, id: "history", title: "History")
+            let link = app.buttons["comparison-files"].firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 8))
+            link.tap()
+            authorize(app)
+            XCTAssertTrue(total.waitForExistence(timeout: 8))
+        }
+        @MainActor func pick() {
+            action("import", app)
+            let local = app.staticTexts[pad ? "On My iPad" : "On My iPhone"].firstMatch
+            let item = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", "ComparisonFixture")).firstMatch
+            let browse = app.buttons["Browse"].firstMatch
+            let browseTab = app.tabBars.buttons["Browse"].firstMatch
+            XCTAssertTrue(app.descendants(matching: .any)["Cancel"].firstMatch.waitForExistence(timeout: 35))
+            if !item.exists && !local.exists && browseTab.exists { browseTab.tap() }
+            if !item.exists && !local.exists && browse.isHittable { browse.tap() }
+            if !item.exists && local.waitForExistence(timeout: 3) && local.isHittable { local.tap() }
+            XCTAssertTrue(item.waitForExistence(timeout: 8))
+            let ready = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                                       "ComparisonFixture.json,", "KB")).firstMatch
+            XCTAssertTrue(ready.wait(for: \.isHittable, toEqual: true, timeout: 12))
+            ready.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            let open = app.buttons["Open"].firstMatch
+            if open.waitForExistence(timeout: 1) && open.isHittable { open.tap() }
+            XCTAssertTrue(item.waitForNonExistence(timeout: 6))
+        }
+        enter()
+        XCTAssertTrue(total.label.contains("Blocks · 0"))
+        pick()
+        XCTAssertTrue(app.staticTexts["records-new"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["records-new"].label.contains("2"))
+        capture("Restore")
+        action("cancel", app)
+        authorize(app)
+        XCTAssertTrue(total.waitForExistence(timeout: 8))
+        XCTAssertTrue(total.label.contains("Blocks · 0"))
+        pick()
+        action("confirm", app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
+        XCTAssertTrue(notice.label.contains("updated"))
+        app.terminate()
+        app.launch()
+        enter()
+        XCTAssertTrue(total.label.contains("Blocks · 2"))
+        pick()
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
+        XCTAssertTrue(notice.label.contains("Already stored"))
+        authorize(app)
+        XCTAssertTrue(total.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["records-selected"].isEnabled)
+        toggle("select-" + first, app)
+        XCTAssertTrue(total.label.contains("Selected · 1"))
+        capture("Library")
+        action("selected", app)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("Export")
+        action("confirm", app)
+        let save = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR (elementType == %d AND label IN %@)",
+            "DOCPicker.actionButton", XCUIElement.ElementType.button.rawValue, ["Save", "存储", "保存"] as NSArray
+        )).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 8))
+        authorize(app)
+        action("all", app)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 6))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 8))
+        authorize(app)
+        action("delete-" + first, app)
+        action("confirm", app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
+        authorize(app)
+        XCTAssertTrue(total.waitForExistence(timeout: 8))
+        XCTAssertTrue(total.label.contains("Blocks · 1"))
+        action("clear", app)
+        action("confirm", app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
+        authorize(app)
+        XCTAssertTrue(total.waitForExistence(timeout: 8))
+        XCTAssertTrue(total.label.contains("Blocks · 0"))
+    }
+
     private func open(_ app: XCUIApplication) {
         let link = app.buttons["comparison"].firstMatch
         reveal(link, in: app)
@@ -86,6 +213,16 @@ final class ComparisonTests: XCTestCase {
         XCTAssertTrue(total.label.contains("6/12"))
         XCTAssertTrue(app.descendants(matching: .any)["compare-stat-14"].firstMatch.exists)
         capture("PitchResult")
+        authorize(app)
+        action("cancel", app)
+        authorize(app)
+        action("confirm", app)
+        let message = app.staticTexts["records-notice"]
+        XCTAssertTrue(message.waitForExistence(timeout: 6))
+        XCTAssertTrue(message.label.contains("已保存到本机"))
+        authorize(app)
+        XCTAssertTrue(message.waitForExistence(timeout: 6))
+        XCTAssertTrue(message.label.contains("已存在相同记录"))
         let reset = app.buttons["compare-reset"]
         reveal(reset, in: app)
         reset.tap()

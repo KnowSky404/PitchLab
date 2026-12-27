@@ -4,7 +4,7 @@ import Foundation
 public struct ComparisonRound: Sendable {
     public enum Mode: Sendable { case practice, assessment }
     public enum Difference: Int, CaseIterable, Sendable { case ten = 10, quarter = 25, half = 50, one = 100, two = 200, four = 400 }
-    public enum Exercise: Sendable, Equatable {
+    public enum Exercise: Sendable, Hashable {
         case pitch(Difference), gain
         public var protocolID: String { self == .gain ? "digital-gain-order" : "pitch-direction-roving" }
         public var protocolVersion: Int { 1 }
@@ -28,7 +28,7 @@ public struct ComparisonRound: Sendable {
     public struct Pair: Sendable, Equatable {
         public let firstHz, secondHz, firstPeak, secondPeak: Double
 
-        fileprivate init(_ a: Double, _ b: Double, _ x: Double, _ y: Double) {
+        init(_ a: Double, _ b: Double, _ x: Double, _ y: Double) {
             firstHz = a
             secondHz = b
             firstPeak = x
@@ -157,6 +157,10 @@ extension ComparisonRound {
 
     public var report: [Statistic]? {
         guard let rows = completed else { return nil }
+        return Self.statistics(rows, exercise: exercise)
+    }
+
+    static func statistics(_ rows: [Response], exercise: Exercise) -> [Statistic] {
         var result = [Statistic(.total, rows)]
         for key in Choice.allCases {
             result.append(Statistic(.truth(key), rows.filter { $0.key == key }))

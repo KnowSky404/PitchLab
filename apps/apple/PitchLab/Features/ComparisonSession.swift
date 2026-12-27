@@ -30,6 +30,8 @@ final class ComparisonSession {
     private(set) var missing: Int?
     private(set) var failed = false
     private(set) var percent: Int?
+    private(set) var snapshot: ComparisonRecord?
+    private var start: (wall: Date, ms: Double)?
     private var owner: UUID?
     private weak var player: TonePlayer?
     private var level: Double?
@@ -65,6 +67,8 @@ final class ComparisonSession {
         revision = UUID()
         let previous = owner
         owner = nil
+        start = nil
+        snapshot = nil
         round = nil
         example = nil
         missing = nil
@@ -103,6 +107,7 @@ final class ComparisonSession {
                 }
                 owner = id
                 if case .start = action {
+                    start = (.now, now)
                     round = try ComparisonRound(exercise: exercise, mode: mode, volume: percent)
                 } else if case .demo(let demo) = action {
                     example = demo
@@ -113,10 +118,19 @@ final class ComparisonSession {
                 round = current
             case .answer(let choice):
                 guard owner != nil, var current = round, current.phase == .answer else { return }
-                try current.answer(choice, at: now)
+                let answeredAt = now
+                try current.answer(choice, at: answeredAt)
                 revision = UUID()
                 round = current
                 if current.phase == .done, let id = owner {
+                    // Freeze once. A missing writer or invalid clock disables saving only.
+                    if let start, let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                        snapshot = try? ComparisonRecord.completed(
+                            current, id: UUID(), version: version, rate: ToneWave.rate,
+                            start: start.wall, end: .now, elapsed: answeredAt - start.ms
+                        )
+                    }
+                    start = nil
                     owner = nil
                     player.endBlock(id)
                 }

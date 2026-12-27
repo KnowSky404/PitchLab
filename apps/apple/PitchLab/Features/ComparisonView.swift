@@ -172,13 +172,14 @@ private struct ComparisonView: View {
             } else {
                 copy("Check the reference level in Settings.").foregroundStyle(Color.pitchNegative)
             }
-            copy("Results last only on this screen. Nothing is saved or synced.")
+            Text("Save only after a complete block. No automatic storage or sync.", tableName: "ComparisonFiles")
                 .font(.footnote).foregroundStyle(Color.pitchMuted)
         }
         .disabled(busy)
         if busy {
             control(copy("Playing… Stop example"), "stop-demo", .stop, primary: false)
         }
+        ComparisonFilesLink().disabled(busy)
         hint
         VStack(alignment: .leading, spacing: 10) {
             copy("Examples · unscored").font(.headline)
@@ -243,6 +244,10 @@ private struct ComparisonView: View {
         let hz = FloatingPointFormatStyle<Double>().precision(.fractionLength(2))
         return VStack(alignment: .leading, spacing: 6) {
             Text("\(response.number) · \(response.correct ? copy("Correct") : copy("Incorrect"))").font(.headline)
+            if reviewing {
+                let responseTitle = Text("Your answer", tableName: "ComparisonFiles")
+                Text("\(responseTitle) · \(choice(response.choice)) · \(response.ms, format: hz) ms")
+            }
             Text("\(copy("Correct choice")) · \(choice(response.key))")
             Text("\(pair.firstHz, format: hz) Hz → \(pair.secondHz, format: hz) Hz")
             Text("\(pair.firstPeak, format: hz) → \(pair.secondPeak, format: hz) · \(copy("Replay")) × \(response.replays)")
@@ -297,6 +302,11 @@ private struct ComparisonView: View {
         }
         hint
         limits
+        if let row = session.snapshot {
+            ComparisonPanel(result: row).id(row.id)
+        } else {
+            Text("Record unavailable. You can still review this result.", tableName: "ComparisonFiles")
+        }
         control(copy("Back to setup"), "reset", .reset)
     }
 }
