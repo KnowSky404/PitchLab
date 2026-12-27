@@ -26,6 +26,14 @@ final class NavigationLayoutTests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
         }
+        let titles = [
+            "adaptive": english ? "Adaptive pitch practice" : "自适应音高练习",
+            "guided": english ? "Guided note identification" : "参考音辨音",
+            "distance": english ? "Pitch distance practice" : "音高跨度练习",
+            "intervals": english ? "Interval practice" : "音程辨认练习",
+            "beat": english ? "Beat practice" : "节拍练习",
+            "patterns": english ? "Rhythm patterns" : "节奏对比练习"
+        ]
         func visit(_ linkID: String, _ destination: String) {
             let link = app.buttons[linkID].firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 5), linkID)
@@ -39,6 +47,10 @@ final class NavigationLayoutTests: XCTestCase {
             link.tap()
             let ready = app.descendants(matching: .any)[destination].firstMatch
             XCTAssertTrue(ready.waitForExistence(timeout: 8), destination)
+            if let title = titles[linkID] {
+                let heading = pad ? app.staticTexts[title].firstMatch : app.navigationBars[title]
+                XCTAssertTrue(heading.waitForExistence(timeout: 5), title)
+            }
             if linkID == "daily" {
                 XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
                 XCTAssertFalse(app.buttons["stop"].exists)
