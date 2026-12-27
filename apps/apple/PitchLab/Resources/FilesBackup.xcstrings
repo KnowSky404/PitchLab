@@ -155,17 +155,6 @@
         }
       }
     },
-    "Apply these five settings and add new records to the separate local Apple or Web library in History. Existing scores stay unchanged. No automatic undo.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用这五项设置，并在历史记录中向独立的本机 Apple 或 Web 资料库添加新记录。原有成绩不变。无法自动撤销。"
-          }
-        }
-      }
-    },
     "Save a new plaintext file containing these settings, IDs and completion dates. Your Files destination may sync a copy.": {
       "extractionState": "manual",
       "localizations": {
@@ -217,17 +206,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续前往「文件」"
-          }
-        }
-      }
-    },
-    "Restored on this device. Open History to review your records.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已在本机恢复。可在历史记录中查看训练。"
           }
         }
       }
@@ -360,6 +338,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法验证导入的 Apple 训练。请保留文件。"
+          }
+        }
+      }
+    },
+    "Unchanged · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持不变 · %@"
+          }
+        }
+      }
+    },
+    "After restore · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复后 · %@"
+          }
+        }
+      }
+    },
+    "The reference tone level will increase. Lower your device volume before listening.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复后参考音量会提高。试听前请先调低设备音量。"
+          }
+        }
+      }
+    },
+    "Only this device changes. Existing scores stay unchanged. No automatic undo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只更改本机数据，已有成绩保持不变。恢复后无法自动撤销。"
+          }
+        }
+      }
+    },
+    "Nothing to restore. Settings and records already match.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置与记录均已匹配，无需恢复。"
+          }
+        }
+      }
+    },
+    "Only settings will change. No rounds will be added.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只更新设置，不会新增训练记录。"
+          }
+        }
+      }
+    },
+    "New rounds go to History → Imported Apple rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增记录将保存在记录 → 导入的 Apple 训练。"
+          }
+        }
+      }
+    },
+    "New rounds go to History → Restored Web rounds on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增记录将保存在记录 → 本机恢复的 Web 训练记录。"
+          }
+        }
+      }
+    },
+    "Settings restored. No rounds added.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复设置，未新增训练记录。"
+          }
+        }
+      }
+    },
+    "Restored to History → Imported Apple rounds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复到记录 → 导入的 Apple 训练。"
+          }
+        }
+      }
+    },
+    "Restored to History → Restored Web rounds on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复到记录 → 本机恢复的 Web 训练记录。"
+          }
+        }
+      }
+    },
+    "Allow this file with trial details for settings only. No details will be added or replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许使用含逐题明细的文件仅恢复设置。不会新增或替换明细。"
+          }
+        }
+      }
+    },
+    "Web sync backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web 同步备份"
+          }
+        }
+      }
+    },
+    "Apple Files v2 backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Files v2 备份"
           }
         }
       }

@@ -203,6 +203,21 @@ final class FilesReview: Identifiable {
     let restoring: Bool
     let additions: Int
     let changedSettings: Int
+    // Same verified snapshot used by confirm. Never reread defaults for the preview.
+    let previousSettings: FilesBackup.Settings?
+
+    enum RestoreEffect: Equatable {
+        case unchanged, settingsOnly, appleRounds, webRounds
+    }
+
+    var restoreEffect: RestoreEffect? {
+        guard restoring else { return nil }
+        guard additions > 0 else { return changedSettings > 0 ? .settingsOnly : .unchanged }
+        switch file {
+        case .apple: return .appleRounds
+        case .web: return .webRounds
+        }
+    }
     private let history: HistoryStore
     private let vocals: VocalHistory
     private let store: WebPreferenceReview.Store
@@ -255,6 +270,7 @@ final class FilesReview: Identifiable {
         restoring = data != nil
         prior = FilesLibrary(rows: history.importedFileRows)
         if let data {
+            previousSettings = try FilesBackup.Settings(current: before)
             file = try FilesBackup.read(data)
             changedSettings = try before.differences(to: before.applying(file.settings)).count
             switch file {
@@ -272,6 +288,7 @@ final class FilesReview: Identifiable {
                 next = nil
             }
         } else {
+            previousSettings = nil
             file = try Self.snapshot(profile, details: details, history: history, vocals: vocals, values: before)
             _ = try file.bytes()
             changedSettings = 0

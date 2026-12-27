@@ -94,7 +94,7 @@ final class FilesBackupUITests: XCTestCase {
         if !item.exists && !local.exists && browse.isHittable { browse.tap() }
         if !item.exists && local.waitForExistence(timeout: 3) && local.isHittable { local.tap() }
         XCTAssertTrue(item.waitForExistence(timeout: 8))
-        let ready = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+        let ready = filename == "PitchLabPrefs" ? item : app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
                                                    filename + ".json,", "KB")).firstMatch
         XCTAssertTrue(ready.wait(for: \.isHittable, toEqual: true, timeout: 12))
         ready.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
@@ -116,6 +116,41 @@ final class FilesBackupUITests: XCTestCase {
         let control = grant.switches.firstMatch
         (control.exists ? control : grant).tap()
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+    }
+
+    // Run before any settings imports on a fresh, disposable simulator.
+    func testBackupSettingsDiffCancelConfirmAndRepeat() throws {
+        try requireFixture()
+        launch(systemAppearance: true)
+        func text(_ id: String, _ parts: String...) {
+            let element = app.descendants(matching: .any)[id].firstMatch
+            reach(element)
+            for value in parts { XCTAssertTrue(element.label.contains(value), element.label) }
+        }
+        pick("PitchLabPrefs")
+        text("files-source", pad ? "Web 同步备份" : "Web sync backup")
+        XCTAssertFalse(app.staticTexts["files-name"].exists)
+        text("files-setting-theme", pad ? "保持不变" : "Unchanged")
+        text("files-setting-volume", "35%", "44%", pad ? "恢复后" : "After restore")
+        text("files-level-increase", pad ? "调低" : "Lower")
+        snapshot("LevelChange")
+        text("files-setting-difficulty", pad ? "保持不变" : "Unchanged")
+        text("files-setting-goal", "90%", "89%")
+        text("files-effect", pad ? "只更新设置" : "Only settings")
+        snapshot("SettingsOnly")
+        tap("files-cancel")
+        pick("PitchLabPrefs")
+        text("files-setting-volume", "35%", "44%")
+        tap("files-confirm")
+        text("files-notice", pad ? "未新增训练记录" : "No rounds added")
+        pick("PitchLabPrefs")
+        text("files-setting-volume", "44%", pad ? "保持不变" : "Unchanged")
+        XCTAssertFalse(app.descendants(matching: .any)["files-level-increase"].exists)
+        text("files-effect", pad ? "无需恢复" : "Nothing to restore")
+        reach(app.buttons["files-cancel"].firstMatch)
+        XCTAssertFalse(confirm.exists)
+        snapshot("NoChanges")
+        tap("files-cancel")
     }
 
     func testFixedWebAssessmentUsesReviewedLocalArchive() throws {
@@ -151,6 +186,9 @@ final class FilesBackupUITests: XCTestCase {
         pick("PitchLabMixed")
         XCTAssertTrue(app.staticTexts["files-new"].label.contains("6"))
         authorize()
+        let effect = app.staticTexts["files-effect"].firstMatch
+        reach(effect)
+        XCTAssertTrue(effect.label.contains(pad ? "本机恢复的 Web 训练记录" : "Restored Web rounds"))
         snapshot("WebConsent")
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -183,7 +221,11 @@ final class FilesBackupUITests: XCTestCase {
         launch()
         pick("PitchLabApple")
         XCTAssertTrue(app.staticTexts["files-new"].label.contains("10"))
+        XCTAssertTrue(app.staticTexts["files-source"].label.contains("Apple Files v2"))
         snapshot("AppleSummary")
+        let effect = app.staticTexts["files-effect"].firstMatch
+        reach(effect)
+        XCTAssertTrue(effect.label.contains(pad ? "导入的 Apple 训练" : "Imported Apple rounds"))
         tap("files-confirm")
         XCTAssertTrue(app.staticTexts["files-notice"].waitForExistence(timeout: 8))
         app.terminate()

@@ -83,6 +83,36 @@ struct FilesBackupTests {
         #expect(throws: ManualError.invalid) { try FilesLibrary(rows: [detached]).bytes() }
     }
 
+    @Test func previewUsesFrozenSettingsAndActualAdditions() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        let score = try row()
+        defaults.set(89, forKey: DirectionPracticeGoal.preferenceKey)
+        let plan = try importing([score], history)
+        #expect(plan.restoreEffect == .appleRounds)
+        #expect(plan.previousSettings == .init(theme: .system, volume: 35, difficulty: 1200,
+                                               solfege: true, target: 89))
+        #expect(plan.changedSettings == 4)
+        defaults.set(0.55, forKey: "volume")
+        #expect(plan.previousSettings?.volume == 35)
+        #expect(throws: ManualError.conflict) { try plan.confirm() }
+        #expect(history.importedFileRows.isEmpty && values.volume == 0.55)
+        let retry = try importing([score], history)
+        #expect(retry.previousSettings?.volume == 55)
+        _ = try retry.confirm()
+        let duplicate = try importing([score], history)
+        #expect(duplicate.restoreEffect == .unchanged)
+        #expect(duplicate.changedSettings == 0)
+        defaults.set(25, forKey: DirectionSetup.preferenceKey)
+        let settingsOnly = try importing([score], history)
+        #expect(settingsOnly.restoreEffect == .settingsOnly)
+        #expect(settingsOnly.changedSettings == 1)
+        #expect(settingsOnly.previousSettings?.difficulty == 25)
+        settingsOnly.cancel()
+        #expect(throws: ManualError.conflict) { try settingsOnly.confirm() }
+        #expect(values.difficulty == 25 && history.importedFileRows == [score])
+    }
+
     @Test func mergeOrRejectWithoutRewritingExistingScores() throws {
         defer { cleanup() }
         let device = HistoryFolder(url: root.appending(path: "device"))
@@ -272,12 +302,14 @@ struct FilesBackupTests {
         let all = try webRows()
         let rows = name == "settings" ? [] : name == "direction" ? [all[0]] : all
         let restore = try FilesReview(history: history, vocals: vocals, store: store, restoring: web(rows))
+        #expect(restore.restoreEffect == (rows.isEmpty ? .settingsOnly : .webRounds))
         #expect(restore.additions == rows.count)
         #expect(restore.file.detailed == rows.count)
         _ = try restore.confirm(allowingDetails: rows.isEmpty ? nil : restore.id)
         let reopened = HistoryStore(root: root)
         #expect(reopened.entries.isEmpty && reopened.importedFileRows.isEmpty)
         let quiet = try FilesReview(history: reopened, vocals: vocals, store: store, exporting: .web)
+        #expect(quiet.restoreEffect == nil && quiet.previousSettings == nil)
         #expect(try quiet.confirm() == web([]))
         let full = try FilesReview(history: reopened, vocals: vocals, store: store, exporting: .web, details: !rows.isEmpty)
         let data = try #require(try full.confirm(allowingDetails: full.id))
@@ -286,7 +318,29 @@ struct FilesBackupTests {
         #expect(try FilesBackup.read(data).settings == settings)
         let again = try FilesReview(history: reopened, vocals: vocals, store: store, restoring: data)
         #expect(again.additions == 0)
+        #expect(again.restoreEffect == .unchanged)
         Attachment.record(data, named: "SwiftFiles-" + name + ".json")
+    }
+
+    @Test func duplicateTrialsStillNeedPermissionForSettingsOnly() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        let data = web(try webRows())
+        func preview() throws -> FilesReview {
+            try FilesReview(history: history, vocals: vocals, store: store, restoring: data)
+        }
+        let initial = try preview()
+        _ = try initial.confirm(allowingDetails: initial.id)
+        let revision = history.restoreRevision
+        defaults.set(89, forKey: DirectionPracticeGoal.preferenceKey)
+        let denied = try preview()
+        #expect(denied.restoreEffect == .settingsOnly && denied.file.detailed > 0)
+        #expect(throws: FilesIssue.permission) { try denied.confirm(allowingDetails: initial.id) }
+        #expect(values.goal == 89)
+        let accepted = try preview()
+        _ = try accepted.confirm(allowingDetails: accepted.id)
+        #expect(values.goal == 80 && history.restoreRevision == revision)
+        #expect(try preview().restoreEffect == .unchanged)
     }
 
     @Test func tracesAndDuplicateSessionsAreRejectedEntirely() throws {
