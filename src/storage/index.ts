@@ -216,15 +216,15 @@ export function repository(name = "pitchlab", blocked?: () => void) {
       const backup = parseBackup(input);
       const tx = (await db).transaction(["sessions", "settings"], "readwrite");
       const records = tx.objectStore("sessions");
+      const pending: Promise<unknown>[] = [];
       try {
         const extra = additions((await records.getAll()).map(parseRecord), backup.sessions);
         const settings = tx.objectStore("settings");
         const reconciled = reconcileArchive((await readArchive(settings)).text(), extra);
-        await Promise.all([
-          reconciled !== undefined && settings.put(reconciled, exchangeKey),
-          ...extra.map((s) => records.add(s)),
-          applySettings && tx.objectStore("settings").put(backup.settings, "user"),
-        ]);
+        if (reconciled !== undefined) pending.push(settings.put(reconciled, exchangeKey));
+        for (const session of extra) pending.push(records.add(session));
+        if (applySettings) pending.push(settings.put(backup.settings, "user"));
+        await Promise.all(pending);
         await tx.done;
       } catch (error) {
         try {
@@ -232,7 +232,8 @@ export function repository(name = "pitchlab", blocked?: () => void) {
         } catch {
           /* already aborted */
         }
-        await tx.done.catch(() => {});
+        // A synchronous enqueue failure can leave earlier requests rejecting on abort.
+        await Promise.allSettled([...pending, tx.done]);
         throw error;
       }
     },
