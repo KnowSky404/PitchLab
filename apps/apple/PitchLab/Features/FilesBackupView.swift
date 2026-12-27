@@ -185,8 +185,13 @@ struct FilesBackupView: View {
                     guard available, review?.id == plan.id else { return }
                     grant = $0 ? plan.id : nil
                 })) {
-                    Text(plan.restoring ? "Restore these trial details on this device" : "Include these trial details in the file",
-                         tableName: "FilesBackup")
+                    if plan.restoreEffect == .settingsOnly {
+                        Text("Allow this file with trial details for settings only. No details will be added or replaced.",
+                             tableName: "FilesBackup")
+                    } else {
+                        Text(plan.restoring ? "Restore these trial details on this device" : "Include these trial details in the file",
+                             tableName: "FilesBackup")
+                    }
                 }.accessibilityIdentifier("files-authorize")
             }
             if plan.restoreEffect != .unchanged {

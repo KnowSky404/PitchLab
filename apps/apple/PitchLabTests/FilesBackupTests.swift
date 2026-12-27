@@ -322,6 +322,27 @@ struct FilesBackupTests {
         Attachment.record(data, named: "SwiftFiles-" + name + ".json")
     }
 
+    @Test func duplicateTrialsStillNeedPermissionForSettingsOnly() throws {
+        defer { cleanup() }
+        let history = HistoryStore(root: root)
+        let data = web(try webRows())
+        func preview() throws -> FilesReview {
+            try FilesReview(history: history, vocals: vocals, store: store, restoring: data)
+        }
+        let initial = try preview()
+        _ = try initial.confirm(allowingDetails: initial.id)
+        let revision = history.restoreRevision
+        defaults.set(89, forKey: DirectionPracticeGoal.preferenceKey)
+        let denied = try preview()
+        #expect(denied.restoreEffect == .settingsOnly && denied.file.detailed > 0)
+        #expect(throws: FilesIssue.permission) { try denied.confirm(allowingDetails: initial.id) }
+        #expect(values.goal == 89)
+        let accepted = try preview()
+        _ = try accepted.confirm(allowingDetails: accepted.id)
+        #expect(values.goal == 80 && history.restoreRevision == revision)
+        #expect(try preview().restoreEffect == .unchanged)
+    }
+
     @Test func tracesAndDuplicateSessionsAreRejectedEntirely() throws {
         defer { cleanup() }
         let rows = try webRows()

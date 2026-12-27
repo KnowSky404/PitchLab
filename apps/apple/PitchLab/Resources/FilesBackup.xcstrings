@@ -462,6 +462,17 @@
           }
         }
       }
+    },
+    "Allow this file with trial details for settings only. No details will be added or replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许使用含逐题明细的文件仅恢复设置。不会新增或替换明细。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
