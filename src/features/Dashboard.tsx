@@ -1,5 +1,6 @@
 import { compare } from "../i18n/comparison";
 import { t, locale } from "../i18n/locale";
+import { roundedSeconds } from "../i18n/zh";
 import {
   CalendarDays,
   Play,
@@ -69,7 +70,8 @@ export function Dashboard() {
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
   const { practice, last, next, advanced, goalMet } = recommend(complete, settings.target);
-  const total = Math.floor(all.reduce((sum, s) => sum + s.durationMs, 0) / 1000);
+  const totalMs = all.reduce((sum, s) => sum + s.durationMs, 0);
+  const seconds = roundedSeconds(totalMs);
   return (
     <div className="dashboard">
       <div className="line">
@@ -149,8 +151,15 @@ export function Dashboard() {
           <div>
             {t("累计训练时长")}
             <strong>
-              {total > 0 && total < 60 ? total : Math.floor(total / 60)}{" "}
-              <span>{total > 0 && total < 60 ? t("秒") : t("分钟")}</span>
+              {seconds < 60 ? (
+                <>
+                  {seconds} <span>{t("秒")}</span>
+                </>
+              ) : (
+                <>
+                  <span>{t("约")}</span> {Math.round(totalMs / 60000)} <span>{t("分钟")}</span>
+                </>
+              )}
             </strong>
           </div>
         </div>
