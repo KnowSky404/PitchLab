@@ -1,4 +1,5 @@
 #if DEBUG && targetEnvironment(simulator)
+import CryptoKit
 import Foundation
 import PitchLabCore
 import Testing
@@ -13,8 +14,16 @@ struct VocalFilesTests {
 
     private func sample(_ mode: VocalSummary.Mode = .guided, _ id: UUID = UUID(),
                         _ date: Int = 800_000_000) throws -> VocalSummary {
-        if mode == .control || mode == .unassisted {
-            return try VocalReportTests().row(control: mode == .control, date: Double(date), id: id)
+        if mode == .control {
+            let json = """
+            {"id":"\(id.uuidString)","date":\(date),"mode":"control","motion":"down",
+            "trials":[{"outcome":"success","coverage":0.75,"changeCents":-110,
+            "sdCents":37,"consistency":1,"replayed":false}]}
+            """
+            return try JSONDecoder().decode(VocalSummary.self, from: Data(json.utf8))
+        }
+        if mode == .unassisted {
+            return try VocalReportTests().row(date: Double(date), id: id)
         }
         let replay = mode == .guided
         let json = """
@@ -159,6 +168,44 @@ struct VocalFilesTests {
         #expect(try reopened.restoredVocalRows(vocals: device).map(\.id) == [row.id])
         try reopened.reviewClear(.restoredVocal(.guided), vocals: device).confirm(history: reopened, vocals: device)
         #expect(reopened.saveVocal(row, vocals: device))
+    }
+
+    @Test func validDigestCannotAuthorizeImpossibleMeasurements() throws {
+        // Encode independently of the validating writer, including a valid digest.
+        func document(_ trial: VocalSummary.Trial, motion: VocalControl.Motion? = nil) throws -> Data {
+            let id = "00000000-0000-4000-8000-000000000123"
+            let fields = motion.map { #""id":"\#(id)","mode":"control","motion":"\#($0.rawValue)""# }
+                ?? #""holdMs":1000,"id":"\#(id)","mode":"guided","tolerance":25"#
+            let result = String(decoding: try FilesBackup.canonical(trial), as: UTF8.self)
+            let row = #"{"date":800000000,\#(fields),"trials":[\#(result)]}"#
+            let payload = #"{"format":"pitchlab-apple-vocal","rows":[\#(row)],"source":"device","version":1}"#
+            let digest = SHA256.hash(data: Data(payload.utf8)).map { String(format: "%02x", $0) }.joined()
+            return Data(#"{"payload":\#(payload),"sha256":"\#(digest)"}"#.utf8)
+        }
+
+        let observations = (0..<125).map {
+            VocalResponseTrace.Observation(elapsedMs: Double($0 * 40), frequencyHz: 220)
+        }
+        let full = try VocalResponseTrace(observations)
+        let sparse = try VocalResponseTrace(Array(observations.dropFirst(30)))
+        for motion in VocalControl.Motion.allCases {
+            for window in [full, sparse] {
+                let trial = try VocalSummary.project(.control(VocalControl.evaluate(window, motion: motion)))
+                let bytes = try document(trial, motion: motion)
+                #expect(try VocalFiles.decode(bytes).rows.first?.trials == [trial])
+            }
+        }
+        let impossible = VocalSummary.Trial(outcome: .unmeasurable, coverage: 0.99, sdCents: 10)
+        #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(impossible, motion: .down)) }
+        var inconsistent = try sample(.control).trials[0]
+        inconsistent.consistency = 0.9
+        #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(inconsistent, motion: .down)) }
+
+        let metrics = try VocalMatching.evaluate(full, targetHz: 220, tolerance: .twentyFive, hold: .oneSecond)
+        var match = VocalSummary.project(.matching(targetHz: 220, replayed: false, metrics: metrics))
+        #expect(try VocalFiles.decode(document(match)).rows.first?.trials == [match])
+        match.meanAbsoluteCents = 500
+        #expect(throws: ManualError.invalid) { try VocalFiles.decode(document(match)) }
     }
 
     @Test func rejectCorruptOrInconsistentDocuments() throws {

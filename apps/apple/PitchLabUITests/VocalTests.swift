@@ -13,9 +13,11 @@ final class VocalTests: XCTestCase {
         add(item)
     }
 
-    private func open(_ module: String, fixture: String = "tone", chinese: Bool = false) {
+    private func open(_ module: String, fixture: String = "tone", chinese: Bool = false,
+                      systemAppearance: Bool = false) {
         continueAfterFailure = false
         app.launchArguments = ["-language", chinese ? "zh-Hans" : "en"]
+        if systemAppearance { app.launchArguments += ["-appearance", "system"] }
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = fixture
         app.launch()
@@ -377,7 +379,7 @@ final class VocalTests: XCTestCase {
     }
 
     func testDeviceResultsRequireFreshFileConsent() {
-        open("control", chinese: pad)
+        open("control", chinese: pad, systemAppearance: true)
         start()
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
         reveal(app.buttons["vocal-save"].firstMatch)

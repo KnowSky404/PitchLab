@@ -35,11 +35,7 @@ struct VocalFileRow: Codable, Equatable, Identifiable {
             guard let motion = motion.flatMap(VocalControl.Motion.init(rawValue:)),
                   tolerance == nil, holdMs == nil else { return false }
             let trial = trials[0]
-            guard trial.fits(motion) else { return false }
-            if trial.coverage == 1 {
-                guard trial.outcome != .unmeasurable else { return false }
-            }
-            return true
+            return trial.fits(motion) && controlFieldsCanCoexist(trial, motion: motion)
         }
         guard motion == nil, let hold = holdMs.flatMap(VocalMatching.Hold.init(rawValue:)),
               let tolerance, VocalMatching.Tolerance(rawValue: tolerance) != nil else { return false }
@@ -52,9 +48,53 @@ struct VocalFileRow: Codable, Equatable, Identifiable {
                 guard trial.coverage * VocalResponseTrace.responseMs >= 240 - 1e-8,
                       (low...high).contains(final) else { return false }
             } else if duration >= 240 { return false }
-            if let mae = trial.meanAbsoluteCents, mae > max(abs(low), abs(high)) { return false }
+            if let mae = trial.meanAbsoluteCents {
+                let limit = max(abs(low), abs(high))
+                let band = Double(tolerance) + 1e-8
+                let valid = trial.coverage * VocalResponseTrace.responseMs
+                // The longest in-band window contributes at most the band
+                // to MAE. Allow the evaluator's 1e-6 ms gap at each joint.
+                let inside = max(0, duration - 126e-6)
+                let upper = (inside * band + (valid - inside) * limit) / valid
+                guard mae <= upper + 1e-8, duration > 0 || mae >= band - 1e-8,
+                      let sd = trial.sdCents, sd * sd <= mae * limit + 1e-8 else { return false }
+                if duration == VocalResponseTrace.responseMs {
+                    guard let final = trial.finalCents, abs(final) <= band,
+                          mae <= band + 1e-8, sd <= band + 1e-8 else { return false }
+                }
+            }
             return true
         }
+    }
+
+    // Check whether *any* set of valid bins can explain the stored fields.
+    // Do not assume a response shape, infer a pitch or re-score the trial.
+    private func controlFieldsCanCoexist(_ trial: VocalSummary.Trial, motion: VocalControl.Motion) -> Bool {
+        let valid = trial.coverage * VocalResponseTrace.responseMs
+        let turn = motion == .arch || motion == .dip
+        // VocalControl uses ten 500 ms bins with at least 150 ms of voice.
+        for bins in 0..<(1 << 10) {
+            let count = Double(bins.nonzeroBitCount)
+            guard valid >= count * 150 - 1e-8,
+                  valid <= count * 500 + (10 - count) * 150 + 1e-8 else { continue }
+            let start = bins & 0b11 != 0
+            let endpoints = start && bins & (0b11 << 8) != 0
+            let pivot = turn && start && bins & (0b11 << 4) != 0
+            guard endpoints == (trial.changeCents != nil), pivot == (trial.turnCents != nil) else { continue }
+            // Exclude the pair across the pivot for arch and dip.
+            let adjacent = bins & (bins >> 1)
+            let pairs = (turn ? adjacent & ~(1 << 4) : adjacent).nonzeroBitCount
+            let measurable = endpoints && (!turn || pivot) && pairs >= 4
+                && trial.coverage >= VocalResponseTrace.minCoverage
+            guard measurable == (trial.outcome != .unmeasurable) else { continue }
+            if pairs == 0 {
+                if trial.consistency == nil { return true }
+            } else if let consistency = trial.consistency,
+                      (0...pairs).contains(where: { Double($0) / Double(pairs) == consistency }) {
+                return true
+            }
+        }
+        return false
     }
 }
 

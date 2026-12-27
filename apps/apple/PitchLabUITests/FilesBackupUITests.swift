@@ -35,10 +35,12 @@ final class FilesBackupUITests: XCTestCase {
         button.tap()
     }
 
-    private func launch() {
+    private func launch(systemAppearance: Bool = false) {
         continueAfterFailure = false
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchArguments = ["-language", pad ? "zh-Hans" : "en"]
+        // The Web settings test can leave a dark override in this simulator.
+        if systemAppearance { app.launchArguments += ["-appearance", "system"] }
         app.launch()
         tab("settings", "Settings")
         tap("files-backups")
@@ -169,7 +171,7 @@ final class FilesBackupUITests: XCTestCase {
 
     func testVocalImportReviewReexportAndScopedClear() throws {
         try requireFixture()
-        launch()
+        launch(systemAppearance: true)
         tap("vocal-files")
         let approve = app.buttons["voice-confirm"].firstMatch
         func consent() {
