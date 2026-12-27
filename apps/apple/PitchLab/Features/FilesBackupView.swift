@@ -14,6 +14,7 @@ struct FilesBackupView: View {
     @State private var visible = false
     @State private var picking = false
     @State private var exporting = false
+    @State private var webLease: HistoryStore.WebExportLease?
     @State private var document: HistoryReportDocument?
     @State private var name = ""
     @State private var notice: LocalizedStringKey?
@@ -106,7 +107,12 @@ struct FilesBackupView: View {
                 notice = "Could not verify the save. Check the destination before trying again."
             }
         }
-        .onChange(of: exporting) { if !exporting { document = nil } }
+        .onChange(of: exporting) {
+            if !exporting {
+                document = nil
+                webLease = nil
+            }
+        }
         .onAppear { visible = true }
         .onDisappear { visible = false; reset() }
         .onChange(of: phase) { if phase != .active { reset() } }
@@ -185,6 +191,9 @@ struct FilesBackupView: View {
             let data = try plan.confirm(allowingDetails: grant)
             reset()
             if let data {
+                if case .web(_, let rows) = plan.file, !rows.isEmpty {
+                    webLease = try history.beginWebExport()
+                }
                 document = HistoryReportDocument(content: data, format: .json)
                 name = plan.file.name
                 exporting = true
@@ -203,6 +212,7 @@ struct FilesBackupView: View {
         notice = nil
         picking = false
         document = nil
+        webLease = nil
         exporting = false
     }
 

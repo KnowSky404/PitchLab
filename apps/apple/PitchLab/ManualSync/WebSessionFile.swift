@@ -78,7 +78,9 @@ enum WebSessionFile {
         let sources: [String]
     }
 
-    private static func encoded(_ rows: [WebSession]) throws -> Data {
+    // Also used for byte checks and subsets of the already validated local
+    // archive. Never use this as an input validator or portable export.
+    static func encoded(_ rows: [WebSession]) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let bytes = try encoder.encode(Local(format: "pitchlab-local-web-sessions", version: 1,

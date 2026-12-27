@@ -100,17 +100,6 @@
         }
       }
     },
-    "Keeps other groups, unfinished sessions, settings, Web and shared archives, iCloud, pending sync and external copies. Manage restored Web sessions separately in History.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留其他类别、未完成的训练、设置、Web 和共享档案、iCloud 数据、待同步记录及外部副本。已恢复的 Web 训练请在历史页单独管理。"
-          }
-        }
-      }
-    },
     "Matching · Delayed": {
       "extractionState": "manual",
       "localizations": {
@@ -371,6 +360,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "将删除的题目数"
+          }
+        }
+      }
+    },
+    "Pitch Direction · Practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · 练习"
+          }
+        }
+      }
+    },
+    "Pitch Direction · Assessment": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · 测评"
+          }
+        }
+      }
+    },
+    "Restored Web · Direction-only archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复的 Web 记录 · 仅音高辨别档案"
+          }
+        }
+      }
+    },
+    "Restored Web · Mixed archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复的 Web 记录 · 混合档案"
+          }
+        }
+      }
+    },
+    "Keeps other groups and archives, unfinished sessions, settings, shared records, iCloud, pending sync and external copies. Remove single restored Web rounds in History.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留其他类别和档案、未完成训练、设置、共享记录、iCloud 数据、待同步数据和外部副本。可在「记录」中逐条删除已恢复的 Web 训练。"
+          }
+        }
+      }
+    },
+    "Completed Web rounds to remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除的已完成 Web 训练轮数"
+          }
+        }
+      }
+    },
+    "Trials with pitch traces": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含音高轨迹的题数"
+          }
+        }
+      }
+    },
+    "Rounds with condition notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含训练条件备注的轮数"
+          }
+        }
+      }
+    },
+    "This removes entire rounds in this archive, including task settings, results, any capture details, notes and pitch traces.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将整轮删除此档案中的所选训练，包括任务设置、结果及其中的采集参数、备注和音高轨迹。"
+          }
+        }
+      }
+    },
+    "This cannot be undone here. Only the selected archive changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作无法撤销，仅更改所选档案。"
           }
         }
       }

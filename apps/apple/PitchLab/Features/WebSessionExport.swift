@@ -160,6 +160,7 @@ struct WebSessionExport: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.locale) private var locale
     @State private var exporting = false
+    @State private var webLease: HistoryStore.WebExportLease?
     @State private var document: HistoryReportDocument?
     @State private var failed = false
 
@@ -239,6 +240,7 @@ struct WebSessionExport: View {
                 guard phase == .active, !exporting else { return }
                 do {
                     guard let data = try intent.confirm(plan, history: history, vocals: vocals, locale: locale) else { return }
+                    webLease = try history.beginWebExport()
                     filename = plan.format.filename
                     document = HistoryReportDocument(content: data, format: plan.format.documentFormat)
                     exporting = true
@@ -266,8 +268,18 @@ struct WebSessionExport: View {
         }
         .alert(Text("Cannot export restored rounds. Check the source, size and destination.", tableName: "WebRestore"),
                isPresented: $failed) { Button("OK", role: .cancel) {} }
-        .onChange(of: exporting) { if !exporting { document = nil } }
-        .onDisappear { if let review { intent.dismiss(review.id) } }
+        .onChange(of: exporting) {
+            if !exporting {
+                document = nil
+                webLease = nil
+            }
+        }
+        .onDisappear {
+            if let review { intent.dismiss(review.id) }
+            exporting = false
+            document = nil
+            webLease = nil
+        }
     }
 
     private func prepare(_ format: WebExportReview.Format, owner: UUID) {

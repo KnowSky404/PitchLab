@@ -85,6 +85,8 @@ final class HistoryStore {
     private var restoredDirections: [ExchangeRow] = []
     private var restoredMixed: [WebSession] = []
     private(set) var restoreRevision = UUID()
+    final class WebExportLease { fileprivate init() {} }
+    @ObservationIgnored private weak var webExportLease: WebExportLease?
     private(set) var restoreError = false
     private(set) var exchangeError = false
     #if DEBUG && targetEnvironment(simulator)
@@ -997,6 +999,9 @@ extension HistoryStore {
         let legacy = try original.map(ManualBackup.decode) ?? []
         let imported = try checkedLibrary()
         switch category {
+        case let .web(source, group):
+            try includeWebClear(source, group, plan: &plan, vocals: vocals)
+            return plan
         case .restoredVocal(let mode):
             let archive = try checkedVocalArchive()
             guard let snapshot = archive.snapshot else { throw ClearIssue.empty }
@@ -1073,7 +1078,8 @@ extension HistoryStore {
     }
 
     private func checkReservedIDs(_ ids: Set<UUID>, vocals: VocalHistory,
-                                  excludingAnswers: DirectionMode? = nil) throws {
+                                  excludingAnswers: DirectionMode? = nil,
+                                  clearingWeb keysToClear: Set<String>? = nil) throws {
         // Never leave a matching answer in the wrong folder, including one
         // that could attach to a subsequent import or a reused UUID.
         let selected = Set(ids.map { $0.uuidString + ".JSON" })
@@ -1082,16 +1088,18 @@ extension HistoryStore {
             guard try selected.isDisjoint(with: ClearFile.names(in: answers(for: mode).url).map { $0.uppercased() })
             else { throw ClearIssue.protected }
         }
-        try verifyRestoredWeb()
-        let keys = Set(ids.map(\.uuidString))
+        // Web category removal pins both Web files separately, including
+        // the temporary state during its reversible swap.
+        if keysToClear == nil { try verifyRestoredWeb() }
+        let keys = keysToClear ?? Set(ids.map(\.uuidString))
         for name in try ClearFile.names(in: root) where name.hasPrefix("cache-") || name.hasPrefix("pending-") {
             let reserved = try ClearFile.names(in: root.appending(path: name))
-            guard reserved.allSatisfy({ !keys.contains(($0 as NSString).deletingPathExtension.uppercased()) })
+            guard reserved.allSatisfy({ !keys.contains(ExchangeRow.key(($0 as NSString).deletingPathExtension)) })
             else { throw ClearIssue.protected }
         }
         guard try manual.loadExchange() == exchange,
-              keys.isDisjoint(with: exchange.map { $0.id.uppercased() }),
-              keys.isDisjoint(with: restoredSessions.map { $0.id.uppercased() }),
+              keys.isDisjoint(with: exchange.map(\.id)),
+              keysToClear != nil || keys.isDisjoint(with: restoredSessions.map(\.id)),
               ids.isDisjoint(with: try vocals.attempts.publishedIDs()),
               ids.isDisjoint(with: try attempts(for: .practice).publishedIDs()),
               ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs()),
@@ -1145,6 +1153,8 @@ extension HistoryStore {
         defer { practiceDetailsRevision = UUID() }
         do {
             switch plan.category {
+            case .web(let source, _):
+                try clearWeb(plan, source: source, target: first, vocals: vocals, validate: validate)
             case .restoredVocal(let mode):
                 let prior = try checkedVocalArchive()
                 let retained = VocalFiles(.restored, prior.records.rows.filter { $0.mode != mode })
@@ -1180,6 +1190,7 @@ extension HistoryStore {
             switch plan.category {
             case .direction(.device, _, _), .direction(.scores, _, _): invalidateBackupCache()
             case .direction(.files, _, _): filesError = true
+            case .web: invalidateRestoredWeb()
             case .vocal, .restoredVocal: break
             }
             throw ClearIssue.recovery
@@ -1294,5 +1305,80 @@ extension HistoryStore {
             indexVocal(restored)
             throw error
         }
+    }
+}
+
+extension HistoryStore {
+    // Shared between the Web history exporter and combined Web Files backup.
+    // A live system picker already owns the bytes, so defer category removal.
+    func beginWebExport() throws -> WebExportLease {
+        guard webRestoreToken != nil, webExportLease == nil else { throw ClearIssue.busy }
+        let lease = WebExportLease()
+        webExportLease = lease
+        return lease
+    }
+
+    private func webSnapshot(_ source: WebRestoreArchive) throws -> ClearFile? {
+        do {
+            return try source.snapshot(in: root.appending(path: "manual"), expecting: sessions(in: source))
+        } catch {
+            invalidateRestoredWeb()
+            throw error
+        }
+    }
+
+    private func checkWebIsolation(_ plan: ClearScope, vocals: VocalHistory) throws {
+        guard webExportLease == nil else { throw ClearIssue.busy }
+        guard plan.webRevision == restoreRevision, plan.generation == fileScope,
+              plan.vocalRevision == vocals.revision else { throw ClearIssue.changed }
+        // Only true UUIDs can alias Apple records. Never case-fold an opaque
+        // Web ID or turn it into a filename, even when it contains dots.
+        let ids = Set(plan.webKeys.compactMap(UUID.init(uuidString:)))
+        try rejectVocalOverlap(Array(plan.webKeys))
+        _ = try checkedAppleSource()
+        guard ids.isDisjoint(with: local.map(\.id)),
+              ids.isDisjoint(with: try checkedLibrary().rows.map(\.id)),
+              ids.isDisjoint(with: try vocals.verifiedRows().map(\.id)) else { throw ClearIssue.protected }
+        try checkReservedIDs(ids, vocals: vocals, clearingWeb: plan.webKeys)
+    }
+
+    private func includeWebClear(_ source: WebRestoreArchive, _ group: WebClearGroup,
+                                 plan: inout ClearScope, vocals: VocalHistory) throws {
+        guard source.clearGroups.contains(group) else { throw ClearIssue.protected }
+        let chosen = try webSnapshot(source)
+        let other = try webSnapshot(source.sibling)
+        guard let chosen else { throw ClearIssue.empty }
+        plan.files = [chosen]
+        if let other { plan.retainedScores = [other] }
+        plan.webRevision = restoreRevision
+        let all = restoredSessions
+        guard Set(all.map(\.id)).count == all.count else { throw ClearIssue.protected }
+        try plan.includeWeb(sessions(in: source), matching: group)
+        try checkWebIsolation(plan, vocals: vocals)
+    }
+
+    private func clearWeb(_ plan: ClearScope, source: WebRestoreArchive, target: ClearFile,
+                          vocals: VocalHistory, validate: () throws -> Void) throws {
+        let remaining = sessions(in: source).filter { !plan.webKeys.contains($0.id) }
+        let bytes = try source.clearBytes(remaining)
+        let directions = source == .direction ? try source.directions(remaining) : []
+        do {
+            try target.replace(with: bytes) {
+                try validate()
+                try checkWebIsolation(plan, vocals: vocals)
+                guard try webSnapshot(source.sibling) == plan.retainedScores.first else { throw ClearIssue.changed }
+            }
+        } catch {
+            // Confirm the old projections still describe disk after rollback.
+            // A different writer or broken source must not leave cached details.
+            _ = try? webSnapshot(source)
+            _ = try? webSnapshot(source.sibling)
+            throw error
+        }
+        switch source {
+        case .direction: restoredDirections = directions
+        case .sessions: restoredMixed = remaining
+        }
+        restoreRevision = UUID()
     }
 }

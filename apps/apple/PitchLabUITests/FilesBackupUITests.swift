@@ -169,6 +169,67 @@ final class FilesBackupUITests: XCTestCase {
         snapshot("ImportedHistory")
     }
 
+    func testOnlyConfirmedWebGroupInOneArchiveIsRemoved() throws {
+        try requireFixture()
+        launch()
+        for (name, count) in [("PitchLabLegacy", "1"), ("PitchLabMixed", "6")] {
+            pick(name)
+            XCTAssertTrue(app.staticTexts["files-new"].label.contains(count))
+            authorize()
+            tap("files-confirm")
+            XCTAssertTrue(app.staticTexts["files-notice"].waitForExistence(timeout: 8))
+        }
+        func reopen() {
+            app.terminate()
+            // The synthetic Web inputs set dark explicitly. Follow this
+            // simulator's selected appearance for the clear interface.
+            app.launchArguments = ["-language", pad ? "zh-Hans" : "en", "-appearance", "system"]
+            app.launch()
+            tab("settings", "Settings")
+            tap("clear-training")
+        }
+        func check(_ id: String, _ value: String) {
+            let item = app.staticTexts["clear-count-" + id].firstMatch
+            reach(item)
+            XCTAssertEqual(item.label, value)
+        }
+        let preview = app.staticTexts["clear-selection"].firstMatch
+        let choice = "clear-web-sessions-unassisted"
+        let result = app.staticTexts["clear-result"]
+        reopen()
+        tap(choice)
+        XCTAssertTrue(preview.waitForExistence(timeout: 6))
+        check("scores", "1")
+        check("trials", "3")
+        snapshot("WebMatching")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.buttons["clear-device-practice-answers"].waitForExistence(timeout: 10))
+        XCTAssertFalse(preview.exists)
+        tap(choice)
+        tap("clear-confirm")
+        XCTAssertTrue(result.waitForExistence(timeout: 6))
+        XCTAssertEqual(result.label, pad ? "已清除所选本机数据。" : "Selected local data cleared.")
+        reopen()
+        tap(choice)
+        XCTAssertTrue(result.waitForExistence(timeout: 6))
+        XCTAssertEqual(result.label, pad ? "此类别中没有符合条件的记录。" : "No matching records in this group.")
+        XCTAssertFalse(app.buttons["clear-confirm"].exists)
+        tap("clear-web-direction-practice")
+        check("scores", "1")
+        check("answers", "1")
+        check("trials", "10")
+        snapshot("WebLegacy")
+        tap("clear-cancel")
+        tap("clear-web-sessions-practice")
+        check("answers", "1")
+        check("trials", "10")
+        snapshot("WebMixed")
+        tap("clear-cancel")
+        XCTAssertFalse(preview.exists)
+    }
+
     func testVocalImportReviewReexportAndScopedClear() throws {
         try requireFixture()
         launch(systemAppearance: true)
