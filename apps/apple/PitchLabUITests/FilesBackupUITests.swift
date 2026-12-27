@@ -128,6 +128,8 @@ final class FilesBackupUITests: XCTestCase {
             for value in parts { XCTAssertTrue(element.label.contains(value), element.label) }
         }
         pick("PitchLabPrefs")
+        text("files-source", pad ? "Web 同步备份" : "Web sync backup")
+        XCTAssertFalse(app.staticTexts["files-name"].exists)
         text("files-setting-theme", pad ? "保持不变" : "Unchanged")
         text("files-setting-volume", "35%", "44%", pad ? "恢复后" : "After restore")
         text("files-level-increase", pad ? "调低" : "Lower")
@@ -219,6 +221,7 @@ final class FilesBackupUITests: XCTestCase {
         launch()
         pick("PitchLabApple")
         XCTAssertTrue(app.staticTexts["files-new"].label.contains("10"))
+        XCTAssertTrue(app.staticTexts["files-source"].label.contains("Apple Files v2"))
         snapshot("AppleSummary")
         let effect = app.staticTexts["files-effect"].firstMatch
         reach(effect)

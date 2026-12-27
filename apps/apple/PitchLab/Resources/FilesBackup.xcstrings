@@ -473,6 +473,28 @@
           }
         }
       }
+    },
+    "Web sync backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web 同步备份"
+          }
+        }
+      }
+    },
+    "Apple Files v2 backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Files v2 备份"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

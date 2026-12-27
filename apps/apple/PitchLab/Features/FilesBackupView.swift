@@ -136,7 +136,12 @@ struct FilesBackupView: View {
         let file = plan.file
         let prefs = file.settings
         Section {
-            Text(verbatim: file.name).font(.headline).accessibilityIdentifier("files-name")
+            if plan.restoring {
+                // The canonical export name is not the selected document's name.
+                sourceTitle(file).font(.headline).accessibilityIdentifier("files-source")
+            } else {
+                Text(verbatim: file.name).font(.headline).accessibilityIdentifier("files-name")
+            }
             Text("Completed rounds · \(file.count)", tableName: "FilesBackup").accessibilityIdentifier("files-count")
             Text("Rounds with trial details · \(file.detailed)", tableName: "FilesBackup")
             if file.vocalCount > 0 {
@@ -225,6 +230,13 @@ struct FilesBackupView: View {
             .accessibilityIdentifier("files-setting-" + id)
         } else {
             LabeledContent { format(incoming) } label: { label }
+        }
+    }
+
+    private func sourceTitle(_ file: FilesBackup) -> Text {
+        switch file {
+        case .apple: Text("Apple Files v2 backup", tableName: "FilesBackup")
+        case .web: Text("Web sync backup", tableName: "FilesBackup")
         }
     }
 
