@@ -58,6 +58,13 @@ actor ToneOutput: ToneSink {
         if SilentDirectionPlayback.session != nil {
             // Single-note previews require their own opt-in on an isolated simulator.
             if case .schedule(let plan) = tone {
+                if SilentDirectionPlayback.rhythm, [160_000, 288_000].contains(plan.frameCount) {
+                    _ = try plan.waveData()
+                    let seconds = Double(plan.frameCount) / Double(ToneWave.rate)
+                    try await SilentDirectionPlayback.waitForPair(duration: .seconds(seconds),
+                                                                  deadline: tone.watchdog(decodedSeconds: seconds))
+                    return
+                }
                 let preview = plan.frameCount == ToneWave.rate * 2 / 5
                 let pair = plan.frameCount == ToneWave.rate
                 let distance = plan.frameCount == ToneWave.rate * 26 / 10

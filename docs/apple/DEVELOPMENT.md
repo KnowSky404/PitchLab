@@ -88,6 +88,17 @@ Both use the same 400 ms sine events and gain envelope as guided notes. Stop or 
 
 Run SwiftPM and both simulator destinations from the setup above. Include GapPracticeTests, ListeningSessionTests and ListeningTests. For the new silent UI paths, the isolated history UUID must match both the silent direction and silent gaps flags. Check first and second pair order, exact replays, concealed distances, post-answer diagram, changing the set, last feedback, background cancellation, Chinese and English, light and dark, and large text. The fixture never plays audio. Verify physical output, route changes and spoken VoiceOver separately.
 
+## Beat and rhythm patterns
+
+From Home or Training open **Beat practice** or **Rhythm patterns**. These follow the [Web H1 and H2 protocols](../WEB_SPEC_0.4-0.5.md#h1--beat-practice). Each question uses one mono buffer. All onsets are absolute offsets on a 90 BPM grid. Each pulse is a 60 ms sine at 440 Hz with 12 ms attack, 25 ms release and 0.12 digital peak before master scaling.
+
+- [Beat](../../src/domain/training/beat.ts) presents four steady pulses and a fifth a quarter beat early or late. Both variants end at beat index 5 (160,000 frames at 48 kHz). The final gap, trailing silence and fixed answer counts can give clues.
+- [Rhythm patterns](../../src/domain/training/patterns.ts) compares two groups of four. Each is steady or delays its third pulse by half a beat. The second group starts at beat index 5 and playback ends at index 9 (288,000 frames). A single close pair gives away a difference. Each ordered pairing occurs twice.
+
+Each practice shuffles eight questions and allows two exact replays before one response. Only a matching successful completion, including all silence, enables answering. The answer and diagrams appear after responding. Stop, interruption, navigation, volume or scene changes discard pending work. No tapping, score, skill inference, capture, history or sync. Roll back these paths and their schedule adapter together without a migration.
+
+Run RhythmPracticeTests in SwiftPM and ListeningSessionTests and ListeningTests on both disposable simulators. The silent rhythm flag must match the synthetic history and direction guard. Check both response orders, the diagrams with text, replay limits, background cancellation and prior listening paths. Test real output and routes on hardware separately. Numerical agreement does not establish acoustic timing.
+
 ## Pitch and amplitude
 
 Open **Pitch and amplitude** from Training, Home or Tone Explorer. The two [fixed comparisons](../WEB_SPEC_0.4-0.5.md#d--fixed-comparisons-in-memory) use the [Web generator](../../src/domain/training/comparison.ts) rules. Legacy Pitch Direction keeps its own fixed gain, levels and 10/20 pair sizes.

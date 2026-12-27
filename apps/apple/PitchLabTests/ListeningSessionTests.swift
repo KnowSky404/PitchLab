@@ -309,3 +309,140 @@ extension ListeningSessionTests {
         #expect(s.run == nil && s.percent == nil)
     }
 }
+
+extension ListeningSessionTests {
+    typealias Rhythm = ListeningSession<RhythmPractice>
+
+    @Test func rhythmBuffersIncludeExactPausesAndCommonEnds() throws {
+        for kind in RhythmPractice.Kind.allCases {
+            var word: UInt32 = 8
+            var run = try RhythmPractice(kind: kind) { word -= 1; return word }
+            for i in 0..<8 {
+                let frames: [Int]
+                let length: Int
+                if kind == .beat {
+                    frames = [0, 32_000, 64_000, 96_000, i < 4 ? 120_000 : 136_000]
+                    length = 160_000
+                } else {
+                    let a = i.isMultiple(of: 2), b = i < 4 ? a : !a
+                    frames = [0, 32_000, a ? 64_000 : 80_000, 96_000,
+                              160_000, 192_000, b ? 224_000 : 240_000, 256_000]
+                    length = 288_000
+                }
+                let plan = try run.schedule(volume: 35)
+                #expect(plan.frameCount == length)
+                let bytes = try plan.waveData()
+                // Independent expected pulse. Check the whole buffer including every silent frame.
+                var expected = [Int16](repeating: 0, count: length)
+                let peak = Double(Int16.max) * 0.042
+                let step = 2 * Double.pi * 440 / 48_000
+                for start in frames {
+                    for j in 0..<2880 {
+                        let ramp = min(1, Double(j) / 576, Double(2880 - j) / 1200)
+                        expected[start + j] = Int16((peak * ramp * sin(Double(j) * step)).rounded())
+                    }
+                }
+                let identical = bytes == ToneWave.encode(expected)
+                #expect(identical)
+                let request = ToneRequest.schedule(plan)
+                let seconds = Double(length) / 48_000
+                let deadline = try request.watchdog(decodedSeconds: seconds)
+                #expect(deadline == .seconds(seconds) + .seconds(4))
+                let truncated = Double(try #require(frames.last) + 2880) / 48_000
+                #expect(throws: ToneSchedule.Invalid.timing) { try request.watchdog(decodedSeconds: truncated) }
+                try run.ended()
+                #expect(throws: ListeningError.transition) { try run.schedule(volume: 35) }
+                try run.answer(kind.choices[0])
+                if i < 7 { try run.more() }
+            }
+        }
+    }
+
+    @Test func rhythmNeedsFinalCallbackAndRetiresStalePlays() async throws {
+        let output = ControlledOutput(), center = NotificationCenter()
+        let player = TonePlayer(output: output, center: center)
+        let session = Rhythm()
+        defer { session.leave() }
+        session.update(player: player, active: true, volume: 0.35)
+        var index = 0
+        for kind in RhythmPractice.Kind.allCases {
+            let start = Rhythm.Action.start { try RhythmPractice(kind: kind) { 0 } }
+            let choice = kind.choices[0]
+            for stop in 0..<4 {
+                session.send(start, from: session.revision)
+                try await wait { await output.starts == index + 1 }
+                // No delegate completion, even if the final audible pulse has ended.
+                let ticket = session.revision
+                session.send(.answer(choice), from: ticket)
+                session.send(.more, from: ticket)
+                #expect(session.run?.phase == .playing && session.run?.feedback == nil)
+                switch stop {
+                case 0: session.send(.stop, from: ticket)
+                case 1: session.update(player: player, active: false, volume: 0.35)
+                case 2: center.post(name: AVAudioSession.routeChangeNotification, object: nil)
+                default: session.update(player: player, active: true, volume: 0.36)
+                }
+                #expect(session.run == nil && session.missing == 8)
+                session.update(player: player, active: true, volume: 0.35)
+                session.send(start, from: session.revision)
+                await output.finish(index)
+                index += 1
+                try await wait { await output.starts == index + 1 }
+                session.send(.answer(choice), from: ticket)
+                #expect(session.run?.phase == .playing)
+                await output.finish(index, success: false)
+                index += 1
+                try await wait { session.failed }
+                #expect(session.run == nil && session.missing == 8)
+            }
+        }
+    }
+
+    @Test func rhythmBlockOwnershipAndCompletionExpiry() async throws {
+        let output = ControlledOutput(), center = NotificationCenter()
+        let player = TonePlayer(output: output, center: center)
+        let s = Rhythm()
+        defer { s.leave() }
+        s.update(player: player, active: true, volume: 0.35)
+        let start = Rhythm.Action.start { try RhythmPractice(kind: .patterns) { 0 } }
+        let lease = UUID()
+        #expect(await player.reserveForMonitor(lease))
+        s.send(start, from: s.revision)
+        #expect(s.run == nil && s.failed && player.ownsMonitor(lease))
+        player.releaseMonitor(lease)
+        s.send(start, from: s.revision)
+        try await wait { await output.starts == 1 }
+        let original = s.run?.playingPrompt
+        await output.finish(0)
+        try await wait { s.run?.phase == .ready }
+        let stale = s.revision
+        s.send(.more, from: stale)
+        try await wait { await output.starts == 2 }
+        #expect(s.run?.playingPrompt == original)
+        await output.finish(1)
+        try await wait { s.run?.phase == .ready }
+        s.send(.answer(.same), from: stale)
+        #expect(s.run?.feedback == nil)
+        s.send(.answer(.different), from: s.revision)
+        let next = s.revision
+        center.post(name: AVAudioSession.interruptionNotification, object: nil)
+        s.send(.more, from: next)
+        #expect(s.failed && s.run == nil && s.missing == 7)
+        s.send(start, from: s.revision)
+        for i in 2..<10 {
+            try await wait { await output.starts == i + 1 }
+            await output.finish(i)
+            try await wait { s.run?.phase == .ready }
+            s.send(.answer(.same), from: s.revision)
+            if i < 9 { s.send(.more, from: s.revision) }
+        }
+        #expect(s.run?.phase == .done && s.run?.feedback != nil)
+        s.update(player: player, active: true, volume: 0.5)
+        #expect(s.run == nil && !s.stopped && !s.failed)
+        s.send(start, from: s.revision)
+        try await wait { await output.starts == 11 }
+        s.leave()
+        await output.finish(10)
+        #expect(s.run == nil && s.percent == nil)
+    }
+}
