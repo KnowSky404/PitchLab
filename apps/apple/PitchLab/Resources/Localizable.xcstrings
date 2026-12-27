@@ -1,6 +1,94 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Try first · 10 questions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议先练 · 10 题"
+          }
+        }
+      }
+    },
+    "Lower the volume first. Choose Practice for feedback after each pair.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先调低音量。选择练习模式，每答一题就能看到反馈。"
+          }
+        }
+      }
+    },
+    "Listen": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听音高"
+          }
+        }
+      }
+    },
+    "Compare pitch distances or identify notes using a reference.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较两个音隔多远，或跟着参考音辨认音符。"
+          }
+        }
+      }
+    },
+    "Hum along": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻声哼唱"
+          }
+        }
+      }
+    },
+    "Check a comfortable hum, glide or match a tone. Start the mic only when ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用舒适的声音轻哼，练习滑音或跟唱。准备好再开启麦克风。"
+          }
+        }
+      }
+    },
+    "Feel the beat": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听节奏"
+          }
+        }
+      }
+    },
+    "Listen for even beats, then compare two rhythms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听拍子是否均匀，再比较两段节奏。"
+          }
+        }
+      }
+    },
     "Clear local practice details": {
       "extractionState": "manual",
       "localizations": {

@@ -1,8 +1,104 @@
 import XCTest
+import UIKit
 
 @MainActor
 final class NavigationLayoutTests: XCTestCase {
     #if DEBUG && targetEnvironment(simulator)
+    func testHomePathsEnglish() { checkHomePaths(english: true) }
+    func testHomePathsChinese() { checkHomePaths(english: false) }
+
+    private func checkHomePaths(english: Bool) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let id = UUID().uuidString
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
+        app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "tone"
+        app.launchArguments = ["-language", english ? "en" : "zh-Hans", "-appearance", "system",
+                               "--pitchlab-silent-direction=" + id, "--pitchlab-silent-comparison=" + id,
+                               "--pitchlab-silent-listening=" + id, "--pitchlab-silent-gaps=" + id,
+                               "--pitchlab-silent-rhythm=" + id]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 15))
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = name + (english ? "EN" : "ZH")
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        let titles = [
+            "adaptive": english ? "Adaptive pitch practice" : "自适应音高练习",
+            "guided": english ? "Guided note identification" : "参考音辨音",
+            "distance": english ? "Pitch distance practice" : "音高跨度练习",
+            "intervals": english ? "Interval practice" : "音程辨认练习",
+            "beat": english ? "Beat practice" : "节拍练习",
+            "patterns": english ? "Rhythm patterns" : "节奏对比练习"
+        ]
+        func visit(_ linkID: String, _ destination: String) {
+            let link = app.buttons[linkID].firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 5), linkID)
+            for _ in 0..<12 where !link.isHittable {
+                if link.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(link.isHittable, linkID)
+            XCTAssertGreaterThanOrEqual(link.frame.height, 44)
+            if ["comparison", "monitor", "beat"].contains(linkID) { capture(linkID) }
+            link.tap()
+            let ready = app.descendants(matching: .any)[destination].firstMatch
+            XCTAssertTrue(ready.waitForExistence(timeout: 8), destination)
+            if let title = titles[linkID] {
+                let heading = pad ? app.staticTexts[title].firstMatch : app.navigationBars[title]
+                XCTAssertTrue(heading.waitForExistence(timeout: 5), title)
+            }
+            if linkID == "daily" {
+                XCTAssertEqual(app.staticTexts["selected-note"].label, "A4")
+                XCTAssertFalse(app.buttons["stop"].exists)
+            }
+            if destination == "vocal-start" {
+                XCTAssertTrue(app.staticTexts["vocal-synthetic"].exists)
+                XCTAssertEqual(app.descendants(matching: .any)["vocal-motion"].firstMatch.exists,
+                               linkID == "vocal-control")
+            }
+            for stop in ["monitor-stop", "vocal-stop", "awaiting-answer"] {
+                XCTAssertFalse(app.descendants(matching: .any)[stop].firstMatch.exists)
+            }
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 6))
+            back.tap()
+            XCTAssertTrue(ready.waitForNonExistence(timeout: 6), destination)
+            XCTAssertTrue(link.wait(for: \.isHittable, toEqual: true, timeout: 6), linkID)
+        }
+        capture("Home")
+        let first = app.buttons["home-direction"]
+        XCTAssertLessThan(first.frame.midY, app.buttons["daily"].frame.midY)
+        for (key, title) in [("home-listen", english ? "Listen" : "听音高"),
+                             ("home-hum", english ? "Hum along" : "轻声哼唱"),
+                             ("home-rhythm", english ? "Feel the beat" : "听节奏")] {
+            XCTAssertEqual(app.descendants(matching: .any)[key].firstMatch.label, title)
+        }
+        let hint = app.staticTexts["home-hum-hint"]
+        XCTAssertTrue(hint.label.contains(english ? "Start the mic only when ready." : "准备好再开启麦克风。"))
+        // At the tested default and accessibility-large sizes this copy needs multiple lines.
+        XCTAssertGreaterThan(hint.frame.height, UIFont.preferredFont(forTextStyle: .subheadline).lineHeight)
+        visit("home-direction", "start-round")
+        visit("daily", "play")
+        visit("comparison", "compare-start")
+        for key in ["adaptive", "guided", "distance", "intervals"] { visit(key, "listen-start") }
+        visit("monitor", "monitor-start")
+        visit("vocal-control", "vocal-start")
+        visit("vocal-matching", "vocal-start")
+        visit("beat", "listen-start")
+        visit("patterns", "listen-start")
+        let training = pad ? app.buttons["training"] : app.tabBars.buttons[english ? "Training" : "训练"]
+        training.tap()
+        XCTAssertTrue(app.buttons["explorer"].waitForExistence(timeout: 5))
+        let home = pad ? app.buttons["home"] : app.tabBars.buttons[english ? "Home" : "首页"]
+        home.tap()
+        XCTAssertTrue(app.buttons["patterns"].wait(for: \.isHittable, toEqual: true, timeout: 6))
+    }
+
     func testAllListeningRoutesOpenAndReturnWithoutStarting() {
         continueAfterFailure = false
         let app = XCUIApplication()
