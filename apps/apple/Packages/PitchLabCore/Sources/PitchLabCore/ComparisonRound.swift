@@ -145,13 +145,10 @@ extension ComparisonRound {
             self.group = group
             correct = rows.filter(\.correct).count
             count = rows.count
-            let n = Double(count), p = Double(correct) / n, z = 1.96
-            let divisor = 1 + z * z / n
-            let center = (p + z * z / (2 * n)) / divisor
-            let radius = z * sqrt((p * (1 - p) + z * z / (4 * n)) / n) / divisor
-            accuracy = p
-            low = correct == 0 ? 0 : max(0, center - radius)
-            high = correct == count ? 1 : min(1, center + radius)
+            let estimate = WilsonEstimate(nonempty: count, correct: correct)
+            accuracy = estimate.accuracy
+            low = estimate.low
+            high = estimate.high
         }
     }
 
@@ -181,5 +178,25 @@ extension ComparisonRound {
             }
         }
         return result
+    }
+}
+
+/// Descriptive 95% limits. The caller defines which observations belong together.
+public struct WilsonEstimate: Sendable, Equatable {
+    public let accuracy, low, high: Double
+
+    public init?(correct: Int, count: Int) {
+        guard count > 0, count <= 9_007_199_254_740_991, (0...count).contains(correct) else { return nil }
+        self.init(nonempty: count, correct: correct)
+    }
+
+    fileprivate init(nonempty count: Int, correct: Int) {
+        let n = Double(count), p = Double(correct) / n, z = 1.96
+        let divisor = 1 + z * z / n
+        let center = (p + z * z / (2 * n)) / divisor
+        let radius = z * sqrt((p * (1 - p) + z * z / (4 * n)) / n) / divisor
+        accuracy = p
+        low = correct == 0 ? 0 : max(0, center - radius)
+        high = correct == count ? 1 : min(1, center + radius)
     }
 }
