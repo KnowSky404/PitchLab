@@ -1,6 +1,6 @@
 # Apple and Web feature parity
 
-The original inventory compares [Web through v0.3](https://github.com/KnowSky404/PitchLab/tree/dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485) with iPhone and iPad. The section below adds the implemented [v0.4 and v0.5 Web scope](../WEB_SPEC_0.4-0.5.md). These milestone names do not identify releases. Web still writes 0.3.0-dev.1 and Apple still builds 0.1.0 (12). Distributed Build 12 predates this source. Hardware and distribution acceptance are separate.
+The original inventory compares [Web through v0.3](https://github.com/KnowSky404/PitchLab/tree/dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485) with iPhone and iPad. The section below adds the implemented [v0.4 and v0.5 Web scope](../WEB_SPEC_0.4-0.5.md). These milestone names do not identify releases. The Web writer now marks new records 0.5.0-beta.1. Preserve records from 0.3.0-dev.1 and use a [compatible reader](../EXERCISE_RECORDS.md#writer-versions) before opening a comparison store that contains beta rows. Apple still builds 0.1.0 (12). Distributed Build 12 predates this source. Hardware and distribution acceptance are separate.
 
 ## Listening and fixed conditions
 

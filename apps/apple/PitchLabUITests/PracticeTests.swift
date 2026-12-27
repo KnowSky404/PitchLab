@@ -417,10 +417,19 @@ final class PracticeTests: XCTestCase {
         capture("HistoryEmpty")
         section("settings", "设置")
         XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["offline-history"].firstMatch.exists)
+        // Settings is a lazy List. Reach the status before checking the build,
+        // then return to the language control instead of relying on offscreen rows.
+        let offline = app.descendants(matching: .any)["offline-history"].firstMatch
+        let english = app.buttons["English"]
+        for _ in 0..<6 where !offline.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(offline.exists)
+        XCTAssertTrue(offline.isHittable)
         XCTAssertFalse(app.descendants(matching: .any)["local-history"].firstMatch.exists)
+        capture("OfflineHistory")
+        for _ in 0..<6 where !english.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(english.isHittable)
         capture("Settings")
-        app.buttons["English"].tap()
+        english.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         capture("English")
         if startedInEnglish { return }
