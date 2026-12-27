@@ -51,6 +51,25 @@ struct VocalTraceTests {
         #expect(steady.setupEvidence == nil && steady.traceEvidence?.windows.count == 1)
         #expect(saved.traceEvidence?.windows.count == 3)
         #expect(summary.includingTraces(from: assessment) == nil)
+        #if DEBUG && targetEnvironment(simulator)
+        // The backup never turns a traced source into an untraced import.
+        let portable = VocalHistory(folder: root.appending(path: "portable"))
+        let owner = HistoryStore(root: root.appending(path: "history"))
+        #expect(portable.save(saved))
+        #expect(throws: VocalFileIssue.traced) {
+            try VocalFileReview(.export(.device), history: owner, vocals: portable)
+        }
+        let collision = try VocalFiles(.device, [VocalFileRow(summary)]).bytes()
+        #expect(throws: VocalFileIssue.traced) {
+            try VocalFileReview(.restore(collision), history: owner, vocals: portable)
+        }
+        #expect(portable.save(control))
+        let export = try VocalFileReview(.export(.device), history: owner, vocals: portable)
+        #expect(export.excluded == 1 && export.file.rows.map(\.id) == [control.id])
+        let data = try #require(try export.confirm(grant: export.id)).bytes
+        #expect(!String(decoding: data, as: UTF8.self).contains(saved.id.uuidString))
+        #expect(portable.summaries == [control, saved])
+        #endif
         let store = VocalHistory(folder: root)
         #expect(store.save(steady))
         #expect(store.save(saved))
@@ -63,6 +82,18 @@ struct VocalTraceTests {
                 #expect(String(decoding: withoutEvidence, as: UTF8.self).contains("Capture conditions and volume are omitted."))
             }
         }
+        let scoped = VocalHistory(folder: root.appending(path: "isolated"))
+        #expect(scoped.save(steady) && scoped.save(saved))
+        let history = HistoryStore(root: root.appending(path: "direction"))
+        let plan = try history.reviewClear(.vocal(.unassisted), vocals: scoped)
+        #expect(plan.scope.traces == 1 && plan.scope.trials == 3 && plan.scope.conditions == 1)
+        history.afterFilePublication = { throw ManualError.invalid }
+        #expect(throws: ManualError.invalid) { try plan.confirm(history: history, vocals: scoped) }
+        #expect(scoped.visibleSummaries == [saved, steady])
+        history.afterFilePublication = nil
+        let retry = try history.reviewClear(.vocal(.unassisted), vocals: scoped)
+        try retry.confirm(history: history, vocals: scoped)
+        #expect(VocalHistory(folder: root.appending(path: "isolated")).visibleSummaries == [steady])
         #expect(reopened.delete(saved, reviewedAt: reopened.revision))
         #expect(VocalHistory(folder: root).visibleSummaries == [steady])
         #expect(reopened.delete(steady, reviewedAt: reopened.revision))

@@ -17,6 +17,95 @@ struct WebVocalInspectionTests {
         Data(#"{"schemaVersion":\#(version),"syncVersion":\#(version),"sessions":[\#(rows.joined(separator: ","))],"settings":{"theme":"light","volume":20,"difficulty":100,"solfege":true,"target":80}}"#.utf8)
     }
 
+    // Frozen VocalRun with a synthetic clock, fake input and silent reference.
+    // Only the settings checker may accept these canonical v2 sync rows.
+    private func interruptedVocals() throws -> [String] {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-vocal-interrupted-v2.txt")
+        let rows = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map(String.init)
+        try #require(rows.count == 8)
+        return rows
+    }
+
+    @Test func interruptedVocalsPermitOnlySettingsAndNeverBecomeCompletedSessions() async throws {
+        let rows = try interruptedVocals()
+        let checked = try WebFileInspection(bytes: backup(rows))
+        #expect(checked.hasInterruptedRounds && checked.format == .backupV2)
+        #expect(checked.preferences == .init(theme: .light, volume: 20, difficulty: 100, solfege: true, target: 80))
+        #expect(checked.assessments == 0 && checked.practices == 0 && checked.controls == 0 && checked.matches == 0)
+        for row in rows {
+            // Different modules, statuses, notes and retained observations must
+            // produce the same settings projection, without IDs or partial results.
+            #expect(try WebFileInspection(bytes: backup([row])) == checked)
+            #expect(throws: ManualError.invalid) { try WebVocalInspection(row) }
+            #expect(throws: ManualError.invalid) { try WebRestoreSource(bytes: backup([row])) }
+        }
+        #expect(throws: ManualError.invalid) { try WebFileInspection(bytes: backup(rows, version: 1)) }
+        let history = #"{"exportVersion":2,"schemaVersion":2,"appVersion":"0.3.0-dev.1","exportedAt":"2026-02-05T00:00:00.000Z","skipped":0,"sessions":[\#(rows[7])]}"#
+        #expect(throws: ManualError.invalid) { try WebFileInspection(bytes: Data(history.utf8)) }
+
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-direction-interrupted-v1.txt")
+        let direction = try #require(String(contentsOf: source, encoding: .utf8).split(separator: "\n").first)
+        let mixed = try backup([String(direction)] + rows + Array(fixtures().prefix(4)))
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try mixed.write(to: file)
+        let result = try await WebFileInspection.inspect(file)
+        #expect(result.hasInterruptedRounds && result.preferences == checked.preferences)
+        #expect(result.practices == 3 && result.assessments == 1 && result.controls == 1 && result.matches == 3)
+        #expect(throws: ManualError.invalid) { try WebRestoreSource(bytes: mixed) }
+        #expect(try Data(contentsOf: file) == mixed)
+    }
+
+    @Test func interruptedVocalSettingsRejectAliasAndCrossModuleCollisions() throws {
+        let rows = try interruptedVocals()
+        let complete = try fixtures()[0]
+        let alias = "f91bbfc4-59db-4175-8048-6c335afdc238"
+        let key = "vocal-control-marker"
+        let a = rows[0].replacingOccurrences(of: key, with: alias)
+        let b = rows[0].replacingOccurrences(of: key, with: alias.uppercased())
+        let direction = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "Fixtures/web-direction-interrupted-v1.txt")
+        let first = try #require(String(contentsOf: direction, encoding: .utf8).split(separator: "\n").first)
+        for pair in [
+            [rows[7], rows[7]], [a, b],
+            [complete, rows[0].replacingOccurrences(of: key, with: "test-vocal-1")],
+            [rows[0].replacingOccurrences(of: key, with: "fixture-start"), String(first)]
+        ] {
+            #expect(throws: ManualError.conflict) { try WebFileInspection(bytes: backup(pair)) }
+        }
+    }
+
+    @Test func invalidInterruptedVocalRowsBlockAllSettingsIncludingInMixedFiles() throws {
+        let rows = try interruptedVocals()
+        let complete = try fixtures()[0]
+        let samples = (0..<125).map { "[\($0 * 40),440]" }.joined(separator: ",")
+        let changes: [(Int, String, String)] = [
+            (0, "vocal-control-marker", ""), (0, "vocal-control-marker", "bad/id"),
+            (0, #""durationMs":0"#, #""durationMs":1"#),
+            (0, #""endedAt":null"#, #""endedAt":"2026-02-04T00:00:00.000Z""#),
+            (1, "abandoned\"", "completed\""), (1, #""abandoned":1"#, #""abandoned":0"#),
+            (2, #""invalid":1"#, #""invalid":0"#), (2, "invalid\"", "unknown\""),
+            (3, "restart-once", "none"), (4, #""rateHz":48000"#, #""rateHz":0"#),
+            (5, #""trials":[]"#, #""phase":"respond","trials":[]"#),
+            (6, #""trace":null,"#, ""), (6, "vocal-one-1", "vocal-one-2"),
+            (6, #""replays":0"#, #""replays":1"#), (6, #""targetHz":440"#, #""targetHz":445"#),
+            (7, #""durationMs":13000"#, #""durationMs":9999"#),
+            (7, #""endedAt":"2026-02-04T00:00:13.000Z""#, #""endedAt":null"#),
+            (7, "2026-02-04T00:00:13", "2026-02-03T00:00:13"),
+            (7, #""missing":1"#, #""missing":2"#), (7, #""successRate":1"#, #""successRate":0.5"#),
+            (7, "[40,440]", "[0,440]"), (7, "[40,440]", "[40,5000]"),
+            (7, "[40,440]", "[40]"), (7, "[40,440]", "[40,null]"),
+            (7, "[\(samples)]", "null"), (7, "[\(samples)]", "[]")
+        ]
+        for (index, from, to) in changes {
+            let altered = rows[index].replacingOccurrences(of: from, with: to)
+            try #require(altered != rows[index])
+            #expect(throws: ManualError.invalid) { try WebFileInspection(bytes: backup([complete, altered])) }
+        }
+    }
+
     @Test func allTracedTrialsMustShareOneWebSpreadRule() throws {
         // Web parseVocal, using the original and current metrics from
         // tests/vocal-compat.test.ts. Reinsert the repeated synthetic points.

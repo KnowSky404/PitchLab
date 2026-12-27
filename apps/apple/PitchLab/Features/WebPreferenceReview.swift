@@ -22,7 +22,7 @@ struct WebPreferenceReview: Equatable {
             goal = DirectionPracticeGoal(defaults.integer(forKey: DirectionPracticeGoal.preferenceKey)).percent
         }
 
-        private func differences(to next: Self) -> [String: Any] {
+        func differences(to next: Self) -> [String: Any] {
             var changes: [String: Any] = [:]
             if volume != next.volume { changes["volume"] = next.volume }
             if difficulty != next.difficulty { changes[DirectionSetup.preferenceKey] = next.difficulty }

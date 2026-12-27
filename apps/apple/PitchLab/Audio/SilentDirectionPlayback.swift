@@ -18,11 +18,30 @@ enum SilentDirectionPlayback {
         return history
     }
 
+    static var comparison: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-comparison=" + session)
+    }
+
+    static var listening: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-listening=" + session)
+    }
+
+    static var gapPractice: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-gaps=" + session)
+    }
+
+    static var rhythm: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-rhythm=" + session)
+    }
+
     enum Failure: Error { case timedOut }
 
-    /// Match the pair's 400 + 200 + 400 ms envelope. A suspended task must
-    /// not report success after the real player's four-second watchdog.
-    static func waitForPair() async throws {
+    /// Rhythm uses the same full-buffer deadline as the production scheduler.
+    static func waitForPair(duration: Duration = .seconds(1), deadline: Duration = .seconds(4)) async throws {
         #if targetEnvironment(simulator)
         // Cancellation tests must never pass just because the one-second
         // simulation completed while XCTest was switching tabs or apps.
@@ -32,13 +51,13 @@ enum SilentDirectionPlayback {
         }
         #endif
         let start = ContinuousClock.now
-        try await Task.sleep(for: .seconds(1))
+        try await Task.sleep(for: duration)
         try Task.checkCancellation()
-        try checkDeadline(elapsed: start.duration(to: .now))
+        try checkDeadline(elapsed: start.duration(to: .now), deadline: deadline)
     }
 
-    static func checkDeadline(elapsed: Duration) throws {
-        if elapsed >= .seconds(4) { throw Failure.timedOut }
+    static func checkDeadline(elapsed: Duration, deadline: Duration = .seconds(4)) throws {
+        if elapsed >= deadline { throw Failure.timedOut }
     }
 }
 #endif

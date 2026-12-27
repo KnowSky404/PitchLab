@@ -64,6 +64,7 @@ struct DirectionRoundTests {
         let projected = try #require(round.completedPracticeTrials)
         #expect(projected.map(\.id) == Array(1...10))
         #expect(projected.map(\.pair) == played)
+        #expect(round.completedAnswerTrials?.map(\.pair) == played)
         #expect(projected.map { $0.feedback.direction } == played.map(\.direction))
         #expect(projected.allSatisfy { $0.feedback.response == .higher && $0.feedback.responseTimeMs == 25 })
         #expect(projected.map { $0.feedback.replayCount } == [1] + Array(repeating: 0, count: 9))
@@ -76,15 +77,35 @@ struct DirectionRoundTests {
         aborted.answer(.higher, now: 100)
         aborted.end()
         #expect(aborted.completedPracticeTrials == nil)
+        #expect(aborted.completedAnswerTrials == nil)
 
         var assessment = try DirectionRound(mode: .assessment, level: 100) { 0.5 }
         for _ in 1...20 {
             try completePlayback(&assessment, at: 0)
+            #expect(assessment.completedAnswerTrials == nil)
             assessment.answer(.higher, now: 100)
+            #expect(assessment.feedback == nil)
             #expect(assessment.completedPracticeTrials == nil)
             assessment.next()
         }
         #expect(assessment.result?.answered == 20)
+        let answers = try #require(assessment.completedAnswerTrials)
+        #expect(answers.map(\.id) == Array(1...20))
+        #expect(answers.count { $0.feedback.correct } == assessment.result?.correct)
+    }
+
+    @Test func interruptedPracticeCanScoreButNotRetainAnswers() throws {
+        var round = try DirectionRound(mode: .practice, level: 200) { 0.25 }
+        _ = round.play()
+        round.interrupt()
+        for _ in 1...10 {
+            try completePlayback(&round, at: 0)
+            round.answer(.higher, now: 100)
+            round.next()
+        }
+        #expect(round.result?.correct == 5)
+        #expect(round.completedPracticeTrials?.count == 10)
+        #expect(round.completedAnswerTrials == nil)
     }
 
     @Test func sharedLogUniformSupport() throws {

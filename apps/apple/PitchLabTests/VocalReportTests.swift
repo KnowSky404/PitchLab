@@ -3,7 +3,7 @@ import Testing
 @testable import PitchLab
 
 struct VocalReportTests {
-    private func row(control: Bool = false, date: Double = 0, id: UUID = UUID()) throws -> VocalSummary {
+    func row(control: Bool = false, date: Double = 0, id: UUID = UUID()) throws -> VocalSummary {
         let controlTrial: [String: Any] = [
             "outcome": "success", "coverage": 0.75, "changeCents": -110,
             "sdCents": 37, "consistency": 0.9, "replayed": false

@@ -305,6 +305,13 @@ final class VocalHistory {
         guard exportLease == nil, version == revision, !rows.isEmpty else { throw Failure.invalid }
         let current = try verifiedRows()
         guard rows.allSatisfy(current.contains) else { throw Failure.invalid }
+        return try beginFilesExport(reviewedAt: version)
+    }
+
+    // Restored copies never become device summaries. Pin the shared writer
+    // for either source until Files dismisses the reviewed document.
+    func beginFilesExport(reviewedAt version: UUID) throws -> ExportLease {
+        guard !failed, exportLease == nil, version == revision else { throw VocalFileIssue.stale }
         let lease = ExportLease()
         exportLease = lease
         return lease
@@ -351,5 +358,75 @@ final class VocalHistory {
             failed = true
             return false
         }
+    }
+}
+
+extension VocalHistory {
+    func includeVocal(_ mode: VocalSummary.Mode, in plan: inout ClearScope) throws {
+        guard exportLease == nil else { throw ClearIssue.busy }
+        guard !failed else { throw ManualError.invalid }
+        let snapshot: ClearFile
+        do {
+            let names = try ClearFile.names(in: folder)
+            guard !names.contains(where: { $0.hasPrefix(".clear-") }) else { throw ClearIssue.recovery }
+            guard let source else {
+                guard !names.contains(file.lastPathComponent) else { throw ClearIssue.changed }
+                throw ClearIssue.empty
+            }
+            snapshot = try ClearFile(file, maximum: 1_310_720)
+            guard try snapshot.verified() == source else { throw ClearIssue.changed }
+            try ClearScope.verifyFields(summaries, source)
+        } catch ClearIssue.empty {
+            throw ClearIssue.empty
+        } catch {
+            failed = true
+            throw error
+        }
+        plan.files = [snapshot]
+        for row in summaries where row.mode == mode {
+            plan.ids.insert(row.id)
+            plan.removedScores += 1
+            plan.trials += row.trials.count
+            if row.traceEvidence != nil { plan.traces += 1 }
+            if row.retainedIndicators != nil { plan.indicators += 1 }
+            if row.localConditions != nil || row.setupEvidence != nil { plan.conditions += 1 }
+        }
+    }
+
+    func clearVocal(_ plan: ClearScope, validate: () throws -> Void) throws {
+        guard exportLease == nil, plan.vocalRevision == revision, let snapshot = plan.files.first,
+              snapshot.url == file else { throw ClearIssue.changed }
+        let retained = summaries.filter { !plan.ids.contains($0.id) }
+        let bytes = try JSONEncoder().encode(retained)
+        guard try fitsBudget(bytes, retained), try JSONDecoder().decode([VocalSummary].self, from: bytes) == retained
+        else { throw ManualError.invalid }
+        do {
+            try snapshot.replace(with: bytes, validate: validate)
+            source = bytes
+            summaries = retained
+            revision = UUID()
+        } catch {
+            if error as? ManualError == .uncertain || (try? verifiedRows()) == nil { failed = true }
+            throw error
+        }
+    }
+}
+
+extension VocalHistory {
+    /// Verify the opaque original before projecting existing result columns.
+    /// Never evaluate trace windows or derive new metrics during transfer.
+    func backupSource() throws -> [VocalSummary] {
+        guard !failed, exportLease == nil else { throw VocalFileIssue.stale }
+        do {
+            let current: Data?
+            do { current = try DirectionFileInput.verifiedBytes(file, maximum: 1_310_720) }
+            catch ManualError.missing { current = nil }
+            guard current == source else { throw VocalFileIssue.stale }
+        } catch {
+            if !(error is CancellationError) { failed = true }
+            throw error
+        }
+        if let source { try ClearScope.verifyFields(summaries, source) }
+        return summaries
     }
 }

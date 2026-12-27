@@ -17,8 +17,12 @@ struct WebVocalInspection: Equatable, Sendable {
     let hasConditions: Bool
     let tracedTrials: Int
 
+    private enum Status: String, Decodable { case completed, incomplete, invalid, abandoned }
+
     private struct Session: Decodable {
-        let appVersion, sessionId, module, startedAt, endedAt: String
+        let appVersion, sessionId, module, startedAt: String
+        let endedAt: String?
+        let status: Status
         let durationMs: Double
         let volume: Int
         let conditions: [String: String]
@@ -102,7 +106,21 @@ struct WebVocalInspection: Equatable, Sendable {
         return result + "\""
     }
 
+    // Even a stopped assessment with two measured trials can only contribute
+    // a transient duplicate-detection key. It has no restorable projection.
+    enum Check {
+        case interrupted(String)
+        case completed(WebVocalInspection)
+    }
+
     init(_ text: String) throws {
+        guard case .completed(let row) = try Self.check(text, settingsOnly: false) else {
+            throw ManualError.invalid
+        }
+        self = row
+    }
+
+    static func check(_ text: String, settingsOnly: Bool) throws -> Check {
         guard let s = try? JSONDecoder().decode(Session.self, from: Data(text.utf8)),
               s.sessionId.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
               s.appVersion.wholeMatch(of: /[A-Za-z0-9._-]{1,128}/) != nil,
@@ -112,28 +130,38 @@ struct WebVocalInspection: Equatable, Sendable {
         else { throw ManualError.invalid }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let start = formatter.date(from: s.startedAt), formatter.string(from: start) == s.startedAt,
-              let end = formatter.date(from: s.endedAt), formatter.string(from: end) == s.endedAt, end >= start
+        guard let start = formatter.date(from: s.startedAt), formatter.string(from: start) == s.startedAt
         else { throw ManualError.invalid }
         let c = s.protocol.config
-        id = ExchangeRow.key(s.sessionId)
-        control = s.module == "control"
-        assessment = c.feedback == "unassisted"
-        let count = assessment ? 3 : 1
-        guard s.trials.count == count, s.durationMs >= Double(5000 * count) else { throw ManualError.invalid }
+        let control = s.module == "control"
+        let count = c.feedback == "unassisted" ? 3 : 1
+        let n = s.trials.count
+        guard n <= count, s.durationMs >= Double(5000 * n),
+              (s.status == .completed) == (n == count),
+              (s.status == .incomplete) == (s.endedAt == nil) else { throw ManualError.invalid }
+        let end = try s.endedAt.map { stamp in
+            guard let date = formatter.date(from: stamp), formatter.string(from: date) == stamp, date >= start
+            else { throw ManualError.invalid }
+            return date
+        }
+        if s.status != .completed {
+            // VocalRun saves only begin() until finish(). Phase and in-flight
+            // responses are never serialized. Trace consent is fixed for the run.
+            guard settingsOnly, s.status != .incomplete || (n == 0 && s.durationMs == 0),
+                  s.trials.allSatisfy({ ($0.trace == nil) == (s.trials.first?.trace == nil) })
+            else { throw ManualError.invalid }
+        }
         let keys = ["device", "system", "output", "microphone", "volume", "noise", "notes"]
         let fields = try keys.map { key in
             guard let value = s.conditions[key], value.utf16.count <= 150 else { throw ManualError.invalid }
             return "\"\(key)\":\(Self.quoted(value))"
         }
         let conditions = "{" + fields.joined(separator: ",") + "}"
-        hasConditions = s.conditions.values.contains { !$0.isEmpty }
         let capture = s.capture.canonical
         let spec = try Self.specification(s.module, c, count)
         var trials = [String]()
         var inclusive = true
         var legacy = !control
-        tracedTrials = s.trials.count { $0.trace != nil }
         for (i, trial) in s.trials.enumerated() {
             let m = trial.metrics
             guard (0...126).contains(m.frames), (0...5000).contains(m.validMs),
@@ -168,13 +196,28 @@ struct WebVocalInspection: Equatable, Sendable {
         let measured = yes + no
         let rate = measured == 0 ? "null" : number(Double(yes) / Double(measured))
         let corrections = s.trials.filter { $0.metrics.corrected == true }.count
-        let summary = #"{"completed":\#(count),"successful":\#(yes),"unsuccessful":\#(no),"measurable":\#(measured),"# +
-            #""unmeasurable":\#(count - measured),"invalid":0,"abandoned":0,"missing":0,"successRate":\#(rate),"corrections":\#(corrections)}"#
+        let invalid = s.status == .invalid ? 1 : 0
+        let abandoned = s.status == .abandoned ? 1 : 0
+        let summary = #"{"completed":\#(n),"successful":\#(yes),"unsuccessful":\#(no),"measurable":\#(measured),"# +
+            #""unmeasurable":\#(n - measured),"invalid":\#(invalid),"abandoned":\#(abandoned),"# +
+            #""missing":\#(count - n),"successRate":\#(rate),"corrections":\#(corrections)}"#
         let expected = #"{"schemaVersion":2,"appVersion":"\#(s.appVersion)","sessionId":"\#(s.sessionId)","module":"\#(s.module)","# +
-            #""startedAt":"\#(s.startedAt)","endedAt":"\#(s.endedAt)","durationMs":\#(number(s.durationMs)),"volume":\#(s.volume),"# +
-            #""conditions":\#(conditions),"capture":\#(capture),"status":"completed","protocol":\#(spec),"# +
+            #""startedAt":"\#(s.startedAt)","endedAt":\#(s.endedAt.map(quoted) ?? "null"),"durationMs":\#(number(s.durationMs)),"volume":\#(s.volume),"# +
+            #""conditions":\#(conditions),"capture":\#(capture),"status":"\#(s.status.rawValue)","protocol":\#(spec),"# +
             #""trials":[\#(trials.joined(separator: ","))],"summary":\#(summary)}"#
         guard expected.utf8.elementsEqual(text.utf8) else { throw ManualError.invalid }
+        guard s.status == .completed else { return .interrupted(ExchangeRow.key(s.sessionId)) }
+        guard let end else { throw ManualError.invalid }
+        return .completed(Self(s, start: start, end: end, yes: yes, measured: measured))
+    }
+
+    private init(_ s: Session, start: Date, end: Date, yes: Int, measured: Int) {
+        let c = s.protocol.config
+        id = ExchangeRow.key(s.sessionId)
+        control = s.module == "control"
+        assessment = c.feedback == "unassisted"
+        hasConditions = s.conditions.values.contains { !$0.isEmpty }
+        tracedTrials = s.trials.count { $0.trace != nil }
         startedAt = start
         toleranceCents = c.tolerance
         endedAt = end
@@ -182,7 +225,7 @@ struct WebVocalInspection: Equatable, Sendable {
         feedback = c.feedback
         successes = yes
         measurable = measured
-        self.trials = count
+        trials = s.trials.count
     }
 
     private static func observations(_ points: [[Double?]]) throws -> [VocalResponseTrace.Observation] {

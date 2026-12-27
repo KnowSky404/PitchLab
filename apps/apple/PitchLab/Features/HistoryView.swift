@@ -25,6 +25,7 @@ struct HistoryView: View {
         let localCalendar = displayCalendar
         let nativeEntries = history.entries
         let exchangeEntries = history.sharedHistory
+        let hasFiles = !history.importedFileRows.isEmpty
         let hasRestored = history.webRestoreToken != nil && !history.restoredSessions.isEmpty
         let saved = vocals.visibleSummaries
         let hasApple = !nativeEntries.isEmpty || !saved.isEmpty || vocalAttempts?.isEmpty == false ||
@@ -44,6 +45,7 @@ struct HistoryView: View {
             )
         }
         List {
+            ComparisonFilesLink().pitchRow()
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.pitchNegative)
@@ -59,6 +61,28 @@ struct HistoryView: View {
                 Text("Restored Web rounds could not be verified. Keep your backup and reopen the app.", tableName: "WebRestore")
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
+            }
+            if history.filesError {
+                Text("Imported Apple rounds could not be verified. Keep your file.", tableName: "FilesBackup")
+                    .foregroundStyle(Color.pitchNegative).pitchRow()
+            }
+            if history.vocalArchiveFailed {
+                Text("Restored vocal summaries cannot be verified. Keep the original backup.", tableName: "VocalFiles")
+                    .foregroundStyle(Color.pitchNegative).pitchRow()
+            } else if history.hasRestoredVocal && !selection.isActive {
+                NavigationLink { RestoredVocalView() } label: {
+                    Label { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
+                        icon: { Image(systemName: "externaldrive") }
+                }.accessibilityIdentifier("vocal-imports").pitchRow()
+            }
+            if hasFiles && !selection.isActive {
+                NavigationLink {
+                    ImportedFilesView()
+                } label: {
+                    Label { Text("Imported Apple rounds", tableName: "FilesBackup") }
+                        icon: { Image(systemName: "externaldrive") }
+                }
+                .accessibilityIdentifier("files-library").pitchRow()
             }
             if hasRestored && !selection.isActive {
                 NavigationLink {
@@ -145,7 +169,7 @@ struct HistoryView: View {
                 AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
             if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
-                !hasRestored && !history.restoreError && !vocals.failed && !selection.isActive &&
+                !hasFiles && !hasRestored && !history.hasRestoredVocal && !history.restoreError && !vocals.failed && !selection.isActive &&
                 !history.storageError && !history.exchangeError {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
@@ -268,8 +292,6 @@ private struct HistoryRow: View {
 
 struct HistorySettings: View {
     @Environment(HistoryStore.self) private var history
-    @State private var confirmingClear = false
-    @State private var clearResult: PracticeDetailFolder.ClearResult?
 
     var body: some View {
         Section {
@@ -287,20 +309,14 @@ struct HistorySettings: View {
                 }
             }
             HistoryStatus().pitchRow()
-            Button(role: .destructive) {
-                clearResult = nil
-                confirmingClear = true
+            NavigationLink {
+                LocalClearView()
             } label: {
-                Label("Clear local practice details", systemImage: "trash")
+                Label { Text("Clear local training data", tableName: "LocalClear") }
+                icon: { Image(systemName: "trash") }
             }
-            .accessibilityIdentifier("clear-local-practice-details")
+            .accessibilityIdentifier("clear-training")
             .pitchRow()
-            if let clearResult {
-                clearStatus(clearResult)
-                    .font(.footnote)
-                    .accessibilityIdentifier("clear-practice-details-status")
-                    .pitchRow()
-            }
         } header: {
             Text("Training history")
         } footer: {
@@ -309,23 +325,6 @@ struct HistorySettings: View {
             } else {
                 Text("Training history is saved on this device. You can still use Manual Sync.")
             }
-        }
-        .alert("Clear local practice details?", isPresented: $confirmingClear) {
-            Button("Cancel", role: .cancel) { }
-            Button("Clear details", role: .destructive) {
-                clearResult = history.clearDevicePracticeDetails()
-            }
-            .accessibilityIdentifier("confirm-clear-practice-details")
-        } message: {
-            Text("This removes saved answers and playback conditions from this device. Scores, iCloud, and exported files are not changed. New offline practice can still save details.")
-        }
-    }
-
-    private func clearStatus(_ result: PracticeDetailFolder.ClearResult) -> Text {
-        switch result {
-        case .cleared: Text("Local practice details cleared. Your scores are unchanged.")
-        case .none: Text("There are no saved practice details on this device.")
-        case .incomplete: Text("Could not verify that all local practice details were cleared. Some details may remain. Your scores are unchanged.")
         }
     }
 }

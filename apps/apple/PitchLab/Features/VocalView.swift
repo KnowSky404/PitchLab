@@ -27,6 +27,7 @@ struct VocalView: View {
     let matching: Bool
     @Environment(TonePlayer.self) private var player
     @Environment(VocalHistory.self) private var history
+    @Environment(HistoryStore.self) private var records
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.scenePhase) private var scene
     @AppStorage("volume") private var volume = 0.35
@@ -236,7 +237,7 @@ struct VocalView: View {
         if let conditions { selected = selected?.includingConditions(conditions.values) }
         conditions = nil
         session.discardTraces()
-        retrySaveID = selected.map { history.save($0) } == true ? nil : summary.id
+        retrySaveID = selected.map { records.saveVocal($0, vocals: history) } == true ? nil : summary.id
     }
 
     @ViewBuilder private var setupControls: some View {

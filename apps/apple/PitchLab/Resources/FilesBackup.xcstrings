@@ -1,0 +1,369 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Backup and restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份与恢复"
+          }
+        }
+      }
+    },
+    "Review one Apple Files v2 or Web sync v1/v2 backup before restoring. For older score files use Apple score backups.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复前请预览一个 Apple Files v2 或 Web 同步 v1/v2 备份。旧版成绩文件请使用 Apple 成绩备份。"
+          }
+        }
+      }
+    },
+    "Include available trial details in this export": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次导出包含可用的逐题详情"
+          }
+        }
+      }
+    },
+    "Review Apple backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览 Apple 备份"
+          }
+        }
+      }
+    },
+    "Five settings and completed Apple Pitch Direction scores. Only answers saved with per-round consent can travel. Older scores stay summaries.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含五项设置及在 Apple 端完成的音高辨别成绩。仅可携带逐轮授权保存的答案。旧成绩仍为摘要。"
+          }
+        }
+      }
+    },
+    "Review Web backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览 Web 备份"
+          }
+        }
+      }
+    },
+    "Five settings only by default. With details on, include all restored Web sessions, including vocal results and condition notes. No Apple scores.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认仅包含五项设置。打开逐题详情后包含全部已恢复的 Web 训练，包括人声结果和条件备注。不含 Apple 成绩。"
+          }
+        }
+      }
+    },
+    "No shared or iCloud records, unfinished rounds, native vocal results, audio or traces. Files may sync plaintext to your chosen provider.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不含共享或 iCloud 记录、未完成训练、原生人声结果、音频或轨迹。「文件」可能将明文同步到所选服务商。"
+          }
+        }
+      }
+    },
+    "Could not verify the save. Check the destination before trying again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确认是否保存成功。请先检查目标位置再重试。"
+          }
+        }
+      }
+    },
+    "Completed rounds · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 %lld 轮"
+          }
+        }
+      }
+    },
+    "Rounds with trial details · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含逐题详情 %lld 轮"
+          }
+        }
+      }
+    },
+    "Web vocal rounds · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web 人声训练 %lld 轮"
+          }
+        }
+      }
+    },
+    "May contain sensitive vocal measurements and condition notes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能包含敏感的人声测量结果及条件备注。"
+          }
+        }
+      }
+    },
+    "Settings that will change · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将更改 %lld 项设置"
+          }
+        }
+      }
+    },
+    "Apply these five settings and add new records to the separate local Apple or Web library in History. Existing scores stay unchanged. No automatic undo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用这五项设置，并在历史记录中向独立的本机 Apple 或 Web 资料库添加新记录。原有成绩不变。无法自动撤销。"
+          }
+        }
+      }
+    },
+    "Save a new plaintext file containing these settings, IDs and completion dates. Your Files destination may sync a copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以明文保存设置及所含记录的标识和完成日期。「文件」目标位置可能同步副本。"
+          }
+        }
+      }
+    },
+    "Restore these trial details on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机恢复这些逐题详情"
+          }
+        }
+      }
+    },
+    "Include these trial details in the file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在文件中包含这些逐题详情"
+          }
+        }
+      }
+    },
+    "Confirm restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认恢复"
+          }
+        }
+      }
+    },
+    "Continue to Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续前往「文件」"
+          }
+        }
+      }
+    },
+    "Restored on this device. Open History to review your records.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在本机恢复。可在历史记录中查看训练。"
+          }
+        }
+      }
+    },
+    "Limit exceeded. Use at most 950,000 bytes, 5,000 rounds and 50 Apple answer sets per mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超出限制。最多 950,000 字节、5,000 轮及每种模式 50 组 Apple 答案。"
+          }
+        }
+      }
+    },
+    "Conflicting IDs or changed local data. Check History and review again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存在标识冲突或本机数据已变化。请检查历史记录后重新预览。"
+          }
+        }
+      }
+    },
+    "Could not verify rollback. Keep your file and check History and Settings before retrying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证是否已回滚。请保留文件并检查历史记录和设置再重试。"
+          }
+        }
+      }
+    },
+    "No restored Web sessions. Turn off trial details for a settings-only file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有已恢复的 Web 训练。关闭逐题详情可仅导出设置。"
+          }
+        }
+      }
+    },
+    "This backup includes unfinished records. Only complete sessions are supported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此备份含有未完成的训练。仅支持已完成的训练。"
+          }
+        }
+      }
+    },
+    "This backup contains vocal traces. No records were transferred.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此备份含有人声轨迹。未传输任何记录。"
+          }
+        }
+      }
+    },
+    "Settings cannot be represented exactly. Check the volume and practice settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法准确表示设置。请检查音量和练习设置。"
+          }
+        }
+      }
+    },
+    "Unsupported version, invalid fields or unreadable file. Keep the original backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本不支持、字段无效或文件不可读。请保留原备份。"
+          }
+        }
+      }
+    },
+    "Imported Apple rounds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的 Apple 训练"
+          }
+        }
+      }
+    },
+    "Imported Apple rounds are unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入的 Apple 训练不可用。"
+          }
+        }
+      }
+    },
+    "Imported Apple file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 Apple 文件导入"
+          }
+        }
+      }
+    },
+    "Imported Apple rounds could not be verified. Keep your file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证导入的 Apple 训练。请保留文件。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

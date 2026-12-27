@@ -8,10 +8,8 @@ struct PracticeDetailFolderTests {
     @Test func nativeCompletionCreatesDetailsAndReopeningKeepsSummaryIndependent() throws {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
-        let id = UUID()
         let history = HistoryStore(root: root)
-        let round = try complete()
-        #expect(history.record(round, id: id))
+        let id = try save(in: history)
         let reopened = HistoryStore(root: root)
         let entry = try #require(reopened.entries.first)
         let detail = try #require(reopened.devicePracticeTrials(entry))
@@ -39,14 +37,15 @@ struct PracticeDetailFolderTests {
     }
 
     @MainActor
-    @Test func sidecarFailureDoesNotAffectRecordAndAssessmentNeverCreatesDetail() throws {
+    @Test func sidecarFailureDoesNotAffectScoreAndAssessmentDefaultsToSummary() throws {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Data().write(to: detailFolder(root).url)
         let history = HistoryStore(root: root)
-        #expect(history.record(try complete(), id: UUID()))
-        #expect(history.record(try complete(.assessment), id: UUID()))
+        _ = try save(in: history)
+        let (assessment, signal) = try PracticePlaybackTests.completed(mode: .assessment)
+        #expect(history.record(assessment, id: signal.id, playback: signal))
         #expect(history.entries.count == 2)
         #expect(!history.storageError)
         #expect(history.entries.allSatisfy { history.devicePracticeTrials($0) == nil })
@@ -67,8 +66,7 @@ struct PracticeDetailFolderTests {
         try marker.write(to: inside)
         try marker.write(to: target)
         let history = HistoryStore(root: root)
-        let round = try complete()
-        #expect(history.record(round, id: UUID()))
+        _ = try save(in: history)
         #expect(history.entries.count == 1)
         let first = try #require(history.entries.first)
         #expect(history.devicePracticeTrials(first) == nil)
@@ -76,7 +74,7 @@ struct PracticeDetailFolderTests {
 
         try manager.removeItem(at: malformed) // Only remove the test's own known fixture.
         try manager.createSymbolicLink(at: link, withDestinationURL: target)
-        #expect(history.record(round, id: UUID()))
+        _ = try save(in: history)
         #expect(history.entries.count == 2)
         #expect(history.entries.allSatisfy { history.devicePracticeTrials($0) == nil })
         #expect(try link.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
@@ -90,8 +88,7 @@ struct PracticeDetailFolderTests {
         let details = detailFolder(root)
         #expect(details.clear() == .none)
         let history = HistoryStore(root: root)
-        let round = try complete()
-        #expect(history.record(round, id: UUID()))
+        _ = try save(in: history)
         let entry = try #require(history.entries.first)
         #expect(history.devicePracticeTrials(entry)?.count == 10)
         let external = root.appending(path: "export.json")
@@ -105,7 +102,7 @@ struct PracticeDetailFolderTests {
         #expect(history.devicePracticeTrials(entry) == nil)
         #expect(try Data(contentsOf: summary) == originalSummary)
         #expect(try Data(contentsOf: external) == marker)
-        #expect(history.record(round, id: UUID()))
+        _ = try save(in: history)
         #expect(history.entries.count == 2)
         #expect(history.entries.count { history.devicePracticeTrials($0) != nil } == 1)
     }
@@ -115,7 +112,7 @@ struct PracticeDetailFolderTests {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         let history = HistoryStore(root: root)
-        #expect(history.record(try complete(), id: UUID()))
+        _ = try save(in: history)
         let entry = try #require(history.entries.first)
         let details = detailFolder(root)
         let normal = details.file(entry.id)
@@ -147,9 +144,8 @@ struct PracticeDetailFolderTests {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         let history = HistoryStore(root: root)
-        let round = try complete()
-        #expect(history.record(round, id: UUID()))
-        #expect(history.record(round, id: UUID()))
+        _ = try save(in: history)
+        _ = try save(in: history)
         let details = detailFolder(root)
         #expect(details.clear(remove: { _ in }) == .incomplete)
         var calls = 0
@@ -165,23 +161,20 @@ struct PracticeDetailFolderTests {
     }
 
     @MainActor
-    @Test func retentionRetiresOldDetailsButKeepsEveryScore() throws {
+    @Test func capacityPreservesAllPriorAnswersAndEveryScore() throws {
         let root = temporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
-        let round = try complete()
         let history = HistoryStore(root: root)
         let dates = Date(timeIntervalSince1970: 1_800_000_000)
-        let ids = (0...PracticeDetailFolder.limit).map { _ in UUID() }
-        for (index, id) in ids.enumerated() {
-            #expect(history.record(round, id: id, at: dates.addingTimeInterval(Double(index))))
+        for index in 0...PracticeDetailFolder.limit {
+            _ = try save(in: history, at: dates.addingTimeInterval(Double(index)))
         }
         #expect(history.entries.count == PracticeDetailFolder.limit + 1)
         let files = try FileManager.default.contentsOfDirectory(atPath: detailFolder(root).url.path)
         #expect(files.count == PracticeDetailFolder.limit)
-        let earliest = try #require(history.entries.last)
-        #expect(earliest.id == ids.first)
-        #expect(history.devicePracticeTrials(earliest) == nil)
-        #expect(history.entries.dropLast().allSatisfy { history.devicePracticeTrials($0)?.count == 10 })
+        let newest = try #require(history.entries.first)
+        #expect(history.devicePracticeTrials(newest) == nil)
+        #expect(history.entries.dropFirst().allSatisfy { history.devicePracticeTrials($0)?.count == 10 })
     }
 
     private func temporaryRoot() -> URL { FileManager.default.temporaryDirectory.appending(path: UUID().uuidString) }
@@ -189,20 +182,10 @@ struct PracticeDetailFolderTests {
         PracticeDetailFolder(url: root.appending(path: "device-practice-details-v1"))
     }
 
-    private func complete(_ mode: DirectionMode = .practice) throws -> DirectionRound {
-        var round = try DirectionRound(mode: mode, level: 100) { 0.4 }
-        for index in 0..<round.trialCount {
-            let started = round.play()
-            let first = try #require(started)
-            round.finish(token: first, success: true, now: 100)
-            if index == 0 && mode == .practice {
-                let restarted = round.play()
-                let replay = try #require(restarted)
-                round.finish(token: replay, success: true, now: 100)
-            }
-            round.answer(.higher, now: 145)
-            round.next()
-        }
-        return round
+    @MainActor private func save(in history: HistoryStore, at date: Date = .now) throws -> UUID {
+        let (round, signal) = try PracticePlaybackTests.completed(level: 100, scope: history.answerScope)
+        let saved = history.record(round, id: signal.id, at: date, playback: signal)
+        try #require(saved)
+        return signal.id
     }
 }

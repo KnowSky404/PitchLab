@@ -14,7 +14,6 @@ extension VocalSummary {
 
 struct VocalSummaryView: View {
     let summary: VocalSummary
-    @Environment(\.locale) private var locale
     private let responses: [VocalRound.Result]?
     private let indicators: VocalIndicators?
 
@@ -41,38 +40,7 @@ struct VocalSummaryView: View {
                 if summary.trials.count > 1 {
                     Text("Trial \(index + 1) of \(summary.trials.count)").font(.headline)
                 }
-                switch item.outcome {
-                case .success:
-                    Label("Goal reached", systemImage: "checkmark.circle")
-                case .failure:
-                    Label("Goal not reached", systemImage: "arrow.counterclockwise")
-                case .unmeasurable:
-                    Label("Not enough reliable pitch to score", systemImage: "waveform.slash")
-                }
-                LabeledContent("Voiced time", value: item.coverage, format: .percent.precision(.fractionLength(1)))
-                if let target = item.targetHz {
-                    LabeledContent("Target frequency") {
-                        Text("\(target, format: .number.precision(.fractionLength(2))) Hz")
-                    }
-                    if item.replayed { Text("Reference replayed") }
-                }
-                if let hold = item.longestMs {
-                    LabeledContent("Longest hold") {
-                        Text("\(hold / 1000, format: .number.precision(.fractionLength(2))) s")
-                    }
-                }
-                if let consistency = item.consistency {
-                    LabeledContent("Consistency", value: consistency, format: .percent.precision(.fractionLength(1)))
-                }
-                cents("Pitch change", item.changeCents)
-                cents("Change at turn", item.turnCents)
-                cents("Pitch deviation (SD)", item.sdCents)
-                cents("Mean absolute error", item.meanAbsoluteCents)
-                if let final = item.finalCents {
-                    LabeledContent("Final error") {
-                        Text("\(VocalResponseDetails.signedCents(final, locale: locale)) cents")
-                    }
-                }
+                VocalTrialReadout(item: item)
                 if let indicators {
                     SavedIndicators(reading: indicators.readings[index], control: summary.mode == .control)
                 }
@@ -83,6 +51,47 @@ struct VocalSummaryView: View {
         }
         .padding()
         .pitchPanel()
+    }
+
+}
+
+struct VocalTrialReadout: View {
+    let item: VocalSummary.Trial
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        switch item.outcome {
+        case .success:
+            Label("Goal reached", systemImage: "checkmark.circle")
+        case .failure:
+            Label("Goal not reached", systemImage: "arrow.counterclockwise")
+        case .unmeasurable:
+            Label("Not enough reliable pitch to score", systemImage: "waveform.slash")
+        }
+        LabeledContent("Voiced time", value: item.coverage, format: .percent.precision(.fractionLength(1)))
+        if let target = item.targetHz {
+            LabeledContent("Target frequency") {
+                Text("\(target, format: .number.precision(.fractionLength(2))) Hz")
+            }
+            if item.replayed { Text("Reference replayed") }
+        }
+        if let hold = item.longestMs {
+            LabeledContent("Longest hold") {
+                Text("\(hold / 1000, format: .number.precision(.fractionLength(2))) s")
+            }
+        }
+        if let consistency = item.consistency {
+            LabeledContent("Consistency", value: consistency, format: .percent.precision(.fractionLength(1)))
+        }
+        cents("Pitch change", item.changeCents)
+        cents("Change at turn", item.turnCents)
+        cents("Pitch deviation (SD)", item.sdCents)
+        cents("Mean absolute error", item.meanAbsoluteCents)
+        if let final = item.finalCents {
+            LabeledContent("Final error") {
+                Text("\(VocalResponseDetails.signedCents(final, locale: locale)) cents")
+            }
+        }
     }
 
     @ViewBuilder private func cents(_ label: LocalizedStringKey, _ value: Double?) -> some View {
