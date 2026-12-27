@@ -1220,6 +1220,14 @@ extension HistoryStore {
         guard vocalIDs.isDisjoint(with: ids.compactMap(UUID.init(uuidString:))) else { throw ManualError.conflict }
     }
 
+    // A completed session can still be on screen after its original summary
+    // was cleared and the exported copy restored from another window.
+    func saveVocal(_ summary: VocalSummary, vocals: VocalHistory) -> Bool {
+        do { try rejectVocalOverlap([summary.id.uuidString]) }
+        catch { return false }
+        return vocals.save(summary)
+    }
+
     func checkedVocalArchive() throws -> VocalArchive {
         guard vocalFileScope != nil else { throw VocalFileIssue.stale }
         do {

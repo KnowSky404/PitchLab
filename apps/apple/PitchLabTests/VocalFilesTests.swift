@@ -43,7 +43,7 @@ struct VocalFilesTests {
         let rows = try [VocalSummary.Mode.control, .guided, .delayed, .unassisted].map { try sample($0) }
         for row in rows { #expect(original.save(try #require(row.includingConditions(privateConditions)))) }
         let export = try VocalFileReview(.export(.device), history: source, vocals: original)
-        let data = try #require(try export.confirm(grant: export.id))
+        let data = try #require(try export.confirm(grant: export.id)).bytes
         #expect(data == (try file(rows)))
         let json = String(decoding: data, as: UTF8.self)
         for key in ["synthetic-private", "trace", "setupEvidence", "retainedIndicators", "conditions", "audio", "answers"] {
@@ -61,7 +61,7 @@ struct VocalFilesTests {
         #expect(try reopened.transferRows(.exchange).isEmpty)
         #expect(try reopened.fileSnapshot(includingAnswers: true, vocals: vocals).rows.isEmpty)
         let review = try VocalFileReview(.export(.restored), history: reopened, vocals: vocals)
-        let portable = try #require(try review.confirm(grant: review.id))
+        let portable = try #require(try review.confirm(grant: review.id)).bytes
         #expect(portable == saved)
         #expect(try VocalFiles.decode(portable).rows == export.file.rows)
         #expect(try VocalFiles.decode(portable).source == .restored)
@@ -119,6 +119,46 @@ struct VocalFilesTests {
         #expect(throws: VocalFileIssue.consent) { try export.confirm(grant: nil) }
         #expect(throws: VocalFileIssue.stale) { try export.confirm(grant: export.id) }
         #expect(!FileManager.default.fileExists(atPath: archive.path))
+    }
+
+    @Test func pickerPinsBothWritersAndRestoredIDCannotBeResaved() throws {
+        defer { clean() }
+        let history = HistoryStore(root: root), vocals = VocalHistory(folder: voice)
+        let row = try sample(.guided)
+        #expect(history.saveVocal(row, vocals: vocals))
+
+        func whilePicking(_ source: VocalFiles.Source, _ category: ClearCategory) throws -> Data {
+            let deletion = try history.reviewClear(category, vocals: vocals)
+            let plan = try VocalFileReview(.export(source), history: history, vocals: vocals)
+            let document = try #require(try plan.confirm(grant: plan.id))
+            let other = try sample(.control)
+            withExtendedLifetime(document) {
+                #expect(throws: (any Error).self) { try history.reviewClear(category, vocals: vocals) }
+                #expect(throws: (any Error).self) { try deletion.confirm(history: history, vocals: vocals) }
+                #expect(!history.saveVocal(other, vocals: vocals))
+                #expect(throws: (any Error).self) {
+                    try VocalFileReview(.export(source), history: history, vocals: vocals)
+                }
+            }
+            return document.bytes
+        }
+
+        let data = try whilePicking(.device, .vocal(.guided))
+        #expect(vocals.summaries == [row])
+        try history.reviewClear(.vocal(.guided), vocals: vocals).confirm(history: history, vocals: vocals)
+        #expect(vocals.summaries.isEmpty)
+        #expect(try restore(data, history, vocals) == 1)
+        let saved = try Data(contentsOf: archive)
+        #expect(!history.saveVocal(row, vocals: vocals))
+        #expect(try whilePicking(.restored, .restoredVocal(.guided)) == saved)
+        #expect(try Data(contentsOf: archive) == saved)
+        let reopened = HistoryStore(root: root)
+        let device = VocalHistory(folder: voice)
+        #expect(!reopened.saveVocal(row, vocals: device))
+        #expect(device.summaries.isEmpty && !device.failed)
+        #expect(try reopened.restoredVocalRows(vocals: device).map(\.id) == [row.id])
+        try reopened.reviewClear(.restoredVocal(.guided), vocals: device).confirm(history: reopened, vocals: device)
+        #expect(reopened.saveVocal(row, vocals: device))
     }
 
     @Test func rejectCorruptOrInconsistentDocuments() throws {

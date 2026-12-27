@@ -26,6 +26,7 @@ struct VocalFilesView: View {
     @State private var picking = false
     @State private var exporting = false
     @State private var document: HistoryReportDocument?
+    @State private var exportLease: VocalHistory.ExportLease?
     @State private var notice: LocalizedStringKey?
 
     private var available: Bool { visible && phase == .active && history.vocalFileScope != nil }
@@ -99,13 +100,18 @@ struct VocalFilesView: View {
                 notice = "Could not verify the save. Check the destination before trying again."
             }
         }
-        .onChange(of: exporting) { if !exporting { document = nil } }
+        .onChange(of: exporting) {
+            if !exporting {
+                document = nil
+                exportLease = nil
+            }
+        }
         .onAppear { visible = true }
         .onDisappear { visible = false; reset() }
         .onChange(of: phase) { if phase != .active { reset() } }
         .onChange(of: history.vocalFileScope) { reset() }
-        .onChange(of: history.vocalRevision) { if review != nil || reader != nil { reset() } }
-        .onChange(of: vocals.revision) { if review != nil || reader != nil { reset() } }
+        .onChange(of: history.vocalRevision) { if review != nil || reader != nil || exporting { reset() } }
+        .onChange(of: vocals.revision) { if review != nil || reader != nil || exporting { reset() } }
     }
 
     @ViewBuilder private func preview(_ plan: VocalFileReview) -> some View {
@@ -177,7 +183,8 @@ struct VocalFilesView: View {
             let data = try plan.confirm(grant: grant)
             reset()
             if let data {
-                document = HistoryReportDocument(content: data, format: .json)
+                exportLease = data.lease
+                document = HistoryReportDocument(content: data.bytes, format: .json)
                 exporting = true
             } else { notice = "Restored on this device. Open History to review your records." }
         } catch { fail(error) }
@@ -193,6 +200,7 @@ struct VocalFilesView: View {
         picking = false
         exporting = false
         document = nil
+        exportLease = nil
         ticket = UUID()
     }
 

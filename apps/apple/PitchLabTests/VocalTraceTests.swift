@@ -66,7 +66,7 @@ struct VocalTraceTests {
         #expect(portable.save(control))
         let export = try VocalFileReview(.export(.device), history: owner, vocals: portable)
         #expect(export.excluded == 1 && export.file.rows.map(\.id) == [control.id])
-        let data = try #require(try export.confirm(grant: export.id))
+        let data = try #require(try export.confirm(grant: export.id)).bytes
         #expect(!String(decoding: data, as: UTF8.self).contains(saved.id.uuidString))
         #expect(portable.summaries == [control, saved])
         #endif

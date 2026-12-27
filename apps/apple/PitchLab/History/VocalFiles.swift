@@ -214,13 +214,20 @@ enum VocalTransfer {
         try history.checkVocalTransfer(next, including: file, vocals: vocals)
     }
 
-    func confirm(grant: UUID?) throws -> Data? {
+    struct Export {
+        let bytes: Data
+        let lease: VocalHistory.ExportLease
+    }
+
+    func confirm(grant: UUID?) throws -> Export? {
         guard live else { throw VocalFileIssue.stale }
         live = false
         guard grant == id else { throw VocalFileIssue.consent }
         try Task.checkCancellation()
         try verify()
-        if !restoring { return try file.bytes() }
+        if !restoring {
+            return try Export(bytes: file.bytes(), lease: vocals.beginFilesExport(reviewedAt: revision))
+        }
         if additions > 0 {
             try history.publishVocal(next, prior: prior, scope: scope, vocals: vocals,
                                      revision: revision, including: file)

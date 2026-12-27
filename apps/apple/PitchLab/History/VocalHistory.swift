@@ -305,6 +305,13 @@ final class VocalHistory {
         guard exportLease == nil, version == revision, !rows.isEmpty else { throw Failure.invalid }
         let current = try verifiedRows()
         guard rows.allSatisfy(current.contains) else { throw Failure.invalid }
+        return try beginFilesExport(reviewedAt: version)
+    }
+
+    // Restored copies never become device summaries. Pin the shared writer
+    // for either source until Files dismisses the reviewed document.
+    func beginFilesExport(reviewedAt version: UUID) throws -> ExportLease {
+        guard !failed, exportLease == nil, version == revision else { throw VocalFileIssue.stale }
         let lease = ExportLease()
         exportLease = lease
         return lease
