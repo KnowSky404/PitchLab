@@ -107,6 +107,36 @@ struct FixedEvidenceTests {
         #expect(cleared.groups.isEmpty && cleared.excluded == 5 && reopened.entries.count == 5)
     }
 
+    @Test func validOutOfBandReplacementCannotBypassSourceIsolation() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        for target in ["exchange", "files", "restored"] {
+            let location = root.appending(path: target)
+            let folder = location.appending(path: "manual")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let store = HistoryStore(root: location)
+            let (round, signal) = try PracticePlaybackTests.completed(mode: .assessment, scope: store.answerScope)
+            #expect(store.record(round, id: signal.id, playback: signal))
+            let entry = try #require(store.entries.first)
+            let stamp = try #require(store.evidenceStamp)
+            #expect(try read(store, .device(.init())).groups.count == 1)
+            let overlap = try source(entry.id.uuidString)
+            switch target {
+            case "exchange":
+                try ManualArchive(root: location).replaceExchange([overlap])
+            case "files":
+                let file = FilesLibrary(rows: [.init(score: entry, answers: nil)])
+                try file.bytes().write(to: folder.appending(path: FilesLibrary.filename))
+            default:
+                try DirectionExchange.encode([overlap], archive: .restored)
+                    .write(to: folder.appending(path: DirectionExchange.Archive.restored.filename))
+            }
+            #expect(stamp == store.evidenceStamp)
+            #expect(throws: (any Error).self) {
+                try store.fixedEvidence(.device(.init()), calendar: .current, stamp: stamp)
+            }
+        }
+    }
+
     @Test func simulatedCorruptAndConflictingReceiptsFailClosed() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = HistoryStore(root: root)

@@ -1078,6 +1078,14 @@ extension HistoryStore {
         try checkReservedIDs(plan.ids, vocals: vocals, excludingAnswers: excluded)
     }
 
+    private func rejectAccountFiles(_ keys: Set<String>) throws {
+        for name in try ClearFile.names(in: root) where name.hasPrefix("cache-") || name.hasPrefix("pending-") {
+            let reserved = try ClearFile.names(in: root.appending(path: name))
+            guard reserved.allSatisfy({ !keys.contains(ExchangeRow.key(($0 as NSString).deletingPathExtension)) })
+            else { throw ClearIssue.protected }
+        }
+    }
+
     private func checkReservedIDs(_ ids: Set<UUID>, vocals: VocalHistory,
                                   excludingAnswers: DirectionMode? = nil,
                                   clearingWeb keysToClear: Set<String>? = nil) throws {
@@ -1093,11 +1101,7 @@ extension HistoryStore {
         // the temporary state during its reversible swap.
         if keysToClear == nil { try verifyRestoredWeb() }
         let keys = keysToClear ?? Set(ids.map(\.uuidString))
-        for name in try ClearFile.names(in: root) where name.hasPrefix("cache-") || name.hasPrefix("pending-") {
-            let reserved = try ClearFile.names(in: root.appending(path: name))
-            guard reserved.allSatisfy({ !keys.contains(ExchangeRow.key(($0 as NSString).deletingPathExtension)) })
-            else { throw ClearIssue.protected }
-        }
+        try rejectAccountFiles(keys)
         guard try manual.loadExchange() == exchange,
               keys.isDisjoint(with: exchange.map(\.id)),
               keysToClear != nil || keys.isDisjoint(with: restoredSessions.map(\.id)),
@@ -1403,6 +1407,12 @@ extension HistoryStore {
     /// One deliberate, read-only operation on the same actor as restore, account changes and clearing.
     func fixedEvidence(_ filter: EvidenceFilter, calendar: Calendar, stamp: EvidenceStamp) throws -> FixedEvidence {
         guard stamp == evidenceStamp else { throw ManualError.conflict }
+        // A second archive may have been replaced since launch without touching the
+        // in-process revision. Recheck all Direction sources before using their IDs.
+        try verifyRestoredWeb()
+        let library = try checkedLibrary()
+        guard try manual.loadExchange() == exchange else { throw ManualError.conflict }
+        let legacy = try manual.applePreimage().map(ManualBackup.decode) ?? []
         let result: FixedEvidence
         let ids: Set<String>
         switch filter {
@@ -1411,13 +1421,11 @@ extension HistoryStore {
                 $0.mode == .assessment &&
                 selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
             }
-            let legacy = try manual.applePreimage().map(ManualBackup.decode) ?? []
             ids = Set(selected.map { $0.id.uuidString })
             guard ids.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
             result = try FixedEvidence.device(selected, scores: device, answers: answers(for: .assessment),
                                               imported: Set(legacy.map(\.id)))
         case .web(let filters):
-            try verifyRestoredWeb()
             var report = FixedEvidence()
             var seen = Set<String>()
             for archive in [WebRestoreArchive.direction, .sessions] {
@@ -1427,15 +1435,24 @@ extension HistoryStore {
                 }
                 try report.includeWeb(rows, archive: archive)
             }
-            guard seen.isDisjoint(with: local.map({ $0.id.uuidString })) else { throw ManualError.conflict }
+            guard seen.isDisjoint(with: local.map({ $0.id.uuidString })),
+                  seen.isDisjoint(with: legacy.map({ $0.id.uuidString })) else { throw ManualError.conflict }
+            // Never construct a filename from an opaque Web ID.
+            let uuidKeys = Set(seen.compactMap(UUID.init(uuidString:)))
+            if !uuidKeys.isEmpty {
+                for name in try ClearFile.names(in: device.url) {
+                    if let id = UUID(uuidString: ExchangeRow.key((name as NSString).deletingPathExtension)),
+                       uuidKeys.contains(id) { throw ManualError.conflict }
+                }
+            }
             ids = seen
             result = report
         }
         guard ids.isDisjoint(with: exchange.map(\.id)),
-              ids.isDisjoint(with: importedFiles.rows.map { $0.id.uuidString }),
+              ids.isDisjoint(with: library.rows.map { $0.id.uuidString }),
               ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs().map(\.uuidString))
         else { throw ManualError.conflict }
-        try manual.rejectAccountKeys(Array(ids))
+        try rejectAccountFiles(ids)
         guard stamp == evidenceStamp else { throw ManualError.conflict }
         return result
     }
