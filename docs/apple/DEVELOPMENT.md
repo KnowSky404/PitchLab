@@ -109,6 +109,12 @@ If checking the local archive detects damage or a replacement, the current sessi
 
 Use WebRestoreTests for version, conflict, readback failure, account, relaunch and undo coverage. Exercise WebRestoreUITests on both simulator families. Separately verify the Files flow with a synthetic Web writer backup, cancel the first preview, confirm the second, restart and open full Direction trials and vocal outcomes from History. Test export cancellation, reimport the exported JSON twice into an isolated Web store and compare every trial and the original preferences. Check both languages and confirm iPad headings appear below the top tabs. Verify that undo removes only the new copies and that the exchange and native histories remain unchanged. Use disposable data and never point a test at a personal document.
 
+### Clear restored Web groups
+
+In Settings → Clear local training data, review one group within one archive. The original Direction-only store (`restored-web-v1.json`) and mixed store (`web-sessions-local-v1.json`) are separate even for the same exercise. Match the verified protocol, practice or assessment mode and vocal feedback policy. IDs are case-sensitive opaque Web keys except for canonical UUID aliases. Keep other rows and their source strings intact. Recheck both file identities, local scope and revision before the swap, verify the other archive during publication and compensate detected errors. Keep an external copy for recovery. No crash-proof transaction or erasure of external copies is promised. See the [category matrix](WEB_PARITY.md).
+
+Use WebClearTests for collision, cancellation, replacement, compensating swap and relaunch checks. For FilesBackupUITests/testOnlyConfirmedWebGroupInOneArchiveIsRemoved use the isolated local Files setup below. Add `PitchLabLegacy.json`, a v1 snapshot with just the Direction row from PitchLabMixed, replacing its session ID and corresponding trial prefixes with `Legacy.alpha`. Confirm the mixed unassisted group shows one round and three trials. Background the review and check that authorization expires. Confirm a fresh removal, relaunch, check the empty group and cancel the two independent Direction practice previews. Never run destructive checks on learner data.
+
 ## Back up settings and completed rounds in Files
 
 With iCloud sync off, open **Settings → Backup and restore**. Review the five values (appearance, reference volume as an integer percent, practice difficulty, solfège and goal) and record counts. Continue to Files only after reviewing the destination. Both formats are plaintext. A Files provider can copy or sync them. Choosing a file here never starts provider sync in PitchLab.
@@ -134,7 +140,7 @@ The separate `pitchlab-apple-vocal.json` contains a payload (format `pitchlab-ap
 
 ### Synthetic Files acceptance
 
-Run FilesBackupTests with the related Web restore, preference, answer and Files suites. For positive picker tests use English system Files on a disposable simulator only. In its local File Provider Storage seed the following three synthetic files, then prefix xcodebuild test with `TEST_RUNNER_PITCHLAB_FILES_FIXTURE=isolated` and select `PitchLabUITests/FilesBackupUITests`. Never use an account-backed path.
+Run FilesBackupTests with the related Web restore, preference, answer and Files suites. For positive picker tests use English system Files on a disposable simulator only. In its local File Provider Storage seed the following synthetic files, then prefix xcodebuild test with `TEST_RUNNER_PITCHLAB_FILES_FIXTURE=isolated` and select `PitchLabUITests/FilesBackupUITests`. Never use an account-backed path.
 
 1. `PitchLabMixed.json` is a frozen Web v2 repository snapshot with the Web Direction row from the shared Direction exchange vector plus the five Web vocal rows in `PitchLabTests/Fixtures/web-vocal-v2.txt`. Settings are dark, 44, 1200, false and 80 in writer order.
 2. `PitchLabApple.json` is a canonical Apple v2 backup with those settings and ten synthetic practice summaries (unique UUIDs, 1200 cents, seven correct).

@@ -10,10 +10,12 @@ private extension ClearCategory {
         case .direction(_, .assessment, true): "Assessment answers only"
         case .direction(_, .practice, false): "Practice scores and attached details"
         case .direction(_, .assessment, false): "Assessment scores and attached details"
-        case .vocal(.control), .restoredVocal(.control): "Pitch Control"
-        case .vocal(.guided), .restoredVocal(.guided): "Matching · Guided"
-        case .vocal(.delayed), .restoredVocal(.delayed): "Matching · Delayed"
-        case .vocal(.unassisted), .restoredVocal(.unassisted): "Matching · Unassisted"
+        case .web(_, .practice): "Pitch Direction · Practice"
+        case .web(_, .assessment): "Pitch Direction · Assessment"
+        case .web(_, .control), .vocal(.control), .restoredVocal(.control): "Pitch Control"
+        case .web(_, .guided), .vocal(.guided), .restoredVocal(.guided): "Matching · Guided"
+        case .web(_, .delayed), .vocal(.delayed), .restoredVocal(.delayed): "Matching · Delayed"
+        case .web(_, .unassisted), .vocal(.unassisted), .restoredVocal(.unassisted): "Matching · Unassisted"
         }
     }
 
@@ -22,6 +24,8 @@ private extension ClearCategory {
         case .direction(.device, _, _): "On-device Pitch Direction"
         case .direction(.scores, _, _): "Imported Apple scores · v1"
         case .direction(.files, _, _): "Restored Apple rounds · v2"
+        case .web(.direction, _): "Restored Web · Direction-only archive"
+        case .web(.sessions, _): "Restored Web · Mixed archive"
         case .vocal: "On-device vocal summaries"
         case .restoredVocal: "Restored Apple vocal summaries"
         }
@@ -31,6 +35,7 @@ private extension ClearCategory {
         switch self {
         case .direction(let source, let mode, let details):
             "\(source.rawValue)-\(mode.rawValue)-\(details ? "answers" : "scores")"
+        case .web(let source, let group): "web-\(source == .direction ? "direction" : "sessions")-\(group.rawValue)"
         case .vocal(let mode): "voice-\(mode.rawValue)"
         case .restoredVocal(let mode): "restored-voice-\(mode.rawValue)"
         }
@@ -80,6 +85,8 @@ struct LocalClearView: View {
                         choice(.restoredVocal(.unassisted), current)
                     } header: { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
                 }
+                web(.direction, current)
+                web(.sessions, current)
                 exclusions
             }
         }
@@ -91,6 +98,9 @@ struct LocalClearView: View {
         .onDisappear { visible = false; reset() }
         .onChange(of: phase) { if phase != .active { reset() } }
         .onChange(of: history.fileScope) { if review != nil { reset() } }
+        .onChange(of: history.restoreRevision) {
+            if case .web = review?.scope.category { reset() }
+        }
     }
 
     private func message(_ text: LocalizedStringKey) -> some View {
@@ -98,7 +108,7 @@ struct LocalClearView: View {
     }
 
     private var exclusions: some View {
-        Text("Keeps other groups, unfinished sessions, settings, Web and shared archives, iCloud, pending sync and external copies. Manage restored Web sessions separately in History.", tableName: "LocalClear")
+        Text("Keeps other groups and archives, unfinished sessions, settings, shared records, iCloud, pending sync and external copies. Remove single restored Web rounds in History.", tableName: "LocalClear")
             .font(.footnote).pitchRow()
     }
 
@@ -110,6 +120,18 @@ struct LocalClearView: View {
             }
         } header: {
             Text(ClearCategory.direction(source, .practice, detailsOnly: false).sourceLabel, tableName: "LocalClear")
+        }
+    }
+
+    @ViewBuilder private func web(_ source: WebRestoreArchive, _ current: UUID) -> some View {
+        if !history.sessions(in: source).isEmpty {
+            Section {
+                ForEach(source.clearGroups, id: \.rawValue) { group in
+                    choice(.web(source, group), current)
+                }
+            } header: {
+                Text(ClearCategory.web(source, .practice).sourceLabel, tableName: "LocalClear")
+            }
         }
     }
 
@@ -136,7 +158,13 @@ struct LocalClearView: View {
         Section {
             Text(scope.category.label, tableName: "LocalClear").font(.headline)
                 .accessibilityIdentifier("clear-selection")
-            count("Summaries to remove", scope.removedScores, "scores")
+            if case .web = scope.category {
+                count("Completed Web rounds to remove", scope.removedScores, "scores")
+                count("Answer sets to remove", scope.answerSets, "answers")
+                count("Trials with pitch traces", scope.traces, "traces")
+            } else {
+                count("Summaries to remove", scope.removedScores, "scores")
+            }
             if case .direction = scope.category {
                 count("Answer sets to remove", scope.answerSets, "answers")
                 if scope.removedScores == 0 {
@@ -147,11 +175,20 @@ struct LocalClearView: View {
                 count("Summaries with additional indicators", scope.indicators, "indicators")
             }
             count("Trials to remove", scope.trials, "trials")
-            count("Rounds with saved conditions or setup", scope.conditions, "conditions")
+            if case .web = scope.category {
+                count("Rounds with condition notes", scope.conditions, "conditions")
+                Text("This removes entire rounds in this archive, including task settings, results, any capture details, notes and pitch traces.", tableName: "LocalClear")
+            } else {
+                count("Rounds with saved conditions or setup", scope.conditions, "conditions")
+            }
         } header: { Text(scope.category.sourceLabel, tableName: "LocalClear") }
         .pitchRow().privacySensitive()
         exclusions
-        Text("This cannot be undone here. Interrupted multi-file removal may leave some changes in place.", tableName: "LocalClear").pitchRow()
+        if case .web = scope.category {
+            Text("This cannot be undone here. Only the selected archive changes.", tableName: "LocalClear").pitchRow()
+        } else {
+            Text("This cannot be undone here. Interrupted multi-file removal may leave some changes in place.", tableName: "LocalClear").pitchRow()
+        }
         Button(role: .destructive) {
             guard visible, phase == .active, review?.id == plan.id else { return }
             do {

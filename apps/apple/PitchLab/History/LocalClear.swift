@@ -6,6 +6,7 @@ enum ClearCategory: Equatable {
     case direction(Source, DirectionMode, detailsOnly: Bool)
     case vocal(VocalSummary.Mode)
     case restoredVocal(VocalSummary.Mode)
+    case web(WebRestoreArchive, WebClearGroup)
 }
 
 enum ClearIssue: Error { case empty, busy, protected, changed, recovery }
@@ -17,6 +18,8 @@ struct ClearScope: Equatable {
     var files: [ClearFile] = []
     var retainedScores: [ClearFile] = []
     var ids: Set<UUID> = []
+    var webKeys: Set<String> = []
+    var webRevision: UUID?
     var removedScores = 0
     var answerSets = 0
     var trials = 0

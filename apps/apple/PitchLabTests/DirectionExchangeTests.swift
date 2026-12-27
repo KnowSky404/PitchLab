@@ -193,26 +193,27 @@ struct DirectionExchangeTests {
         }
     }
 
+    func assessment(increases: Int, replays: Int) throws -> Data {
+        let trials = (1...20).map { i in
+            let higher = i <= increases
+            let hz = higher ? 880 : 220
+            let cents = higher ? 1200 : -1200
+            let answer = higher ? "higher" : "lower"
+            return #"{"order":\#(i),"trialId":"a-\#(i)","firstHz":440,"secondHz":\#(hz),"signedCents":\#(cents),"# +
+                #""response":"\#(answer)","correct":true,"responseTimeMs":90,"replayCount":\#(replays),"valid":true,"reason":null}"#
+        }
+        let source = #"{"schemaVersion":1,"appVersion":"1","sessionId":"a","module":"direction","protocol":{"# +
+            #""protocolId":"pitch-direction","protocolVersion":1,"mode":"assessment","difficulty":1200,"# +
+            #""minHz":110,"maxHz":880,"tuningHz":440,"waveform":"sine","durationMs":400,"gapMs":200,"# +
+            #""attackMs":12,"releaseMs":25,"gainPolicy":"fixed","peakGain":0.16,"replay":false,"feedback":"final","trialCount":20},"# +
+            #""volume":50,"gain":0.08,"volumeChange":null,"startedAt":"2027-01-01T00:00:00.000Z","endedAt":"2027-01-01T00:00:30.000Z","# +
+            #""durationMs":30000,"status":"completed","trials":[\#(trials.joined(separator: ","))],"summary":{"valid":20,"invalid":0,"# +
+            #""answered":20,"correct":20,"omissions":0,"accuracy":1,"meanMs":90,"medianMs":90}}"#
+        return try wire(source)
+    }
+
     @Test func assessmentRequiresBothBalanceAndOneListen() throws {
         // Every response is correct, even in the unbalanced control.
-        func assessment(increases: Int, replays: Int) throws -> Data {
-            let trials = (1...20).map { i in
-                let higher = i <= increases
-                let hz = higher ? 880 : 220
-                let cents = higher ? 1200 : -1200
-                let answer = higher ? "higher" : "lower"
-                return #"{"order":\#(i),"trialId":"a-\#(i)","firstHz":440,"secondHz":\#(hz),"signedCents":\#(cents),"# +
-                    #""response":"\#(answer)","correct":true,"responseTimeMs":90,"replayCount":\#(replays),"valid":true,"reason":null}"#
-            }
-            let source = #"{"schemaVersion":1,"appVersion":"1","sessionId":"a","module":"direction","protocol":{"# +
-                #""protocolId":"pitch-direction","protocolVersion":1,"mode":"assessment","difficulty":1200,"# +
-                #""minHz":110,"maxHz":880,"tuningHz":440,"waveform":"sine","durationMs":400,"gapMs":200,"# +
-                #""attackMs":12,"releaseMs":25,"gainPolicy":"fixed","peakGain":0.16,"replay":false,"feedback":"final","trialCount":20},"# +
-                #""volume":50,"gain":0.08,"volumeChange":null,"startedAt":"2027-01-01T00:00:00.000Z","endedAt":"2027-01-01T00:00:30.000Z","# +
-                #""durationMs":30000,"status":"completed","trials":[\#(trials.joined(separator: ","))],"summary":{"valid":20,"invalid":0,"# +
-                #""answered":20,"correct":20,"omissions":0,"accuracy":1,"meanMs":90,"medianMs":90}}"#
-            return try wire(source)
-        }
         let decoded = try DirectionExchange.decode(assessment(increases: 10, replays: 0))
         #expect(decoded.first?.mode == .assessment)
         #expect(decoded.first?.correct == 20)
