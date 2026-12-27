@@ -242,6 +242,8 @@ final class DirectionTests: XCTestCase {
                 if index == 1 {
                     let feedback = app.descendants(matching: .any)["direction-feedback"].firstMatch
                     XCTAssertTrue(feedback.label.contains("700"))
+                    XCTAssertFalse(app.staticTexts["practice-hum"].exists)
+                    XCTAssertFalse(app.staticTexts["practice-last-pair"].exists)
                     capture("Feedback")
                 }
                 app.buttons["next-pair"].tap()
@@ -250,6 +252,23 @@ final class DirectionTests: XCTestCase {
         let score = app.staticTexts["correct-count"]
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "5 / 10")
+        let heading = app.staticTexts["practice-complete"]
+        let last = app.staticTexts["practice-last-pair"]
+        let verdict = app.descendants(matching: .any)["direction-feedback"].firstMatch
+        let cue = app.staticTexts["practice-hum"]
+        XCTAssertTrue(heading.isHittable)
+        XCTAssertEqual(heading.label, english ? "Practice complete" : "练习已完成")
+        XCTAssertEqual(last.label, english ? "Last pair" : "最后一题")
+        XCTAssertLessThan(heading.frame.midY, score.frame.midY)
+        XCTAssertLessThan(score.frame.midY, last.frame.midY)
+        XCTAssertLessThan(last.frame.midY, verdict.frame.midY)
+        XCTAssertLessThan(verdict.frame.midY, cue.frame.midY)
+        let higher = verdict.label.contains(english ? "The second tone was higher." : "第二个音更高。")
+        let lower = verdict.label.contains(english ? "The second tone was lower." : "第二个音更低。")
+        XCTAssertNotEqual(higher, lower)
+        let motion = english ? (higher ? "hum upward" : "hum downward") : (higher ? "往上哼" : "往下哼")
+        XCTAssertTrue(cue.label.contains(motion))
+        XCTAssertTrue(cue.label.contains(english ? "stop if uncomfortable" : "不舒服就停下"))
         let retryRows = app.descendants(matching: .any).matching(identifier: "practice-retried-pairs")
         XCTAssertEqual(retryRows.count, 1)
         let retried = retryRows.firstMatch
@@ -275,6 +294,9 @@ final class DirectionTests: XCTestCase {
         XCTAssertLessThan(retried.frame.midY, timing.frame.midY)
         XCTAssertTrue(app.staticTexts[interrupt ? "answers-unavailable" : "answers-saved"].exists)
         capture("Summary")
+        for _ in 0..<5 where !cue.isHittable { app.swipeUp() }
+        XCTAssertTrue(cue.isHittable)
+        capture("LastPair")
         let review = app.buttons["practice-trial-review"]
         XCTAssertTrue(review.exists)
         let firstTrial = app.descendants(matching: .any)["practice-review-trial-1"].firstMatch
@@ -421,6 +443,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["round-status"].label, "Abandoned round")
         XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 1 · Invalid pairs: 0")
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertFalse(app.staticTexts["practice-hum"].exists)
         XCTAssertFalse(app.buttons["practice-trial-review"].exists)
 
         if silent {
@@ -436,6 +459,7 @@ final class DirectionTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 1 · Invalid pairs: 0")
             XCTAssertFalse(app.buttons["next-pair"].exists)
             XCTAssertFalse(app.staticTexts["correct-count"].exists)
+            XCTAssertFalse(app.staticTexts["practice-hum"].exists)
         }
 
         app.buttons["reset-round"].tap()
@@ -450,6 +474,7 @@ final class DirectionTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["round-validity"].label, "Valid pairs: 0 · Invalid pairs: 1")
         XCTAssertFalse(app.buttons["replay-pair"].exists)
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertFalse(app.staticTexts["practice-hum"].exists)
         history(app)
         XCTAssertTrue(app.staticTexts["No sessions yet"].waitForExistence(timeout: 5))
         capture("HistoryAfterInterrupt")
@@ -477,6 +502,8 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "10 / 20")
         XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].exists)
+        XCTAssertFalse(app.staticTexts["practice-hum"].exists)
+        XCTAssertFalse(app.staticTexts["practice-last-pair"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-median-time"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["practice-retried-pairs"].exists)
         XCTAssertFalse(app.buttons["practice-trial-review"].exists)

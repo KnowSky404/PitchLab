@@ -32,6 +32,9 @@ struct DirectionView: View {
     @State private var confirmPause = false
     @State private var confirmDiscard = false
 
+    @AccessibilityFocusState private var completionFocused: Bool
+    @State private var scroll = ScrollPosition()
+
     private var level: Int { setupState.level(preference: preferredLevel) }
 
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
@@ -76,6 +79,12 @@ struct DirectionView: View {
             .padding(22)
             .frame(maxWidth: 660)
             .frame(maxWidth: .infinity)
+        }
+        .scrollPosition($scroll)
+        .onChange(of: previous == 0 && round?.practiceFinishDirection != nil) { _, finished in
+            guard finished, visible, scene == .active else { return }
+            scroll.scrollTo(edge: .top)
+            completionFocused = true
         }
         .pitchPage()
         .navigationTitle(topTabs ? Text(verbatim: "") : title)
@@ -382,7 +391,15 @@ struct DirectionView: View {
             LabeledContent("Answers submitted", value: String(previous + session.answered))
         } else if let result = session.result {
             VStack(spacing: 12) {
-                Text("Round complete").font(.title2.bold())
+                if session.mode == .practice {
+                    Text("Practice complete")
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($completionFocused)
+                        .accessibilityIdentifier("practice-complete")
+                } else {
+                    Text("Round complete").font(.title2.bold())
+                }
                 Text(verbatim: "\(result.correct) / \(result.answered)")
                     .font(.largeTitle.bold().monospacedDigit())
                     .accessibilityIdentifier("correct-count")
@@ -425,8 +442,22 @@ struct DirectionView: View {
                     .accessibilityIdentifier("history-save-error")
             }
             if session.mode == .practice {
-                Text("Last pair").font(.headline)
-                feedback(session)
+                Divider()
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Last pair")
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("practice-last-pair")
+                    feedback(session)
+                    if let direction = session.practiceFinishDirection {
+                        Text(direction == .higher
+                             ? "If you like, gently hum upward in a comfortable range without matching the notes, and stop if uncomfortable."
+                             : "If you like, gently hum downward in a comfortable range without matching the notes, and stop if uncomfortable.")
+                            .foregroundStyle(Color.pitchMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("practice-hum")
+                    }
+                }
                 if recentDetailAvailable, let trials = session.completedPracticeTrials {
                     recentTrialReview(trials)
                 }
@@ -682,5 +713,14 @@ struct DirectionView: View {
         round?.end(cancellingPlayback: cancellingPlayback)
         if session.phase == .playing { player.stop() }
         updateAttempt()
+    }
+}
+
+extension DirectionRound {
+    /// Only a final, answered practice pair can supply a direction. Never use the learner's guess.
+    var practiceFinishDirection: DirectionAnswer? {
+        guard mode == .practice, phase == .completed, status == .completed,
+              answered == DirectionMode.practice.trialCount, invalidPairs == 0 else { return nil }
+        return feedback?.direction
     }
 }
