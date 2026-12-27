@@ -60,10 +60,16 @@ actor ToneOutput: ToneSink {
             if case .schedule(let plan) = tone {
                 let preview = plan.frameCount == ToneWave.rate * 2 / 5
                 let pair = plan.frameCount == ToneWave.rate
-                guard (pair && SilentDirectionPlayback.comparison) ||
+                let distance = plan.frameCount == ToneWave.rate * 26 / 10
+                guard ((distance || pair) && SilentDirectionPlayback.gapPractice) ||
+                      (pair && SilentDirectionPlayback.comparison) ||
                       ((preview || pair) && SilentDirectionPlayback.listening)
                 else { throw PlaybackError.incomplete }
                 _ = try plan.waveData()
+                if distance {
+                    try await SilentDirectionPlayback.waitForPair(duration: .milliseconds(2600))
+                    return
+                }
                 if preview {
                     try await Task.sleep(for: .milliseconds(400))
                     try Task.checkCancellation()

@@ -28,11 +28,16 @@ enum SilentDirectionPlayback {
         return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-listening=" + session)
     }
 
+    static var gapPractice: Bool {
+        guard let session else { return false }
+        return ProcessInfo.processInfo.arguments.contains("--pitchlab-silent-gaps=" + session)
+    }
+
     enum Failure: Error { case timedOut }
 
-    /// Match the pair's 400 + 200 + 400 ms envelope. A suspended task must
+    /// Wait for the whole prompt, including gaps between pairs. A suspended task must
     /// not report success after the real player's four-second watchdog.
-    static func waitForPair() async throws {
+    static func waitForPair(duration: Duration = .seconds(1)) async throws {
         #if targetEnvironment(simulator)
         // Cancellation tests must never pass just because the one-second
         // simulation completed while XCTest was switching tabs or apps.
@@ -42,7 +47,7 @@ enum SilentDirectionPlayback {
         }
         #endif
         let start = ContinuousClock.now
-        try await Task.sleep(for: .seconds(1))
+        try await Task.sleep(for: duration)
         try Task.checkCancellation()
         try checkDeadline(elapsed: start.duration(to: .now))
     }

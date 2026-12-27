@@ -66,7 +66,7 @@ Apple rounds every absolute boundary to the nearest 48 kHz frame, ties away from
 
 Call TonePlayer.playSchedule after a user action. Retain the returned ID to stop only this request on navigation or loss of the owning scene. Check the exercise generation again in the completion handler. A rejected request can fail immediately. Replacement, capture ownership, interruption, route loss, app inactivity and volume edits invalidate playback. Only successful delegate completion can start an answer clock. The verified buffer duration plus four seconds is a failure deadline. Never derive a response time from the requested duration.
 
-Run PitchLabTests/ToneScheduleTests and PitchLabTests/ScheduledPlaybackTests on both disposable simulators. These tests inspect PCM, decode without playback, and control callback delivery with an isolated output. The silent UI fixture rejects schedules unless the simulator also has the explicit matching comparison token and a one-second buffer. Check legacy controls through the [silent workflows](../VALIDATION.md#native-apple). Device latency, acoustic isolation and perceived loudness require separate hardware checks. No measured SPL or hearing threshold follows from these digital values.
+Run PitchLabTests/ToneScheduleTests and PitchLabTests/ScheduledPlaybackTests on both disposable simulators. These tests inspect PCM, decode without playback, and control callback delivery with an isolated output. Silent simulator schedules require a matching module token and duration. Comparison accepts only a one-second buffer. Check legacy controls through the [silent workflows](../VALIDATION.md#native-apple). Device latency, acoustic isolation and perceived loudness require separate hardware checks. No measured SPL or hearing threshold follows from these digital values.
 
 ## Adaptive pitch and guided notes
 
@@ -76,6 +76,17 @@ From Home or Training, choose **Adaptive pitch practice** or **Guided note ident
 - [Guided notes v1](../../src/domain/training/guidedNotes.ts) uses C4 followed by E4/G4 or D4/F4/A4 at A4 = 440 Hz. Preview individual notes before starting. Practice has four presentations per note, two optional replays and immediate feedback. Assessment has eight presentations per note, no replay and no feedback until completion. Inspect the final total, per-target mistakes and ordered answers. Counts and preview memory can inform guesses. Results cannot establish absolute pitch or general proficiency.
 
 Run AdaptivePracticeTests and GuidedNotesTests in PitchLabCore. Test ListeningSessionTests, ScheduledPlaybackTests and ListeningTests on isolated simulators with the Debug silent guard. Check stop during playback, between-pair interruption, stale input, blocked capture, scene loss, large text, both languages and sizes. Compare the seeded target lists and all 26,449 terminal adaptive paths against the original Web modules. Audio quality and spoken accessibility require separate hardware checks. To roll back, revert these views, state machines and test-only fixtures together. No stored data needs migration.
+
+## Pitch distance and interval practice
+
+From Home or Training open **Pitch distance practice** or **Interval practice**. These are [G1 and G2 practice protocols](../WEB_SPEC_0.4-0.5.md#g1--pitch-distance-practice). The app creates four prompts per possible answer in order, then shuffles the full block with bounded unbiased UInt32 draws. Each question requires an explicit play. A completed playback enables one response or up to two replays of the same prompt. The last response ends the block with its own feedback only. Neither exercise offers an assessment, total score, history, export or sync.
+
+- **Pitch distance** uses the [Web mappings](../../src/domain/training/relativeDistance.ts) and asks which pair spans 700 cents instead of 300. The two starts are independent, with replacement. Four tones start at 0, 600, 1,600 and 2,200 ms in one 2.6 s buffer. Either direction is valid. Recognizing one pair can reveal the answer.
+- **Interval practice** follows the [ascending pairs](../../src/domain/training/intervals.ts) from random MIDI 48–71. Choose minor third and perfect fifth (8 questions) or include perfect fourth (12). The tones start at 0 and 600 ms. Feedback shows the actual name, semitones, cents and a seven-step ruler only after a response. Extreme end pitches and counting can give clues. Guess rates describe uniform guesses only.
+
+Both use the same 400 ms sine events and gain envelope as guided notes. Stop or interruption discards unfinished work and counts unanswered questions. Losing the scene, leaving or changing volume also clears the completed feedback. Revert the two exercises and their scheduler adapter together. There is no data migration.
+
+Run SwiftPM and both simulator destinations from the setup above. Include GapPracticeTests, ListeningSessionTests and ListeningTests. For the new silent UI paths, the isolated history UUID must match both the silent direction and silent gaps flags. Check first and second pair order, exact replays, concealed distances, post-answer diagram, changing the set, last feedback, background cancellation, Chinese and English, light and dark, and large text. The fixture never plays audio. Verify physical output, route changes and spoken VoiceOver separately.
 
 ## Pitch and amplitude
 

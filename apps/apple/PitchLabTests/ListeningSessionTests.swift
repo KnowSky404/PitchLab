@@ -196,3 +196,116 @@ struct ListeningSessionTests {
         #expect(notes.run == nil && !notes.stopped && notes.missing == nil)
     }
 }
+
+extension ListeningSessionTests {
+    @Test func gapSchedulesMatchWholeWebBuffer() throws {
+        let distance = try PitchDistance { 0 }
+        let interval = try IntervalPractice { 0 }
+        for pairs in [distance.playingPairs, interval.playingPairs] {
+            let hz = pairs.flatMap { [$0.firstHz, $0.secondHz] }
+            let events = zip([0.0, 600, 1600, 2200], hz).map {
+                ToneSchedule.Event(onsetMs: $0, durationMs: 400, attackMs: 12, releaseMs: 25,
+                                   frequencyHz: $1, peakGain: 0.12)
+            }
+            for volume in [1, 35, 100] {
+                let scheduled = try ToneSchedule.listening(pairs: pairs, volume: volume)
+                let expected = try ToneSchedule(events, volume: volume).waveData()
+                let actual = try scheduled.waveData()
+                #expect(actual == expected)
+                #expect(scheduled.frameCount == (pairs.count == 2 ? 124_800 : 48_000))
+            }
+        }
+        #expect(throws: ListeningError.transition) { try ToneSchedule.listening(pairs: [], volume: 10) }
+        let tooMany = distance.playingPairs + interval.playingPairs
+        #expect(throws: ListeningError.transition) { try ToneSchedule.listening(pairs: tooMany, volume: 10) }
+    }
+
+    @Test func distanceReplayInvalidationsAndLateCompletion() async throws {
+        let output = ControlledOutput(), center = NotificationCenter()
+        let player = TonePlayer(output: output, center: center)
+        let s = ListeningSession<PitchDistance>()
+        defer { s.leave() }
+        s.update(player: player, active: true, volume: 0.35)
+        let begin = ListeningSession<PitchDistance>.Action.start { try PitchDistance { 0 } }
+        let lease = UUID()
+        #expect(await player.reserveForMonitor(lease))
+        s.send(begin, from: s.revision)
+        #expect(s.failed && s.run == nil && player.ownsMonitor(lease))
+        player.releaseMonitor(lease)
+        s.send(begin, from: s.revision)
+        try await wait { await output.starts == 1 }
+        let playing = s.revision
+        s.send(.answer(.first), from: playing)
+        s.send(.more, from: playing)
+        #expect(s.run?.phase == .playing && s.run?.feedback == nil)
+        s.send(.stop, from: playing)
+        #expect(s.stopped && !s.failed && s.missing == 8)
+        s.send(begin, from: s.revision)
+        await output.finish(0)
+        try await wait { await output.starts == 2 }
+        #expect(s.run?.phase == .playing)
+        let first = s.run?.playingPairs
+        await output.finish(1)
+        try await wait { s.run?.phase == .ready }
+        let ready = s.revision
+        s.send(.more, from: ready)
+        try await wait { await output.starts == 3 }
+        #expect(s.run?.playingPairs == first && s.run?.replays == 1)
+        await output.finish(2)
+        try await wait { s.run?.phase == .ready }
+        s.send(.answer(.first), from: ready)
+        #expect(s.run?.phase == .ready)
+        let current = s.revision
+        s.send(.answer(.second), from: current)
+        s.send(.answer(.first), from: current)
+        #expect(s.run?.feedback?.choice == .second)
+        let next = s.revision
+        center.post(name: AVAudioSession.routeChangeNotification, object: nil)
+        s.send(.more, from: next)
+        #expect(s.run == nil && s.missing == 7 && s.failed)
+        s.update(player: player, active: false, volume: 0.35)
+        #expect(!s.failed && s.missing == 7)
+    }
+
+    @Test func intervalSetupAndFinalResultExpire() async throws {
+        let output = ControlledOutput(), center = NotificationCenter()
+        let player = TonePlayer(output: output, center: center)
+        let s = ListeningSession<IntervalPractice>()
+        defer { s.leave() }
+        let begin = ListeningSession<IntervalPractice>.Action.start { try IntervalPractice { 0 } }
+        s.update(player: player, active: true, volume: 0.35)
+        let stale = s.revision
+        s.send(.configure { s.dismissSetupNotice() }, from: stale)
+        s.send(begin, from: stale)
+        #expect(s.run == nil)
+        s.send(begin, from: s.revision)
+        try await wait { await output.starts == 1 }
+        await output.finish(0, success: false)
+        try await wait { s.failed }
+        #expect(s.run == nil && s.missing == 8)
+        s.send(begin, from: s.revision)
+        try await wait { await output.starts == 2 }
+        await output.finish(1)
+        try await wait { s.run?.phase == .ready }
+        let ready = s.revision
+        center.post(name: AVAudioSession.interruptionNotification, object: nil)
+        s.send(.answer(.minorThird), from: ready)
+        #expect(s.run == nil && s.missing == 8)
+        s.send(begin, from: s.revision)
+        for i in 2..<10 {
+            try await wait { await output.starts == i + 1 }
+            await output.finish(i)
+            try await wait { s.run?.phase == .ready }
+            s.send(.answer(.minorThird), from: s.revision)
+            if i < 9 { s.send(.more, from: s.revision) }
+        }
+        #expect(s.run?.phase == .done && s.run?.feedback != nil)
+        s.update(player: player, active: true, volume: 0.36)
+        #expect(s.run == nil && !s.stopped && s.missing == nil && !s.failed)
+        s.send(begin, from: s.revision)
+        try await wait { await output.starts == 11 }
+        s.leave()
+        await output.finish(10)
+        #expect(s.run == nil && s.percent == nil)
+    }
+}
