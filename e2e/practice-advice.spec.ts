@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { round } from "../tests/practice-fixture";
@@ -497,7 +498,7 @@ for (const english of [false, true]) {
     for (const width of [320, 160]) {
       await page.setViewportSize({ width, height: 360 });
       await page.locator(".lower summary").last().focus();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(action).toBeFocused();
       expect(
         await action.evaluate((el) => {

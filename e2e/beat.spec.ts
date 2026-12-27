@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 import { quickBack } from "./quickBack";
@@ -101,7 +102,7 @@ test("both answers use one deadline, neutral controls, exact replay and immediat
       await page.keyboard.up("Space");
       await page.keyboard.up("Enter");
       await expect(main.getByRole("status")).toBeFocused();
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(first).toBeFocused();
       for (let j = 0; j < 2; j++) {
         await button(page, `Replay · ${j}/2`).click();
@@ -254,7 +255,7 @@ test("Chinese mobile practice preserves keyboard control and visible feedback", 
   await expect(page.locator("main")).toContainText("等待时间");
   await page.getByRole("button", { name: /开始并播放/ }).press("Enter");
   await expect(button(page, "早了")).toBeEnabled();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(button(page, "早了")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toContainText("四分之一拍");

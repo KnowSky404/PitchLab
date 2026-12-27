@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
 
@@ -101,7 +102,7 @@ for (const size of [2, 3])
         await page.keyboard.up("Space");
         await page.keyboard.up("Enter");
         await expect(status).toBeFocused();
-        await page.keyboard.press("Tab");
+        await traverse(page);
         await expect(first).toBeFocused();
         for (let j = 0; j < 2; j++) {
           await replay(j).click();
@@ -180,7 +181,7 @@ test("Chinese interval practice wraps at 320 px and supports keyboard feedback",
   await page.getByRole("button", { name: /开始并播放/ }).press("Enter");
   const first = page.getByRole("button", { name: /小三度/ });
   await expect(first).toBeEnabled();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(first).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Enter");

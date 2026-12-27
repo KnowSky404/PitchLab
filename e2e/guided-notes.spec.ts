@@ -1,3 +1,4 @@
+import { traverse } from "./keyboardTraversal";
 import { quickBack } from "./quickBack";
 import { capture, muteAndObserve } from "./mutedListening";
 import { test, expect, type Page } from "@playwright/test";
@@ -44,7 +45,7 @@ test("practice gives exact replay, concealed answers and complete feedback for b
     await expect(first).toBeEnabled();
     expect(await main.ariaSnapshot()).not.toMatch(forbidden);
     if (!i) {
-      await page.keyboard.press("Tab");
+      await traverse(page);
       await expect(first).toBeFocused();
       for (let j = 0; j < 2; j++) {
         await button(page, `Replay · ${j}/2`).click();
@@ -201,7 +202,7 @@ test("Chinese keyboard practice on a narrow screen", async ({ page }) => {
   await button(page, "D4 / F4 / A4").press("Enter");
   await begin.press("Enter");
   await expect(button(page, "D4")).toBeEnabled();
-  await page.keyboard.press("Tab");
+  await traverse(page);
   await expect(button(page, "D4")).toBeFocused();
   expect(await button(page, "D4").evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe(
     "none",
