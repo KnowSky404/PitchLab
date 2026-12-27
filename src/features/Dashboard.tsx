@@ -111,14 +111,7 @@ function Wave() {
   );
 }
 export function Dashboard() {
-  const { sessions: all, settings, historyWarning } = useData();
-  const sessions = all.filter((s) => s.module === "direction");
-  const complete = sessions.filter((s) => s.status === "completed");
-  const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
-  const recommendation = recommend(complete, settings.target);
-  const { practice, last } = recommendation;
-  const totalMs = all.reduce((sum, s) => sum + s.durationMs, 0);
-  const seconds = roundedSeconds(totalMs);
+  const { settings } = useData();
   return (
     <div className="dashboard">
       <div className="line">
@@ -163,6 +156,43 @@ export function Dashboard() {
         ))}
       </div>
       <h2 className="section-title">{t("训练数据")}</h2>
+      <TrainingData />
+    </div>
+  );
+}
+
+function TrainingData() {
+  const { sessions: all, settings, historyWarning } = useData();
+  const sessions = all.filter((s) => s.module === "direction");
+  const complete = sessions.filter((s) => s.status === "completed");
+  const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
+  const recommendation = recommend(complete, settings.target);
+  const advice = (
+    <PracticeAdvice
+      recommendation={recommendation}
+      historyWarning={historyWarning}
+      target={settings.target}
+    />
+  );
+  if (historyWarning)
+    return (
+      <>
+        <p aria-live="polite">
+          {historyWarning === "pending"
+            ? tr("正在刷新训练数据…", "Refreshing training history…")
+            : tr(
+                "训练数据未核实，已暂时隐藏。请重新加载页面。",
+                "Training history is hidden until verified. Reload the page.",
+              )}
+        </p>
+        {advice}
+      </>
+    );
+  const { practice, last } = recommendation;
+  const totalMs = all.reduce((sum, s) => sum + s.durationMs, 0);
+  const seconds = roundedSeconds(totalMs);
+  return (
+    <>
       <section className="stats panel">
         <div>
           <i>
@@ -227,11 +257,7 @@ export function Dashboard() {
           </div>
           <Records rows={all.slice(0, 3)} />
         </section>
-        <PracticeAdvice
-          recommendation={recommendation}
-          historyWarning={historyWarning}
-          target={settings.target}
-        />
+        {advice}
       </div>
       <Trends rows={sessions} />
       <VocalTrends rows={all} overview />
@@ -241,6 +267,6 @@ export function Dashboard() {
           <Records rows={practice.slice(0, 2)} />
         </section>
       )}
-    </div>
+    </>
   );
 }

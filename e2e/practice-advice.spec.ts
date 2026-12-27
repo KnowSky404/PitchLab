@@ -202,6 +202,97 @@ async function stored(page: Page) {
   });
 }
 
+test("a return during a pending read rechecks the matched History route before display", async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() =>
+    Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
+  );
+  await seed(page, [round(2, 9), round(1, 10)]);
+  const other = await context.newPage();
+  await other.goto("/history");
+  await other.locator("summary").first().click();
+  await page.goto("/History/");
+  await expect(page.locator("summary")).toHaveCount(2);
+  const resume = await holdRead(page, "readonly");
+  const focus = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await focus();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  other.once("dialog", (d) => d.accept());
+  await other.getByRole("button", { name: "Delete session" }).click();
+  await expect(other.locator("summary")).toHaveCount(1);
+  await focus();
+  await expect(page.locator("main details")).toHaveCount(0);
+  await resume();
+  await expect(page.locator("summary")).toHaveCount(1);
+  await expect(page.locator("summary")).toContainText("100%");
+  await silent(page);
+});
+
+test("a pending review hides every selection but permits a fresh full backup", async ({ page }) => {
+  const kept = round(1, 10);
+  await seed(page, [round(2, 9), kept]);
+  await link(page, "History").click();
+  await page.locator("summary").first().click();
+  const resume = await holdRead(page, "readonly");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await expect(page.locator(".exports")).toContainText("Refreshing history");
+  await expect(page.locator("main details, .trend")).toHaveCount(0);
+  await expect(page.locator(".exports > button:disabled")).toHaveCount(4);
+  await expect(page.getByLabel("Import JSON")).toBeEnabled();
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON", exact: true }).press("Enter");
+  expect(JSON.parse(readFileSync(await (await file).path(), "utf8")).sessions).toEqual([kept]);
+  await resume();
+  await expect(page.locator("summary")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Selected JSON" })).toBeEnabled();
+  expect((await capture(page)).writes).toEqual(["pitchlab"]);
+});
+
+test("a full backup read started before deletion cannot download the retired snapshot", async ({
+  page,
+}) => {
+  const kept = round(1, 10);
+  await seed(page, [round(2, 9), kept]);
+  await link(page, "History").click();
+  await page.locator("summary").first().click();
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  const full = page.getByRole("button", { name: "Export JSON", exact: true });
+  const resume = await holdRead(page, "readonly");
+  await full.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete session" }).click();
+  await expect(page.locator("summary")).toHaveCount(1);
+  await resume();
+  const file = page.waitForEvent("download");
+  await full.press("Enter");
+  expect(JSON.parse(readFileSync(await (await file).path(), "utf8")).sessions).toEqual([kept]);
+  await expect(page.locator("summary")).toHaveCount(1);
+  expect(downloads).toEqual(["pitchlab-v1.json"]);
+  expect((await capture(page)).writes).toEqual(["pitchlab"]);
+});
+
+test("a retired export read cannot start a late download", async ({ page }) => {
+  await seed(page, [round(1, 9)]);
+  await link(page, "History").click();
+  const resume = await holdRead(page, "readonly");
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await page.getByRole("button", { name: "Selected JSON" }).press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await expect(page.locator(".exports")).toContainText("Reload the page");
+  await resume();
+  await link(page, "Overview").click();
+  await expect(advice(page)).toContainText("Reload the page");
+  await silent(page);
+  expect(downloads).toEqual([]);
+});
+
 test("advice waits for the committed deletion to be reflected in history", async ({ page }) => {
   const remaining = round(1, 10);
   await seed(page, [round(2, 9), remaining]);
@@ -212,6 +303,7 @@ test("advice waits for the committed deletion to be reflected in history", async
   await page.getByRole("button", { name: "Delete session", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
   await expect(advice(page)).toContainText("Refreshing practice records");
+  await expect(page.locator("main details, .stats, .trend")).toHaveCount(0);
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
   await resume();
   await expect(advice(page).locator("dd")).toHaveText(["10/10 Goal met"]);
@@ -332,6 +424,8 @@ test("a failed history refresh after import suppresses stale advice until reload
     "History failed to refresh. Reload the page",
   );
   await expect(page.getByText(/Import failed/)).toHaveCount(0);
+  await expect(page.locator("main details, .trend")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Selected JSON" })).toBeDisabled();
   await link(page, "Overview").click();
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
@@ -362,10 +456,16 @@ test("a failed history refresh after deletion suppresses stale advice until relo
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
   const committed = await stored(page);
+  // The stale row and its delete action are no longer reachable. Exercise
+  // the same stale-review rejection via Settings, without trusting the list.
+  await expect(page.locator("main details, .stats, .trend")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete session" })).toHaveCount(0);
+  await link(page, "Settings").click();
   const resume = await holdRead(page, "readwrite");
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Delete session", exact: true }).click();
+  await page.getByRole("button", { name: "Clear history", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+  await link(page, "Overview").click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);

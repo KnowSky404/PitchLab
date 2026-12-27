@@ -27,9 +27,29 @@ function download(content: string, extension: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+// A delayed verification only authorizes the selection still on screen.
+function useReviewedDownload() {
+  const { historyWarning, verifyHistory } = useData();
+  const active = useRef<symbol | undefined>(undefined);
+  useLayoutEffect(() => {
+    return () => {
+      active.current = undefined;
+    };
+  });
+  return async (content: () => string, name: string) => {
+    if (historyWarning || active.current) return;
+    const token = Symbol();
+    active.current = token;
+    const verified = await verifyHistory();
+    if (active.current !== token) return;
+    active.current = undefined;
+    if (verified) download(content(), name);
+  };
+}
 export function SingleExport({ row }: { row: TrainingRecord }) {
+  const save = useReviewedDownload();
   return (
-    <Button variant="outline" onClick={() => download(exportJSON([row]), "session.json")}>
+    <Button variant="outline" onClick={() => save(() => exportJSON([row]), "session.json")}>
       {tr("本次 JSON", "Session JSON")}
     </Button>
   );
@@ -110,37 +130,49 @@ function HistoryImport() {
   );
 }
 export function Export({ rows }: { rows: TrainingRecord[] }) {
-  const { skipped } = useData();
+  const { skipped, historyWarning } = useData();
+  const save = useReviewedDownload();
+  const disabled = !!historyWarning || !rows.length;
   return (
     <div className="exports">
-      <small>
-        {tr("当前选择", "Selection")} · {rows.length}
+      <small aria-live="polite">
+        {historyWarning === "unverified"
+          ? tr(
+              "记录未核实，已隐藏列表并暂停所选导出。请重新加载页面。",
+              "History could not be verified. The list and selected exports are unavailable. Reload the page.",
+            )
+          : historyWarning === "pending"
+            ? tr(
+                "正在刷新记录，暂时无法导出所选记录。",
+                "Refreshing history. Selected exports are paused.",
+              )
+            : tr(`当前选择 · ${rows.length}`, `Selection · ${rows.length}`)}
       </small>
       <Button
         variant="outline"
-        disabled={!rows.length}
-        onClick={() => download(exportJSON(rows, skipped), "selection.json")}
+        disabled={disabled}
+        onClick={() => !disabled && save(() => exportJSON(rows, skipped), "selection.json")}
       >
         {tr("所选 JSON", "Selected JSON")}
       </Button>
       <Button
         variant="outline"
-        disabled={!rows.length}
-        onClick={() => download(csv(rows, false), "sessions.csv")}
+        disabled={disabled}
+        onClick={() => !disabled && save(() => csv(rows, false), "sessions.csv")}
       >
         {tr("会话 CSV", "Sessions CSV")}
       </Button>
       <Button
         variant="outline"
-        disabled={!rows.length}
-        onClick={() => download(csv(rows, true), "trials.csv")}
+        disabled={disabled}
+        onClick={() => !disabled && save(() => csv(rows, true), "trials.csv")}
       >
         {tr("逐题 CSV", "Trials CSV")}
       </Button>
       <Button
         variant="outline"
-        disabled={!rows.length}
-        onClick={() => download(report(rows), "report.md")}
+        disabled={disabled}
+        onClick={() => !disabled && save(() => report(rows), "report.md")}
       >
         {tr("分析报告", "Analysis report")} (.md)
       </Button>
