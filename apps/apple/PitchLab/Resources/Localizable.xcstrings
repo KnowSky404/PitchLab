@@ -1607,6 +1607,39 @@
         }
       }
     },
+    "Practice complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "练习已完成"
+          }
+        }
+      }
+    },
+    "If you like, gently hum upward in a comfortable range without matching the notes, and stop if uncomfortable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想试试的话，在舒适范围内轻轻往上哼，只模仿方向，不用唱到原音，不舒服就停下。"
+          }
+        }
+      }
+    },
+    "If you like, gently hum downward in a comfortable range without matching the notes, and stop if uncomfortable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想试试的话，在舒适范围内轻轻往下哼，只模仿方向，不用唱到原音，不舒服就停下。"
+          }
+        }
+      }
+    },
     "Last pair": {
       "extractionState": "manual",
       "localizations": {

@@ -68,6 +68,8 @@ final class PracticePauseUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["trial-number"].label, "10 / 10")
         respond()
         XCTAssertTrue(app.staticTexts["pause-finished"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.staticTexts["practice-hum"].exists)
+        XCTAssertFalse(app.staticTexts["practice-complete"].exists)
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
         tap("reset-round")
         XCTAssertFalse(app.buttons["pause-resume"].exists)
