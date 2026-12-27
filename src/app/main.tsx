@@ -1,7 +1,15 @@
 import { LocalResults } from "../features/LocalResults";
 import { local } from "../i18n/localResults";
 import { t, tr } from "../i18n/locale";
-import { StrictMode, lazy, Suspense, useEffect, useState } from "react";
+import {
+  StrictMode,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import {
@@ -28,11 +36,61 @@ import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import "../styles/app.css";
 import { Monitor, Control, Matching } from "../features/Vocal";
 import { modules } from "../i18n/vocal";
+import { Button } from "../components/Button";
+
+function subscribeConnectivity(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+
 function LoadError() {
+  const { pathname } = useLocation();
+  const online = useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
+  const [reloading, setReloading] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.hasFocus() && document.activeElement === document.body) heading.current?.focus();
+  }, []);
+  // React.lazy caches this fallback. Only an explicit reload should replace the document.
+  function retry() {
+    if (reloading || !navigator.onLine) return;
+    setReloading(true);
+    window.location.reload();
+  }
   return (
-    <p role="alert">
-      {tr("练习加载失败。请刷新页面重试。", "Practice failed to load. Refresh the page to retry.")}
-    </p>
+    <div className="narrow stack wrap-anywhere">
+      <h1 tabIndex={-1} ref={heading}>
+        {extraTitles[pathname] ?? tr("练习", "Practice")}
+      </h1>
+      <p role="alert" id="load-error">
+        {online
+          ? tr(
+              "练习加载失败。请检查网络连接，然后重新加载此页。",
+              "Practice failed to load. Check your connection, then reload this page.",
+            )
+          : tr(
+              "练习加载失败。当前离线，联网后可重新加载此页。",
+              "Practice failed to load. You’re offline. Reconnect to reload this page.",
+            )}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          disabled={!online || reloading}
+          onClick={retry}
+          aria-describedby="load-error"
+        >
+          {t("重新加载")}
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/">{tr("返回概览", "Back to overview")}</Link>
+        </Button>
+      </div>
+    </div>
   );
 }
 const Adaptive = lazy(() => import("../features/Adaptive").catch(() => ({ default: LoadError })));
