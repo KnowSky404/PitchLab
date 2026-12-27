@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Previous round met this goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一轮达到当前目标。"
+          }
+        }
+      }
+    },
+    "Previous round fell below this goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一轮未达到当前目标。"
+          }
+        }
+      }
+    },
+    "%lld cents · App volume %@ · 110–880 Hz": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 音分 · 应用音量 %@ · 110–880 Hz"
+          }
+        }
+      }
+    },
+    "Practice guidance only. Replays and listening conditions can differ. Only the interval will be preselected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅作练习建议。重播次数和听音环境可能不同。点击后只预选音高差。"
+          }
+        }
+      }
+    },
+    "At least one round fell below your goal. Try the same interval again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少一轮未达标，建议再练一次相同的音高差。"
+          }
+        }
+      }
+    },
+    "Try %lld cents": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试试 %lld 音分"
+          }
+        }
+      }
+    },
     "Default practice difficulty": {
       "extractionState": "manual",
       "localizations": {
@@ -34,13 +100,13 @@
         }
       }
     },
-    "Meet your goal in two comparable practices on this device for a suggestion on Home. Difficulty never changes automatically.": {
+    "Home suggests an interval from two verified practices on this device. Your default difficulty stays the same.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机两次同条件练习都达标后，首页会给出练习难度建议。难度不会自动改变。"
+            "value": "首页根据本机两轮可核验的同条件练习建议音高差。默认难度不会改变。"
           }
         }
       }
