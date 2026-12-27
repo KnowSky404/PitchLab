@@ -118,6 +118,33 @@ final class FilesBackupUITests: XCTestCase {
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 5))
     }
 
+    func testFixedWebAssessmentUsesReviewedLocalArchive() throws {
+        try requireFixture()
+        launch()
+        pick("PitchLabFixed")
+        authorize()
+        tap("files-confirm")
+        XCTAssertTrue(app.staticTexts["files-notice"].waitForExistence(timeout: 8))
+        app.terminate()
+        app.launchArguments += ["-appearance", "system"]
+        app.launch()
+        tab("history", "History")
+        XCTAssertFalse(app.buttons["fixed-evidence"].exists)
+        tap("restored-history")
+        tap("fixed-evidence")
+        let group = app.descendants(matching: .any)["fixed-group"].firstMatch
+        reach(group)
+        XCTAssertTrue(group.label.contains("10 / 20"), group.label)
+        XCTAssertTrue(group.label.contains("29.9%–70.1%"), group.label)
+        XCTAssertTrue(group.label.contains(pad ? "网页 v1" : "Web v1"), group.label)
+        snapshot("FixedEvidence")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        app.activate()
+        reach(app.buttons["fixed-evidence"].firstMatch)
+        XCTAssertFalse(group.exists)
+    }
+
     func testMixedWebRequiresSeparateRestoreAndExportDecisions() throws {
         try requireFixture()
         launch()

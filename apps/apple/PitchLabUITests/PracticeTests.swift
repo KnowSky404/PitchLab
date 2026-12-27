@@ -287,13 +287,26 @@ final class PracticeTests: XCTestCase {
     }
     #endif
 
+    // These two legacy flows exercise real note controls. Require the existing
+    // silent guard in the simulator before sending any key or playback action.
+    private func launchExplorer(_ app: XCUIApplication) {
+        let id = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
+        #if DEBUG && targetEnvironment(simulator)
+        app.launchArguments.append("--pitchlab-silent-direction=" + id)
+        #endif
+        app.launch()
+        #if DEBUG && targetEnvironment(simulator)
+        XCTAssertTrue(app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 12))
+        #endif
+    }
+
     func testExplorerNoteKeysRequireScopedFocusOnIPad() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-language", "en"]
-        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
-        app.launch()
+        launchExplorer(app)
         let open = app.buttons["daily"]
         XCTAssertTrue(open.waitForExistence(timeout: 8))
         open.tap()
@@ -333,8 +346,7 @@ final class PracticeTests: XCTestCase {
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
-        app.launch()
+        launchExplorer(app)
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         func section(_ id: String, _ label: String) {
             let item = pad ? app.descendants(matching: .any)[id].firstMatch : app.tabBars.buttons[label]

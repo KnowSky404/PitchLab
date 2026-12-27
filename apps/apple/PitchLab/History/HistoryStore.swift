@@ -71,13 +71,14 @@ final class HistoryStore {
     private let consentKey: String
     private var binding: String?
     private var verified: String?
-    private var local: [HistoryEntry] = []
-    private var exchange: [ExchangeRow] = []
+    private var sourceRevision = UUID()
+    private var local: [HistoryEntry] = [] { didSet { sourceRevision = UUID() } }
+    private var exchange: [ExchangeRow] = [] { didSet { sourceRevision = UUID() } }
     private var vocalStamp: ClearFile?
     private var vocalIDs: Set<UUID> = []
     private(set) var vocalArchiveFailed = false
     private(set) var vocalRevision = UUID()
-    private var importedFiles = FilesLibrary(rows: [])
+    private var importedFiles = FilesLibrary(rows: []) { didSet { sourceRevision = UUID() } }
     private(set) var filesError = false
     private(set) var filesRecoveryRequired = false
 
@@ -1380,5 +1381,62 @@ extension HistoryStore {
         case .sessions: restoredMixed = remaining
         }
         restoreRevision = UUID()
+    }
+}
+
+extension HistoryStore {
+    struct EvidenceStamp: Equatable {
+        let scope, details, restored, sources: UUID
+    }
+
+    var evidenceStamp: EvidenceStamp? {
+        guard let scope = fileScope, scoped.isEmpty else { return nil }
+        return EvidenceStamp(scope: scope, details: practiceDetailsRevision, restored: restoreRevision,
+                             sources: sourceRevision)
+    }
+
+    enum EvidenceFilter: Equatable {
+        case device(HistorySelection)
+        case web(RestoredFilters)
+    }
+
+    /// One deliberate, read-only operation on the same actor as restore, account changes and clearing.
+    func fixedEvidence(_ filter: EvidenceFilter, calendar: Calendar, stamp: EvidenceStamp) throws -> FixedEvidence {
+        guard stamp == evidenceStamp else { throw ManualError.conflict }
+        let result: FixedEvidence
+        let ids: Set<String>
+        switch filter {
+        case .device(let selection):
+            let selected = local.filter {
+                $0.mode == .assessment &&
+                selection.matches(mode: $0.mode, level: $0.level, date: $0.completedAt, in: calendar)
+            }
+            let legacy = try manual.applePreimage().map(ManualBackup.decode) ?? []
+            ids = Set(selected.map { $0.id.uuidString })
+            guard ids.isDisjoint(with: restoredSessions.map(\.id)) else { throw ManualError.conflict }
+            result = try FixedEvidence.device(selected, scores: device, answers: answers(for: .assessment),
+                                              imported: Set(legacy.map(\.id)))
+        case .web(let filters):
+            try verifyRestoredWeb()
+            var report = FixedEvidence()
+            var seen = Set<String>()
+            for archive in [WebRestoreArchive.direction, .sessions] {
+                let rows = filters.rows(sessions(in: archive), calendar: calendar)
+                for case .direction(let row) in rows where row.mode == .assessment {
+                    guard seen.insert(row.id).inserted else { throw ManualError.conflict }
+                }
+                try report.includeWeb(rows, archive: archive)
+            }
+            guard seen.isDisjoint(with: local.map({ $0.id.uuidString })) else { throw ManualError.conflict }
+            ids = seen
+            result = report
+        }
+        guard ids.isDisjoint(with: exchange.map(\.id)),
+              ids.isDisjoint(with: importedFiles.rows.map { $0.id.uuidString }),
+              ids.isDisjoint(with: try attempts(for: .assessment).publishedIDs().map(\.uuidString))
+        else { throw ManualError.conflict }
+        try manual.rejectAccountKeys(Array(ids))
+        guard stamp == evidenceStamp else { throw ManualError.conflict }
+        return result
     }
 }

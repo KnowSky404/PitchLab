@@ -1,6 +1,29 @@
 # Apple and Web feature parity
 
-Scope is the [frozen Web implementation at dd9ffdaa](https://github.com/KnowSky404/PitchLab/tree/dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485) through v0.3. New Web training after that revision is outside this comparison. The Apple column reflects source after #106 and the vocal recovery checks below. Distributed Build 12 predates these changes. Source availability does not establish physical acceptance.
+The original inventory compares [Web through v0.3](https://github.com/KnowSky404/PitchLab/tree/dd9ffdaaf27f0547a81875009d4a9524c99f122716bbebae07782e4e1385f485) with iPhone and iPad. The section below adds the implemented [v0.4 and v0.5 Web scope](../WEB_SPEC_0.4-0.5.md). These milestone names do not identify releases. Web still writes 0.3.0-dev.1 and Apple still builds 0.1.0 (12). Distributed Build 12 predates this source. Hardware and distribution acceptance are separate.
+
+## Listening and fixed conditions
+
+The [Web routes](../../src/app/main.tsx) map to native stack destinations. Home and Training use the same [listening links](../../apps/apple/PitchLab/Features/ListeningPage.swift). Back returns to the originating tab. Leaving a trial never awards a response or resumes playback.
+
+| Web            | Apple entry                                       | Result and retention                                                               |
+| -------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/compare`     | Pitch and amplitude                               | Roving pitch and A4 amplitude. Per-block feedback, optional save after completion. |
+| `/comparisons` | Comparison records in History or comparison setup | Separate local comparison v1 store. Explicit access, review and Files actions.     |
+| `/adaptive`    | Adaptive pitch practice                           | Six levels, cumulative boundary stops, no saved threshold.                         |
+| `/notes`       | Guided note identification                        | C4 reference, preview, practice or concealed assessment. In memory only.           |
+| `/distance`    | Pitch distance practice                           | Two gap sizes, no aggregate score.                                                 |
+| `/intervals`   | Interval practice                                 | Two or three ascending intervals, feedback after the response.                     |
+| `/beat`        | Beat practice                                     | Early or late fifth pulse. No tapping test.                                        |
+| `/patterns`    | Rhythm patterns                                   | Same or different pulse groups. No timing measurement or saved result.             |
+
+**History → Pitch Direction · Fixed-level assessments** reads the current filters when opened. Native history uses completion days. A qualifying original device score must match a retained, non-simulated `apple-pitch-direction-assessment-v1` receipt in the bounded assessment folder. That folder holds at most 50 rounds, without eviction. A missing receipt excludes the summary. Broken verification prevents reporting. Manual summaries, imported Apple answers, shared records, cloud caches and pending uploads are ineligible.
+
+**History → Restored Web rounds → Pitch Direction · Fixed-level assessments** uses filtered local start days. The Direction and mixed archives stay separate. Only canonical completed `pitch-direction` v1 fixed-gain assessments qualify. [Web evidence](../../src/domain/training/evidence.ts) can additionally describe matched unfinished counts. Apple restores no partial trials and its checkpoints do not establish the same conditions. Missing counts are unavailable, never zero-filled.
+
+Both reads require verified local history with sync off. They group every qualifying selected completion within its own source by exact difficulty, frequency range, volume and gain. Protocol and source fix the other stimulus, replay and feedback rules. Accuracy divides correct responses by all answered trials. A single qualified 20-trial round is sufficient. No recent-five cap applies. Descriptive 95% Wilson limits use z = 1.96. Uniform guessing averages 50%. Selection, early exits, balanced questions, repeated exposure and uncalibrated output limit interpretation. No hearing threshold, improvement or device equivalence follows. Neither read changes files, consent, exports, the separate comparison store or sync.
+
+## Earlier exercises and data boundaries
 
 | Priority and evidence                                                                                               | Web behavior                                                                                                                                                                                                                                                            | Apple status and remaining work                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +45,7 @@ Filtering leaves original IDs, consent and storage unchanged. Clear filters to m
 
 Home uses the same three-row limit as the Web dashboard. Its saved count covers all currently retained device Direction summaries (including confirmed Apple imports) and explicitly saved vocal sessions. It excludes shared exchange and private account history. Label the latest completed assessment only when its completion time is unique, including when it falls outside those three. Do not infer a lifetime total or training duration from these summaries.
 
-Private iCloud remains native-only and opt-in. No migration of private records or queued changes into shared archives. Rhythm, melody and note identification remain outside implemented scope.
+Private iCloud remains native-only and opt-in. No migration of private records or queued changes into shared archives. Melody training remains outside this scope. The listening exercises above use simple educational tones.
 
 Explorer and Settings now use the same 820 ms reference duration as Web. Settings previews A4 at 440 Hz. Training opens free exploration at C4 (middle C) as on Web. The guided Home shortcut selects A4 for the A4–A5 exercise. Neither entry plays automatically. Explorer covers C2–B6 with seven white keys and five raised black keys per octave. Narrow layouts and accessibility text sizes use the labeled grid to preserve tap targets. On iPad, focus the shortcut control before using letter keys. Training protocols are unchanged.
 
