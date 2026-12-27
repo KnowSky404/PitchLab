@@ -150,34 +150,37 @@ async function failRefresh(page: Page) {
 }
 
 // Defer only delivery of one IndexedDB result, keeping the actual request intact.
-async function holdRead(page: Page, mode: "readonly" | "readwrite") {
-  await page.evaluate((mode) => {
-    const getAll = IDBObjectStore.prototype.getAll;
-    IDBObjectStore.prototype.getAll = function (...args) {
-      const request = getAll.apply(this, args);
-      if (this.name === "sessions" && this.transaction.mode === mode) {
-        IDBObjectStore.prototype.getAll = getAll;
-        request.addEventListener(
-          "success",
-          (event) => {
-            event.stopImmediatePropagation();
-            window.addEventListener(
-              "resume-read",
-              () => request.dispatchEvent(new Event("success")),
-              { once: true },
-            );
-            document.body.dataset.held = "yes";
-          },
-          { once: true },
-        );
-      }
-      return request;
-    };
-  }, mode);
+async function holdRead(page: Page, mode: "readonly" | "readwrite", label = "held") {
+  await page.evaluate(
+    ({ mode, label }) => {
+      const getAll = IDBObjectStore.prototype.getAll;
+      IDBObjectStore.prototype.getAll = function (...args) {
+        const request = getAll.apply(this, args);
+        if (this.name === "sessions" && this.transaction.mode === mode) {
+          IDBObjectStore.prototype.getAll = getAll;
+          request.addEventListener(
+            "success",
+            (event) => {
+              event.stopImmediatePropagation();
+              window.addEventListener(
+                `resume-${label}`,
+                () => request.dispatchEvent(new Event("success")),
+                { once: true },
+              );
+              document.body.dataset[label] = "yes";
+            },
+            { once: true },
+          );
+        }
+        return request;
+      };
+    },
+    { mode, label },
+  );
   return () =>
-    page.evaluate(() => {
-      window.dispatchEvent(new Event("resume-read"));
-    });
+    page.evaluate((label) => {
+      window.dispatchEvent(new Event(`resume-${label}`));
+    }, label);
 }
 
 async function stored(page: Page) {
@@ -271,6 +274,53 @@ test("a late deletion read cannot replace the newer imported snapshot", async ({
   expect(await stored(page)).toEqual(current);
 });
 
+for (const newer of ["pending", "failed", "published"]) {
+  test(`import follows a newer ${newer} history read after leaving the page`, async ({ page }) => {
+    await muteAndObserve(page);
+    await page.goto("/history");
+    const input = page.getByLabel("Import JSON");
+    const status = page.locator(".exports [role=status]");
+    await expect(input).toBeEnabled();
+    const older = await holdRead(page, "readonly", "older");
+    await importRound(page, round(1, 9));
+    await expect(page.locator("body")).toHaveAttribute("data-older", "yes");
+    await link(page, "Pitch Direction").click();
+    await page.getByRole("button", { name: "Start Practice" }).click();
+    await expect(page.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
+    if (newer === "failed") await failRefresh(page);
+    const resume = newer === "pending" ? await holdRead(page, "readonly", "newer") : undefined;
+    await link(page, "History").click();
+    if (resume) await expect(page.locator("body")).toHaveAttribute("data-newer", "yes");
+    else if (newer === "failed") await expect(page.getByRole("alert")).toContainText(/reload/i);
+    else await expect(page.locator("main details")).toHaveCount(2);
+    const before = await stored(page);
+    expect(before.rows).toHaveLength(2);
+    const writes = (await capture(page)).writes;
+    await older();
+    if (resume) {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await expect(status).toHaveText("Importing sessions…");
+      await expect(input).toBeDisabled();
+      await resume();
+    }
+    if (newer === "failed") {
+      await expect(status).toContainText("Import committed. History failed to refresh.");
+      await expect(page.locator("main details")).toHaveCount(0);
+    } else {
+      await expect(status).toHaveText("Import complete");
+      await expect(page.locator("main details")).toHaveCount(2);
+    }
+    await expect(input).toBeEnabled();
+    expect((await capture(page)).writes).toEqual(writes);
+    expect(await stored(page)).toEqual(before);
+  });
+}
+
 test("a failed history refresh after import suppresses stale advice until reload", async ({
   page,
 }) => {
@@ -278,7 +328,10 @@ test("a failed history refresh after import suppresses stale advice until reload
   await link(page, "History").click();
   await failRefresh(page);
   await importRound(page, round(2, 9));
-  await expect(page.getByText(/Import failed/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Import committed." })).toContainText(
+    "History failed to refresh. Reload the page",
+  );
+  await expect(page.getByText(/Import failed/)).toHaveCount(0);
   await link(page, "Overview").click();
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
