@@ -99,6 +99,37 @@ test("atomic import remains separate after restart, legacy access, repeated impo
   await reopened.close();
 });
 
+test("a final settings enqueue failure preserves the original error, sessions, archive and preferences", async () => {
+  const db = repository("direction-restore-settings");
+  await db.confirmDirection(encodeExchange([]), text, true, signal);
+  const before = await db.snapshot();
+  const incoming = {
+    ...before,
+    sessions: [original],
+    settings: { ...before.settings, target: 89 },
+  };
+  const fault = new DOMException("synthetic", "QuotaExceededError");
+  const put = IDBObjectStore.prototype.put;
+  try {
+    IDBObjectStore.prototype.put = function (value, ...keys) {
+      if (this.name === "settings" && keys[0] === "user") throw fault;
+      return put.call(this, value, ...keys);
+    };
+    expect(await db.restore(incoming).catch((error) => error)).toBe(fault);
+  } finally {
+    IDBObjectStore.prototype.put = put;
+  }
+  expect(await db.snapshot()).toEqual(before);
+  const encoder = new TextEncoder();
+  expect(await (await db.review()).originalArchive()).toEqual(encoder.encode(text));
+  await db.restore(incoming);
+  expect(await db.snapshot()).toEqual(incoming);
+  expect(await (await db.review()).originalArchive()).toEqual(
+    encoder.encode(encodeExchange([apple])),
+  );
+  await db.close();
+});
+
 test("legacy restore promotes only an identical full record, without resurrecting a deleted copy", async () => {
   const db = repository("direction-promotion");
   await db.confirmDirection(encodeExchange([]), text, true, signal);
