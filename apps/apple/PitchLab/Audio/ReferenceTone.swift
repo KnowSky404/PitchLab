@@ -3,7 +3,6 @@ import PitchLabCore
 
 /// An Explorer tone, vocal reference or Pitch Direction v1 pair. The peak is digital gain, not loudness.
 struct ReferenceTone {
-    private static let rate = 48_000
     private let frequency: Double
     private let secondHz: Double?
     private let volume: Double
@@ -11,7 +10,7 @@ struct ReferenceTone {
     private var singleMs = 820
 
     private static func valid(_ hz: Double) -> Bool {
-        hz > 0 && hz < Double(rate) / 2
+        hz > 0 && hz < Double(ToneWave.rate) / 2
     }
 
     init?(frequency: Double, volume: Double) {
@@ -40,7 +39,7 @@ struct ReferenceTone {
 
     /// Place both tones in one buffer so scheduling latency cannot alter the gap.
     func waveData() -> Data {
-        let rate = Self.rate
+        let rate = ToneWave.rate
         let toneFrames = rate * (secondHz == nil ? singleMs : 400) / 1000
         let gap = rate * 200 / 1000
         let count = secondHz == nil ? toneFrames : 2 * toneFrames + gap
@@ -58,6 +57,16 @@ struct ReferenceTone {
         render(frequency, offset: 0)
         if let secondHz { render(secondHz, offset: toneFrames + gap) }
 
+        return ToneWave.encode(samples)
+    }
+}
+
+/// Little-endian mono PCM shared by reference tones and exercise schedules.
+enum ToneWave {
+    static let rate = 48_000
+
+    static func encode(_ samples: [Int16]) -> Data {
+        let count = samples.count
         var data = Data(capacity: 44 + count * 2)
         func append<T: FixedWidthInteger>(_ value: T) {
             withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
