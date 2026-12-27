@@ -3,7 +3,7 @@ import SwiftUI
 
 func listeningText(_ key: LocalizedStringKey) -> Text { Text(key, tableName: "Listening") }
 
-struct ListeningLinks: View {
+struct PitchPracticeLinks: View {
     var body: some View {
         NavigationLink {
             AdaptivePracticeView()
@@ -33,6 +33,11 @@ struct ListeningLinks: View {
                 .frame(minHeight: 44)
         }
         .accessibilityIdentifier("intervals")
+    }
+}
+
+struct RhythmPracticeLinks: View {
+    var body: some View {
         NavigationLink {
             RhythmPracticeView(kind: .beat)
         } label: {
