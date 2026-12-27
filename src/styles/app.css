@@ -557,6 +557,11 @@ dl.advice-scores > div {
 .direction .line {
   flex-wrap: wrap;
 }
+/* Tab reaches Next first. Keep End on the Cancel side, even when the buttons wrap,
+   so a second click on Next cannot hit Cancel as playback starts. */
+.direction .line.next-pair {
+  flex-flow: row-reverse wrap-reverse;
+}
 .direction .setup {
   overflow-wrap: anywhere;
 }
