@@ -51,10 +51,7 @@ function message(e: unknown) {
     return tr("请检查地址、编号和凭据。", "Check the address, ID and credentials.");
   if (/^HTTP \d{3}$/.test(code))
     return code + tr("，请检查权限和文件。", " — check access and file.");
-  return tr(
-    "同步失败，请检查网络、跨域权限、私密性和备份格式。",
-    "Sync failed. Check network, CORS, secret Gist visibility and backup format.",
-  );
+  return null;
 }
 export function Sync() {
   const [gist, choose] = useState(true),
@@ -65,9 +62,53 @@ export function Sync() {
     [user, setUser] = useState(""),
     [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false),
-    [status, show] = useState("");
+    [status, show] = useState<string | null>("");
   const pending = useRef<AbortController | null>(null);
-  const { snapshot, restore, directionSnapshot, confirmDirection } = useData();
+  const {
+    snapshot,
+    restore,
+    directionSnapshot,
+    confirmDirection,
+    syncRestore,
+    resetSyncRestore,
+    historyWarning,
+  } = useData();
+  const restoring = syncRestore === "saving" || syncRestore === "refreshing";
+  const locked = busy || restoring;
+  function resetStatus() {
+    resetSyncRestore();
+    show("");
+  }
+  function outcome() {
+    if (syncRestore === "saving") return tr("正在保存到本机…", "Saving on this device…");
+    if (syncRestore === "failed")
+      return status
+        ? [tr("未写入本机。", "No local changes were saved."), status].join(" ")
+        : tr(
+            "同步失败，未写入本机。请重新加载页面，核对记录和本机存储权限。",
+            "Sync failed. No local changes were saved. Reload the page and check records and storage permissions.",
+          );
+    if (syncRestore) {
+      if (syncRestore === "unverified" || historyWarning === "unverified")
+        return tr(
+          "已保存到本机，记录列表未核实。请重新加载页面核对记录。刷新列表无需再次下载。",
+          "Saved on this device. History could not be verified. Reload the page to check records. No need to download again to refresh the list.",
+        );
+      if (syncRestore === "refreshing" || historyWarning === "pending")
+        return tr("已保存到本机，正在刷新记录…", "Saved on this device. Refreshing history…");
+      return syncRestore === "shared"
+        ? tr("已保存到训练记录的跨平台分区。", "Saved in the shared section of History.")
+        : tr("同步成功", "Sync complete");
+    }
+    if (busy) return tr("同步中…", "Syncing…");
+    return (
+      status ??
+      tr(
+        "同步失败，请检查网络、跨域权限、私密性和备份格式。",
+        "Sync failed. Check network, CORS, secret Gist visibility and backup format.",
+      )
+    );
+  }
   const [shared, setShared] = useState(false);
   async function exchange(dest: Destination, push: boolean, signal: AbortSignal) {
     const target = exchangeEndpoint(dest);
@@ -125,21 +166,19 @@ export function Sync() {
       if (check.content !== remote.content || check.tag !== remote.tag) throw Error("conflict");
     }
     await confirmDirection(original, text, !push, signal);
-    if (push) await writeExchange(dest, remote, content, signal);
-    show(
-      push
-        ? tr("上传完成，已回读核对。", "Upload verified.")
-        : tr("已保存到训练记录的跨平台分区。", "Saved in the shared section of History."),
-    );
+    if (push) {
+      await writeExchange(dest, remote, content, signal);
+      show(tr("上传完成，已回读核对。", "Upload verified."));
+    }
   }
   useEffect(() => () => pending.current?.abort(), []);
   async function run(action: "push" | "pull") {
-    if (pending.current) return;
+    if (pending.current || restoring) return;
     const controller = new AbortController();
     pending.current = controller;
     const timeout = setTimeout(() => controller.abort(), 45000);
     setBusy(true);
-    show("");
+    resetStatus();
     const dest: Destination = gist
       ? { kind: "gist", token: secret, id: id.trim(), name }
       : { kind: "dav", url: url.trim(), user, password: secret };
@@ -186,7 +225,10 @@ export function Sync() {
       if (!result || controller.signal.aborted) return;
       if (result.backup) await restore(result.backup);
       setChoices([]);
-      show(tr("同步成功", "Sync complete") + (gist && result.id ? ` · Gist ID ${result.id}` : ""));
+      if (push)
+        show(
+          tr("同步成功", "Sync complete") + (gist && result.id ? ` · Gist ID ${result.id}` : ""),
+        );
     } catch (e) {
       if (e instanceof MultipleBackups) setChoices(e.choices);
       if (shared && e instanceof Error && e.message === "size") {
@@ -212,7 +254,7 @@ export function Sync() {
         <input
           type="checkbox"
           checked={shared}
-          disabled={busy}
+          disabled={locked}
           onChange={(e) => {
             setShared(e.target.checked);
             setSecret("");
@@ -221,7 +263,7 @@ export function Sync() {
             setId("");
             setUrl("");
             setUser("");
-            show("");
+            resetStatus();
           }}
         />{" "}
         {tr("与 Apple 交换音高辨别记录", "Exchange Pitch Direction with Apple")}
@@ -242,7 +284,7 @@ export function Sync() {
           )}
         </p>
       )}
-      <fieldset disabled={busy} className="stack">
+      <fieldset disabled={locked} className="stack">
         <label>
           {tr("服务", "Provider")}
           <select
@@ -250,7 +292,7 @@ export function Sync() {
             onChange={(e) => {
               choose(e.target.value === "gist");
               setSecret("");
-              show("");
+              resetStatus();
             }}
           >
             <option value="gist">GitHub Gist</option>
@@ -306,7 +348,7 @@ export function Sync() {
                       setName(e.target.value);
                       setChoices([]);
                       if (choices.length) setId("");
-                      show("");
+                      resetStatus();
                     }}
                   />
                 </label>
@@ -371,7 +413,7 @@ export function Sync() {
           </Button>
         </div>
       </fieldset>
-      <output>{busy ? tr("同步中…", "Syncing…") : status}</output>
+      <output>{outcome()}</output>
     </section>
   );
 }

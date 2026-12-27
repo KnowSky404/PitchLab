@@ -19,6 +19,10 @@ const db = repository("pitchlab", () =>
 );
 type Review = Awaited<ReturnType<typeof db.review>>;
 type Data = Review["data"];
+type SyncRestore = "saving" | "refreshing" | "failed" | "unverified" | "complete" | "shared";
+function retireSuccess(state?: SyncRestore) {
+  return state === "complete" || state === "shared" ? undefined : state;
+}
 type DirectionSave =
   | { sessionId: string; state: "saved" | "refresh-failed" }
   | { sessionId: string; state: "failed"; message: string };
@@ -35,6 +39,8 @@ interface Store extends Data {
   confirmDirection: typeof db.confirmDirection;
   snapshot: typeof db.snapshot;
   restore: typeof db.restore;
+  syncRestore?: SyncRestore;
+  resetSyncRestore: () => void;
   download: () => void;
   historyImport: ReturnType<typeof useHistoryImport>;
   error: string;
@@ -125,6 +131,8 @@ export function Provider({ children }: { children: ReactNode }) {
   const channel = useRef<BroadcastChannel | undefined>(undefined);
   const checking = useRef<symbol | undefined>(undefined);
   const backup = useRef<symbol | undefined>(undefined);
+  const restoring = useRef<{ deleted: boolean } | undefined>(undefined);
+  const [syncRestore, setSyncRestore] = useState<SyncRestore>();
   const historyImport = useHistoryImport(
     (input) => mutate(() => db.importJSON(input)),
     refreshImportedHistory,
@@ -133,6 +141,7 @@ export function Provider({ children }: { children: ReactNode }) {
     function invalidate() {
       checking.current = undefined;
       backup.current = undefined;
+      setSyncRestore(retireSuccess);
       setUnverifiedHistory(true);
     }
     function transition(event: PageTransitionEvent) {
@@ -261,6 +270,7 @@ export function Provider({ children }: { children: ReactNode }) {
   }
   async function refreshHistory(afterCommit: boolean) {
     checking.current = undefined;
+    setSyncRestore(retireSuccess);
     const selectionAtRead = latestSelection.current;
     const refresh = readCurrent();
     setRefreshing(true);
@@ -297,6 +307,33 @@ export function Provider({ children }: { children: ReactNode }) {
       const newer = latestRefresh.current;
       if (!newer || newer === current) return;
       pending = newer;
+    }
+  }
+  // Settings can unmount during a local transaction. Retain only its phase
+  // here, never credentials, a destination or the downloaded backup.
+  async function commitRestore(write: () => Promise<void>, done: "complete" | "shared") {
+    if (restoring.current) return;
+    const operation = { deleted: false };
+    restoring.current = operation;
+    setSyncRestore("saving");
+    try {
+      await mutate(write);
+    } catch (error) {
+      restoring.current = undefined;
+      setSyncRestore("failed");
+      throw error;
+    }
+    setSyncRestore("refreshing");
+    try {
+      await refreshImportedHistory();
+      setSyncRestore(done);
+    } catch {
+      setSyncRestore("unverified");
+    } finally {
+      // An intervening deletion can retire the result but must not unlock
+      // another download while the previous review is still in flight.
+      if (operation.deleted) setSyncRestore(undefined);
+      restoring.current = undefined;
     }
   }
   async function trackDirection({ sessionId, status }: Session, write: Promise<void>) {
@@ -370,6 +407,8 @@ export function Provider({ children }: { children: ReactNode }) {
       setNotice("");
       try {
         await mutate(() => review.removeReviewed(id));
+        if (restoring.current) restoring.current.deleted = true;
+        else setSyncRestore(undefined);
       } catch {
         setNotice(
           tr(
@@ -410,14 +449,14 @@ export function Provider({ children }: { children: ReactNode }) {
       : undefined,
     directionSnapshot: () => db.directionSnapshot(),
     async confirmDirection(...args) {
-      if (args[2]) await mutate(() => db.confirmDirection(...args));
-      else await db.confirmDirection(...args);
-      if (args[2]) await refreshAfterCommit();
+      if (args[2]) return commitRestore(() => db.confirmDirection(...args), "shared");
+      await db.confirmDirection(...args);
     },
     snapshot: () => db.snapshot(),
-    async restore(input) {
-      await mutate(() => db.restore(input));
-      await refreshAfterCommit();
+    restore: (input) => commitRestore(() => db.restore(input), "complete"),
+    syncRestore,
+    resetSyncRestore() {
+      if (!restoring.current) setSyncRestore(undefined);
     },
     historyImport,
     download() {
