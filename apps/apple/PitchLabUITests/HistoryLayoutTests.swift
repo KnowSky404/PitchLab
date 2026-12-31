@@ -139,6 +139,103 @@ final class HistoryLayoutTests: XCTestCase {
         XCTAssertTrue(first.label.contains("9 / 10"))
     }
 
+    func testA4IPadHistoryRotationRetainsFilter() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad rotation only")
+        let raw = ProcessInfo.processInfo.environment["PITCHLAB_A4_HISTORY_FIXTURE"]
+        try XCTSkipUnless(raw != nil, "Requires synthetic local score files")
+        let fixture = try XCTUnwrap(raw)
+        _ = try XCTUnwrap(UUID(uuidString: fixture))
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = fixture
+        app.launchArguments = ["-language", "en", "-appearance", "light"]
+        app.launch()
+        defer { app.terminate() }
+        tab("history", app: app)
+        let filters = app.buttons["history-filters"]
+        let mode = app.descendants(matching: .any)["history-mode-filter"].firstMatch
+        XCTAssertTrue(filters.waitForExistence(timeout: 6))
+        filters.tap()
+        reveal(mode, app: app)
+        mode.tap()
+        app.buttons["Practice"].firstMatch.tap()
+        XCTAssertTrue(mode.label.contains("Practice"))
+        capture("A4-History-iPad-Landscape")
+        func rotate(_ orientation: UIDeviceOrientation, portrait: Bool) {
+            XCUIDevice.shared.orientation = orientation
+            let predicate = NSPredicate { _, _ in
+                portrait ? app.frame.height > app.frame.width : app.frame.width > app.frame.height
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 8), .completed)
+        }
+        rotate(.portrait, portrait: true)
+        reveal(filters, app: app, towardBottom: false)
+        XCTAssertEqual(filters.value as? String, "Expanded")
+        reveal(mode, app: app)
+        XCTAssertTrue(mode.label.contains("Practice"))
+        XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].exists)
+        capture("A4-History-iPad-Portrait")
+        let target = app.descendants(matching: .any).matching(NSPredicate(format:
+            "identifier == %@ AND label CONTAINS %@", "history-practice", "3 / 10")).firstMatch
+        reveal(target, app: app)
+        target.tap()
+        let score = app.descendants(matching: .any)["history-detail-score"].firstMatch
+        XCTAssertTrue(score.waitForExistence(timeout: 6))
+        rotate(.landscapeLeft, portrait: false)
+        XCTAssertTrue(score.waitForExistence(timeout: 6))
+        XCTAssertTrue((score.label + " " + (score.value as? String ?? "")).contains("3 / 10"))
+        capture("A4-History-iPad-Detail-Rotated")
+        app.navigationBars.buttons.firstMatch.tap()
+        reveal(filters, app: app, towardBottom: false)
+        XCTAssertEqual(filters.value as? String, "Expanded")
+        reveal(mode, app: app)
+        XCTAssertTrue(mode.label.contains("Practice"))
+        XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].exists)
+    }
+
+    func testA4HistoryLargestChineseRecordsAndFilters() throws {
+        continueAfterFailure = false
+        let raw = ProcessInfo.processInfo.environment["PITCHLAB_A4_HISTORY_FIXTURE"]
+        try XCTSkipUnless(raw != nil, "Requires synthetic local score files")
+        let fixture = try XCTUnwrap(raw)
+        _ = try XCTUnwrap(UUID(uuidString: fixture))
+        let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = fixture
+        app.launchArguments = ["-language", "zh-Hans", "-appearance", "dark",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        tab("history", app: app)
+        let filters = app.buttons["history-filters"]
+        reveal(filters, app: app)
+        XCTAssertGreaterThanOrEqual(filters.frame.height, 44)
+        let first = app.descendants(matching: .any)["history-practice"].firstMatch
+        reveal(first, app: app)
+        XCTAssertGreaterThanOrEqual(first.frame.height, 44)
+        XCTAssertTrue(first.label.contains("9 / 10"))
+        capture("A4-History-Largest-Records")
+        reveal(filters, app: app, towardBottom: false)
+        filters.tap()
+        let mode = app.descendants(matching: .any)["history-mode-filter"].firstMatch
+        reveal(mode, app: app)
+        mode.tap()
+        let practice = app.buttons["练习"].firstMatch
+        XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        practice.tap()
+        reveal(filters, app: app, towardBottom: false)
+        filters.tap()
+        let target = app.descendants(matching: .any).matching(NSPredicate(format:
+            "identifier == %@ AND label CONTAINS %@", "history-practice", "3 / 10")).firstMatch
+        reveal(target, app: app)
+        XCTAssertGreaterThanOrEqual(target.frame.height, 44)
+        capture("A4-History-Largest-Filtered")
+        reveal(app.buttons["history-export-csv"], app: app)
+        XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].exists)
+    }
+
     func testA4EmptyHistoryKeepsComparisonAccessible() {
         continueAfterFailure = false
         let app = XCUIApplication()
