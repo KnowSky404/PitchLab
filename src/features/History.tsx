@@ -358,9 +358,9 @@ export function History({ filters, setFilters, expansion }: ReturnType<typeof us
             </select>
           </label>
           <label>
-            <span>{t("模式")}</span>
+            <span>{tr("模式", "Mode")}</span>
             <select
-              aria-label={t("模式")}
+              aria-label={tr("模式", "Mode")}
               value={mode}
               onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
             >

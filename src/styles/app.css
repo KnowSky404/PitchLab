@@ -614,7 +614,7 @@ kbd {
 .record-scopes small {
   flex: 1 1 26rem;
 }
-.record-scopes a {
+.record-scopes :where(a) {
   font-weight: 600;
 }
 .record-score {
@@ -625,10 +625,10 @@ kbd {
 .record-row summary > span {
   min-width: 0;
 }
-.record-row summary svg {
+.record-row summary :where(svg) {
   flex: none;
 }
-.record-row summary > b {
+.record-row summary > :where(b) {
   color: var(--purple);
 }
 .history .line,
@@ -643,7 +643,7 @@ kbd {
   align-items: center;
   gap: 10px;
 }
-.preferences h2 svg {
+.preferences h2 :where(svg) {
   width: 22px;
   flex: none;
   color: var(--purple);

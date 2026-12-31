@@ -237,6 +237,7 @@ test("mixed writer versions round-trip exactly and invalid additions leave them 
     "0.3.0-dev.01",
     "0.5.0-alpha.0",
     "0.5.0-beta.1",
+    "0.5.0-beta.2",
     "0.5.0-rc.12",
     "0.5.0",
   ];
