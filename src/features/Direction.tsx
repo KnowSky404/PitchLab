@@ -24,7 +24,7 @@ import { useData } from "../app/data";
 import { audio } from "../audio/engine";
 import { Button } from "../components/Button";
 import { modes, audioError, answers, statuses } from "../i18n/zh";
-import { Summary, TrialDetails } from "./History";
+import { Summary, TrialDetails, ResponseTiming } from "./History";
 
 function feedback(trial: Trial, last = false, notice?: Ref<HTMLDivElement>) {
   return (
@@ -257,7 +257,7 @@ export function Direction() {
           {completed ? (
             <>
               <div id="direction-summary">
-                <Summary s={session.snapshot()} />
+                <Summary s={session.snapshot()} compact />
                 <small className="result-conditions">
                   {p.difficulty} {t("音分")} · {t("音量")} {session.volume}% ·{" "}
                   {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
@@ -275,6 +275,37 @@ export function Direction() {
                   <small>{t("训练记录未能刷新。请重新加载页面查看已保存的结果。")}</small>
                 )}
               </p>
+              <div className="result-actions">
+                <Button
+                  onClick={(event) => {
+                    if (event.detail < 2) start(event.detail === 0);
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  {p.replay
+                    ? tr("再练一组", "Practice again")
+                    : tr("再次测评", "Repeat assessment")}
+                  {session.volume !== settings.volume && ` · ${t("音量")} ${settings.volume}%`}
+                </Button>
+                <Button
+                  variant="outline"
+                  aria-expanded={review}
+                  aria-controls="round-review"
+                  onClick={() => setReview(!review)}
+                >
+                  {tr("本组详情", "Review this round")}
+                </Button>
+              </div>
+              <div id="round-review" hidden={!review}>
+                {review && (
+                  <>
+                    <div className="round-times">
+                      <ResponseTiming s={session.snapshot()} />
+                    </div>
+                    <TrialDetails s={session.snapshot()} />
+                  </>
+                )}
+              </div>
               {p.replay && current && feedback(current, true)}
               {p.mode === "practice" && current && (
                 <p>
@@ -301,25 +332,6 @@ export function Direction() {
             </p>
           )}
           <div className="result-actions">
-            {completed && (
-              <>
-                <Button onClick={(event) => start(event.detail === 0)}>
-                  <RotateCcw aria-hidden="true" />
-                  {p.replay
-                    ? tr("再练一组", "Practice again")
-                    : tr("再次测评", "Repeat assessment")}
-                  {session.volume !== settings.volume && ` · ${t("音量")} ${settings.volume}%`}
-                </Button>
-                <Button
-                  variant="outline"
-                  aria-expanded={review}
-                  aria-controls="round-review"
-                  onClick={() => setReview(!review)}
-                >
-                  {tr("本组详情", "Review this round")}
-                </Button>
-              </>
-            )}
             <Button
               variant={completed ? "ghost" : "primary"}
               onClick={() => {
@@ -335,11 +347,6 @@ export function Direction() {
               <Link to="/history">{t("查看训练记录")}</Link>
             </Button>
           </div>
-          {completed && (
-            <div id="round-review" hidden={!review}>
-              {review && <TrialDetails s={session.snapshot()} />}
-            </div>
-          )}
         </section>
       ) : (
         <section className="panel stack exercise">

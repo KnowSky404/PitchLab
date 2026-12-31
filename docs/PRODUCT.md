@@ -10,6 +10,12 @@ The first native milestone covers iPhone and iPad. From Home or Training, open T
 
 Build an accessible music practice tool for pitch discrimination, note learning and vocal pitch matching. The product must work for a learner with no note-name knowledge. Do not require absolute pitch, classify voice types, diagnose amusia, or promise a training outcome. Full songs, accounts and automatic synchronization are not initial requirements.
 
+## Web training flow
+
+During an active round the global destinations give way to Back, Exit to Home and volume. A module keeps its own Stop or Cancel action. Browser Back and Forward never resume an exercise. Selecting a module, opening its report or retrying a failed page load cannot start audio or request a microphone. Voice setup shows the capture and storage policy before activation. Stop remains available while waiting for permission.
+
+After completing Direction, review the current in-memory round even if local saving failed. The detail includes timing and the trial table. Repeat keeps the mode and interval and shows any changed volume before starting. Comparison results require discard confirmation before starting another block and fresh permission for any local record action. Practice-only blocks retain their own replay limits, stopping rules and restrictions on scoring and saving.
+
 ## P0 — Pitch Direction (v0.1)
 
 - Generate a randomized pair of sequential tones; learner selects higher or lower relative to the first.

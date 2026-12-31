@@ -1,5 +1,15 @@
 # Browser and audio validation
 
+## Web W2a training
+
+Run `e2e/focus-rounds.spec.ts` and the complete browser suite. Use the actual production build on local Wrangler with synthetic input. From Today choose Direction, verify mode, interval, volume, local saving and interruption rules, then start explicitly. From Practice setup through the result count Start, ten answers and nine Next actions (20), then open this round’s detail (21). From Today through a default assessment count setup, mode, Start, twenty answers and nineteen Next actions (42). Replay, non-default settings and optional review are separate actions.
+
+At 320×568 and 160 CSS px equivalent zoom, verify visible keyboard focus, hit areas and local scrolling of wide tables. Check both languages, themes and reduced motion. During a round hide global navigation and preserve Back, Exit to Home, volume and immediate stop. Check that audio completion never takes focus from a different control. At normal size compare answer centers before and after submission (≤8 CSS px). Check actual pointer targets and rapid repeated activation. No assessment feedback, replay or previous results may be exposed before completion.
+
+Check result conditions and distinguish a completed score, committed write and verified history. A failed final write must leave this round reviewable in place without a second write. Repeat starts a fresh block by explicit gesture. Test permission reset, pending actions and cancellation of discard before replacing comparison results. After an adaptive boundary stop retain the rest notice and return to instructions. Use synthetic streams for microphone tests. Check denial, late permission, interrupted capture and cleanup. Keep physical audio, assistive technology and safe-area verification separate.
+
+## Web W1 navigation
+
 For the W1 Web shell, run `e2e/navigation.spec.ts` and `e2e/home-paths.spec.ts`. Check all 16 existing addresses and `/train` on direct entry and reload. Keep the level in `/direction?level=25`. Verify one current destination among Home, Train, Records and Settings. On desktop check the 64–72 px rail and labels on hover and focus. On mobile check bottom clearance and hit targets with touch. At 160 CSS px let the four controls wrap in document flow. Check keyboard focus, responsive reflow and reduced motion in both languages and appearances.
 
 From Home, open Pitch Direction and explicitly start in two actions. From Train, visit all 12 entries in Listening, Voice, Rhythm and Tools. Back must restore the originating link and position. Recheck Back and Forward after a viewport change. Open the most recent completed assessment even when three newer sessions are on Home. Return to filtered History from comparison records. Recheck expanded rows against the verified snapshot after a deletion in another tab. Keep the filters in this document and require fresh permission for comparison records. No navigation alone may start playback, capture or a new exercise.

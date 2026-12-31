@@ -128,6 +128,8 @@ for (const correct of [false, true]) {
     await page.keyboard.press("Enter");
     await expect(page.locator("#round-review tbody tr")).toHaveCount(10);
     await traverse(page);
+    await expect(page.getByRole("region", { name: "Trial details" })).toBeFocused();
+    await traverse(page);
     await expect(button("Choose again")).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

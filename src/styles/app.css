@@ -497,6 +497,7 @@ dl.advice-scores > div {
   align-items: baseline;
 }
 .direction-result .feedback {
+  line-height: 1.5;
   border-top: 1px solid var(--rule);
   padding-top: 16px;
   text-align: start;
@@ -1911,4 +1912,34 @@ main:has([data-stage="focus"]) {
 }
 .voice .voiceFields :is(input, select) {
   border-color: var(--muted);
+}
+
+.round-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-variant-numeric: tabular-nums;
+}
+.direction-result.stack {
+  gap: 14px;
+}
+@media (max-width: 480px) {
+  .direction .exercise > .line:first-child {
+    gap: 4px;
+    font-size: 0.9rem;
+  }
+  .direction-result.stack {
+    padding: 12px;
+    gap: 10px;
+  }
+  .direction-result .summary {
+    font-size: 0.9rem;
+    padding-block: 10px;
+    gap: 4px;
+  }
+  .direction-result .feedback,
+  .direction-result p {
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
 }

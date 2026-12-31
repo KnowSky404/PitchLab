@@ -19,7 +19,24 @@ import { answers, duration, modes, percent, reasons, statuses, timestamp } from 
 import { progressOnly } from "../storage/analysis";
 import { historySelection } from "./historySelection";
 
-export function Summary({ s }: { s: Session }) {
+export function ResponseTiming({ s }: { s: Session }) {
+  const a = s.summary;
+  return (
+    <>
+      <span>
+        {t("用时")} {duration(s.durationMs)}
+      </span>
+      <span>
+        {t("平均反应")} {a.meanMs === null ? "—" : `${Math.round(a.meanMs)} ms`}
+      </span>
+      <span>
+        {t("反应中位数")} {a.medianMs === null ? "—" : `${Math.round(a.medianMs)} ms`}
+      </span>
+    </>
+  );
+}
+
+export function Summary({ s, compact = false }: { s: Session; compact?: boolean }) {
   const a = s.summary;
   return (
     <div className="summary">
@@ -32,15 +49,7 @@ export function Summary({ s }: { s: Session }) {
       <span>
         {t("有效")} {a.valid} {t("· 无效")} {a.invalid} {t("· 缺答")} {a.omissions}
       </span>
-      <span>
-        {t("用时")} {duration(s.durationMs)}
-      </span>
-      <span>
-        {t("平均反应")} {a.meanMs === null ? "—" : `${Math.round(a.meanMs)} ms`}
-      </span>
-      <span>
-        {t("反应中位数")} {a.medianMs === null ? "—" : `${Math.round(a.medianMs)} ms`}
-      </span>
+      {!compact && <ResponseTiming s={s} />}
     </div>
   );
 }
@@ -58,7 +67,7 @@ export function TrialDetails({ s }: { s: Session }) {
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: A keyboard user needs to scroll the wide trial table on narrow screens. */}
       <section className="overflow-x-auto" aria-label={t("逐题记录")} tabIndex={0}>
         <table>
-          <caption>{t("逐题记录")}</caption>
+          <caption className="text-start">{t("逐题记录")}</caption>
           <thead>
             <tr>
               {[
