@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -74,7 +75,7 @@ test("advice uses exactly the matching scores and re-evaluates them against the 
   await expect(page.getByLabel("Default interval")).toHaveValue("25");
   await expect(page.getByLabel("Practice goal")).toHaveValue("89");
   await page.getByLabel("Practice goal").selectOption("100");
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(panel.locator("dd")).toHaveText(["9/10 Below goal", "10/10 Goal met"]);
   await expect(panel).toContainText("At least 10 correct out of 10");
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=200");
@@ -103,17 +104,17 @@ test("deleting and reimporting a Web round updates the pair without using the sh
   await seed(page, [removed, round(1, 9, 700)], "zh-CN");
   const panel = advice(page);
   await expect(panel.locator("dd")).toHaveText(["10/10 达标", "9/10 达标"]);
-  await link(page, "训练记录").click();
+  await link(page, "记录").click();
   await page.locator("summary").first().click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "删除记录", exact: true }).click();
   await expect(page.locator("summary")).toHaveCount(1);
-  await link(page, "训练概览").click();
+  await link(page, "首页").click();
   await expect(panel).toContainText("目前只有一组");
   await expect(panel).toContainText("只选择音高差");
   await expect(panel.locator("dd")).toHaveText(["9/10 达标"]);
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=700");
-  await link(page, "训练记录").click();
+  await link(page, "记录").click();
   page.once("dialog", (d) => d.accept());
   await page.getByLabel("导入 JSON").setInputFiles({
     name: "synthetic.json",
@@ -123,7 +124,7 @@ test("deleting and reimporting a Web round updates the pair without using the sh
     ),
   });
   await expect(page.getByText("导入完成")).toBeVisible();
-  await link(page, "训练概览").click();
+  await link(page, "首页").click();
   await expect(panel.locator("dd")).toHaveText(["10/10 达标", "9/10 达标"]);
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=400");
 });
@@ -234,7 +235,7 @@ test("a return during a pending read rechecks the matched History route before d
 test("a pending review hides every selection but permits a fresh full backup", async ({ page }) => {
   const kept = round(1, 10);
   await seed(page, [round(2, 9), kept]);
-  await link(page, "History").click();
+  await link(page, "Records").click();
   await page.locator("summary").first().click();
   const resume = await holdRead(page, "readonly");
   page.once("dialog", (d) => d.accept());
@@ -258,7 +259,7 @@ test("a full backup read started before deletion cannot download the retired sna
 }) => {
   const kept = round(1, 10);
   await seed(page, [round(2, 9), kept]);
-  await link(page, "History").click();
+  await link(page, "Records").click();
   await page.locator("summary").first().click();
   const downloads: string[] = [];
   page.on("download", (file) => downloads.push(file.suggestedFilename()));
@@ -280,7 +281,7 @@ test("a full backup read started before deletion cannot download the retired sna
 
 test("a retired export read cannot start a late download", async ({ page }) => {
   await seed(page, [round(1, 9)]);
-  await link(page, "History").click();
+  await link(page, "Records").click();
   const resume = await holdRead(page, "readonly");
   const downloads: string[] = [];
   page.on("download", (file) => downloads.push(file.suggestedFilename()));
@@ -288,7 +289,7 @@ test("a retired export read cannot start a late download", async ({ page }) => {
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
   await expect(page.locator(".exports")).toContainText("Reload the page");
   await resume();
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(advice(page)).toContainText("Reload the page");
   await silent(page);
   expect(downloads).toEqual([]);
@@ -330,7 +331,7 @@ test("a late read keeps the goal and volume chosen while it was pending", async 
     .press("ArrowLeft");
   const expected = { rows: [remaining], settings: { ...settings, target: 100, volume: 34 } };
   await expect.poll(() => stored(page)).toEqual(expected);
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
   await resume();
   await expect(advice(page)).toContainText("Current goal 100%");
@@ -348,10 +349,10 @@ test("a late deletion read cannot replace the newer imported snapshot", async ({
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete session", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
-  await link(page, "History").click();
+  await link(page, "Records").click();
   await importRound(page, round(3, 7));
   await expect(page.getByText("Import complete")).toBeVisible();
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   const pair = ["7/10 Below goal", "10/10 Goal met"];
   await expect(advice(page).locator("dd")).toHaveText(pair);
   const current = await stored(page);
@@ -377,12 +378,13 @@ for (const newer of ["pending", "failed", "published"]) {
     const older = await holdRead(page, "readonly", "older");
     await importRound(page, round(1, 9));
     await expect(page.locator("body")).toHaveAttribute("data-older", "yes");
+    await openTrain(page);
     await link(page, "Pitch Direction").click();
     await page.getByRole("button", { name: "Start Practice" }).click();
     await expect(page.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
     if (newer === "failed") await failRefresh(page);
     const resume = newer === "pending" ? await holdRead(page, "readonly", "newer") : undefined;
-    await link(page, "History").click();
+    await link(page, "Records").click();
     if (resume) await expect(page.locator("body")).toHaveAttribute("data-newer", "yes");
     else if (newer === "failed") await expect(page.getByRole("alert")).toContainText(/reload/i);
     else await expect(page.locator("main details")).toHaveCount(2);
@@ -418,7 +420,7 @@ test("a failed history refresh after import suppresses stale advice until reload
   page,
 }) => {
   await seed(page, [round(1, 10)]);
-  await link(page, "History").click();
+  await link(page, "Records").click();
   await failRefresh(page);
   await importRound(page, round(2, 9));
   await expect(page.getByRole("status").filter({ hasText: "Import committed." })).toContainText(
@@ -427,14 +429,14 @@ test("a failed history refresh after import suppresses stale advice until reload
   await expect(page.getByText(/Import failed/)).toHaveCount(0);
   await expect(page.locator("main details, .trend")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Selected JSON" })).toBeDisabled();
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
   const committed = await stored(page);
-  await link(page, "History").click();
+  await link(page, "Records").click();
   await importRound(page, round(2, 9));
   await expect(page.getByText("Import complete")).toBeVisible();
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);
   expect((await capture(page)).writes).toEqual(["pitchlab", "pitchlab"]);
@@ -466,7 +468,7 @@ test("a failed history refresh after deletion suppresses stale advice until relo
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Clear history", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
-  await link(page, "Overview").click();
+  await link(page, "Home").click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(advice(page)).toContainText("Reload the page");
   await expect(advice(page).locator("dd, a")).toHaveCount(0);

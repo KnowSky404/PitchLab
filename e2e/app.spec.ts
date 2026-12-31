@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import type { Session } from "../src/domain/training/session";
@@ -94,7 +95,7 @@ test("cancellation, rapid start, navigation, delete all", async ({ page: p }) =>
   await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   await button(p, "重新选择").click();
   await button(p, "开始练习").click();
-  await p.getByText("训练记录", { exact: true }).first().click();
+  await p.getByRole("link", { name: "记录", exact: true }).first().click();
   await expect(p.locator("summary")).toHaveCount(2);
   const rows = await backup(p);
   expect(rows.map((r) => r.status).sort()).toEqual(["abandoned", "invalid"]);
@@ -114,6 +115,7 @@ test("settings survive refresh and assessment is independent", async ({ page: p 
   await p.reload();
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(p.getByRole("checkbox", { name: "显示固定唱名（Do、Re、Mi）" })).not.toBeChecked();
+  await openTrain(p);
   await p.getByRole("link", { name: "音高辨别", exact: true }).click();
   await expect(button(p, "25 音分")).toHaveAttribute("aria-pressed", "true");
   await button(p, "100 音分").click();
@@ -158,6 +160,7 @@ test("explorer unlocks a single context by gesture and schedules the selected pi
   await expect(p.getByText(/A4 La · 440/)).toBeVisible();
   await expect.poll(log).toEqual([0, 440]);
   await button(p, "升高八度").click();
+  await p.locator(".keyboard button").first().focus();
   await p.keyboard.press("h");
   await expect(p.getByText(/A5 La · 880/)).toBeVisible();
   await expect.poll(log).toEqual([0, 440, 880]);
@@ -166,7 +169,8 @@ test("explorer unlocks a single context by gesture and schedules the selected pi
 test("mobile direct navigation and refresh", async ({ page: p }) => {
   await p.setViewportSize({ width: 375, height: 812 });
   for (const [route, title] of [
-    ["", "训练概览"],
+    ["", "今日练习"],
+    ["train", "训练目录"],
     ["direction", "音高辨别"],
     ["explorer", "音符探索"],
     ["history", "训练记录"],
@@ -258,7 +262,7 @@ for (const width of [320, 375]) {
       await expect(warning).toHaveCount(0);
       expect(await higher.boundingBox()).toEqual(answer);
       expect(await header.boundingBox()).toEqual(original);
-      await p.getByText("训练记录", { exact: true }).click();
+      await p.getByRole("link", { name: "记录", exact: true }).click();
       await expect(p.getByText("暂无训练记录")).toBeVisible();
     });
   }

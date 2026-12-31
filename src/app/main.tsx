@@ -10,30 +10,21 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router";
-import {
-  House,
-  Mic,
-  Activity,
-  Target,
-  Headphones,
-  Music2,
-  ChartNoAxesColumn,
-  Settings as Cog,
-  Volume2,
-} from "lucide-react";
-import { compare } from "../i18n/comparison";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router";
+import { Volume2 } from "lucide-react";
+import { Train, trainTitle, moduleTitles } from "../features/Train";
+import { Navigation, usePageReturn } from "./Navigation";
 import { Dashboard } from "../features/Dashboard";
 import { Direction } from "../features/Direction";
 import { Explorer } from "../features/Explorer";
-import { History } from "../features/History";
+import { History, emptyFilters } from "../features/History";
 import { Settings, Volume } from "../features/Settings";
 import { Provider, useData } from "./data";
 import { audio } from "../audio/engine";
 import { stopPlaybackWhenLeaving } from "../audio/pageLifecycle";
 import "../styles/app.css";
 import { Monitor, Control, Matching } from "../features/Vocal";
-import { modules } from "../i18n/vocal";
+
 import { Button } from "../components/Button";
 
 function subscribeConnectivity(update: () => void) {
@@ -124,62 +115,57 @@ function ComparisonPage({ records = false }: { records?: boolean }) {
     };
   }, []);
   if (routes === null) return <LoadError />;
-  if (!routes) return <p role="status">{records ? local.title : compare.title}…</p>;
+  if (!routes) return <p role="status">{records ? local.title : moduleTitles["/compare"]}…</p>;
   return records ? <routes.LocalResults /> : <routes.Comparison />;
 }
 const extraTitles: Record<string, string> = {
-  "/intervals": t("音程辨认练习"),
-  "/patterns": t("节奏对比练习"),
-  "/beat": t("节拍练习"),
-  "/distance": t("音高跨度练习"),
-  "/notes": t("参考音辨音"),
-  "/adaptive": t("自适应音高练习"),
-  "/compare": compare.title,
+  ...moduleTitles,
+  "/": tr("今日练习", "Today"),
+  "/train": trainTitle,
+  "/history": t("训练记录"),
+  "/settings": t("设置"),
   "/comparisons": local.title,
 };
-
-const pages = [
-  ["/", House, t("训练概览"), Dashboard],
-  ["/direction", Headphones, t("音高辨别"), Direction],
-  ["/explorer", Music2, t("音符探索"), Explorer],
-  ["/monitor", Mic, modules.monitor, Monitor],
-  ["/control", Activity, modules.control, Control],
-  ["/matching", Target, modules.matching, Matching],
-  ["/history", ChartNoAxesColumn, t("训练记录"), History],
-  ["/settings", Cog, t("设置"), Settings],
-] as const;
 function App() {
-  const { pathname } = useLocation();
+  const { path: pathname, back } = usePageReturn();
+  const [filters, setFilters] = useState(emptyFilters);
+  const volumeButton = useRef<HTMLButtonElement>(null);
   const { settings } = useData();
   useEffect(() => stopPlaybackWhenLeaving(document, window, () => audio.stop()), []);
   useEffect(() => audio.checkVolume(settings.volume), [settings.volume]);
   const [open, toggle] = useState(false);
   useEffect(() => {
-    const title =
-      extraTitles[pathname] ?? pages.find(([path]) => path === pathname)?.[2] ?? t("音高实验室");
+    if (!open) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        toggle(false);
+        volumeButton.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [open]);
+  useEffect(() => {
+    const title = extraTitles[pathname] ?? t("音高实验室");
     document.title = `${title} · PitchLab`;
     toggle(false);
-    window.scrollTo(0, 0);
     return () => audio.stop();
   }, [pathname]);
   return (
     <>
       <header>
         <div className="wrap bar flex items-center justify-between">
-          <Link to="/" className="brand flex items-center gap-3">
-            <img width="38" height="36" alt="" src="/logo.svg" />
-            PitchLab
-          </Link>
-          <nav aria-label={t("主导航")}>
-            {pages.slice(0, -1).map(([path, Icon, name]) => (
-              <NavLink key={path} to={path}>
-                <Icon />
-                {name}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="flex items-center gap-2">
+            {back}
+            <Link to="/" className="brand flex items-center gap-3" aria-label="PitchLab">
+              <img width="36" height="36" alt="" src="/logo.svg" />
+              <span>PitchLab</span>
+            </Link>
+          </div>
+          <Navigation path={pathname} />
           <div className="relative flex items-center gap-2">
             <button
+              ref={volumeButton}
               type="button"
               className="icon"
               aria-label={t("音量")}
@@ -188,13 +174,17 @@ function App() {
             >
               <Volume2 />
             </button>
-            <NavLink to="/settings" className="icon" aria-label={t("设置")}>
-              <Cog />
-            </NavLink>
             {open && (
               <div className="panel pop">
                 <Volume />
-                <button className="text-link" type="button" onClick={() => toggle(false)}>
+                <button
+                  className="text-link"
+                  type="button"
+                  onClick={() => {
+                    toggle(false);
+                    volumeButton.current?.focus();
+                  }}
+                >
                   {t("完成")}
                 </button>
               </div>
@@ -204,9 +194,15 @@ function App() {
       </header>
       <main className="wrap">
         <Routes>
-          {pages.map(([path, , , Page]) => (
-            <Route key={path} path={path} element={<Page />} />
-          ))}
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/train" element={<Train />} />
+          <Route path="/direction" element={<Direction />} />
+          <Route path="/explorer" element={<Explorer />} />
+          <Route path="/monitor" element={<Monitor />} />
+          <Route path="/control" element={<Control />} />
+          <Route path="/matching" element={<Matching />} />
+          <Route path="/history" element={<History filters={filters} setFilters={setFilters} />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/comparisons" element={<ComparisonPage records />} />
           <Route
             path="/distance"

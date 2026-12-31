@@ -138,7 +138,7 @@ for (const destination of ["focus", "overview", "history"]) {
     if (destination === "focus")
       await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     else if (destination === "history")
-      await page.getByRole("link", { name: "History", exact: true }).click();
+      await page.getByRole("link", { name: "Records", exact: true }).click();
     else await page.locator("a.brand").click();
     await expect(page.locator("main summary")).toHaveCount(1);
     await expect(page.locator(".trend")).toHaveCount(0);

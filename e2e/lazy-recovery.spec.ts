@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -66,6 +67,7 @@ for (const [index, [path, chunk]] of routes.entries()) {
     const records = path === "comparisons";
     await muteAndObserve(page);
     await page.goto(records ? "/history" : "/");
+    if (!records) await openTrain(page);
     const main = page.getByRole("main");
     const entry = main.locator(`a[href="/${path}"]`);
     await expect(entry).toBeVisible();
@@ -109,7 +111,7 @@ for (const [index, [path, chunk]] of routes.entries()) {
     await expect(alert).toContainText(en ? "offline" : "离线");
     await expect(retry).toBeDisabled();
     await home.click();
-    await expect(records ? main.locator(".dashboard") : entry).toBeVisible();
+    await expect(main.locator(".dashboard")).toBeVisible();
     await page.goBack();
     await expect(retry).toBeDisabled();
     await context.setOffline(false);
@@ -144,7 +146,7 @@ for (const [path, chunk, language] of [
   ["beat", "Beat", "en"],
   ["patterns", "Patterns", "zh-CN"],
 ]) {
-  for (const entry of ["overview", "direct", "back"]) {
+  for (const entry of ["catalog", "direct", "back"]) {
     test(`delayed /${path} preserves header focus via ${entry}`, async ({ page }) => {
       await muteAndObserve(page);
       await page.addInitScript((lang) => localStorage.setItem("pitchlab.language", lang), language);
@@ -163,6 +165,7 @@ for (const [path, chunk, language] of [
       if (entry === "direct") await page.goto(`/${path}`, { waitUntil: "domcontentloaded" });
       else {
         await page.goto("/");
+        await openTrain(page);
         await link.press("Enter");
       }
       await expect(main.locator("p[role=status]")).toBeVisible();
@@ -173,8 +176,7 @@ for (const [path, chunk, language] of [
       const en = language === "en";
       const volume = page.getByRole("button", { name: en ? "Volume" : "音量", exact: true });
       await volume.press("Enter");
-      // Move past Settings to the slider using the real header tab order.
-      await traverse(page);
+      // Volume opens directly before the slider.
       await traverse(page);
       const slider = page.getByRole("slider");
       await expect(slider).toBeFocused();
@@ -186,7 +188,7 @@ for (const [path, chunk, language] of [
       release();
       await (await loaded).finished();
       if (entry === "back") {
-        await expect(page).toHaveURL("/");
+        await expect(page).toHaveURL("/train");
         await expect(link).toBeVisible();
       } else
         await expect(main.getByRole("button", { name: /Start and play|开始并播放/ })).toBeEnabled();
@@ -231,6 +233,7 @@ for (const records of [false, true]) {
     const main = page.locator("main");
     await expect(main.locator(".dashboard")).toBeVisible();
     if (records) await page.locator('header a[href="/history"]').click();
+    else await openTrain(page);
     const practice = main.locator('a[href="/compare"]');
     const results = main.locator('a[href="/comparisons"]');
     const entry = records ? results : practice;
@@ -248,7 +251,7 @@ for (const records of [false, true]) {
     release();
     await (await loaded).finished();
     await expect(entry).toBeVisible();
-    await expect(page).toHaveURL(records ? "/history" : "/");
+    await expect(page).toHaveURL(records ? "/history" : "/train");
     await context.setOffline(true);
     await entry.press("Enter");
     const consent = main.getByRole("checkbox");
@@ -278,6 +281,7 @@ test("a late practice mount respects keyboard focus in the volume control", asyn
     await route.continue();
   });
   await page.goto("/");
+  await openTrain(page);
   await page.locator('main a[href="/compare"]').press("Enter");
   await expect(page.locator("main p[role=status]")).toBeVisible();
   await page.getByRole("button", { name: "Volume", exact: true }).press("Enter");

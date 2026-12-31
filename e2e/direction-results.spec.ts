@@ -209,7 +209,7 @@ test("a committed result survives a failed history refresh without a second writ
   await expect(page.locator(".summary")).toContainText("答对 5 / 10");
   await expect(page.getByText("训练结果未保存")).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-commits", "1");
-  await page.getByRole("link", { name: "训练概览", exact: true }).click();
+  await page.getByRole("link", { name: "首页", exact: true }).click();
   const advice = page.getByRole("region", { name: "今日建议" });
   await expect(advice).toContainText("请重新加载页面后再查看建议");
   await expect(advice.locator("dd, a")).toHaveCount(0);
@@ -228,7 +228,7 @@ test("a committed result survives a failed history refresh without a second writ
   await page.getByRole("button", { name: "开始练习" }).click();
   await expect(page.getByRole("button", { name: "更高" })).toBeEnabled();
   await expect(page.getByRole("alert")).toContainText("空间不足");
-  await page.getByRole("link", { name: "训练概览", exact: true }).click();
+  await page.getByRole("link", { name: "首页", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
   await expect(advice.locator("dd, a")).toHaveCount(0);
   await expect(advice).toContainText("请重新加载页面后再查看建议");
@@ -325,7 +325,7 @@ for (const status of ["completed", "abandoned"] as const) {
     } else {
       await page.getByRole("button", { name: "开始练习" }).click();
       await expect(page.getByRole("button", { name: "更高" })).toBeEnabled();
-      await page.getByRole("link", { name: "训练记录", exact: true }).click();
+      await page.getByRole("link", { name: "记录", exact: true }).click();
     }
     await expect(page).toHaveURL(/\/history$/);
     await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
@@ -340,7 +340,7 @@ for (const status of ["completed", "abandoned"] as const) {
       await page.getByRole("link", { name: "设置" }).click();
       await expect(page).toHaveURL(/\/settings$/);
       await expect(alert).toHaveCount(0);
-      await page.getByRole("link", { name: "训练记录", exact: true }).click();
+      await page.getByRole("link", { name: "记录", exact: true }).click();
       await expect(page).toHaveURL(/\/history$/);
     }
     await expect(alert).toHaveCount(0);
@@ -355,7 +355,7 @@ test("a successful abandon supersedes a late checkpoint error", async ({ page })
   const reject = await deferFailure(page, "incomplete");
   await page.getByRole("button", { name: "开始练习" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
-  await page.getByRole("link", { name: "训练记录", exact: true }).click();
+  await page.getByRole("link", { name: "记录", exact: true }).click();
   await expect(page.locator("summary")).toContainText("已中止");
   await reject();
   await expect(page.getByRole("alert")).toHaveCount(0);
