@@ -101,6 +101,41 @@ final class DataPrivacyLayoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
     }
 
+    func testA4DataPrivacyIPadRotationPreservesPage() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad rotation only")
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer { device.orientation = original }
+        device.orientation = .landscapeLeft
+        let app = open(large: false)
+        defer { app.terminate() }
+        let title = app.navigationBars["Data and privacy"]
+        let home = primaryTab(app, "home")
+        func rotate(_ orientation: UIDeviceOrientation, portrait: Bool) {
+            device.orientation = orientation
+            let predicate = NSPredicate { _, _ in
+                (portrait ? app.frame.height > app.frame.width : app.frame.width > app.frame.height) &&
+                    title.exists && home.isHittable
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 8), .completed)
+        }
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        XCTAssertTrue(home.isHittable)
+        capture("A4-Data-iPad-Landscape")
+        rotate(.portrait, portrait: true)
+        XCTAssertTrue(app.buttons["manual-sync"].isHittable)
+        capture("A4-Data-iPad-Portrait")
+        let clear = app.buttons["clear-training"]
+        reach(clear, in: app)
+        rotate(.landscapeLeft, portrait: false)
+        reach(clear, in: app)
+        clear.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["clear-device-practice-answers"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["clear-confirm"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+    }
+
     func testA4RetainedMonitorTitleFollowsAppLanguage() {
         continueAfterFailure = false
         let app = XCUIApplication()
