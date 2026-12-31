@@ -93,14 +93,14 @@ struct PitchMetricRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.subheadline).foregroundStyle(Color.pitchMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                value.font(.headline).fixedSize(horizontal: false, vertical: true)
+                value.monospacedDigit().font(.headline).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(title))
             .accessibilityValue(value)
         } else {
-            LabeledContent(title) { value }
+            LabeledContent(title) { value.monospacedDigit() }
         }
     }
 }
