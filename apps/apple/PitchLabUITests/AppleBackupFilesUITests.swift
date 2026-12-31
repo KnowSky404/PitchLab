@@ -18,7 +18,7 @@ final class AppleBackupFilesUITests: XCTestCase {
             """
         }
         app.launch()
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
         tap("apple-backups")
@@ -97,7 +97,7 @@ final class AppleBackupFilesUITests: XCTestCase {
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         app.terminate()
         app.launch()
-        let history = pad ? app.buttons["history"] : app.tabBars.buttons["History"]
+        let history = primaryTab(app, "history")
         XCTAssertTrue(history.waitForExistence(timeout: 15))
         history.tap()
         let rows = app.descendants(matching: .any).matching(identifier: "history-practice")

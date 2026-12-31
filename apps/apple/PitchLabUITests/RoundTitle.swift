@@ -6,7 +6,7 @@ import XCTest
 func assertRoundTitle(_ app: XCUIApplication, expected: String) {
     let heading = app.staticTexts["history-detail-heading"].firstMatch
     if UIDevice.current.userInterfaceIdiom == .pad {
-        let tab = app.buttons["history"].firstMatch
+        let tab = primaryTab(app, "history")
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
         XCTAssertEqual(heading.label, expected)

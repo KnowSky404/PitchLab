@@ -3949,6 +3949,193 @@
           }
         }
       }
+    },
+    "Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        }
+      }
+    },
+    "PitchLab · Daily listening practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PitchLab · 日常听音练习"
+          }
+        }
+      }
+    },
+    "Choose a skill to practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一种你想练的能力"
+          }
+        }
+      }
+    },
+    "Free tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由工具"
+          }
+        }
+      }
+    },
+    "Steady pitch and glides · microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平稳、升降等动作 · 麦克风"
+          }
+        }
+      }
+    },
+    "Match a target note · microphone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匹配目标音 · 麦克风"
+          }
+        }
+      }
+    },
+    "Live pitch · microphone · unscored": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时音高 · 麦克风 · 无评分"
+          }
+        }
+      }
+    },
+    "Adjust the interval as you practice · unscored": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随表现调整间隔 · 无评分"
+          }
+        }
+      }
+    },
+    "Identify notes using a reference tone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根据参考音辨认音符"
+          }
+        }
+      }
+    },
+    "Compare the distance between tones": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较音高跨度"
+          }
+        }
+      }
+    },
+    "Identify an interval by listening": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听出音符间距离"
+          }
+        }
+      }
+    },
+    "Judge whether the fifth beat is early or late": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判断第五拍偏早或偏迟"
+          }
+        }
+      }
+    },
+    "Compare two rhythm patterns": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较两组节奏"
+          }
+        }
+      }
+    },
+    "Comparison exercises · separate records": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专项比较 · 独立记录"
+          }
+        }
+      }
+    },
+    "All history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部记录"
+          }
+        }
+      }
+    },
+    "Recent training is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期训练暂不可用。"
+          }
+        }
+      }
+    },
+    "Start with low device volume. Get feedback after each practice pair.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先调低设备音量。练习时每组立即反馈。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

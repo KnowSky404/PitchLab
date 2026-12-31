@@ -15,7 +15,7 @@ final class DirectionFileTests: XCTestCase {
         app.launchArguments = ["-language", pad ? "en" : "zh-Hans"]
         app.launch()
         func settings() {
-            let button = pad ? app.buttons["settings"] : app.tabBars.buttons["设置"]
+            let button = primaryTab(app, "settings")
             XCTAssertTrue(button.waitForExistence(timeout: 15))
             button.tap()
         }

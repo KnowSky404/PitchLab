@@ -73,7 +73,7 @@ final class PracticePauseUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["correct-count"].exists)
         tap("reset-round")
         XCTAssertFalse(app.buttons["pause-resume"].exists)
-        let history = pad ? app.buttons["history"] : app.tabBars.buttons["记录"]
+        let history = primaryTab(app, "history")
         history.tap()
         XCTAssertTrue(app.staticTexts[pad ? "No sessions yet" : "还没有训练记录"].waitForExistence(timeout: 6))
     }

@@ -10,7 +10,7 @@ final class DirectionImportTests: XCTestCase {
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchArguments = ["-language", pad ? "zh-Hans" : "en"]
         app.launch()
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
         func tap(_ id: String) {

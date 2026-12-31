@@ -31,8 +31,7 @@ final class DirectionTests: XCTestCase {
     }
 
     private func history(_ app: XCUIApplication, label: String = "History") {
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let button = pad ? app.descendants(matching: .any)["history"].firstMatch : app.tabBars.buttons[label]
+        let button = primaryTab(app, "history")
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
     }
@@ -134,9 +133,8 @@ final class DirectionTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["correct-count"].label, "5 / 10")
         let clear = app.buttons["clear-training"]
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         func settings() {
-            let tab = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+            let tab = primaryTab(app, "settings")
             tab.tap()
             for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
             XCTAssertTrue(clear.isHittable)
@@ -180,7 +178,7 @@ final class DirectionTests: XCTestCase {
         for _ in 0..<3 where !trial.exists { app.swipeUp() }
         XCTAssertTrue(trial.exists)
 
-        (pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]).tap()
+        (primaryTab(app, "settings")).tap()
         preview()
         let confirm = app.buttons["clear-confirm"]
         for _ in 0..<4 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
@@ -206,8 +204,7 @@ final class DirectionTests: XCTestCase {
     private func practiceReplayAndSummary(silent: Bool, language: String = "zh-Hans", interrupt: Bool = false) throws {
         let english = language == "en"
         let app = try launch(language, silent: silent)
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let training = pad ? app.descendants(matching: .any)["training"].firstMatch : app.tabBars.buttons[english ? "Training" : "训练"]
+        let training = primaryTab(app, "training")
         training.tap()
         XCTAssertTrue(app.buttons["direction"].waitForExistence(timeout: 5))
         app.buttons["direction"].tap()
@@ -332,7 +329,10 @@ final class DirectionTests: XCTestCase {
             XCTAssertFalse(app.staticTexts["practice-goal-suggestion"].exists)
             capture("HomeGoal")
             let recent = app.descendants(matching: .any)["recent-session"].firstMatch
-            for _ in 0..<5 where !recent.isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<8 where !recent.isHittable {
+                if recent.exists && recent.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            }
             XCTAssertTrue(recent.isHittable)
             XCTAssertTrue(recent.label.contains(english ? "Pitch Direction · Practice" : "音高辨别 · 练习"))
             XCTAssertEqual(app.staticTexts["recent-count"].label, english ? "Saved sessions · 1" : "已保存 1 次训练")

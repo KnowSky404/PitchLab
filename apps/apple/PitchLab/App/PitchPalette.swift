@@ -8,6 +8,7 @@ extension Color {
     static let pitchMuted = themed(light: 0x5F6474, dark: 0xBDC0D3)
     static let pitchRule = themed(light: 0xDFE1E9, dark: 0x3A3D4C)
     static let pitch = themed(light: 0x7234DF, dark: 0xC39BFF)
+    static let pitchOnPrimary = themed(light: 0xFFFFFF, dark: 0x201333)
     static let pitchSelection = themed(light: 0xF3EDFF, dark: 0x35294A)
     static let pitchPositive = themed(light: 0x04795B, dark: 0x56E3BD)
     static let pitchNegative = themed(light: 0xB42939, dark: 0xFF959E)
