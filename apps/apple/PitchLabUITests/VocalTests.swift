@@ -307,7 +307,17 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
         tap("vocal-save")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
-        reopenHistory()
+        app.terminate()
+        // Relaunch without a language argument that pins UserDefaults.
+        app.launchArguments = ["-appearance", "light"]
+        app.launch()
+        tab("settings", "Settings")
+        let english = app.segmentedControls["language"].buttons["English"]
+        XCTAssertTrue(english.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        if !english.isSelected { english.tap() }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(primaryTab(app, "history").wait(for: \.label, toEqual: "History", timeout: 5))
+        tab("history", "History")
         tap("vocal-reports")
         let session = app.descendants(matching: .any)["vocal-session"].firstMatch
         reveal(session)
@@ -318,6 +328,8 @@ final class VocalTests: XCTestCase {
             XCTAssertTrue(choice.wait(for: \.isHittable, toEqual: true, timeout: 5))
             choice.tap()
             XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.navigationBars[chinese ? "设置" : "Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(primaryTab(app, "history").wait(for: \.label, toEqual: chinese ? "记录" : "History", timeout: 5))
             tab("history", "History")
             let title = chinese ? "人声训练报告" : "Vocal reports"
             let heading = pad ? app.staticTexts[title].firstMatch : app.navigationBars[title]

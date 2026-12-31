@@ -44,10 +44,18 @@ final class HistoryLayoutTests: XCTestCase {
         _ = try XCTUnwrap(UUID(uuidString: fixture))
         let app = XCUIApplication()
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = fixture
-        app.launchArguments = ["-language", "en", "-appearance", "light"]
+        // The launch-argument UserDefaults domain can pin the locale. Use
+        // the real Settings interaction so language is genuinely mutable.
+        app.launchArguments = ["-appearance", "light"]
         app.launch()
         defer { app.terminate() }
         let pad = UIDevice.current.userInterfaceIdiom == .pad
+        tab("settings", app: app)
+        let english = app.segmentedControls["language"].buttons["English"]
+        XCTAssertTrue(english.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        if !english.isSelected { english.tap() }
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(primaryTab(app, "history").wait(for: \.label, toEqual: "History", timeout: 5))
         tab("history", app: app)
         let filters = app.buttons["history-filters"]
         let first = app.descendants(matching: .any)["history-practice"].firstMatch
@@ -96,8 +104,11 @@ final class HistoryLayoutTests: XCTestCase {
             XCTAssertTrue(choice.wait(for: \.isHittable, toEqual: true, timeout: 5))
             choice.tap()
             XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.navigationBars[chinese ? "设置" : "Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(primaryTab(app, "history").wait(for: \.label, toEqual: chinese ? "记录" : "History", timeout: 5))
             tab("history", app: app)
             XCTAssertTrue(score.waitForExistence(timeout: 6))
+            XCTAssertTrue(app.staticTexts[chinese ? "模式" : "Mode"].waitForExistence(timeout: 5))
             XCTAssertTrue((score.label + " " + (score.value as? String ?? "")).contains("3 / 10"))
             let title = chinese ? "训练详情" : "Round details"
             let heading = pad ? app.staticTexts["history-detail-heading"] : app.navigationBars[title]
@@ -152,6 +163,41 @@ final class HistoryLayoutTests: XCTestCase {
         XCTAssertTrue(read.exists)
         XCTAssertFalse(read.isEnabled)
         capture("A4-History-Comparison-Consent")
+    }
+
+    private func corruptArchive(_ key: String, warning message: String, missingRoute: String) throws {
+        continueAfterFailure = false
+        let raw = ProcessInfo.processInfo.environment[key]
+        try XCTSkipUnless(raw != nil, "Requires an intentionally corrupt synthetic archive")
+        let fixture = try XCTUnwrap(raw)
+        _ = try XCTUnwrap(UUID(uuidString: fixture))
+        let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = fixture
+        app.launchArguments = ["-language", "en", "-appearance", "light"]
+        app.launch()
+        defer { app.terminate() }
+        tab("history", app: app)
+        let warning = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", message)).firstMatch
+        XCTAssertTrue(warning.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        capture("A4-History-" + missingRoute + "-IntegrityWarning")
+        XCTAssertFalse(app.staticTexts["No sessions yet"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["history-practice"].exists)
+        reveal(app.buttons["comparison-files"].firstMatch, app: app)
+        XCTAssertFalse(app.buttons[missingRoute].exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+        XCTAssertFalse(app.staticTexts["No sessions yet"].exists)
+    }
+
+    func testA4CorruptImportedAppleWarningPrecedesEmptyState() throws {
+        try corruptArchive("PITCHLAB_A4_CORRUPT_APPLE_FIXTURE",
+                           warning: "Imported Apple rounds could not be verified. Keep your file.",
+                           missingRoute: "files-library")
+    }
+
+    func testA4CorruptRestoredVocalWarningPrecedesEmptyState() throws {
+        try corruptArchive("PITCHLAB_A4_CORRUPT_VOCAL_FIXTURE",
+                           warning: "Restored vocal summaries cannot be verified. Keep the original backup.",
+                           missingRoute: "vocal-imports")
     }
 
     func testA4CorruptHistoryWarningPrecedesEmptyState() throws {
