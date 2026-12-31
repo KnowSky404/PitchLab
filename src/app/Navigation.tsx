@@ -2,6 +2,7 @@ import { ArrowLeft, Clock, Headphones, House, Settings } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { t, tr } from "../i18n/locale";
+import { useData } from "./data";
 import { moduleTitles } from "../features/Train";
 
 const destinations = [
@@ -37,8 +38,13 @@ export function Navigation({ path }: { path: string }) {
 export function usePageReturn() {
   const { key, pathname } = useLocation();
   const action = useNavigationType();
-  const returns = useRef(new Map<string, { y: number; href: string; inMain: boolean }>());
+  const returns = useRef(
+    new Map<string, { y: number; href: string; source: "main" | "nav" | "header" }>(),
+  );
   const navigate = useNavigate();
+  const { historyWarning } = useData();
+  const pending = useRef<(() => void) | null>(null);
+  const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
   useLayoutEffect(() => {
     const prior = history.scrollRestoration;
     history.scrollRestoration = "manual";
@@ -48,14 +54,28 @@ export function usePageReturn() {
   }, []);
   useLayoutEffect(() => {
     const saved = action === "POP" ? returns.current.get(key) : undefined;
-    window.scrollTo(0, saved?.y ?? 0);
-    if (saved) {
-      const link = Array.from(
-        document.querySelectorAll<HTMLAnchorElement>(saved.inMain ? "main a" : "header a"),
-      ).find((el) => el.pathname + el.search === saved.href);
-      link?.focus({ preventScroll: true });
-      if (saved.inMain) link?.scrollIntoView({ block: "nearest" });
+    const cancel = () => {
+      pending.current = null;
+    };
+    if (!saved) window.scrollTo(0, 0);
+    else {
+      const restore = () => {
+        cancel();
+        const link = Array.from(
+          document.querySelectorAll<HTMLAnchorElement>(`${saved.source} a`),
+        ).find((el) => el.pathname + el.search === saved.href);
+        if (!link) return;
+        window.scrollTo(0, saved.y);
+        link.focus({ preventScroll: true });
+        link.scrollIntoView({ block: "nearest" });
+      };
+      // A returning dashboard or record list rechecks its data before display.
+      // Wait for that snapshot, but abandon restoration on new user input.
+      if (path === "/" || path === "/history") pending.current = restore;
+      else restore();
     }
+    const interrupts = ["pointerdown", "keydown", "focusin", "wheel", "touchstart"];
+    for (const type of interrupts) document.addEventListener(type, cancel, true);
     const remember = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
         return;
@@ -67,13 +87,23 @@ export function usePageReturn() {
       entries.set(key, {
         y: window.scrollY,
         href: link.pathname + link.search,
-        inMain: !!link.closest("main"),
+        source: link.closest("main") ? "main" : link.closest("nav") ? "nav" : "header",
       });
     };
     document.addEventListener("click", remember, true);
-    return () => document.removeEventListener("click", remember, true);
-  }, [action, key]);
-  const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+    return () => {
+      cancel();
+      for (const type of interrupts) document.removeEventListener(type, cancel, true);
+      document.removeEventListener("click", remember, true);
+    };
+  }, [action, key, path]);
+  useLayoutEffect(() => {
+    if (historyWarning === "unverified") pending.current = null;
+    if (!pending.current || historyWarning) return;
+    // Allow the provider's layout effect to start the return-time read.
+    const frame = requestAnimationFrame(() => pending.current?.());
+    return () => cancelAnimationFrame(frame);
+  }, [key, historyWarning]);
   const fallback = path === "/comparisons" ? "/history" : moduleTitles[path] ? "/train" : null;
   const back = fallback ? (
     <button

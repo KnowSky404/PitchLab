@@ -198,29 +198,43 @@ for (const en of [true, false]) {
       await page
         .getByRole("link", { name: en ? "Start training" : "开始训练", exact: true })
         .focus();
-      for (const link of await page.locator(".sound-check button").all()) {
-        await traverse(page);
-        await expect(link).toBeFocused();
-        expect(
-          await link.evaluate((el) => {
-            const rect = el.getBoundingClientRect();
-            const nav = document.querySelector("nav");
-            const bottom =
-              nav && getComputedStyle(nav).position === "fixed"
-                ? nav.getBoundingClientRect().top
-                : innerHeight;
-            return (
-              rect.width >= 44 &&
-              rect.height >= 44 &&
-              rect.top >= 7 &&
-              rect.bottom + 7 <= bottom &&
-              getComputedStyle(el).outlineStyle !== "none" &&
-              document.documentElement.scrollWidth <= innerWidth
-            );
-          }),
-          JSON.stringify([width, await link.innerText(), await link.boundingBox()]),
-        ).toBe(true);
+      for (const group of [".sound-check button", ".catalog a"]) {
+        if (group === ".catalog a") {
+          await page.locator('nav a[href="/train"]').press("Enter");
+          await page.locator("header button").last().focus();
+          await expect(page.locator(group)).toHaveCount(12);
+        }
+        for (const link of await page.locator(group).all()) {
+          await traverse(page);
+          await expect(link).toBeFocused();
+          expect(
+            await link.evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              const nav = document.querySelector("nav");
+              const bottom =
+                nav && getComputedStyle(nav).position === "fixed"
+                  ? nav.getBoundingClientRect().top
+                  : innerHeight;
+              return (
+                rect.width >= 44 &&
+                rect.height >= 44 &&
+                rect.top >= 7 &&
+                rect.bottom + 7 <= bottom &&
+                getComputedStyle(el).outlineStyle !== "none" &&
+                document.documentElement.scrollWidth <= innerWidth
+              );
+            }),
+            JSON.stringify([width, await link.innerText(), await link.boundingBox()]),
+          ).toBe(true);
+        }
       }
+      const home = page.locator('nav a[href="/"]');
+      await home.press("Enter");
+      await expect(page).toHaveURL("/");
+      await page.goBack();
+      await expect(home).toBeFocused();
+      await expect(home).toBeInViewport({ ratio: 1 });
+      await home.press("Enter");
     }
   });
 }

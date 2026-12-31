@@ -14,6 +14,8 @@ export default function RelativeDistance() {
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
   useLayoutEffect(() => {
+    if (phase === "setup" && (!document.hasFocus() || document.activeElement?.closest("header")))
+      return;
     if (phase === "setup" || phase === "done" || document.activeElement === document.body)
       status.current?.focus();
   }, [phase]);

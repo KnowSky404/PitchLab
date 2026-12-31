@@ -87,6 +87,17 @@ for (const en of [false, true]) {
     await page.locator('nav a[href="/train"]').press("h");
     expect((await capture(page)).tones).toHaveLength(1);
     await keys.first().focus();
+    for (const extra of [
+      { shiftKey: true },
+      { altKey: true },
+      { metaKey: true },
+      { ctrlKey: true },
+      { repeat: true },
+      { isComposing: true },
+    ]) {
+      await keys.first().dispatchEvent("keydown", { key: "h", ...extra });
+    }
+    expect((await capture(page)).tones).toHaveLength(1);
     await page.keyboard.press("h");
     await expect(keys.nth(9)).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await capture(page)).tones[1]).toBe(440);

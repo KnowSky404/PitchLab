@@ -85,7 +85,7 @@ for (const [index, [path, chunk]] of routes.entries()) {
       return fail ? route.abort("failed") : route.continue();
     });
     const retry = main.getByRole("button", { name: en ? "Reload" : "重新加载" });
-    const home = main.getByRole("link", { name: en ? "Back to overview" : "返回概览" });
+    const home = main.getByRole("link", { name: en ? "Back to Home" : "返回首页" });
     const alert = main.getByRole("alert");
     const quiet = async () => {
       expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
@@ -145,6 +145,10 @@ for (const [index, [path, chunk]] of routes.entries()) {
 for (const [path, chunk, language] of [
   ["beat", "Beat", "en"],
   ["patterns", "Patterns", "zh-CN"],
+  ["notes", "GuidedNotes", "zh-CN"],
+  ["distance", "RelativeDistance", "en"],
+  ["intervals", "Intervals", "zh-CN"],
+  ["adaptive", "Adaptive", "en"],
 ]) {
   for (const entry of ["catalog", "direct", "back"]) {
     test(`delayed /${path} preserves header focus via ${entry}`, async ({ page }) => {
@@ -190,8 +194,9 @@ for (const [path, chunk, language] of [
       if (entry === "back") {
         await expect(page).toHaveURL("/train");
         await expect(link).toBeVisible();
-      } else
+      } else if (path === "beat" || path === "patterns")
         await expect(main.getByRole("button", { name: /Start and play|开始并播放/ })).toBeEnabled();
+      else await expect(main.locator("button:enabled").first()).toBeVisible();
       await expect(active).toBeFocused();
       if (entry !== "direct") await traverse(page);
       await expect(done).toBeFocused();

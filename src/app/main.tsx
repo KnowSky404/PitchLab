@@ -82,7 +82,7 @@ function LoadError() {
           {t("重新加载")}
         </Button>
         <Button asChild variant="outline">
-          <Link to="/">{tr("返回概览", "Back to overview")}</Link>
+          <Link to="/">{tr("返回首页", "Back to Home")}</Link>
         </Button>
       </div>
     </div>

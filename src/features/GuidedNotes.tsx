@@ -96,6 +96,8 @@ export default function GuidedNotes() {
   const phase = screen.kind === "block" ? screen.round.phase : screen.kind;
   const section = screen.kind === "block" ? (phase === "done" ? "done" : "active") : "setup";
   useLayoutEffect(() => {
+    if (section === "setup" && (!document.hasFocus() || document.activeElement?.closest("header")))
+      return;
     if (section) heading.current?.focus();
   }, [section]);
   useLayoutEffect(() => {

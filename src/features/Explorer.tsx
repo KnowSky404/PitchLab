@@ -41,6 +41,7 @@ export function Explorer() {
   );
   function keyDown(e: KeyboardEvent<HTMLButtonElement>) {
     if (
+      e.shiftKey ||
       e.ctrlKey ||
       e.altKey ||
       e.metaKey ||

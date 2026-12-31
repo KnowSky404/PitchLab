@@ -113,6 +113,10 @@ export function Train() {
               return (
                 <Link
                   className="entry"
+                  onFocus={({ currentTarget }) => {
+                    if (currentTarget.matches(":focus-visible"))
+                      currentTarget.scrollIntoView({ block: "nearest" });
+                  }}
                   to={path}
                   key={path}
                   aria-label={title}
