@@ -30,6 +30,8 @@ test("standard assessment conceals answers and scores all twenty once", async ({
   await expect(p.getByText("测评已完成")).toBeVisible();
   await expect(p.getByText("答对 10 / 20")).toBeVisible();
   await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
+  await button(p, "本组详情").click();
+  await expect(p.locator("#round-review tbody tr")).toHaveCount(20);
   await p.getByText("查看训练记录").click();
   await p.reload();
   await expect(p.locator("summary")).toContainText("50%");
@@ -95,6 +97,7 @@ test("cancellation, rapid start, navigation, delete all", async ({ page: p }) =>
   await expect(p.getByText(/轻轻往[上下]哼/)).toHaveCount(0);
   await button(p, "重新选择").click();
   await button(p, "开始练习").click();
+  await p.getByRole("link", { name: "退出到首页" }).click();
   await p.getByRole("link", { name: "记录", exact: true }).first().click();
   await expect(p.locator("summary")).toHaveCount(2);
   const rows = await backup(p);
@@ -262,6 +265,7 @@ for (const width of [320, 375]) {
       await expect(warning).toHaveCount(0);
       expect(await higher.boundingBox()).toEqual(answer);
       expect(await header.boundingBox()).toEqual(original);
+      await p.getByRole("link", { name: "退出到首页" }).click();
       await p.getByRole("link", { name: "记录", exact: true }).click();
       await expect(p.getByText("暂无训练记录")).toBeVisible();
     });

@@ -44,6 +44,65 @@ export function Summary({ s }: { s: Session }) {
     </div>
   );
 }
+export function TrialDetails({ s }: { s: Session }) {
+  if (progressOnly(s)) return null;
+  const p = s.protocol;
+  return (
+    <>
+      <p className="metadata">
+        {p.protocolId} v{p.protocolVersion} · {p.trialCount} {t("题 ·")} {p.minHz}–{p.maxHz} Hz · A4
+        = {p.tuningHz} {t("Hz · 正弦波")} {p.durationMs} {t("ms · 间隔")} {p.gapMs}{" "}
+        {t("ms · 固定增益")} {s.gain.toFixed(4)} {t("· 音量")} {s.volume}% ·{" "}
+        {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
+      </p>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: A keyboard user needs to scroll the wide trial table on narrow screens. */}
+      <section className="overflow-x-auto" aria-label={t("逐题记录")} tabIndex={0}>
+        <table>
+          <caption>{t("逐题记录")}</caption>
+          <thead>
+            <tr>
+              {[
+                t("题号"),
+                t("频率 (Hz)"),
+                t("音分"),
+                t("回答"),
+                t("结果"),
+                t("反应 (ms)"),
+                t("重播"),
+              ].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {s.trials.map((trial) => (
+              <tr key={trial.trialId}>
+                <td>{trial.order}</td>
+                <td>
+                  {trial.firstHz.toFixed(2)} → {trial.secondHz.toFixed(2)}
+                </td>
+                <td>{trial.signedCents}</td>
+                <td>{trial.response ? answers[trial.response] : "—"}</td>
+                <td>
+                  {trial.reason
+                    ? reasons[trial.reason]
+                    : trial.correct === null
+                      ? t("缺答")
+                      : trial.correct
+                        ? t("正确")
+                        : t("错误")}
+                </td>
+                <td>{trial.responseTimeMs === null ? "—" : Math.round(trial.responseTimeMs)}</td>
+                <td>{trial.replayCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}
+
 type Expansion = {
   open: ReadonlySet<string>;
   toggle: (id: string, expanded: boolean) => void;
@@ -142,57 +201,7 @@ export function Records({
         ) : (
           <>
             <Summary s={s} />
-            <p className="metadata">
-              {p.protocolId} v{p.protocolVersion} · {p.trialCount} {t("题 ·")} {p.minHz}–{p.maxHz}{" "}
-              Hz · A4 = {p.tuningHz} {t("Hz · 正弦波")} {p.durationMs} {t("ms · 间隔")} {p.gapMs}{" "}
-              {t("ms · 固定增益")} {s.gain.toFixed(4)} {t("· 音量")} {s.volume}% ·{" "}
-              {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
-            </p>
-            <div className="overflow-x-auto">
-              <table>
-                <caption>{t("逐题记录")}</caption>
-                <thead>
-                  <tr>
-                    {[
-                      t("题号"),
-                      t("频率 (Hz)"),
-                      t("音分"),
-                      t("回答"),
-                      t("结果"),
-                      t("反应 (ms)"),
-                      t("重播"),
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.trials.map((trial) => (
-                    <tr key={trial.trialId}>
-                      <td>{trial.order}</td>
-                      <td>
-                        {trial.firstHz.toFixed(2)} → {trial.secondHz.toFixed(2)}
-                      </td>
-                      <td>{trial.signedCents}</td>
-                      <td>{trial.response ? answers[trial.response] : "—"}</td>
-                      <td>
-                        {trial.reason
-                          ? reasons[trial.reason]
-                          : trial.correct === null
-                            ? t("缺答")
-                            : trial.correct
-                              ? t("正确")
-                              : t("错误")}
-                      </td>
-                      <td>
-                        {trial.responseTimeMs === null ? "—" : Math.round(trial.responseTimeMs)}
-                      </td>
-                      <td>{trial.replayCount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TrialDetails s={s} />
           </>
         )}
         <SingleExport row={s} />{" "}

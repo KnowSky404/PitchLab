@@ -24,7 +24,7 @@ import { useData } from "../app/data";
 import { audio } from "../audio/engine";
 import { Button } from "../components/Button";
 import { modes, audioError, answers, statuses } from "../i18n/zh";
-import { Summary } from "./History";
+import { Summary, TrialDetails } from "./History";
 
 function feedback(trial: Trial, last = false, notice?: Ref<HTMLDivElement>) {
   return (
@@ -55,6 +55,7 @@ export function Direction() {
   const [level, setLevel] = useState(
     difficulty.safeParse(Number(params.get("level"))).data ?? settings.difficulty,
   );
+  const [review, setReview] = useState(false);
   const [session, setSession] = useState<Training>();
   const [, refresh] = useReducer((n) => n + 1, 0);
   const question = useRef<HTMLHeadingElement>(null);
@@ -111,7 +112,10 @@ export function Direction() {
     sync(s);
   }
   function start(keyboard: boolean) {
-    if (active.current && active.current.state !== "finished") return;
+    if (document.hidden || (active.current && active.current.state !== "finished")) return;
+    dismissDirectionWarning();
+    setReview(false);
+    window.scrollTo(0, 0);
     const s = new Training(
       protocol(mode, level),
       settings.volume,
@@ -145,6 +149,7 @@ export function Direction() {
   const p = session?.protocol;
   const phase = session?.state;
   const current = session?.current;
+  const completed = phase === "finished" && session?.snapshot().status === "completed";
   const answered = phase === "feedback" || phase === "ready";
   useLayoutEffect(() => {
     // Repeated Enter on a held key must not start another pair or end the session.
@@ -157,7 +162,10 @@ export function Direction() {
     notice.current.scrollIntoView({ block: "center" });
   }, [phase]);
   return (
-    <div className="narrow stack direction">
+    <div
+      className="narrow stack direction"
+      data-stage={!session ? "setup" : phase === "finished" ? "result" : "focus"}
+    >
       <h1>{t("音高辨别")}</h1>
       {!session || !p ? (
         <section className="panel stack setup">
@@ -181,8 +189,14 @@ export function Direction() {
           </div>
           <p>
             {mode === "assessment"
-              ? t("共 20 题，每题只能听一次。全部答完后统一显示结果。")
-              : t("共 10 题，可重播，每题作答后立即查看答案。")}
+              ? tr(
+                  "20 题，每题听一次，结束后反馈。本机自动保存。",
+                  "20 trials. One listen each. Final feedback. Auto-saved locally.",
+                )
+              : tr(
+                  "10 题，可重播，立即反馈。本机自动保存。",
+                  "10 trials. Replay and instant feedback. Auto-saved locally.",
+                )}
           </p>
           <div>
             <div className="line">
@@ -240,10 +254,14 @@ export function Direction() {
             {statuses[session.snapshot().status]}
           </h2>
           {current?.reason === "audio" && <div role="alert">{audioError}</div>}
-          {session.snapshot().status === "completed" ? (
+          {completed ? (
             <>
               <div id="direction-summary">
                 <Summary s={session.snapshot()} />
+                <small className="result-conditions">
+                  {p.difficulty} {t("音分")} · {t("音量")} {session.volume}% ·{" "}
+                  {p.replay ? t("可重播，立即反馈") : t("不可重播，结束反馈")}
+                </small>
               </div>
               <p aria-live="polite" aria-atomic="true">
                 <span>
@@ -282,19 +300,46 @@ export function Direction() {
               {t("训练已停止。未作答的题目不会计为答错，本组不进入趋势统计。")}
             </p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div className="result-actions">
+            {completed && (
+              <>
+                <Button onClick={(event) => start(event.detail === 0)}>
+                  <RotateCcw aria-hidden="true" />
+                  {p.replay
+                    ? tr("再练一组", "Practice again")
+                    : tr("再次测评", "Repeat assessment")}
+                  {session.volume !== settings.volume && ` · ${t("音量")} ${settings.volume}%`}
+                </Button>
+                <Button
+                  variant="outline"
+                  aria-expanded={review}
+                  aria-controls="round-review"
+                  onClick={() => setReview(!review)}
+                >
+                  {tr("本组详情", "Review this round")}
+                </Button>
+              </>
+            )}
             <Button
+              variant={completed ? "ghost" : "primary"}
               onClick={() => {
                 dismissDirectionWarning();
+                setReview(false);
                 setSession(undefined);
+                window.scrollTo(0, 0);
               }}
             >
               {t("重新选择")}
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="ghost">
               <Link to="/history">{t("查看训练记录")}</Link>
             </Button>
           </div>
+          {completed && (
+            <div id="round-review" hidden={!review}>
+              {review && <TrialDetails s={session.snapshot()} />}
+            </div>
+          )}
         </section>
       ) : (
         <section className="panel stack exercise">
@@ -312,7 +357,7 @@ export function Direction() {
             max={p.trialCount}
           />
           <div className="listen">
-            <Headphones size={44} />
+            <Headphones size={44} aria-hidden="true" />
             <h2 ref={question} tabIndex={-1}>
               {t("第二个音更高还是更低？")}
             </h2>
@@ -343,10 +388,14 @@ export function Direction() {
               </Button>
             ))}
           </div>
-          {phase === "feedback" && current && feedback(current, false, notice)}
-          <div className={answered ? "line next-pair" : "line"}>
+          <div className="response-space">
+            {phase === "feedback" && current && feedback(current, false, notice)}
+          </div>
+          <div className="line pair-actions">
             {answered && (
               <Button
+                className="advance"
+                key="advance"
                 onClick={(event) => {
                   session.next();
                   void play(session, event.detail === 0);
@@ -356,12 +405,17 @@ export function Direction() {
                 {t("播放下一题")}
               </Button>
             )}
-            <Button variant="ghost" onClick={cancel}>
+            <Button key="stop" className="end-pair" variant="ghost" onClick={cancel}>
               <Square />
               {phase === "playing" ? t("取消播放") : t("结束训练")}
             </Button>
             {phase === "waiting" && p.replay && (
-              <Button variant="outline" onClick={(event) => play(session, event.detail === 0)}>
+              <Button
+                className="advance"
+                key="replay"
+                variant="outline"
+                onClick={(event) => play(session, event.detail === 0)}
+              >
                 <RotateCcw />
                 {t("重播")}
               </Button>

@@ -78,6 +78,10 @@ for (const correct of [false, true]) {
     );
     await expect(page.getByText("训练结果已保存")).toBeVisible();
     await traverse(page);
+    await expect(button("再练一组")).toBeFocused();
+    await traverse(page);
+    await expect(button("本组详情")).toBeFocused();
+    await traverse(page);
     await expect(button("重新选择")).toBeFocused();
     await expect(button("重新选择")).toBeInViewport({ ratio: 1 });
     expect(
@@ -117,6 +121,12 @@ for (const correct of [false, true]) {
       `If you like, gently hum ${rising ? "upward" : "downward"} in a comfortable range without matching the notes, and stop if uncomfortable.`,
     );
     await expect(page.locator(".direction-result h2")).toBeFocused();
+    await traverse(page);
+    await expect(button("Practice again")).toBeFocused();
+    await traverse(page);
+    await expect(button("Review this round")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#round-review tbody tr")).toHaveCount(10);
     await traverse(page);
     await expect(button("Choose again")).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -175,6 +185,8 @@ for (const [mode, count] of [
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("训练结果未保存")).toBeVisible();
     await expect(page.locator(".summary")).toContainText("50%");
+    await button("本组详情").click();
+    await expect(page.locator("#round-review tbody tr")).toHaveCount(count);
     await button("重新选择").click();
     await expect(page.locator(".summary")).toHaveCount(0);
     await page.goto("/history");
@@ -228,7 +240,7 @@ test("a committed result survives a failed history refresh without a second writ
   await page.getByRole("button", { name: "开始练习" }).click();
   await expect(page.getByRole("button", { name: "更高" })).toBeEnabled();
   await expect(page.getByRole("alert")).toContainText("空间不足");
-  await page.getByRole("link", { name: "首页", exact: true }).click();
+  await page.getByRole("link", { name: "退出到首页" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
   await expect(advice.locator("dd, a")).toHaveCount(0);
   await expect(advice).toContainText("请重新加载页面后再查看建议");
@@ -325,6 +337,7 @@ for (const status of ["completed", "abandoned"] as const) {
     } else {
       await page.getByRole("button", { name: "开始练习" }).click();
       await expect(page.getByRole("button", { name: "更高" })).toBeEnabled();
+      await page.getByRole("link", { name: "退出到首页" }).click();
       await page.getByRole("link", { name: "记录", exact: true }).click();
     }
     await expect(page).toHaveURL(/\/history$/);
@@ -355,6 +368,7 @@ test("a successful abandon supersedes a late checkpoint error", async ({ page })
   const reject = await deferFailure(page, "incomplete");
   await page.getByRole("button", { name: "开始练习" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-pending", "yes");
+  await page.getByRole("link", { name: "退出到首页" }).click();
   await page.getByRole("link", { name: "记录", exact: true }).click();
   await expect(page.locator("summary")).toContainText("已中止");
   await reject();

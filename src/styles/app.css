@@ -481,11 +481,6 @@ dl.advice-scores > div {
 .direction .line {
   flex-wrap: wrap;
 }
-/* Tab reaches Next first. Keep End on the Cancel side, even when the buttons wrap,
-   so a second click on Next cannot hit Cancel as playback starts. */
-.direction .line.next-pair {
-  flex-flow: row-reverse wrap-reverse;
-}
 .direction .setup {
   overflow-wrap: anywhere;
 }
@@ -1577,4 +1572,213 @@ nav a:focus-visible .nav-label {
 }
 summary {
   scroll-margin-block: 12px;
+}
+
+/* A mounted round owns Focus. Hiding its route also retires this layout,
+   without a second navigation state or an asynchronous focus change. */
+.focus-home {
+  display: none;
+}
+#root:has(main [data-stage="focus"]) {
+  padding-inline-start: 0;
+}
+header:has(+ main [data-stage="focus"]) :is(nav, .brand) {
+  display: none;
+}
+header:has(+ main [data-stage="focus"]) .focus-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--purple);
+  font-weight: 600;
+}
+header:has(+ main [data-stage="focus"]) .bar {
+  max-width: 680px;
+}
+html:has(main [data-stage="focus"]) {
+  scroll-padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+main:has([data-stage="focus"]) {
+  padding-block: clamp(12px, 4svh, 44px) max(20px, env(safe-area-inset-bottom));
+}
+[data-stage] {
+  overflow-wrap: anywhere;
+}
+[data-stage="focus"],
+.direction {
+  max-width: 680px;
+}
+[data-stage="focus"] > h1 {
+  font-size: clamp(1.2rem, 3vw, 1.65rem);
+  text-align: center;
+  text-wrap: balance;
+}
+[data-stage] .primary {
+  background: var(--purple);
+  color: var(--on-purple);
+  box-shadow: none;
+}
+[data-stage] .outline-btn,
+.direction .levels > :where(button) {
+  border-color: var(--muted);
+}
+.direction :is(.levels, .toggle) button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--purple);
+  border-color: transparent;
+}
+.direction .exercise progress {
+  display: block;
+  height: 8px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--tint);
+}
+.direction progress::-webkit-progress-bar {
+  background: var(--tint);
+}
+.direction progress::-webkit-progress-value {
+  background: var(--purple);
+}
+.direction progress::-moz-progress-bar {
+  background: var(--purple);
+}
+.direction .listen > svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 1rem;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.direction .listen h2 {
+  text-wrap: balance;
+}
+.direction .choices .btn {
+  min-height: 54px;
+  height: auto;
+  padding-block: 1rem;
+  font-size: 1.2rem;
+  gap: 6px;
+}
+.direction .choices .btn svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.direction .choices .btn:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--bg);
+  border-color: var(--rule);
+}
+.direction .choices .btn:enabled {
+  color: var(--purple);
+  border-color: currentColor;
+}
+.direction .response-space {
+  min-height: 6.5rem;
+  display: grid;
+  align-items: center;
+}
+.direction .exercise .feedback {
+  line-height: 1.45;
+}
+.direction .exercise .feedback small {
+  line-height: 1.4;
+}
+/* Preserve the physical Stop slot during playback even when Next is first in Tab order. */
+.direction .pair-actions,
+.result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.direction .end-pair {
+  grid-area: 1 / 1;
+}
+.direction .advance {
+  grid-area: 1 / 2;
+}
+.direction-result .summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--tint);
+  align-items: center;
+  gap: 8px;
+}
+.direction-result .summary span:nth-child(3) {
+  grid-column: 1 / -1;
+}
+.direction-result .summary b {
+  display: block;
+  color: var(--purple);
+  font-size: 2rem;
+  white-space: nowrap;
+}
+.result-conditions {
+  margin-top: 10px;
+}
+.direction-result [aria-live] {
+  font-weight: 600;
+}
+@media (max-width: 820px), (max-height: 800px) {
+  [data-stage="focus"].stack,
+  [data-stage="focus"] .panel.stack {
+    gap: 12px;
+  }
+  [data-stage="focus"] .panel {
+    padding: 16px;
+  }
+  .direction .listen > svg {
+    margin-block: 4px;
+  }
+  .direction .listen {
+    line-height: 1.5;
+  }
+  .direction :is(.pair-actions, .result-actions) .btn {
+    padding-inline: 5px;
+    font-size: 0.9rem;
+    gap: 4px;
+  }
+}
+@media (max-height: 720px), (max-width: 307px) {
+  main:has([data-stage="focus"]) {
+    padding-top: 8px;
+  }
+  [data-stage="focus"].stack,
+  [data-stage="focus"] .panel.stack {
+    gap: 8px;
+  }
+  [data-stage="focus"] .panel {
+    padding: 10px;
+  }
+  .direction .choices .btn {
+    font-size: 1.05rem;
+    padding-block: 8px;
+  }
+  .direction .listen > svg {
+    display: none;
+  }
+}
+@media (max-width: 307px) {
+  [data-stage] .panel,
+  [data-stage] .btn {
+    padding-inline: 6px;
+  }
+  .direction .pair-actions,
+  .result-actions,
+  .direction-result .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .direction .advance {
+    grid-area: 2 / 1;
+  }
+  .direction .levels {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+  }
+  .direction-result .summary {
+    padding: 6px;
+  }
 }
