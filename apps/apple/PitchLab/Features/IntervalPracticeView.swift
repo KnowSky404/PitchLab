@@ -18,7 +18,11 @@ struct IntervalPracticeView: View {
     }
 
     var body: some View {
-        ListeningPage(title: listeningText("Interval practice")) { (controls: ListeningControls<IntervalPractice>) in
+        ListeningPage(title: listeningText("Interval practice"),
+                      actions: .init(next: listeningText("Play next question"), stop: listeningText("Stop practice"),
+                                     replay: { run in
+            Text("\(listeningText("Replay")) · \(run.replays)/\(IntervalPractice.replayLimit)")
+        })) { (controls: ListeningControls<IntervalPractice>) in
             if let run = controls.session.run {
                 GapQuestion(run: run, controls: controls, question: listeningText("How far did the pitch rise?"),
                             cue: cue, name: name, set: listeningText(run.count == 8 ? "Two choices" : "Three choices")) { target in
