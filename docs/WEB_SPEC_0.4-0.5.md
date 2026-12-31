@@ -49,7 +49,7 @@ Show a descriptive 95% Wilson score interval using z = 1.96. For p = correct/n a
 
 ## D · Fixed comparisons in memory
 
-The [generator and results](../src/domain/training/comparison.ts) implement two separate protocols. From Overview or Tone Explorer open [Pitch and amplitude](../src/features/Comparison.tsx). Examples are labelled before playback and generate no answer or result. The A4 example doubles the digital peak. Rising 700 and 1200 cent examples start at 220 Hz with both peaks at 0.12. These two differences are excluded from D scoring. Legacy Direction v1 retains all eight levels, its common first-tone support and fixed gain.
+The [generator and results](../src/domain/training/comparison.ts) implement two separate protocols. From Train or Tone Explorer open [Pitch and amplitude](../src/features/Comparison.tsx). Examples are labelled before playback and generate no answer or result. The A4 example doubles the digital peak. Rising 700 and 1200 cent examples start at 220 Hz with both peaks at 0.12. These two differences are excluded from D scoring. Legacy Direction v1 retains all eight levels, its common first-tone support and fixed gain.
 
 ### Pitch direction with varying gain v1
 
@@ -94,7 +94,7 @@ Use original short synthetic exercises only. Each task has a separate protocol I
 
 ### F · Guided note identification
 
-Open `/notes` from Overview. The in-memory protocol `guided-notes` v1 uses octave 4 in twelve-tone equal temperament at A4 = 440 Hz. Choose E4/G4 (MIDI 64/67) or D4/F4/A4 (62/65/69). Before starting, preview C4 or any selected option as a single unscored note. Each question plays C4 (60), then one target. Use the same digital gain (0.12 scaled by master volume), sine waveform, 400 ms duration, 12 ms attack and 25 ms release. Allow 200 ms of silence between notes. Compute frequency from MIDI without rounding. Derive the correct choice from the scheduled second note. No other sound or target-dependent interface cues accompany the pair. Start quietly, stop for discomfort and make no calibrated loudness claim.
+Open `/notes` from Train. The in-memory protocol `guided-notes` v1 uses octave 4 in twelve-tone equal temperament at A4 = 440 Hz. Choose E4/G4 (MIDI 64/67) or D4/F4/A4 (62/65/69). Before starting, preview C4 or any selected option as a single unscored note. Each question plays C4 (60), then one target. Use the same digital gain (0.12 scaled by master volume), sine waveform, 400 ms duration, 12 ms attack and 25 ms release. Allow 200 ms of silence between notes. Compute frequency from MIDI without rounding. Derive the correct choice from the scheduled second note. No other sound or target-dependent interface cues accompany the pair. Start quietly, stop for discomfort and make no calibrated loudness claim.
 
 | Mode       | Presentations per target | Two choices | Three choices | Replay and feedback                                                                       |
 | ---------- | ------------------------ | ----------- | ------------- | ----------------------------------------------------------------------------------------- |
@@ -127,7 +127,7 @@ The 300-cent pair always stays in one group and the 700-cent pair always crosses
 
 ### G2 · Interval practice
 
-Open `/intervals` from Overview. The in-memory `interval-identification` v1 practice asks how far a single pair rises. A semitone is 100 cents. Use the musical names as learning labels for these distances in twelve-tone equal temperament. No notation or knowledge of enharmonic spelling is required.
+Open `/intervals` from Train. The in-memory `interval-identification` v1 practice asks how far a single pair rises. A semitone is 100 cents. Use the musical names as learning labels for these distances in twelve-tone equal temperament. No notation or knowledge of enharmonic spelling is required.
 
 | Choice  | Musical name   | Semitones | Cents |
 | ------- | -------------- | --------- | ----- |
@@ -143,7 +143,7 @@ Validate both scheduled frequencies against the unrounded MIDI conversions. Requ
 
 ### H1 · Beat practice
 
-Open `/beat` from Overview. The in-memory `beat` v1 exercise asks whether the fifth pulse is early or late. At 90 BPM calculate each onset in milliseconds as beat index × 60,000 / 90. Play four steady pulses at beat indices 0, 1, 2 and 3. The expected fifth beat is at index 4. Use identical isolated 440 Hz sine pulses lasting 60 ms with 12 ms attack, 25 ms release and nominal digital gain 0.12 scaled by master volume. No other sounds, microphone, recording or tap input.
+Open `/beat` from Train. The in-memory `beat` v1 exercise asks whether the fifth pulse is early or late. At 90 BPM calculate each onset in milliseconds as beat index × 60,000 / 90. Play four steady pulses at beat indices 0, 1, 2 and 3. The expected fifth beat is at index 4. Use identical isolated 440 Hz sine pulses lasting 60 ms with 12 ms attack, 25 ms release and nominal digital gain 0.12 scaled by master volume. No other sounds, microphone, recording or tap input.
 
 | Answer | Fifth onset in beats | Last onset gap | Silence after fifth pulse | Scheduled completion |
 | ------ | -------------------: | -------------: | ------------------------: | -------------------: |
@@ -156,7 +156,7 @@ A gesture starts each question or replay. Allow two exact replays before answeri
 
 ### H2 · Rhythm patterns
 
-From Overview open `/patterns`. The in-memory `rhythm-patterns` v1 exercise asks whether two four-pulse groups have the same rhythm. Use H1's 90 BPM clock and identical 60 ms sine pulses at 440 Hz with 12 ms attack, 25 ms release and digital peak 0.12 scaled by master volume. Each pattern spans four beats. Leave one extra beat between groups so the gap from pulse four to pulse five is two beats. Schedule both groups from one origin.
+From Train open `/patterns`. The in-memory `rhythm-patterns` v1 exercise asks whether two four-pulse groups have the same rhythm. Use H1's 90 BPM clock and identical 60 ms sine pulses at 440 Hz with 12 ms attack, 25 ms release and digital peak 0.12 scaled by master volume. Each pattern spans four beats. Leave one extra beat between groups so the gap from pulse four to pulse five is two beats. Schedule both groups from one origin.
 
 | Pattern                 | First group onsets in beats | Second group onsets in beats |
 | ----------------------- | --------------------------- | ---------------------------- |

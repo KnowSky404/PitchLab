@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { expect, test, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -180,6 +181,7 @@ test("interruptions retire the block even between pairs and while awaiting a cho
         await page.getByRole("slider").press("ArrowRight");
         await button(page, "Volume").click();
       } else if (cause === "navigation") {
+        await openTrain(page);
         await page.getByRole("link", { name: "Tone Explorer" }).click();
         await page.getByRole("link", { name: "Try pitch and amplitude" }).click();
       } else if (cause === "hidden") {
@@ -225,7 +227,8 @@ test("labelled examples are separate, silent until requested and fit narrow scre
   expect(peaks[1]).toBe(peaks[0] * 2);
   await page.evaluate(() => localStorage.removeItem("pitchlab.language"));
   await page.goto("/");
-  await page.getByRole("link", { name: "试试音高与振幅" }).click();
+  await openTrain(page);
+  await page.getByRole("link", { name: "音高与振幅" }).click();
   await expect(page.getByRole("heading", { name: "音高与振幅" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

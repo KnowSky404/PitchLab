@@ -84,6 +84,20 @@ for (const en of [false, true]) {
     await expect.poll(async () => (await capture(page)).tones[0]).toBeCloseTo(277.18263, 4);
     await stop.press("Enter");
     await expect(stop).toBeDisabled();
+    await page.locator('nav a[href="/train"]').press("h");
+    expect((await capture(page)).tones).toHaveLength(1);
+    await keys.first().focus();
+    for (const extra of [
+      { shiftKey: true },
+      { altKey: true },
+      { metaKey: true },
+      { ctrlKey: true },
+      { repeat: true },
+      { isComposing: true },
+    ]) {
+      await keys.first().dispatchEvent("keydown", { key: "h", ...extra });
+    }
+    expect((await capture(page)).tones).toHaveLength(1);
     await page.keyboard.press("h");
     await expect(keys.nth(9)).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await capture(page)).tones[1]).toBe(440);
@@ -99,7 +113,8 @@ for (const en of [false, true]) {
 
     await page.locator('header a[href="/settings"]').press("Enter");
     await page.getByRole("checkbox", { name: /Show fixed-do|显示固定唱名/ }).uncheck();
-    await page.locator('header a[href="/explorer"]').press("Enter");
+    await page.locator('nav a[href="/train"]').press("Enter");
+    await page.locator('main a[href="/explorer"]').press("Enter");
     await expect(keys).toHaveCount(12);
     await expect(keys.locator("span")).toHaveCount(0);
     for (const width of [320, 160]) {

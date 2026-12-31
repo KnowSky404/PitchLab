@@ -137,6 +137,8 @@ export default function Adaptive() {
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.phase;
   useLayoutEffect(() => {
+    if (phase === "intro" && (!document.hasFocus() || document.activeElement?.closest("header")))
+      return;
     if (phase !== "playing" && (phase === "intro" || document.activeElement === document.body))
       status.current?.focus();
   }, [phase]);

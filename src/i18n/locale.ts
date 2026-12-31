@@ -108,8 +108,8 @@ const catalog = {
   停止: "Stop",
   降低八度: "Octave down",
   升高八度: "Octave up",
-  "点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。":
-    "Tap the keys or use the letters shown. Try A4, then move up an octave and play A5.",
+  "点按琴键，或聚焦琴键后按对应字母发声。试试 A4，再升高一个八度弹 A5。":
+    "Tap a key, or focus a piano key and use the letters shown. Try A4, then move up an octave and play A5.",
   从声音认识音高: "Understanding pitch",
   频率与音量: "Frequency and volume",
   "频率是每秒振动的次数，单位为赫兹（Hz）。频率越高，音越高。音量控制声音的强弱，同一音量下不同的音听起来也可能不一样响。":

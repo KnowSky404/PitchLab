@@ -32,7 +32,7 @@ The v0.1 MVP is live at [pitchlab.knowsky404.com](https://pitchlab.knowsky404.co
 | Beat and rhythm                 | Identify an early or late beat and compare patterns     | v0.5 source, practice only  |
 | Melody imitation                | Further singing exercises                               | Planned                     |
 
-In a local build, open **Interval practice** from Overview. Choose two or three distances, listen to a rising pair and check its name and size after answering. See the [Web practice protocols](docs/WEB_SPEC_0.4-0.5.md#g2--interval-practice) for listening cues and limits. The v0.5 source still awaits physical verification and release.
+In a local build, open **Interval practice** from Train. Choose two or three distances, listen to a rising pair and check its name and size after answering. See the [Web practice protocols](docs/WEB_SPEC_0.4-0.5.md#g2--interval-practice) for listening cues and limits. The v0.5 source still awaits physical verification and release.
 
 ## Vocal training on the Web
 

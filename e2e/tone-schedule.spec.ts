@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 
@@ -134,7 +135,8 @@ test("volume, page exit and navigation retire a pending Settings unlock", async 
         document.dispatchEvent(new Event("visibilitychange"));
       });
     if (cause === "navigation") {
-      await page.locator('nav a[href="/explorer"]').click();
+      await openTrain(page);
+      await page.locator('main a[href="/explorer"]').click();
       await expect(page.getByRole("heading", { name: "音符探索" })).toBeVisible();
     } else await expect(button).toBeVisible();
     const calls = await page.evaluate(async () => {

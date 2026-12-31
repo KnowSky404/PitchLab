@@ -1,4 +1,4 @@
-import { compare } from "../i18n/comparison";
+import { useRef } from "react";
 import { t, tr, locale } from "../i18n/locale";
 import { roundedSeconds } from "../i18n/zh";
 import {
@@ -8,10 +8,6 @@ import {
   ChartNoAxesColumn,
   CircleCheck,
   Clock3,
-  Headphones,
-  Mic,
-  Drum,
-  ChevronRight,
 } from "lucide-react";
 import { Link } from "react-router";
 import { useData } from "../app/data";
@@ -23,47 +19,6 @@ import { modules } from "../i18n/vocal";
 import { Records, Trends } from "./History";
 import { SoundCheck } from "./SoundCheck";
 import { PracticeAdvice } from "./PracticeAdvice";
-
-const paths = [
-  {
-    icon: Headphones,
-    title: tr("听音高", "Listen"),
-    hint: tr(
-      "先找参考音，再比较两个音隔多远。",
-      "Find a reference tone, then compare pitch distances.",
-    ),
-    links: [
-      ["/explorer", t("打开琴键")],
-      ["/distance", t("音高跨度练习")],
-      ["/notes", t("参考音辨音")],
-      ["/intervals", t("音程辨认练习")],
-      ["/compare", compare.open],
-      ["/adaptive", t("自适应音高练习")],
-    ],
-  },
-  {
-    icon: Mic,
-    title: tr("轻声哼唱", "Hum along"),
-    hint: tr("想练发声时，再主动开启麦克风。", "Turn on the mic only when you’re ready to sing."),
-    links: [
-      ["/monitor", tr("查看哼唱音高", "Check your pitch")],
-      ["/control", tr("练习滑音与保持", "Glide or hold a tone")],
-      ["/matching", tr("跟唱一个音", "Match a tone")],
-    ],
-  },
-  {
-    icon: Drum,
-    title: tr("听节奏", "Feel the beat"),
-    hint: tr(
-      "听拍子是否均匀，再比较两段节奏。",
-      "Listen for even beats, then compare two rhythms.",
-    ),
-    links: [
-      ["/beat", t("节拍练习")],
-      ["/patterns", t("节奏对比练习")],
-    ],
-  },
-] as const;
 
 const lines = Array.from({ length: 24 }, (_, i) => i);
 function Wave() {
@@ -115,7 +70,7 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       <div className="line">
-        <h1>{t("训练概览")}</h1>
+        <h1>{tr("今日练习", "Today")}</h1>
         <span className="date flex gap-2 items-center">
           <CalendarDays size={19} />
           {new Date().toLocaleDateString(locale, { dateStyle: "long" })}
@@ -124,9 +79,18 @@ export function Dashboard() {
       <div className="features">
         <section className="feature lavender">
           <Wave />
-          <strong>{tr("建议先练 · 10 题", "Try first · 10 questions")}</strong>
+
           <h2>{t("音高辨别")}</h2>
           <p>{t("听两个音，判断第二个音更高还是更低。")}</p>
+          <div className="conditions">
+            <span>{tr("10 题", "10 trials")}</span>
+            <span>
+              {settings.difficulty} {t("音分")}
+            </span>
+            <span>
+              {t("音量")} {settings.volume}%
+            </span>
+          </div>
           <Button asChild>
             <Link to="/direction">
               <Play fill="currentColor" />
@@ -135,25 +99,6 @@ export function Dashboard() {
           </Button>
         </section>
         <SoundCheck volume={settings.volume} />
-      </div>
-      <div className="practice-paths panel">
-        {paths.map(({ icon: Icon, title, hint, links }) => (
-          <section key={title} aria-label={title}>
-            <h2 className="flex items-center gap-2">
-              <Icon />
-              {title}
-            </h2>
-            <p>{hint}</p>
-            <div className="path-links">
-              {links.map(([to, label]) => (
-                <Link key={to} to={to}>
-                  {label}
-                  <ChevronRight size={17} />
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))}
       </div>
       <h2 className="section-title">{t("训练数据")}</h2>
       <TrainingData />
@@ -166,6 +111,9 @@ function TrainingData() {
   const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
+  const latest = useRef<HTMLDetailsElement>(null);
+  const recentRows = all.slice(0, 3);
+  const target = recent ? { sessionId: recent.sessionId, ref: latest } : undefined;
   const recommendation = recommend(complete, settings.target);
   const advice = (
     <PracticeAdvice
@@ -244,6 +192,22 @@ function TrainingData() {
                 </span>
               )}
             </strong>
+            {recent && (
+              <button
+                type="button"
+                className="text-link review-assessment"
+                onClick={() => {
+                  const details = latest.current;
+                  if (!details) return;
+                  details.open = true;
+                  const summary = details.querySelector("summary");
+                  summary?.focus({ preventScroll: true });
+                  summary?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {tr("查看测评", "Review assessment")}
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -255,13 +219,19 @@ function TrainingData() {
               {t("查看全部")} <ArrowRight />
             </Link>
           </div>
-          <Records rows={all.slice(0, 3)} />
+          <Records rows={recentRows} target={target} />
         </section>
         {advice}
       </div>
+      {recent && !recentRows.includes(recent) && (
+        <section className="panel">
+          <h2>{tr("最近一次完整测评", "Latest completed assessment")}</h2>
+          <Records rows={[recent]} target={target} />
+        </section>
+      )}
       <Trends rows={sessions} />
       <VocalTrends rows={all} overview />
-      {last && !all.slice(0, 3).includes(last) && (
+      {last && !recentRows.includes(last) && (
         <section className="panel">
           <h2>{t("最近练习")}</h2>
           <Records rows={practice.slice(0, 2)} />

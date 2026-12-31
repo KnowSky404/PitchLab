@@ -1,3 +1,4 @@
+import { type Ref, type ToggleEvent, useEffect, useState } from "react";
 import { LocalLink } from "./LocalLink";
 import { local } from "../i18n/localResults";
 import { AssessmentEvidence } from "./AssessmentEvidence";
@@ -7,7 +8,7 @@ import { modules, feedback, movements } from "../i18n/vocal";
 import type { TrainingRecord } from "../storage/schema";
 import { t, tr } from "../i18n/locale";
 import { ClipboardList, Trash2, Download, ChevronDown } from "lucide-react";
-import { useState } from "react";
+
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import { trends } from "../domain/training/analytics";
@@ -43,7 +44,20 @@ export function Summary({ s }: { s: Session }) {
     </div>
   );
 }
-export function Records({ rows }: { rows: TrainingRecord[] }) {
+type Expansion = {
+  open: ReadonlySet<string>;
+  toggle: (id: string, expanded: boolean) => void;
+};
+
+export function Records({
+  rows,
+  target,
+  expansion,
+}: {
+  rows: TrainingRecord[];
+  target?: { sessionId: string; ref: Ref<HTMLDetailsElement> };
+  expansion?: Expansion;
+}) {
   const { remove } = useData();
   if (!rows.length)
     return (
@@ -53,9 +67,17 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
       </div>
     );
   return rows.map((s) => {
+    const disclosure = {
+      ref: target?.sessionId === s.sessionId ? target.ref : undefined,
+      open: expansion?.open.has(s.sessionId),
+      onToggle: (event: ToggleEvent<HTMLDetailsElement>) => {
+        const details = event.currentTarget;
+        if (details.isConnected) expansion?.toggle(s.sessionId, details.open);
+      },
+    };
     if (s.module !== "direction")
       return (
-        <details key={s.sessionId}>
+        <details key={s.sessionId} {...disclosure}>
           <summary>
             <span>
               <strong>{vocalTitle(s)}</strong>
@@ -77,7 +99,7 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
     const p = s.protocol;
     const limited = progressOnly(s);
     return (
-      <details key={s.sessionId}>
+      <details key={s.sessionId} {...disclosure}>
         <summary>
           <span>
             <strong>
@@ -221,16 +243,46 @@ export function Trends({ rows }: { rows: Session[] }) {
     </section>
   );
 }
-export function History() {
+// Keep only filters and expanded row IDs in memory. Never cache a record snapshot.
+const emptyFilters = {
+  module: "",
+  mode: "",
+  level: "",
+  date: "",
+  end: "",
+  policy: "",
+  status: "",
+  id: "",
+};
+export function useHistoryView() {
+  const [filters, setFilters] = useState(emptyFilters);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const { sessions, historyWarning } = useData();
+  useEffect(() => {
+    if (!open.size || historyWarning === "pending") return;
+    const available = new Set(sessions.map((s) => s.sessionId));
+    const keep = [...open].filter((id) => available.has(id));
+    if (keep.length !== open.size) setOpen(new Set(keep));
+  }, [sessions, historyWarning, open]);
+  const expansion: Expansion = {
+    open,
+    toggle(id, expanded) {
+      setOpen((previous) => {
+        if (previous.has(id) === expanded) return previous;
+        const next = new Set(previous);
+        if (expanded) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    },
+  };
+  return { filters, setFilters, expansion };
+}
+
+export function History({ filters, setFilters, expansion }: ReturnType<typeof useHistoryView>) {
   const { sessions: all, download, exchanged, exchangeError, historyWarning } = useData();
-  const [end, setEnd] = useState(""),
-    [policy, setPolicy] = useState(""),
-    [status, setStatus] = useState(""),
-    [id, setId] = useState("");
-  const [mode, setMode] = useState(""),
-    [level, setLevel] = useState(""),
-    [date, setDate] = useState(""),
-    [module, setModule] = useState("");
+  const { module, mode, level, date, end, policy, status, id } = filters;
+  const protocols = new Set(all.map((s) => s.protocol.protocolId));
   const { kind, rows } = historySelection(
     all,
     date,
@@ -265,18 +317,30 @@ export function History() {
       </div>
       <section className="panel">
         <div className="filters">
-          <select aria-label={t("模块")} value={module} onChange={(e) => setModule(e.target.value)}>
+          <select
+            aria-label={t("模块")}
+            value={module}
+            onChange={(e) => setFilters({ ...filters, module: e.target.value })}
+          >
             <option value="">{t("全部模块")}</option>
             <option value="control">{modules.control}</option>
             <option value="matching">{modules.matching}</option>
             <option value="direction">{t("音高辨别")}</option>
           </select>
-          <select aria-label={t("模式")} value={mode} onChange={(e) => setMode(e.target.value)}>
+          <select
+            aria-label={t("模式")}
+            value={mode}
+            onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
+          >
             <option value="">{t("全部模式")}</option>
             <option value="practice">{t("练习")}</option>
             <option value="assessment">{t("测评")}</option>
           </select>
-          <select aria-label={t("难度")} value={level} onChange={(e) => setLevel(e.target.value)}>
+          <select
+            aria-label={t("难度")}
+            value={level}
+            onChange={(e) => setFilters({ ...filters, level: e.target.value })}
+          >
             <option value="">{t("全部难度")}</option>
             {Object.entries(movements).map(([k, v]) => (
               <option key={k} value={k}>
@@ -295,7 +359,7 @@ export function History() {
             aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => setFilters({ ...filters, date: e.target.value })}
           />
           <input
             aria-label={tr("结束日期", "To date")}
@@ -303,12 +367,12 @@ export function History() {
             aria-describedby={invalidDate ? "history-date-error" : undefined}
             type="date"
             value={end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => setFilters({ ...filters, end: e.target.value })}
           />
           <select
             aria-label={tr("反馈", "Feedback")}
             value={policy}
-            onChange={(e) => setPolicy(e.target.value)}
+            onChange={(e) => setFilters({ ...filters, policy: e.target.value })}
           >
             <option value="">{tr("全部反馈", "All feedback")}</option>
             {Object.entries({
@@ -324,7 +388,7 @@ export function History() {
           <select
             aria-label={tr("状态", "Status")}
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
           >
             <option value="">{tr("全部状态", "All statuses")}</option>
             {Object.entries(statuses).map(([k, v]) => (
@@ -336,28 +400,21 @@ export function History() {
           <select
             aria-label={tr("协议", "Protocol")}
             value={id}
-            onChange={(e) => setId(e.target.value)}
+            onChange={(e) => setFilters({ ...filters, id: e.target.value })}
           >
             <option value="">{tr("全部协议", "All protocols")}</option>
-            {Array.from(new Set(all.map((s) => s.protocol.protocolId))).map((k) => (
+            {id && !protocols.has(id) && (
+              <option value={id}>
+                {id} · {historyWarning ? tr("待核实", "Unverified") : tr("无记录", "No records")}
+              </option>
+            )}
+            {Array.from(protocols).map((k) => (
               <option key={k} value={k}>
                 {k} v1
               </option>
             ))}
           </select>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setEnd("");
-              setId("");
-              setPolicy("");
-              setStatus("");
-              setMode("");
-              setModule("");
-              setLevel("");
-              setDate("");
-            }}
-          >
+          <Button variant="ghost" onClick={() => setFilters(emptyFilters)}>
             {t("重置筛选")}
           </Button>
         </div>
@@ -374,7 +431,7 @@ export function History() {
         ) : kind === "empty" && exchanged?.length ? (
           <p>{tr("暂无匹配的 Web 训练记录。", "No matching Web sessions.")}</p>
         ) : !invalidDate ? (
-          <Records rows={rows} />
+          <Records rows={rows} expansion={expansion} />
         ) : null}
       </section>
       {exchangeError && (
