@@ -3,8 +3,8 @@ import SwiftUI
 
 struct HistoryFilters: View {
     @Binding var selection: HistorySelection
+    @Binding var expanded: Bool
     let protocols: Set<HistoryProtocol>
-    @State private var expanded = false
 
     var body: some View {
         Section {

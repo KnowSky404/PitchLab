@@ -142,7 +142,7 @@ struct HistoryDetailView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle(topTabs ? Text(verbatim: "") : title)
+        .pitchNavigationTitle("Round details", visible: !topTabs)
         .navigationBarTitleDisplayMode(.inline)
     }
 

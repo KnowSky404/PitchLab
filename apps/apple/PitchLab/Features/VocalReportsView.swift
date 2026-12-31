@@ -92,7 +92,7 @@ struct VocalReportsView: View {
         .onChange(of: scene) { if scene != .active { closeComparison() } }
         .onChange(of: history.revision) { closeComparison() }
         .onDisappear { closeComparison() }
-        .navigationTitle(topTabs ? Text(verbatim: "") : Text("Vocal reports"))
+        .pitchNavigationTitle("Vocal reports", visible: !topTabs)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Export saved vocal results?", isPresented: Binding(
             get: { preview != nil }, set: { if !$0 { preview = nil } }

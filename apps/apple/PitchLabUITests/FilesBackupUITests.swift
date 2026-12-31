@@ -91,6 +91,17 @@ final class FilesBackupUITests: XCTestCase {
         let browse = app.buttons["Browse"].firstMatch
         let browseTab = app.tabBars.buttons["Browse"].firstMatch
         XCTAssertTrue(app.descendants(matching: .any)["Cancel"].firstMatch.waitForExistence(timeout: 35))
+        if !pad {
+            // Compact Files can display the previous directory briefly
+            // before restoring Recents. A stale cell is not a selection.
+            // Wait for the actual system picker tab and explicitly browse
+            // local storage before looking up the synthetic file.
+            let pickerBrowse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"]
+            if pickerBrowse.waitForExistence(timeout: 5) {
+                if !pickerBrowse.isSelected { pickerBrowse.tap() }
+                XCTAssertTrue(pickerBrowse.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            }
+        }
         if !item.exists && !local.exists && browseTab.exists { browseTab.tap() }
         if !item.exists && !local.exists && browse.isHittable { browse.tap() }
         if !item.exists && local.waitForExistence(timeout: 3) && local.isHittable { local.tap() }
@@ -98,10 +109,34 @@ final class FilesBackupUITests: XCTestCase {
         let ready = filename == "PitchLabPrefs" ? item : app.cells.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
                                                    filename + ".json,", "KB")).firstMatch
         XCTAssertTrue(ready.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        if !pad {
+            let pickerBar = app.tabBars["DOC.browsingModeTabBar"]
+            if pickerBar.exists {
+                let fileGrid = app.collectionViews["File View"]
+                XCTAssertTrue(fileGrid.waitForExistence(timeout: 5))
+                // On SE, the system Files tab bar floats over the last
+                // grid row. isHittable alone does not guarantee that the
+                // intended coordinate lands above that bar.
+                func fullyVisible() -> Bool {
+                    ready.isHittable && ready.frame.maxY <= pickerBar.frame.minY - 8
+                        && ready.frame.minY >= fileGrid.frame.minY + 50
+                }
+                for _ in 0..<6 where !fullyVisible() {
+                    let start = fileGrid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+                    let end = fileGrid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                    start.press(forDuration: 0.05, thenDragTo: end)
+                }
+                XCTAssertTrue(fullyVisible(), "Fixture must be wholly above the Files tab bar")
+                XCTAssertTrue(pickerBar.buttons["Browse"].isSelected)
+            }
+        }
         ready.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         let open = app.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 1) && open.isHittable { open.tap() }
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
+        if !pad {
+            XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForNonExistence(timeout: 8))
+        }
         XCTAssertTrue(app.staticTexts[voice ? "voice-new" : "files-new"].waitForExistence(timeout: 10))
     }
 
@@ -349,6 +384,7 @@ final class FilesBackupUITests: XCTestCase {
             app.terminate()
             app.launch()
             tab("history", "History")
+            reach(app.buttons["vocal-imports"].firstMatch)
             XCTAssertFalse(app.buttons["vocal-reports"].exists)
             tap("vocal-imports")
             XCTAssertTrue(app.staticTexts["voice-provenance"].waitForExistence(timeout: 8))

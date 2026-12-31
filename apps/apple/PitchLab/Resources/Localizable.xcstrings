@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Pitch Direction · Apple app history": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音高辨别 · Apple 应用记录"
+          }
+        }
+      }
+    },
+    "More records and tools": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多记录与工具"
+          }
+        }
+      }
+    },
     "Backups": {
       "extractionState": "manual",
       "localizations": {
