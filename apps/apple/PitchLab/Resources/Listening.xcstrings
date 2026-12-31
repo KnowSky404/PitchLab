@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nothing is saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次结果不保存。"
+          }
+        }
+      }
+    },
     "Adaptive pitch practice": {
       "extractionState": "manual",
       "localizations": {

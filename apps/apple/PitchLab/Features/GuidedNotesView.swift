@@ -14,7 +14,12 @@ struct GuidedNotesView: View {
     }
 
     var body: some View {
-        ListeningPage(title: listeningText("Guided note identification")) { (controls: Controls) in
+        ListeningPage(title: listeningText("Guided note identification"),
+                      actions: .init(next: listeningText("Play next pair"), stop: listeningText("Stop block"),
+                                     replay: { run in
+            run.mode == .practice
+                ? Text("\(listeningText("Replay")) · \(run.replays)/\(GuidedNotes.replayLimit)") : nil
+        })) { (controls: Controls) in
             if let run = controls.session.run {
                 active(run, controls)
             } else {
@@ -86,52 +91,42 @@ struct GuidedNotesView: View {
 
     @ViewBuilder private func active(_ run: GuidedNotes, _ controls: Controls) -> some View {
         let conditions = Text("\(listeningText("Reference C4")) · \(names(run.choices))")
-        Text("\(listeningText("Guided notes")) v\(GuidedNotes.version) · \(label(run.mode)) · \(conditions) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
-            .font(.subheadline.bold())
-        VStack(alignment: .leading, spacing: 10) {
-            if run.phase == .done {
-                listeningText("Block results").font(.title2.bold())
-            } else {
-                listeningText("Which note came second?").font(.title2.bold())
-                Text("\(run.answered + (run.phase == .next ? 0 : 1)) / \(run.count)").font(.headline)
-            }
-            if run.mode == .practice, let last = run.feedback {
-                response(last)
-            } else if run.phase == .next {
-                listeningText("Answer submitted. Ready for the next pair.")
-            } else if run.phase != .done {
-                listeningText(run.phase == .playing ? "Playing…" : "Choose your answer.")
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("guided-status")
-        .accessibilityFocused($focus)
-        .onChange(of: run.phase, initial: true) { focus = true }
-
+        let description = Text("\(listeningText("Guided notes")) v\(GuidedNotes.version) · \(label(run.mode)) · \(conditions) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
         if let result = run.report {
-            report(result, run.choices)
+            VStack(alignment: .leading, spacing: 10) {
+                description.font(.subheadline.bold())
+                listeningText("Block results").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                listeningText("Nothing is saved.").font(.footnote).foregroundStyle(Color.pitchMuted)
+                if run.mode == .practice, let last = run.feedback { response(last) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("guided-status")
+            .accessibilityFocused($focus)
+            .onChange(of: run.phase, initial: true) { focus = true }
+            Text("\(listeningText("Correct answers")) · \(result.correct) / \(result.trials.count)")
+                .font(.title3.bold()).accessibilityIdentifier("guided-total")
             controls.button(listeningText("Back to setup"), "reset", .reset)
+            report(result, run.choices)
         } else {
-            if run.phase == .next {
-                controls.button(listeningText("Play next pair"), "next", .more)
-            } else {
-                controls.layout {
-                    ForEach(run.choices.notes, id: \.self) { midi in
-                        controls.button(Text(verbatim: name(midi)), "note-\(midi)", .answer(midi))
-                    }
-                }.disabled(run.phase != .ready)
-                if run.mode == .practice {
-                    controls.button(Text("\(listeningText("Replay")) · \(run.replays)/\(GuidedNotes.replayLimit)"),
-                                    "replay", .more, secondary: true).disabled(!run.canReplay)
+            let progress = Text("\(run.answered + (run.phase == .next ? 0 : 1)) / \(run.count) · \(description)")
+            ListeningPrompt(progress: progress, question: listeningText("Which note came second?"),
+                            phase: run.phase, identifier: "guided-status", focusOnSubmit: run.mode == .assessment)
+            controls.layout {
+                ForEach(run.choices.notes, id: \.self) { midi in
+                    controls.button(Text(verbatim: name(midi)), "note-\(midi)", .answer(midi), secondary: true)
                 }
             }
-            controls.button(listeningText("Stop block"), "stop", .stop, secondary: true)
+            .disabled(run.phase != .ready)
+            if run.mode == .practice, let last = run.feedback {
+                ListeningFeedbackPanel(identifier: "guided-feedback") {
+                    response(last).font(.headline)
+                        .foregroundStyle(last.hit ? Color.pitchPositive : Color.pitchNegative)
+                }
+            }
         }
     }
 
     @ViewBuilder private func report(_ result: GuidedNotes.Report, _ set: GuidedNotes.Choices) -> some View {
-        Text("\(listeningText("Correct answers")) · \(result.correct) / \(result.trials.count)")
-            .font(.title3.bold()).accessibilityIdentifier("guided-total")
         tuning.font(.footnote)
         ForEach(result.rows, id: \.target) { row in
             VStack(alignment: .leading, spacing: 6) {
