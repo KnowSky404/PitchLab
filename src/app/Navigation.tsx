@@ -39,7 +39,7 @@ export function usePageReturn() {
   const { key, pathname } = useLocation();
   const action = useNavigationType();
   const returns = useRef(
-    new Map<string, { y: number; href: string; source: "main" | "nav" | "header" }>(),
+    new Map<string, { y: number; href: string; source: "main" | "nav" | "header" | "quick" }>(),
   );
   const navigate = useNavigate();
   const { historyWarning } = useData();
@@ -61,9 +61,12 @@ export function usePageReturn() {
     else {
       const restore = () => {
         cancel();
-        const link = Array.from(
-          document.querySelectorAll<HTMLAnchorElement>(`${saved.source} a`),
-        ).find((el) => el.pathname + el.search === saved.href && el.getClientRects().length > 0);
+        const link =
+          saved.source === "quick"
+            ? document.querySelector<HTMLButtonElement>("main [data-quick-start]")
+            : Array.from(document.querySelectorAll<HTMLAnchorElement>(`${saved.source} a`)).find(
+                (el) => el.pathname + el.search === saved.href && el.getClientRects().length > 0,
+              );
         if (!link) return;
         window.scrollTo(0, saved.y);
         link.focus({ preventScroll: true });
@@ -79,15 +82,23 @@ export function usePageReturn() {
     const remember = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
         return;
+      const quick = event.target instanceof Element && event.target.closest("[data-quick-start]");
       const link =
         event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-      if (!link || link.origin !== location.origin || link.hasAttribute("download")) return;
+      if (!quick && (!link || link.origin !== location.origin || link.hasAttribute("download")))
+        return;
       const entries = returns.current;
       if (entries.size >= 64) entries.delete(entries.keys().next().value ?? "");
       entries.set(key, {
         y: window.scrollY,
-        href: link.pathname + link.search,
-        source: link.closest("main") ? "main" : link.closest("nav") ? "nav" : "header",
+        href: link ? link.pathname + link.search : "",
+        source: quick
+          ? "quick"
+          : link?.closest("main")
+            ? "main"
+            : link?.closest("nav")
+              ? "nav"
+              : "header",
       });
     };
     document.addEventListener("click", remember, true);

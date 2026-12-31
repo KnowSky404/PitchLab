@@ -1,8 +1,18 @@
+import { version } from "../../package.json";
+import { LocalLink } from "./LocalLink";
 import { local } from "../i18n/localResults";
 import { Sync } from "./Sync";
 import { t, tr, locale } from "../i18n/locale";
 import { useId, useState } from "react";
-import { Volume2, Trash2, Download } from "lucide-react";
+import {
+  Volume2,
+  Trash2,
+  Download,
+  Languages,
+  SlidersHorizontal,
+  Shield,
+  Info,
+} from "lucide-react";
 import { Button } from "../components/Button";
 import { useData } from "../app/data";
 import { practiceTargets } from "../domain/training/analytics";
@@ -51,9 +61,13 @@ export function Settings() {
     fail(result === "error");
   }
   return (
-    <div className="stack narrow">
+    <div className="stack narrow preferences">
       <h1>{t("设置")}</h1>
-      <section className="panel">
+      <section className="panel stack">
+        <h2>
+          <Languages aria-hidden="true" />
+          {tr("外观与语言", "Appearance and language")}
+        </h2>
         <label className="line">
           语言 · Language
           <select
@@ -72,9 +86,6 @@ export function Settings() {
           </select>
         </label>
         {languageError && <p role="alert">无法保存 · Storage unavailable</p>}
-      </section>
-      <section className="panel stack">
-        <h2>{t("显示与声音")}</h2>
         <label className="line">
           {t("主题")}
           <select
@@ -94,6 +105,12 @@ export function Settings() {
             onChange={(e) => configure({ solfege: e.target.checked })}
           />
         </label>
+      </section>
+      <section className="panel stack">
+        <h2>
+          <Volume2 aria-hidden="true" />
+          {tr("声音", "Audio")}
+        </h2>
         <Volume />
         <div>
           <Button variant="outline" onClick={test}>
@@ -105,7 +122,10 @@ export function Settings() {
         <small>{t("请从低音量开始，感到不适时请停止试听。")}</small>
       </section>
       <section className="panel stack">
-        <h2>{t("练习偏好")}</h2>
+        <h2>
+          <SlidersHorizontal aria-hidden="true" />
+          {t("练习偏好")}
+        </h2>
         <label className="line">
           {t("默认练习难度")}
           <select
@@ -139,8 +159,19 @@ export function Settings() {
         </p>
       </section>
       <section className="panel stack">
-        <h2>{t("本机数据")}</h2>
+        <h2>
+          <Shield aria-hidden="true" />
+          {tr("数据与隐私", "Data and privacy")}
+        </h2>
+        <p>
+          {tr(
+            "仅在你开启麦克风后分析声音。音频留在本机，不录音。",
+            "Microphone analysis starts only when you request it. Audio stays on this device and is not recorded.",
+          )}
+        </p>
         <small>{local.scope}</small>
+        <LocalLink />
+        <h3>{t("本机数据")}</h3>
         <p>
           {t(
             "记录仅保存在当前浏览器中，仅在手动操作时同步。清除浏览器存储可能导致数据丢失，请定期导出备份。",
@@ -163,6 +194,14 @@ export function Settings() {
               {tr("下载跨平台原件", "Download original shared archive")}
             </Button>
           )}
+        </div>
+        <div className="clear-records">
+          <small>
+            {tr(
+              "将永久删除本机 Web 训练记录和跨平台归档。单独管理的音高与振幅记录不受影响。",
+              "Permanently removes local Web sessions and the shared archive. Separate pitch and amplitude records are unaffected.",
+            )}
+          </small>
           <Button variant="danger" onClick={() => remove()}>
             <Trash2 />
             {t("清空训练记录")}
@@ -170,6 +209,19 @@ export function Settings() {
         </div>
       </section>
       <Sync />
+      <section className="panel stack">
+        <h2>
+          <Info aria-hidden="true" />
+          {tr("关于", "About")}
+        </h2>
+        <strong>PitchLab Web · {version}</strong>
+        <small>
+          {tr(
+            "本工具用于音乐练习。设备和环境会影响读数，结果不能用于听力诊断。",
+            "For music practice. Device and room conditions affect the readings. Results cannot diagnose hearing.",
+          )}
+        </small>
+      </section>
     </div>
   );
 }

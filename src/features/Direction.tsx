@@ -9,7 +9,15 @@ import {
   CircleX,
   Square,
 } from "lucide-react";
-import { useState, useRef, useEffect, useLayoutEffect, useReducer, type Ref } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useImperativeHandle,
+  useReducer,
+  type Ref,
+} from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   protocol,
@@ -48,7 +56,7 @@ function focusResult(heading: HTMLHeadingElement | null) {
   if (document.hasFocus() && document.activeElement === document.body) heading?.focus();
 }
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-export function Direction() {
+export function Direction({ quickStart }: { quickStart: Ref<(keyboard: boolean) => void> }) {
   const { settings, save, directionSave, dismissDirectionWarning } = useData();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>("practice");
@@ -133,6 +141,7 @@ export function Direction() {
     setSession(s);
     void play(s, keyboard);
   }
+  useImperativeHandle(quickStart, () => start);
   function answer(choice: Answer, keyboardSource: HTMLButtonElement | null) {
     if (session?.state !== "waiting") return;
     answerKey.current = keyboardSource;

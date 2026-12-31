@@ -1,5 +1,11 @@
 # Browser and audio validation
 
+## Web W2b Home, records and settings
+
+On Home, check mode, count, saved interval, current volume, local saving and interruption guidance before Play practice. Start explicitly, verify the first pair exactly once and complete ten answers with nine advances. Check the 20th action shows results and the 21st opens the current review. Training setup must remain silent. Test double activation, sound check, delayed unlock, Back, Forward and reload. Confirm a completed assessment outside the three recent sessions remains directly reviewable. Prior practice evidence stays in the tip and in Records.
+
+Check visible filter labels, date validation, one-line percentages, scroll and expanded rows on return. Check all settings groups, exports, restore and clear boundaries. Re-entering comparison records must always require fresh access. Verify the version under About, new records and exported headers while retaining old versions. Compare both languages and themes at 160, 320, 375, 390 and desktop widths with a keyboard and reduced motion. Keep physical and production checks separate.
+
 ## Web W2a training
 
 Run `e2e/focus-rounds.spec.ts` and the complete browser suite. Use the actual production build on local Wrangler with synthetic input. From Today choose Direction, verify mode, interval, volume, local saving and interruption rules, then start explicitly. From Practice setup through the result count Start, ten answers and nine Next actions (20), then open this round’s detail (21). From Today through a default assessment count setup, mode, Start, twenty answers and nineteen Next actions (42). Replay, non-default settings and optional review are separate actions.

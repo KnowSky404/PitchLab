@@ -97,7 +97,7 @@ for (const mode of ["Practice", "Assessment"]) {
     await muteAndObserve(page);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
-    await page.getByRole("link", { name: "Start training" }).click();
+    await page.getByRole("link", { name: "Training setup" }).click();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const count = mode === "Practice" ? 10 : 20;
     if (count === 20) await button("Assessment mode").click();

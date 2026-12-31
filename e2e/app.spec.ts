@@ -14,7 +14,7 @@ async function backup(p: Page) {
 test("standard assessment conceals answers and scores all twenty once", async ({ page: p }) => {
   await p.goto("/");
   await expect(p.getByText("暂无训练记录")).toBeVisible();
-  await p.getByText("开始训练").click();
+  await p.getByText("模式与难度").click();
   await button(p, "测评模式").click();
   await button(p, "开始测评").click();
   for (let i = 1; i <= 20; i++) {

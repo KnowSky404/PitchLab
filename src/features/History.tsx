@@ -145,7 +145,7 @@ export function Records({
     };
     if (s.module !== "direction")
       return (
-        <details key={s.sessionId} {...disclosure}>
+        <details className="record-row" key={s.sessionId} {...disclosure}>
           <summary>
             <span>
               <strong>{vocalTitle(s)}</strong>
@@ -153,7 +153,9 @@ export function Records({
                 {timestamp(s.startedAt)} · {statuses[s.status]}
               </small>
             </span>
-            <b className="ml-auto">{s.status === "completed" ? sessionPercent(s) : "—"}</b>
+            <b className="ml-auto record-score">
+              {s.status === "completed" ? sessionPercent(s) : "—"}
+            </b>
             <ChevronDown size={18} />
           </summary>
           <Results s={s} />
@@ -167,7 +169,7 @@ export function Records({
     const p = s.protocol;
     const limited = progressOnly(s);
     return (
-      <details key={s.sessionId} {...disclosure}>
+      <details className="record-row" key={s.sessionId} {...disclosure}>
         <summary>
           <span>
             <strong>
@@ -177,7 +179,7 @@ export function Records({
               {timestamp(s.startedAt)} · {statuses[s.status]}
             </small>
           </span>
-          <b className="ml-auto">
+          <b className={limited ? "ml-auto" : "ml-auto record-score"}>
             {limited ? (
               <>
                 {t("已作答")} {s.summary.answered} / {p.trialCount}
@@ -321,7 +323,7 @@ export function History({ filters, setFilters, expansion }: ReturnType<typeof us
   const invalidDate = kind === "invalid-range";
   const directionRows = rows.filter((s) => s.module === "direction");
   return (
-    <div className="stack">
+    <div className="stack history">
       <div className="line">
         <h1>{t("训练记录")}</h1>
         <Button variant="outline" onClick={download}>
@@ -329,109 +331,140 @@ export function History({ filters, setFilters, expansion }: ReturnType<typeof us
           {t("导出 JSON")}
         </Button>
       </div>
-      <div>
-        <small>{local.scope}</small>
+      <div className="record-scopes">
+        <small>
+          {tr(
+            "导出 JSON 包括全部可读取的 Web 训练记录，不受筛选影响，不含跨平台归档。",
+            "JSON backs up all readable Web sessions regardless of filters. Shared archives are excluded.",
+          )}{" "}
+          {local.scope}
+        </small>
         <LocalLink />
       </div>
       <section className="panel">
+        <h2>{tr("筛选 Web 记录", "Filter Web sessions")}</h2>
         <div className="filters">
-          <select
-            aria-label={t("模块")}
-            value={module}
-            onChange={(e) => setFilters({ ...filters, module: e.target.value })}
-          >
-            <option value="">{t("全部模块")}</option>
-            <option value="control">{modules.control}</option>
-            <option value="matching">{modules.matching}</option>
-            <option value="direction">{t("音高辨别")}</option>
-          </select>
-          <select
-            aria-label={t("模式")}
-            value={mode}
-            onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
-          >
-            <option value="">{t("全部模式")}</option>
-            <option value="practice">{t("练习")}</option>
-            <option value="assessment">{t("测评")}</option>
-          </select>
-          <select
-            aria-label={t("难度")}
-            value={level}
-            onChange={(e) => setFilters({ ...filters, level: e.target.value })}
-          >
-            <option value="">{t("全部难度")}</option>
-            {Object.entries(movements).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-            {levels.map((l) => (
-              <option key={l} value={l}>
-                {l} {t("音分")}
-              </option>
-            ))}
-          </select>
-          <input
-            aria-label={tr("起始日期", "From date")}
-            aria-invalid={invalidDate || undefined}
-            aria-describedby={invalidDate ? "history-date-error" : undefined}
-            type="date"
-            value={date}
-            onChange={(e) => setFilters({ ...filters, date: e.target.value })}
-          />
-          <input
-            aria-label={tr("结束日期", "To date")}
-            aria-invalid={invalidDate || undefined}
-            aria-describedby={invalidDate ? "history-date-error" : undefined}
-            type="date"
-            value={end}
-            onChange={(e) => setFilters({ ...filters, end: e.target.value })}
-          />
-          <select
-            aria-label={tr("反馈", "Feedback")}
-            value={policy}
-            onChange={(e) => setFilters({ ...filters, policy: e.target.value })}
-          >
-            <option value="">{tr("全部反馈", "All feedback")}</option>
-            {Object.entries({
-              ...feedback,
-              immediate: tr("即时反馈", "Immediate"),
-              final: tr("最终反馈", "Final"),
-            }).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={tr("状态", "Status")}
-            value={status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          >
-            <option value="">{tr("全部状态", "All statuses")}</option>
-            {Object.entries(statuses).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={tr("协议", "Protocol")}
-            value={id}
-            onChange={(e) => setFilters({ ...filters, id: e.target.value })}
-          >
-            <option value="">{tr("全部协议", "All protocols")}</option>
-            {id && !protocols.has(id) && (
-              <option value={id}>
-                {id} · {historyWarning ? tr("待核实", "Unverified") : tr("无记录", "No records")}
-              </option>
-            )}
-            {Array.from(protocols).map((k) => (
-              <option key={k} value={k}>
-                {k} v1
-              </option>
-            ))}
-          </select>
+          <label>
+            <span>{t("模块")}</span>
+            <select
+              aria-label={t("模块")}
+              value={module}
+              onChange={(e) => setFilters({ ...filters, module: e.target.value })}
+            >
+              <option value="">{t("全部模块")}</option>
+              <option value="control">{modules.control}</option>
+              <option value="matching">{modules.matching}</option>
+              <option value="direction">{t("音高辨别")}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t("模式")}</span>
+            <select
+              aria-label={t("模式")}
+              value={mode}
+              onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
+            >
+              <option value="">{t("全部模式")}</option>
+              <option value="practice">{t("练习")}</option>
+              <option value="assessment">{t("测评")}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t("难度")}</span>
+            <select
+              aria-label={t("难度")}
+              value={level}
+              onChange={(e) => setFilters({ ...filters, level: e.target.value })}
+            >
+              <option value="">{t("全部难度")}</option>
+              {Object.entries(movements).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+              {levels.map((l) => (
+                <option key={l} value={l}>
+                  {l} {t("音分")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{tr("起始日期", "From date")}</span>
+            <input
+              aria-label={tr("起始日期", "From date")}
+              aria-invalid={invalidDate || undefined}
+              aria-describedby={invalidDate ? "history-date-error" : undefined}
+              type="date"
+              value={date}
+              onChange={(e) => setFilters({ ...filters, date: e.target.value })}
+            />
+          </label>
+          <label>
+            <span>{tr("结束日期", "To date")}</span>
+            <input
+              aria-label={tr("结束日期", "To date")}
+              aria-invalid={invalidDate || undefined}
+              aria-describedby={invalidDate ? "history-date-error" : undefined}
+              type="date"
+              value={end}
+              onChange={(e) => setFilters({ ...filters, end: e.target.value })}
+            />
+          </label>
+          <label>
+            <span>{tr("反馈", "Feedback")}</span>
+            <select
+              aria-label={tr("反馈", "Feedback")}
+              value={policy}
+              onChange={(e) => setFilters({ ...filters, policy: e.target.value })}
+            >
+              <option value="">{tr("全部反馈", "All feedback")}</option>
+              {Object.entries({
+                ...feedback,
+                immediate: tr("即时反馈", "Immediate"),
+                final: tr("最终反馈", "Final"),
+              }).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{tr("状态", "Status")}</span>
+            <select
+              aria-label={tr("状态", "Status")}
+              value={status}
+              onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+            >
+              <option value="">{tr("全部状态", "All statuses")}</option>
+              {Object.entries(statuses).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{tr("协议", "Protocol")}</span>
+            <select
+              aria-label={tr("协议", "Protocol")}
+              value={id}
+              onChange={(e) => setFilters({ ...filters, id: e.target.value })}
+            >
+              <option value="">{tr("全部协议", "All protocols")}</option>
+              {id && !protocols.has(id) && (
+                <option value={id}>
+                  {id} · {historyWarning ? tr("待核实", "Unverified") : tr("无记录", "No records")}
+                </option>
+              )}
+              {Array.from(protocols).map((k) => (
+                <option key={k} value={k}>
+                  {k} v1
+                </option>
+              ))}
+            </select>
+          </label>
           <Button variant="ghost" onClick={() => setFilters(emptyFilters)}>
             {t("重置筛选")}
           </Button>

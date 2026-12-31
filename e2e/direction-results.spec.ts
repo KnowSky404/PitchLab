@@ -9,7 +9,7 @@ for (const en of [false, true]) {
     await page.emulateMedia({ colorScheme: en ? "dark" : "light" });
     if (en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "en"));
     await page.goto("/");
-    const start = page.getByRole("link", { name: en ? "Start training" : "开始训练" });
+    const start = page.getByRole("link", { name: en ? "Training setup" : "模式与难度" });
     await expect(start).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", en ? "dark" : "light");
     async function checkTargets() {
@@ -47,7 +47,7 @@ for (const correct of [false, true]) {
   }) => {
     await page.setViewportSize({ width: 320, height: 360 });
     await page.goto("/");
-    await page.getByRole("link", { name: "开始训练" }).click();
+    await page.getByRole("link", { name: "模式与难度" }).click();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     await button("开始练习").click();
     let hits = 0;
@@ -229,7 +229,7 @@ test("a committed result survives a failed history refresh without a second writ
   await expect(advice.locator("dd, a")).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-commits", "1");
   // A new checkpoint replaces the save message, but cannot verify the old snapshot.
-  await page.getByRole("link", { name: "开始训练" }).click();
+  await page.getByRole("link", { name: "模式与难度" }).click();
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (value, ...keys) {
