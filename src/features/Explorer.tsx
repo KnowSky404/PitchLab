@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { compare } from "../i18n/comparison";
 import { t } from "../i18n/locale";
 import { Minus, Plus, Square } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FocusEvent } from "react";
+import { useCallback, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { useData } from "../app/data";
 import { audio } from "../audio/engine";
 import { note } from "../domain/music";
@@ -39,16 +39,22 @@ export function Explorer() {
     },
     [base, settings.volume],
   );
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target instanceof HTMLInputElement)
-        return;
-      const i = shortcuts.indexOf(e.key.toLowerCase());
-      if (i >= 0) void play(i);
-    }
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [play]);
+  function keyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    if (
+      e.shiftKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.repeat ||
+      e.nativeEvent.isComposing ||
+      e.defaultPrevented
+    )
+      return;
+    const index = shortcuts.indexOf(e.key.toLowerCase());
+    if (index < 0 || e.key.length !== 1) return;
+    e.preventDefault();
+    void play(index);
+  }
   function shift(by: number) {
     audio.stop();
     setOctave((o) => o + by);
@@ -108,6 +114,7 @@ export function Explorer() {
                 key={key}
                 className={black ? "black" : "white"}
                 aria-pressed={i === selected}
+                onKeyDown={keyDown}
                 aria-keyshortcuts={key}
                 onFocus={revealControl}
                 style={
@@ -124,7 +131,7 @@ export function Explorer() {
             );
           })}
         </div>
-        <p>{t("点按琴键或使用对应字母键发声。试试 A4，再升高一个八度弹 A5。")}</p>
+        <p>{t("点按琴键，或聚焦琴键后按对应字母发声。试试 A4，再升高一个八度弹 A5。")}</p>
       </section>
       <section className="panel stack">
         <Button variant="outline" asChild>

@@ -122,7 +122,7 @@ for (const zh of [false, true])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
-      await link(page, zh ? "训练记录" : "History").click();
+      await link(page, zh ? "记录" : "Records").click();
       await expect(page.locator(".exports button:disabled")).toHaveCount(4);
       await expect(page.locator("main details,.trend,#direction-evidence")).toHaveCount(0);
       expect(JSON.parse(await download(page, zh ? "导出 JSON" : "Export JSON")).sessions).toEqual(
@@ -141,7 +141,7 @@ for (const zh of [false, true])
         expect(
           await download(page, zh ? "下载跨平台原件" : "Download original shared archive"),
         ).toBe(archive);
-      await link(page, zh ? "训练记录" : "History").click();
+      await link(page, zh ? "记录" : "Records").click();
       if (!shared) await expect(page.locator("main summary")).toHaveCount(1);
       else
         await expect(
@@ -184,7 +184,7 @@ for (const external of [false, true]) {
     await button(target, "Clear history").press("Enter");
     await expect(original).toHaveCount(0);
     await expect(status(page)).toBeEmpty();
-    await link(page, "History").click();
+    await link(page, "Records").click();
     await expect(page.locator(".exports small").first()).toContainText(
       external ? "Reload" : "Selection · 0",
     );
@@ -237,7 +237,7 @@ for (const fail of [false, true]) {
     await expect(status(page)).toContainText("Saved on this device. Refreshing history");
     await expect(action).toBeDisabled();
     await action.evaluate((el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    await link(page, "History").click();
+    await link(page, "Records").click();
     const latest = await intercept(page, 2, fail);
     await importSecond(page);
     if (fail)

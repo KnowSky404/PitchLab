@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -40,6 +41,7 @@ test("monitor is opt-in, saves only a comfortable anchor and releases input", as
   await start(p);
   await expect(p.getByText(/A3 · 220/)).toBeVisible();
   await p.getByRole("button", { name: /保存舒适起点/ }).click();
+  await openTrain(p);
   await p.getByRole("link", { name: "单音匹配" }).first().click();
   await released(p);
   await expect(p.getByLabel("目标来源")).toHaveValue("anchor");

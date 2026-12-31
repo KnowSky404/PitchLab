@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { quickBack } from "./quickBack";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -9,6 +10,7 @@ const forbidden = /Target|You chose|Correct|Incorrect|results|Mistaken|Hz|Save|R
 test.beforeEach(async ({ page }) => muteAndObserve(page));
 test("preview each named option without a trial or write", async ({ page }) => {
   await page.goto("/");
+  await openTrain(page);
   await page.getByRole("link", { name: "Guided note identification" }).click();
   await expect(page).toHaveTitle(/Guided note identification/);
   await expect(start(page)).toBeEnabled();
@@ -150,7 +152,8 @@ test("stop, background, volume, suspended output and route exit discard incomple
       );
     }
     if (cause === "route") {
-      await page.getByRole("link", { name: "Overview", exact: true }).click();
+      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await openTrain(page);
       await page.getByRole("link", { name: "Guided note identification" }).click();
     } else await expect(main).toContainText(`Unanswered · ${cause === "hidden" ? 7 : 8}`);
     await expect(start(page)).toBeVisible();
@@ -236,7 +239,7 @@ test("immediate Back cancels pending unlock even if the destination had no time 
   await page.goto("/notes");
   await start(page).click();
   await expect(button(page, "E4")).toBeDisabled();
-  await quickBack(page.getByRole("link", { name: "Overview", exact: true }), "/", "/notes");
+  await quickBack(page.getByRole("link", { name: "Home", exact: true }), "/", "/notes");
   await page.evaluate(() => (window as unknown as { release: () => void }).release());
   await expect(start(page)).toBeEnabled();
   expect((await capture(page)).tones).toEqual([]);

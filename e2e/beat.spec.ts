@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -5,7 +6,7 @@ import { quickBack } from "./quickBack";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const begin = (page: Page) => page.getByRole("button", { name: /Start and play/ });
-const overview = (page: Page) => page.getByRole("link", { name: "Overview", exact: true });
+const overview = (page: Page) => page.getByRole("link", { name: "Home", exact: true });
 
 test.beforeEach(async ({ page }) => muteAndObserve(page));
 
@@ -14,6 +15,7 @@ test("both answers use one deadline, neutral controls, exact replay and immediat
 }) => {
   test.setTimeout(140000);
   await page.goto("/");
+  await openTrain(page);
   await page.getByRole("link", { name: "Beat practice", exact: true }).click();
   await expect(page).toHaveTitle(/Beat practice/);
   const main = page.locator("main");

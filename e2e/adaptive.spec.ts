@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { test, expect, type Page } from "@playwright/test";
 
@@ -78,6 +79,7 @@ test("explicit gestures, concealed answer and a rule-based next step only at six
   page,
 }) => {
   await page.goto("/");
+  await openTrain(page);
   await page.getByRole("link", { name: "Adaptive pitch practice" }).click();
   await expect(start(page)).toBeEnabled();
   expect((await samples(page)).tones).toHaveLength(0);
@@ -150,7 +152,8 @@ test("interruptions revoke playing, answer and feedback states without a result"
           (window as unknown as { suspendAudio: () => Promise<void> }).suspendAudio(),
         );
       else {
-        await page.getByRole("link", { name: "Overview", exact: true }).click();
+        await page.getByRole("link", { name: "Home", exact: true }).click();
+        await openTrain(page);
         await page.getByRole("link", { name: "Adaptive pitch practice" }).click();
       }
     }

@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -10,17 +11,19 @@ const status = (page: Page) =>
 
 test.beforeEach(async ({ page }) => muteAndObserve(page));
 
-test("all three paths open the existing tools without audio, writes or microphone access", async ({
+test("all four groups open the existing tools without audio, writes or microphone access", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByText("No sessions yet")).toBeVisible();
   await expect(page.locator("main .primary")).toHaveCount(1);
   await expect(start(page)).toHaveAttribute("href", "/direction");
+  await openTrain(page);
   for (const [name, routes] of [
-    ["Listen", ["explorer", "distance", "notes", "intervals", "compare", "adaptive"]],
-    ["Hum along", ["monitor", "control", "matching"]],
-    ["Feel the beat", ["beat", "patterns"]],
+    ["Listening", ["direction", "distance", "notes", "intervals", "compare", "adaptive"]],
+    ["Tools", ["explorer", "monitor"]],
+    ["Voice", ["control", "matching"]],
+    ["Rhythm", ["beat", "patterns"]],
   ] as const) {
     const group = page.getByRole("region", { name, exact: true });
     await expect(group.getByRole("link")).toHaveCount(routes.length);
@@ -30,6 +33,7 @@ test("all three paths open the existing tools without audio, writes or microphon
       await expect(page.locator("main h1")).toBeVisible();
       await page.goBack();
       await expect(group).toBeVisible();
+      await expect(group.locator(`a[href="/${route}"]`)).toBeFocused();
     }
   }
   expect(await capture(page)).toMatchObject({ mic: 0, tones: [], writes: [] });
@@ -41,7 +45,7 @@ test("two keyboard activations start practice with the learner’s saved interva
   await page.goto("/settings");
   await page.getByLabel("Default interval").selectOption("25");
   await page.getByLabel("Practice goal").selectOption("90");
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await start(page).press("Enter");
   await expect(button(page, "25 cents")).toHaveAttribute("aria-pressed", "true");
   await expect(button(page, "Practice mode")).toHaveAttribute("aria-pressed", "true");
@@ -194,29 +198,43 @@ for (const en of [true, false]) {
       await page
         .getByRole("link", { name: en ? "Start training" : "开始训练", exact: true })
         .focus();
-      for (const link of await page.locator(".sound-check button, .practice-paths a").all()) {
-        await traverse(page);
-        await expect(link).toBeFocused();
-        expect(
-          await link.evaluate((el) => {
-            const rect = el.getBoundingClientRect();
-            const nav = document.querySelector("nav");
-            const bottom =
-              nav && getComputedStyle(nav).position === "fixed"
-                ? nav.getBoundingClientRect().top
-                : innerHeight;
-            return (
-              rect.width >= 44 &&
-              rect.height >= 44 &&
-              rect.top >= 7 &&
-              rect.bottom + 7 <= bottom &&
-              getComputedStyle(el).outlineStyle !== "none" &&
-              document.documentElement.scrollWidth <= innerWidth
-            );
-          }),
-          JSON.stringify([width, await link.innerText(), await link.boundingBox()]),
-        ).toBe(true);
+      for (const group of [".sound-check button", ".catalog a"]) {
+        if (group === ".catalog a") {
+          await page.locator('nav a[href="/train"]').press("Enter");
+          await page.locator("header button").last().focus();
+          await expect(page.locator(group)).toHaveCount(12);
+        }
+        for (const link of await page.locator(group).all()) {
+          await traverse(page);
+          await expect(link).toBeFocused();
+          expect(
+            await link.evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              const nav = document.querySelector("nav");
+              const bottom =
+                nav && getComputedStyle(nav).position === "fixed"
+                  ? nav.getBoundingClientRect().top
+                  : innerHeight;
+              return (
+                rect.width >= 44 &&
+                rect.height >= 44 &&
+                rect.top >= 7 &&
+                rect.bottom + 7 <= bottom &&
+                getComputedStyle(el).outlineStyle !== "none" &&
+                document.documentElement.scrollWidth <= innerWidth
+              );
+            }),
+            JSON.stringify([width, await link.innerText(), await link.boundingBox()]),
+          ).toBe(true);
+        }
       }
+      const home = page.locator('nav a[href="/"]');
+      await home.press("Enter");
+      await expect(page).toHaveURL("/");
+      await page.goBack();
+      await expect(home).toBeFocused();
+      await expect(home).toBeInViewport({ ratio: 1 });
+      await home.press("Enter");
     }
   });
 }

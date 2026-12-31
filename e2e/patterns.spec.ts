@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -13,6 +14,7 @@ test("all rhythm pairs use neutral controls, the same deadline and exact replays
 }) => {
   test.setTimeout(150000);
   await page.goto("/");
+  await openTrain(page);
   await open(page, "Rhythm patterns");
   await expect(page).toHaveTitle(/Rhythm patterns/);
   const main = page.locator("main");
@@ -172,11 +174,13 @@ test("stop during either pause discards all voices and switching exercises start
   }
   await begin(page).click();
   await expect.poll(async () => (await capture(page)).tones.length).toBe(16);
-  await open(page, "Overview");
+  await open(page, "Home");
+  await openTrain(page);
   await open(page, "Beat practice");
   await begin(page).click();
   await expect(button(page, "Early")).toBeEnabled();
-  await open(page, "Overview");
+  await open(page, "Home");
+  await openTrain(page);
   await open(page, "Rhythm patterns");
   await expect(begin(page)).toBeEnabled();
   await expect(page.locator("main")).not.toContainText(/Unanswered|Correct|Incorrect/);

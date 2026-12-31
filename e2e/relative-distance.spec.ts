@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { test, expect, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -9,6 +10,7 @@ test("practice presents four tones with a longer gap between pairs, keeps two ex
 }) => {
   test.setTimeout(120000);
   await page.goto("/");
+  await openTrain(page);
   await page.getByRole("link", { name: "Pitch distance practice" }).click();
   const main = page.locator("main");
   await expect(main).toContainText("crosses groups");
@@ -92,7 +94,8 @@ test("interruption at any stage drops partial feedback and leaves a fresh start"
       await button(page, "Volume").click();
     }
     if (cause === "route") {
-      await page.getByRole("link", { name: "Overview", exact: true }).click();
+      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await openTrain(page);
       await page.getByRole("link", { name: "Pitch distance practice" }).click();
     } else
       await expect(page.locator("main")).toContainText(

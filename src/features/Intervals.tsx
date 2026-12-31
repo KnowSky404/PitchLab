@@ -39,6 +39,8 @@ export default function Intervals() {
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
   useLayoutEffect(() => {
+    if (phase === "setup" && (!document.hasFocus() || document.activeElement?.closest("header")))
+      return;
     if (
       phase === "setup" ||
       phase === "playing" ||

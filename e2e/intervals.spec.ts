@@ -1,3 +1,4 @@
+import { openTrain } from "./navigation";
 import { traverse } from "./keyboardTraversal";
 import { expect, test, type Page } from "@playwright/test";
 import { capture, muteAndObserve } from "./mutedListening";
@@ -19,6 +20,7 @@ for (const size of [2, 3])
     page,
   }) => {
     await page.goto("/");
+    await openTrain(page);
     await page.getByRole("link", { name: "Interval practice", exact: true }).click();
     await expect(page).toHaveTitle(/Interval practice/);
     const main = page.locator("main");
