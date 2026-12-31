@@ -64,13 +64,77 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    func testA3ExplorerManualPlaybackAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let session = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+        app.launchArguments = ["-language", "zh-Hans", "-appearance", "dark", "-solfege", "YES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                               "--pitchlab-silent-direction=" + session, "--pitchlab-wait-for-stop=" + session]
+        app.launch()
+        guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+            return XCTFail("Missing silent playback marker")
+        }
+        let home = primaryTab(app, "home")
+        let training = primaryTab(app, "training")
+        XCTAssertTrue(training.waitForExistence(timeout: 5))
+        training.tap()
+        func reach(_ item: XCUIElement) {
+            func visible() -> Bool {
+                guard item.isHittable else { return false }
+                let bottom = home.exists && home.frame.midY > app.frame.midY ? home.frame.minY : app.frame.maxY
+                return item.frame.midY < bottom - 4
+            }
+            for _ in 0..<30 where !visible() {
+                if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(visible(), item.identifier)
+        }
+        let link = app.buttons["explorer"]
+        reach(link)
+        link.tap()
+        let selected = app.staticTexts["selected-note"]
+        let play = app.buttons["play"]
+        let stop = app.buttons["stop"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(selected.label, "C4")
+        XCTAssertFalse(stop.exists)
+        XCTAssertTrue(home.exists)
+        reach(play)
+        XCTAssertGreaterThanOrEqual(play.frame.height, 44)
+        capture("A3-Explorer-Largest-Idle")
+        play.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        XCTAssertTrue(home.exists)
+        capture("A3-Explorer-Largest-Stop")
+        stop.tap()
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        let key = app.buttons["note-61"]
+        reach(key)
+        XCTAssertGreaterThanOrEqual(key.frame.height, 44)
+        key.tap()
+        XCTAssertTrue(selected.wait(for: \.label, toEqual: "C♯4", timeout: 4))
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        home.tap()
+        training.tap()
+        if link.isHittable { link.tap() }
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertTrue(home.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["playback-error"].exists)
+    }
+
     func testSilentExplorerStartingNotes() {
         continueAfterFailure = false
         for language in ["en", "zh-Hans"] {
             let app = XCUIApplication()
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session,
+            app.launchArguments = ["-language", language, "-appearance", language == "zh-Hans" ? "dark" : "light", "-solfege", "YES", "--pitchlab-silent-direction=" + session,
                                    "--pitchlab-wait-for-stop=" + session]
             app.launch()
             defer { app.terminate() }
@@ -226,7 +290,7 @@ final class PracticeTests: XCTestCase {
         for language in ["en", "zh-Hans"] {
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session]
+            app.launchArguments = ["-language", language, "-appearance", language == "zh-Hans" ? "dark" : "light", "-solfege", "YES", "--pitchlab-silent-direction=" + session]
             app.launch()
             guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
                 app.terminate()
