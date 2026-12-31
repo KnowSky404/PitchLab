@@ -64,13 +64,77 @@ final class PracticeTests: XCTestCase {
     }
 
     #if DEBUG && targetEnvironment(simulator)
+    func testA3ExplorerManualPlaybackAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let session = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
+        app.launchArguments = ["-language", "zh-Hans", "-appearance", "dark", "-solfege", "YES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                               "--pitchlab-silent-direction=" + session, "--pitchlab-wait-for-stop=" + session]
+        app.launch()
+        guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
+            return XCTFail("Missing silent playback marker")
+        }
+        let home = primaryTab(app, "home")
+        let training = primaryTab(app, "training")
+        XCTAssertTrue(training.waitForExistence(timeout: 5))
+        training.tap()
+        func reach(_ item: XCUIElement) {
+            func visible() -> Bool {
+                guard item.isHittable else { return false }
+                let bottom = home.exists && home.frame.midY > app.frame.midY ? home.frame.minY : app.frame.maxY
+                return item.frame.midY < bottom - 4
+            }
+            for _ in 0..<30 where !visible() {
+                if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(visible(), item.identifier)
+        }
+        let link = app.buttons["explorer"]
+        reach(link)
+        link.tap()
+        let selected = app.staticTexts["selected-note"]
+        let play = app.buttons["play"]
+        let stop = app.buttons["stop"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(selected.label, "C4")
+        XCTAssertFalse(stop.exists)
+        XCTAssertTrue(home.exists)
+        reach(play)
+        XCTAssertGreaterThanOrEqual(play.frame.height, 44)
+        capture("A3-Explorer-Largest-Idle")
+        play.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        XCTAssertTrue(home.exists)
+        capture("A3-Explorer-Largest-Stop")
+        stop.tap()
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        let key = app.buttons["note-61"]
+        reach(key)
+        XCTAssertGreaterThanOrEqual(key.frame.height, 44)
+        key.tap()
+        XCTAssertTrue(selected.wait(for: \.label, toEqual: "C♯4", timeout: 4))
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        home.tap()
+        training.tap()
+        if link.isHittable { link.tap() }
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertTrue(home.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["playback-error"].exists)
+    }
+
     func testSilentExplorerStartingNotes() {
         continueAfterFailure = false
         for language in ["en", "zh-Hans"] {
             let app = XCUIApplication()
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session,
+            app.launchArguments = ["-language", language, "-appearance", language == "zh-Hans" ? "dark" : "light", "-solfege", "YES", "--pitchlab-silent-direction=" + session,
                                    "--pitchlab-wait-for-stop=" + session]
             app.launch()
             defer { app.terminate() }
@@ -226,7 +290,7 @@ final class PracticeTests: XCTestCase {
         for language in ["en", "zh-Hans"] {
             let session = UUID().uuidString
             app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
-            app.launchArguments = ["-language", language, "-solfege", "YES", "--pitchlab-silent-direction=" + session]
+            app.launchArguments = ["-language", language, "-appearance", language == "zh-Hans" ? "dark" : "light", "-solfege", "YES", "--pitchlab-silent-direction=" + session]
             app.launch()
             guard app.staticTexts["silent-direction-" + session].waitForExistence(timeout: 10) else {
                 app.terminate()
@@ -343,6 +407,80 @@ final class PracticeTests: XCTestCase {
         let preservedNote = note.label
         app.typeKey(preservedNote == "C4" ? "j" : "a", modifierFlags: [])
         XCTAssertEqual(note.label, preservedNote)
+    }
+
+    func testA3LanguageRoundTripPreservesNavigation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        launchExplorer(app)
+        defer { app.terminate() }
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func tab(_ id: String) {
+            let item = primaryTab(app, id)
+            XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 5), id)
+            item.tap()
+        }
+        func language(_ chinese: Bool) {
+            let label = chinese ? "简体中文" : "English"
+            let choice = app.segmentedControls["language"].buttons[label]
+            XCTAssertTrue(choice.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            if !choice.isSelected { choice.tap() }
+            XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.navigationBars[chinese ? "设置" : "Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts[chinese ? "语言" : "Language"].waitForExistence(timeout: 5))
+            for (id, title) in [("home", chinese ? "首页" : "Home"),
+                                ("training", chinese ? "训练" : "Training"),
+                                ("history", chinese ? "记录" : "History"),
+                                ("settings", chinese ? "设置" : "Settings")] {
+                XCTAssertTrue(primaryTab(app, id).wait(for: \.label, toEqual: title, timeout: 5), id)
+            }
+            capture(chinese ? "A3-Language-Chinese" : "A3-Language-English")
+        }
+        tab("settings")
+        language(true)
+        tab("home")
+        let today = pad ? app.staticTexts["今天"].firstMatch : app.navigationBars["今天"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        tab("training")
+        let trainingTitle = pad ? app.staticTexts["训练"].firstMatch : app.navigationBars["训练"]
+        XCTAssertTrue(trainingTitle.waitForExistence(timeout: 5))
+        let explorer = app.buttons["explorer"]
+        for _ in 0..<10 where !explorer.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(explorer.isHittable)
+        explorer.tap()
+        let note = app.staticTexts["selected-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        app.buttons["note-62"].tap()
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["stop"].exists)
+        tab("settings")
+        language(false)
+        tab("home")
+        let englishToday = pad ? app.staticTexts["Today"].firstMatch : app.navigationBars["Today"]
+        XCTAssertTrue(englishToday.waitForExistence(timeout: 5))
+        tab("history")
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        tab("training")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let englishExplorer = pad ? app.staticTexts["explorer-heading"] : app.navigationBars["Tone Explorer"]
+        XCTAssertTrue(englishExplorer.waitForExistence(timeout: 5))
+        if pad { XCTAssertEqual(englishExplorer.label, "Tone Explorer") }
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertFalse(app.buttons["stop"].exists)
+        tab("settings")
+        language(true)
+        tab("history")
+        XCTAssertTrue(app.navigationBars["记录"].waitForExistence(timeout: 5))
+        tab("training")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let chineseExplorer = pad ? app.staticTexts["explorer-heading"] : app.navigationBars["音符探索"]
+        XCTAssertTrue(chineseExplorer.waitForExistence(timeout: 5))
+        if pad { XCTAssertEqual(chineseExplorer.label, "音符探索") }
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertFalse(app.buttons["stop"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(trainingTitle.waitForExistence(timeout: 5))
     }
 
     func testPractice() {

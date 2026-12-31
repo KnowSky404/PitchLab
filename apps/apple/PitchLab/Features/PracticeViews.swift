@@ -45,7 +45,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle(size == .regular ? Text(verbatim: "") : Text("Today"))
+        .pitchNavigationTitle("Today", visible: size != .regular)
     }
 
     private var recommendation: some View {
@@ -186,7 +186,7 @@ struct TrainingView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle(size == .regular ? Text(verbatim: "") : Text("Training"))
+        .pitchNavigationTitle("Training", visible: size != .regular)
     }
 
     private var hearing: some View {

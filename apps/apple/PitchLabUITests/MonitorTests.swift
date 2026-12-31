@@ -6,7 +6,7 @@ final class MonitorTests: XCTestCase {
     func testSyntheticMonitorDoesNotStartOrResumeWithoutAction() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-language", "en"]
+        app.launchArguments = ["-language", "en", "-appearance", "light"]
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "tone"
         app.launch()
@@ -103,7 +103,7 @@ final class MonitorTests: XCTestCase {
     func testSyntheticDenialLeavesMicrophoneOff() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-language", "zh-Hans"]
+        app.launchArguments = ["-language", "zh-Hans", "-appearance", "dark"]
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "deny"
         app.launch()
@@ -121,6 +121,100 @@ final class MonitorTests: XCTestCase {
         XCTAssertFalse(app.buttons["monitor-stop"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["monitor-nearest-note"].exists)
         capture("Denial")
+    }
+
+    private func openSynthetic(large: Bool = false) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "tone"
+        app.launchArguments = ["-language", large ? "zh-Hans" : "en", "-appearance", large ? "dark" : "light"]
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        app.launch()
+        let training = primaryTab(app, "training")
+        XCTAssertTrue(training.waitForExistence(timeout: 10))
+        training.tap()
+        reveal(app.buttons["monitor"], in: app)
+        app.buttons["monitor"].tap()
+        XCTAssertTrue(app.staticTexts["monitor-synthetic"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func reveal(_ item: XCUIElement, in app: XCUIApplication) {
+        func visible() -> Bool {
+            guard item.isHittable else { return false }
+            let home = primaryTab(app, "home")
+            let bottom = home.exists && home.frame.midY > app.frame.midY ? home.frame.minY : app.frame.maxY
+            return item.frame.midY < bottom - 4
+        }
+        for _ in 0..<30 where !visible() {
+            if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(visible(), item.identifier)
+    }
+
+    func testA3MonitorLargestTextExplicitStartStop() {
+        let app = openSynthetic(large: true)
+        let home = primaryTab(app, "home")
+        let start = app.buttons["monitor-start"]
+        let stop = app.buttons["monitor-stop"]
+        let note = app.descendants(matching: .any)["monitor-nearest-note"].firstMatch
+        XCTAssertTrue(home.exists)
+        XCTAssertFalse(note.exists)
+        XCTAssertFalse(stop.exists)
+        reveal(start, in: app)
+        XCTAssertGreaterThanOrEqual(start.frame.height, 44)
+        capture("A3-Largest-Idle")
+        start.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.value as? String, "A4")
+        XCTAssertTrue(home.exists)
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertFalse(stop.label.isEmpty)
+        let metric = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "估计音高")).firstMatch
+        XCTAssertTrue(metric.waitForExistence(timeout: 5))
+        XCTAssertTrue((metric.value as? String)?.contains("440") == true)
+        reveal(metric, in: app)
+        XCTAssertTrue(stop.isHittable)
+        capture("A3-Largest-Live")
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(note.exists)
+        XCTAssertFalse(stop.exists)
+        XCTAssertTrue(home.exists)
+    }
+
+    func testA3MonitorIPadRotationRetainsFreeTool() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad rotation only")
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = openSynthetic()
+        let home = primaryTab(app, "home")
+        let start = app.buttons["monitor-start"]
+        let stop = app.buttons["monitor-stop"]
+        let note = app.descendants(matching: .any)["monitor-nearest-note"].firstMatch
+        XCTAssertTrue(home.exists)
+        XCTAssertFalse(note.exists)
+        reveal(start, in: app)
+        start.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.value as? String, "A4")
+        XCTAssertTrue(home.exists)
+        XCTAssertTrue(stop.isHittable)
+        capture("A3-Pad-Landscape")
+        XCUIDevice.shared.orientation = .portrait
+        let orientation = NSPredicate { _, _ in app.frame.height > app.frame.width && stop.isHittable }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: orientation, object: nil)], timeout: 8), .completed)
+        XCTAssertTrue(home.exists)
+        XCTAssertTrue(note.exists)
+        XCTAssertEqual(note.value as? String, "A4")
+        capture("A3-Pad-Portrait")
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(note.exists)
+        XCTAssertTrue(home.exists)
     }
 
     private func capture(_ name: String) {

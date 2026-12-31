@@ -224,7 +224,7 @@ struct VocalView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Stop microphone", systemImage: "stop.circle.fill", role: .destructive) { source.stop() }
                         .labelStyle(.iconOnly)
-                        .foregroundStyle(Color.pitchNegative)
+                        .tint(Color.pitchNegative)
                         .accessibilityIdentifier("vocal-stop")
                 }
             } else if !active && editing != nil {
@@ -455,18 +455,15 @@ struct VocalView: View {
         let reference = target ?? trace.lazy.compactMap(\.frequencyHz).first
         return VStack(alignment: .leading, spacing: 12) {
             if let target {
-                LabeledContent("Target frequency") {
-                    Text("\(target, format: .number.precision(.fractionLength(2))) Hz")
-                }
+                PitchMetricRow(title: "Target frequency",
+                               value: Text("\(target, format: .number.precision(.fractionLength(2))) Hz"))
             }
             if let reading {
-                LabeledContent("Estimated pitch") {
-                    Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz")
-                }
+                PitchMetricRow(title: "Estimated pitch",
+                               value: Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz"))
                 if let reference, let delta = try? Pitch.cents(actual: reading.frequencyHz, target: reference) {
-                    LabeledContent(target == nil ? "From first pitch" : "Target error") {
-                        Text("\(delta, format: .number.precision(.fractionLength(1))) cents")
-                    }
+                    PitchMetricRow(title: target == nil ? "From first pitch" : "Target error",
+                                   value: Text("\(delta, format: .number.precision(.fractionLength(1))) cents"))
                     if target != nil {
                         let limit = Double(setup.tolerance.rawValue) + 1e-8
                         if delta > limit { Label("Sharp, ease down", systemImage: "arrow.down") }
@@ -478,9 +475,8 @@ struct VocalView: View {
                 Text("No reliable pitch yet")
             }
             if !matching, !trace.isEmpty {
-                LabeledContent("Voiced frames") {
-                    Text(Double(trace.compactMap(\.frequencyHz).count) / Double(trace.count), format: .percent)
-                }
+                PitchMetricRow(title: "Voiced frames",
+                               value: Text(Double(trace.compactMap(\.frequencyHz).count) / Double(trace.count), format: .percent))
             }
             MonitorTrace(points: trace, target: target, tolerance: setup.tolerance.rawValue)
         }
