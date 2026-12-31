@@ -361,18 +361,12 @@ export function Direction() {
             <h2 ref={question} tabIndex={-1}>
               {t("第二个音更高还是更低？")}
             </h2>
-            <div
-              aria-live="polite"
-              ref={phase === "ready" ? notice : undefined}
-              tabIndex={phase === "ready" ? -1 : undefined}
-            >
+            <div aria-live="polite">
               {phase === "playing"
                 ? t("正在播放，请仔细听…")
                 : phase === "waiting"
                   ? t("播放完毕，请选择答案")
-                  : phase === "ready"
-                    ? t("答案已提交，准备下一题")
-                    : t("已作答")}
+                  : t("已作答")}
             </div>
           </div>
           <div className="choices">
@@ -389,6 +383,11 @@ export function Direction() {
             ))}
           </div>
           <div className="response-space">
+            {phase === "ready" && (
+              <div className="feedback" role="status" ref={notice} tabIndex={-1}>
+                {t("答案已提交，准备下一题")}
+              </div>
+            )}
             {phase === "feedback" && current && feedback(current, false, notice)}
           </div>
           <div className="line pair-actions">
