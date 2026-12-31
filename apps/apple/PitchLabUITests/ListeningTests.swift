@@ -26,12 +26,10 @@ final class ListeningTests: XCTestCase {
             app.terminate()
             throw Failure.missingGuard
         }
-        if !home {
-            let top = UIDevice.current.userInterfaceIdiom == .pad && !app.tabBars.firstMatch.exists
-            let training = top ? app.buttons["training"] : app.tabBars.buttons[chinese ? "训练" : "Training"]
-            XCTAssertTrue(training.waitForExistence(timeout: 5))
-            training.tap()
-        }
+        if home { XCTAssertFalse(app.buttons[route].exists) }
+        let training = primaryTab(app, "training")
+        XCTAssertTrue(training.waitForExistence(timeout: 5))
+        training.tap()
         tap(route, in: app)
         XCTAssertTrue(app.buttons["listen-start"].waitForExistence(timeout: 6))
         return app
@@ -66,7 +64,7 @@ final class ListeningTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [match], timeout: 5), .completed)
     }
 
-    func testAdaptiveFromHome() throws {
+    func testAdaptiveFromDirectory() throws {
         let app = try open("adaptive", home: true)
         let answer = app.buttons["listen-higher"]
         let status = app.descendants(matching: .any)["adaptive-status"].firstMatch
@@ -197,7 +195,7 @@ final class ListeningTests: XCTestCase {
 }
 
 extension ListeningTests {
-    func testDistanceFromHome() throws {
+    func testDistanceFromDirectory() throws {
         let app = try open("distance", home: true)
         let status = app.descendants(matching: .any)["gap-status"].firstMatch
         let first = app.buttons["listen-gap-0"]
@@ -309,7 +307,7 @@ extension ListeningTests {
         XCTAssertTrue(item.wait(for: \.isEnabled, toEqual: true, timeout: 11))
     }
 
-    func testBeatFromHome() throws {
+    func testBeatFromDirectory() throws {
         let app = try open("beat", home: true)
         let status = app.descendants(matching: .any)["rhythm-status"].firstMatch
         let early = app.buttons["listen-early"], late = app.buttons["listen-late"]

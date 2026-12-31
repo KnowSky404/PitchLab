@@ -8,7 +8,7 @@ final class LocalClearUITests: XCTestCase {
 
     private func open(_ screen: String) {
         app.launch()
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
         tap(screen)

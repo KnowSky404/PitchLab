@@ -96,7 +96,6 @@ final class PracticeGoalTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         let session = UUID().uuidString
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
         app.launchArguments = ["-language", english ? "en" : "zh-Hans", "--pitchlab-silent-direction=" + session]
         defer { app.terminate() }
@@ -138,7 +137,7 @@ final class PracticeGoalTests: XCTestCase {
         guard openHome() else { return }
         checkEmptyGoal(90, minimum: 9)
         capture("GoalEmpty")
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons[english ? "Settings" : "设置"]
+        let settings = primaryTab(app, "settings")
         settings.tap()
         let picker = app.buttons["practice-goal-picker"]
         for _ in 0..<5 where !picker.isHittable { app.swipeUp(velocity: .slow) }
@@ -155,7 +154,7 @@ final class PracticeGoalTests: XCTestCase {
         let sync = app.buttons["manual-sync"]
         for _ in 0..<5 where !sync.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(sync.isHittable)
-        let home = pad ? app.buttons["home"] : app.tabBars.buttons[english ? "Home" : "首页"]
+        let home = primaryTab(app, "home")
         home.tap()
         checkEmptyGoal(80, minimum: 8)
         app.terminate()

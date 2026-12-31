@@ -23,8 +23,7 @@ final class ComparisonTests: XCTestCase {
     }
 
     private func tab(_ app: XCUIApplication, id: String, title: String) {
-        let top = UIDevice.current.userInterfaceIdiom == .pad && !app.tabBars.firstMatch.exists
-        let element = top ? app.buttons[id] : app.tabBars.buttons[title]
+        let element = primaryTab(app, id)
         XCTAssertTrue(element.waitForExistence(timeout: 5))
         element.tap()
     }
@@ -172,6 +171,7 @@ final class ComparisonTests: XCTestCase {
 
     private func open(_ app: XCUIApplication) {
         let link = app.buttons["comparison"].firstMatch
+        if !link.exists { tab(app, id: "training", title: "Training") }
         reveal(link, in: app)
         link.tap()
         XCTAssertTrue(app.buttons["compare-start"].waitForExistence(timeout: 8))
@@ -230,7 +230,7 @@ final class ComparisonTests: XCTestCase {
         XCTAssertFalse(total.exists)
     }
 
-    func testGainAssessmentFromHome() throws {
+    func testGainAssessmentFromDirectory() throws {
         let app = try launch("en")
         open(app)
         app.buttons["compare-gain"].tap()
@@ -267,7 +267,7 @@ final class ComparisonTests: XCTestCase {
         XCTAssertTrue(first.label.contains("Correct choice"))
         capture("Review")
         tab(app, id: "settings", title: "Settings")
-        tab(app, id: "home", title: "Home")
+        tab(app, id: "training", title: "Training")
         XCTAssertFalse(result.exists)
         XCTAssertTrue(app.buttons["compare-start"].waitForExistence(timeout: 6))
     }

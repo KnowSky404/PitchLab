@@ -15,7 +15,7 @@ final class FilesBackupUITests: XCTestCase {
     }
 
     private func tab(_ id: String, _ label: String) {
-        let button = pad ? app.buttons[id] : app.tabBars.buttons[label]
+        let button = primaryTab(app, id)
         XCTAssertTrue(button.waitForExistence(timeout: 15))
         button.tap()
     }
