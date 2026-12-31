@@ -48,6 +48,7 @@ struct PitchActionStyle: ButtonStyle {
     enum Role { case primary, secondary }
 
     var role: Role = .primary
+    var solid = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -56,9 +57,11 @@ struct PitchActionStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
             .frame(minHeight: 44)
-            .foregroundStyle(role == .primary ? Color.pitchActionInk : Color.pitch)
+            .foregroundStyle(role == .primary ? (solid ? Color.pitchOnPrimary : Color.pitchActionInk) : Color.pitch)
             .background {
-                if role == .primary {
+                if role == .primary && solid {
+                    shape.fill(Color.pitch)
+                } else if role == .primary {
                     shape.fill(.linearGradient(
                         colors: [.pitchActionStart, .pitchActionEnd],
                         startPoint: UnitPoint(x: 0, y: 0.37), endPoint: UnitPoint(x: 1, y: 0.63)

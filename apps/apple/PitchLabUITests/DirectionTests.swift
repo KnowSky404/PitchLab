@@ -45,12 +45,240 @@ final class DirectionTests: XCTestCase {
         control.tap()
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: option)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+        revealStart(app)
+    }
+
+    private func revealStart(_ app: XCUIApplication) {
         let start = app.buttons["start-round"]
-        for _ in 0..<6 where !start.isHittable { app.swipeDown(velocity: .slow) }
+        for _ in 0..<10 where !start.isHittable || start.frame.maxY > app.frame.maxY - 100 {
+            app.swipeUp(velocity: .slow)
+        }
         XCTAssertTrue(start.isHittable)
     }
 
+    private func startRound(_ app: XCUIApplication) {
+        revealStart(app)
+        app.buttons["start-round"].tap()
+    }
+
     #if DEBUG && targetEnvironment(simulator)
+    func testA2FocusKeepsAnswersStableAndSeparatesAssessment() throws {
+        let app = try launch("en", silent: true)
+        defer { app.terminate() }
+        let home = primaryTab(app, "home")
+        let entry = app.buttons["home-direction"]
+        entry.tap()
+        XCTAssertTrue(app.staticTexts["mode-description"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["setup-volume"].firstMatch.exists)
+        let start = app.buttons["start-round"]
+        revealStart(app)
+        let permission = app.switches["keep-answers"].firstMatch
+        if permission.exists {
+            XCTAssertLessThan(permission.frame.midY, start.frame.midY)
+            XCTAssertEqual(permission.value as? String, "0")
+        }
+        capture("A2Setup")
+        start.tap()
+        let awaiting = app.staticTexts["awaiting-answer"]
+        XCTAssertTrue(awaiting.waitForExistence(timeout: 10))
+        XCTAssertFalse(home.exists, "Global navigation must not compete with an active round.")
+        let higher = app.buttons["higher"]
+        let lower = app.buttons["lower"]
+        XCTAssertTrue(higher.isHittable && lower.isHittable)
+        XCTAssertTrue(higher.isEnabled && lower.isEnabled)
+        XCTAssertGreaterThanOrEqual(higher.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(lower.frame.height, 44)
+        let before = [higher.frame, lower.frame]
+        capture("A2PracticeAnswer")
+        higher.doubleTap()
+        let next = app.buttons["next-pair"]
+        XCTAssertTrue(next.waitForExistence(timeout: 6))
+        XCTAssertEqual(app.staticTexts["trial-number"].label, "1 / 10")
+        XCTAssertFalse(higher.isEnabled)
+        XCTAssertFalse(lower.isEnabled)
+        XCTAssertEqual(higher.frame.midY, before[0].midY, accuracy: 8)
+        XCTAssertEqual(lower.frame.midY, before[1].midY, accuracy: 8)
+        XCTAssertTrue(app.descendants(matching: .any)["direction-feedback"].firstMatch.exists)
+        XCTAssertTrue(next.isHittable)
+        capture("A2PracticeFeedback")
+        let pause = app.buttons["pause-practice"]
+        for _ in 0..<5 where !pause.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(pause.isHittable)
+        pause.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(next.isHittable)
+        XCTAssertFalse(home.exists)
+        app.buttons["end-round"].tap()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        app.buttons["reset-round"].tap()
+        let mode = app.segmentedControls.buttons["Assessment"]
+        for _ in 0..<8 where !mode.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(mode.isHittable)
+        mode.tap()
+        startRound(app)
+        XCTAssertTrue(awaiting.waitForExistence(timeout: 10))
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].firstMatch.exists)
+        let assessmentBefore = [higher.frame, lower.frame]
+        capture("A2AssessmentAnswer")
+        lower.doubleTap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(higher.isEnabled)
+        XCTAssertFalse(lower.isEnabled)
+        XCTAssertEqual(app.staticTexts["trial-number"].label, "1 / 20")
+        XCTAssertEqual(higher.frame.midY, assessmentBefore[0].midY, accuracy: 8)
+        XCTAssertEqual(lower.frame.midY, assessmentBefore[1].midY, accuracy: 8)
+        XCTAssertFalse(app.descendants(matching: .any)["direction-feedback"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertFalse(app.buttons["pause-practice"].exists)
+        XCTAssertFalse(app.buttons["replay-pair"].exists)
+        capture("A2AssessmentSubmitted")
+        app.buttons["end-round"].tap()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+    }
+
+    func testA2IPadRotationRetainsActiveFocusAndAnswer() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad rotation only")
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = try launch("en", silent: true)
+        defer { app.terminate() }
+        let home = primaryTab(app, "home")
+        app.buttons["home-direction"].tap()
+        startRound(app)
+        let awaiting = app.staticTexts["awaiting-answer"]
+        let answer = app.buttons["higher"]
+        let next = app.buttons["next-pair"]
+        let trial = app.staticTexts["trial-number"]
+        XCTAssertTrue(awaiting.waitForExistence(timeout: 10))
+        XCTAssertFalse(home.exists)
+        XCTAssertEqual(trial.label, "1 / 10")
+        XCTAssertTrue(answer.isHittable)
+        capture("A2PadLandscapeFocus")
+        func rotate(_ orientation: UIDeviceOrientation, portrait: Bool, control: XCUIElement) {
+            XCUIDevice.shared.orientation = orientation
+            let ready = NSPredicate { _, _ in
+                (portrait ? app.frame.height > app.frame.width : app.frame.width > app.frame.height)
+                    && control.isHittable
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 8), .completed)
+            // Wait for the system's rotation presentation to settle before
+            // inspecting geometry or capturing a visual artifact.
+            var last = control.frame
+            for _ in 0..<8 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                let now = control.frame
+                if now == last { break }
+                last = now
+            }
+        }
+        rotate(.portrait, portrait: true, control: answer)
+        XCTAssertTrue(awaiting.exists)
+        XCTAssertEqual(trial.label, "1 / 10")
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.buttons["stop-pair"].exists)
+        capture("A2PadPortraitFocus")
+        answer.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(answer.isEnabled)
+        rotate(.landscapeLeft, portrait: false, control: next)
+        XCTAssertTrue(app.staticTexts["submitted"].exists)
+        XCTAssertEqual(trial.label, "1 / 10")
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(answer.isEnabled)
+        capture("A2PadLandscapeFeedback")
+        app.buttons["end-round"].tap()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+    }
+
+    func testA2LargestTextChineseDarkCanStopAndExit() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let id = UUID().uuidString
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
+        app.launchArguments = ["-language", "zh-Hans", "-appearance", "dark",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                               "--pitchlab-silent-direction=" + id, "--pitchlab-wait-for-stop=" + id]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 10))
+        let entry = app.buttons["home-direction"]
+        for _ in 0..<10 where !entry.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(entry.isHittable)
+        entry.tap()
+        let start = app.buttons["start-round"]
+        for _ in 0..<30 where !start.isHittable || start.frame.maxY > app.frame.maxY - 100 {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(start.isHittable)
+        capture("A2MaxTextSetup")
+        start.tap()
+        XCTAssertTrue(app.staticTexts["playing-pair"].waitForExistence(timeout: 8))
+        XCTAssertFalse(primaryTab(app, "home").exists)
+        XCTAssertFalse(app.buttons["higher"].isEnabled)
+        let stop = app.buttons["stop-pair"]
+        for _ in 0..<15 where !stop.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        capture("A2MaxTextStop")
+        stop.tap()
+        XCTAssertTrue(app.staticTexts["pair-interrupted"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["higher"].isEnabled)
+        XCTAssertTrue(app.buttons["replay-pair"].exists)
+        let end = app.buttons["end-round"]
+        for _ in 0..<10 where !end.isHittable {
+            if end.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(end.isHittable)
+        XCTAssertGreaterThanOrEqual(end.frame.height, 44)
+        end.tap()
+        XCTAssertTrue(app.staticTexts["round-ended"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["correct-count"].exists)
+        XCTAssertTrue(primaryTab(app, "home").waitForExistence(timeout: 5))
+        capture("A2MaxTextEnded")
+    }
+
+    /// Fixture: a disposable simulator root containing a non-directory
+    /// device path. This is an actual storage failure, not a mock score.
+    func testA2FailedScoreSaveIsNotReportedSaved() throws {
+        continueAfterFailure = false
+        let fixture = ProcessInfo.processInfo.environment["PITCHLAB_A2_FAILURE_FIXTURE_ID"]
+        try XCTSkipUnless(fixture != nil, "Requires an isolated blocked-device fixture")
+        let id = try XCTUnwrap(fixture)
+        _ = try XCTUnwrap(UUID(uuidString: id))
+        let app = XCUIApplication()
+        app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
+        app.launchArguments = ["-language", "en", "-appearance", "light", "--pitchlab-silent-direction=" + id]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 10))
+        app.buttons["home-direction"].tap()
+        startRound(app)
+        for index in 1...10 {
+            XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
+            app.buttons["higher"].tap()
+            if index < 10 { app.buttons["next-pair"].tap() }
+        }
+        XCTAssertTrue(app.staticTexts["correct-count"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["history-save-error"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["history-save-success"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["answers-saved"].exists)
+        capture("A2SaveFailed")
+        primaryTab(app, "history").tap()
+        XCTAssertFalse(app.descendants(matching: .any)["history-practice"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
+    }
+
     func testSilentAnswerPermissionIsSeparateAndResets() throws {
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         let app = try launch(pad ? "en" : "zh-Hans", silent: true)
@@ -93,7 +321,7 @@ final class DirectionTests: XCTestCase {
         for round in 1...2 {
             XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
             enableAnswers(app)
-            app.buttons["start-round"].tap()
+            startRound(app)
             for index in 1...10 {
                 XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
                 app.buttons["higher"].tap()
@@ -124,7 +352,7 @@ final class DirectionTests: XCTestCase {
         let app = try launch("en", silent: true)
         app.buttons["home-direction"].tap()
         enableAnswers(app)
-        app.buttons["start-round"].tap()
+        startRound(app)
         for index in 1...10 {
             XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
             app.buttons["higher"].tap()
@@ -212,7 +440,7 @@ final class DirectionTests: XCTestCase {
         app.buttons["interval-700"].tap()
         enableAnswers(app)
         capture("Setup")
-        app.buttons["start-round"].tap()
+        startRound(app)
 
         let ready = app.staticTexts["awaiting-answer"]
         for index in 1...10 {
@@ -249,6 +477,7 @@ final class DirectionTests: XCTestCase {
         let score = app.staticTexts["correct-count"]
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertEqual(score.label, "5 / 10")
+        XCTAssertTrue(app.descendants(matching: .any)["history-save-success"].firstMatch.exists)
         let heading = app.staticTexts["practice-complete"]
         let last = app.staticTexts["practice-last-pair"]
         let verdict = app.descendants(matching: .any)["direction-feedback"].firstMatch
@@ -307,7 +536,10 @@ final class DirectionTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["practice-review-trial-11"].firstMatch.exists)
         review.tap()
         XCTAssertFalse(firstTrial.exists)
-        app.buttons["reset-round"].tap()
+        let reset = app.buttons["reset-round"]
+        for _ in 0..<8 where !reset.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(reset.isHittable)
+        reset.tap()
         XCTAssertTrue(app.buttons["start-round"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
@@ -432,7 +664,7 @@ final class DirectionTests: XCTestCase {
         assessment.tap()
         XCTAssertTrue(app.staticTexts["mode-description"].label.contains("20 pairs"))
         capture("Assessment")
-        app.buttons["start-round"].tap()
+        startRound(app)
         XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["replay-pair"].exists)
         app.buttons["lower"].tap()
@@ -448,7 +680,7 @@ final class DirectionTests: XCTestCase {
 
         if silent {
             app.buttons["reset-round"].tap()
-            app.buttons["start-round"].tap()
+            startRound(app)
             XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
             app.buttons["higher"].tap()
             XCTAssertTrue(app.buttons["next-pair"].waitForExistence(timeout: 5))
@@ -463,7 +695,7 @@ final class DirectionTests: XCTestCase {
         }
 
         app.buttons["reset-round"].tap()
-        app.buttons["start-round"].tap()
+        startRound(app)
         XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -488,7 +720,7 @@ final class DirectionTests: XCTestCase {
         app.segmentedControls.buttons.element(boundBy: 1).tap()
         if retain { enableAnswers(app) }
         else { XCTAssertEqual(app.switches["keep-answers"].firstMatch.value as? String, "0") }
-        app.buttons["start-round"].tap()
+        startRound(app)
         for index in 1...20 {
             XCTAssertTrue(app.staticTexts["awaiting-answer"].waitForExistence(timeout: 10))
             app.buttons["lower"].tap()

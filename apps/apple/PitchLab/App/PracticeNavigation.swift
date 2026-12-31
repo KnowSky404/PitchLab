@@ -54,10 +54,22 @@ private enum SectionID: String, CaseIterable, Identifiable {
     }
 }
 
+/// A window-local lease: a visible active exercise may request Focus;
+/// leaving or completing releases only its own lease. This is presentation
+/// state and never controls playback, scoring, or persistence.
+@MainActor @Observable
+final class PracticeFocus {
+    private(set) var owner: UUID?
+
+    func acquire(_ id: UUID) { owner = id }
+    func release(_ id: UUID) { if owner == id { owner = nil } }
+}
+
 struct PracticeNavigation: View {
     @Environment(\.horizontalSizeClass) private var size
     @AppStorage("appearance") private var appearance = PitchAppearance.system
     @State private var selection: SectionID = .home
+    @State private var focus = PracticeFocus()
     @AppStorage("language") private var language = "zh-Hans"
 
     private var usesTopTabs: Bool {
@@ -68,7 +80,7 @@ struct PracticeNavigation: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if usesTopTabs { SectionCapsule(selection: $selection) }
+            if usesTopTabs && focus.owner == nil { SectionCapsule(selection: $selection) }
             // Keep TabView and each NavigationStack at a stable identity as
             // the size class, language and appearance change.
             TabView(selection: $selection) {
@@ -77,7 +89,7 @@ struct PracticeNavigation: View {
                         NavigationStack {
                             section.content(openHistory: { selection = .history })
                         }
-                        .toolbarVisibility(usesTopTabs ? .hidden : .visible, for: .tabBar)
+                        .toolbarVisibility(usesTopTabs || focus.owner != nil ? .hidden : .visible, for: .tabBar)
                     } label: {
                         // Use the public Label style as an icon-first request.
                         // The native tab system can retain the localized title,
@@ -94,6 +106,7 @@ struct PracticeNavigation: View {
         .background(Color.pitchPage.ignoresSafeArea())
         .preferredColorScheme(appearance.scheme)
         .environment(\.locale, Locale(identifier: language))
+        .environment(focus)
     }
 }
 

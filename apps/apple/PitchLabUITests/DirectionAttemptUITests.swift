@@ -37,7 +37,7 @@ final class DirectionAttemptUITests: XCTestCase {
     private func start() {
         tap(app.buttons["home-direction"])
         enable("keep-attempt")
-        tap(app.buttons["start-round"], back: true)
+        tap(app.buttons["start-round"])
     }
 
     private func enable(_ id: String) {
@@ -57,7 +57,7 @@ final class DirectionAttemptUITests: XCTestCase {
         tap(app.segmentedControls.buttons.element(boundBy: 1), back: true)
         XCTAssertTrue(app.switches["keep-attempt"].firstMatch.waitForNonExistence(timeout: 5))
         enable("keep-assessment")
-        tap(app.buttons["start-round"], back: true)
+        tap(app.buttons["start-round"])
     }
 
     private func assessmentProgress(_ kind: String, title: String, counts: String) {
