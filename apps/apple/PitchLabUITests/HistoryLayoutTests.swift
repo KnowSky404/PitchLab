@@ -189,11 +189,25 @@ final class HistoryLayoutTests: XCTestCase {
         XCTAssertTrue((score.label + " " + (score.value as? String ?? "")).contains("3 / 10"))
         capture("A4-History-iPad-Detail-Rotated")
         app.navigationBars.buttons.firstMatch.tap()
-        reveal(filters, app: app, towardBottom: false)
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 6))
+        XCTAssertTrue(target.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].exists)
+        capture("A4-History-iPad-ReturnedFiltered")
+        // The returned landscape List may retain its offset below the first
+        // filter. Scroll the actual collection, starting on its content
+        // rather than on an embedded date picker or the app-wide chrome.
+        for _ in 0..<8 where !filters.isHittable {
+            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.36))
+            let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.82))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(filters.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertEqual(filters.value as? String, "Expanded")
         reveal(mode, app: app)
         XCTAssertTrue(mode.label.contains("Practice"))
         XCTAssertFalse(app.descendants(matching: .any)["history-assessment"].exists)
+        capture("A4-History-iPad-ReturnedFilterControl")
     }
 
     func testA4HistoryLargestChineseRecordsAndFilters() throws {
