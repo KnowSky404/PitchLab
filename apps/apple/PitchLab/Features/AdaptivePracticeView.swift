@@ -6,7 +6,9 @@ struct AdaptivePracticeView: View {
     @AccessibilityFocusState private var focus: Bool
 
     var body: some View {
-        ListeningPage(title: listeningText("Adaptive pitch practice")) { (controls: Controls) in
+        ListeningPage(title: listeningText("Adaptive pitch practice"),
+                      actions: .init(next: listeningText("Play next pair"),
+                                     stop: listeningText("Stop practice"))) { (controls: Controls) in
             if let run = controls.session.run {
                 question(run, controls)
             } else {
@@ -38,48 +40,53 @@ struct AdaptivePracticeView: View {
     @ViewBuilder private func question(_ run: AdaptivePractice, _ controls: Controls) -> some View {
         let pos = run.position
         let number = pos.count + (run.feedback == nil ? 1 : 0)
-        Text("\(number) / \(AdaptivePractice.limit) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
-            .font(.subheadline.bold()).foregroundStyle(Color.pitchMuted)
-        VStack(alignment: .leading, spacing: 12) {
-            if let last = run.feedback {
-                listeningText(last.hit ? "Correct" : "Incorrect").font(.title2.bold())
-                let truth = listeningText(last.direction == .higher ? "Higher" : "Lower")
-                Text("\(listeningText("Second tone")) · \(truth) · \(gap(last.gap))")
-                if pos.stop == .boundary {
-                    listeningText("Three changes were blocked. Practice ended without a suggestion. Take a break.")
-                        .font(.headline).accessibilityIdentifier("adaptive-boundary")
-                } else if let next = pos.suggestion {
-                    Text("\(listeningText("Practice finished. Suggested next gap")) · \(gap(next))")
-                        .font(.headline).accessibilityIdentifier("adaptive-suggestion")
-                } else {
-                    if last.blocked { listeningText("At the edge. The gap stays the same.") }
-                    else if pos.streak { listeningText("One more correct answer will try a narrower gap.") }
-                    Text("\(listeningText("Next gap")) · \(gap(pos.gap))").font(.headline)
-                }
-            } else {
-                questionTitle
-                listeningText(run.phase == .playing ? "Playing…" : "Choose your answer.")
+        let progress = Text("\(number) / \(AdaptivePractice.limit) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
+        if run.phase == .done {
+            VStack(alignment: .leading, spacing: 12) {
+                progress.font(.subheadline.bold()).foregroundStyle(Color.pitchMuted)
+                listeningText("Practice complete").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                listeningText("Nothing is saved.").font(.footnote).foregroundStyle(Color.pitchMuted)
+                outcome(run)
+            }
+            .padding(18).pitchPanel()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("adaptive-status")
+            .accessibilityFocused($focus)
+            .onChange(of: run.phase, initial: true) { focus = true }
+            controls.button(listeningText("Back to instructions"), "reset", .reset)
+            caveat
+        } else {
+            ListeningPrompt(progress: progress, question: listeningText("Is the second tone higher or lower?"),
+                            phase: run.phase, identifier: "adaptive-status")
+            controls.layout {
+                controls.button(listeningText("Higher"), "higher", .answer(.higher), secondary: true)
+                controls.button(listeningText("Lower"), "lower", .answer(.lower), secondary: true)
+            }
+            .disabled(run.phase != .ready)
+            if run.feedback != nil {
+                ListeningFeedbackPanel(identifier: "adaptive-feedback") { outcome(run) }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("adaptive-status")
-        .accessibilityFocused($focus)
-        .onChange(of: run.phase, initial: true) { focus = true }
+    }
 
-        if run.phase == .done {
-            caveat
-            controls.button(listeningText("Back to instructions"), "reset", .reset)
-        } else {
-            if run.phase == .next {
-                controls.button(listeningText("Play next pair"), "next", .more)
+    @ViewBuilder private func outcome(_ run: AdaptivePractice) -> some View {
+        let pos = run.position
+        if let last = run.feedback {
+            listeningText(last.hit ? "Correct" : "Incorrect").font(.headline)
+                .foregroundStyle(last.hit ? Color.pitchPositive : Color.pitchNegative)
+            let truth = listeningText(last.direction == .higher ? "Higher" : "Lower")
+            Text("\(listeningText("Second tone")) · \(truth) · \(gap(last.gap))")
+            if pos.stop == .boundary {
+                listeningText("Three changes were blocked. Practice ended without a suggestion. Take a break.")
+                    .font(.headline).accessibilityIdentifier("adaptive-boundary")
+            } else if let next = pos.suggestion {
+                Text("\(listeningText("Practice finished. Suggested next gap")) · \(gap(next))")
+                    .font(.headline).accessibilityIdentifier("adaptive-suggestion")
             } else {
-                controls.layout {
-                    controls.button(listeningText("Higher"), "higher", .answer(.higher))
-                    controls.button(listeningText("Lower"), "lower", .answer(.lower))
-                }
-                .disabled(run.phase != .ready)
+                if last.blocked { listeningText("At the edge. The gap stays the same.") }
+                else if pos.streak { listeningText("One more correct answer will try a narrower gap.") }
+                Text("\(listeningText("Next gap")) · \(gap(pos.gap))").font(.headline)
             }
-            controls.button(listeningText("Stop practice"), "stop", .stop, secondary: true)
         }
     }
 }

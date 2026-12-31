@@ -29,46 +29,44 @@ struct GapQuestion<Choice: RawRepresentable & Hashable & Sendable, Detail: View>
     @AccessibilityFocusState private var focus: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("\(listeningText("Practice")) v\(Run.version) · \(run.index + 1) / \(run.count) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
-                .font(.subheadline.bold()).foregroundStyle(Color.pitchMuted)
-            if let set { set.font(.subheadline).foregroundStyle(Color.pitchMuted) }
-            (run.phase == .done ? listeningText("Practice complete") : question)
-                .font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            if let result = run.feedback {
-                let verdict = listeningText(result.correct ? "Correct" : "Incorrect")
-                Text("\(verdict) · \(name(result.target))").font(.headline)
-                if !result.correct {
-                    Text("\(listeningText("You chose")) · \(name(result.choice))")
-                }
-                detail(result.target)
-            } else {
-                listeningText(run.phase == .playing ? "Playing…" : "Choose your answer.")
+        let progress = Text("\(listeningText("Practice")) v\(Run.version) · \(run.index + 1) / \(run.count) · \(listeningText("Volume")) \(controls.session.percent ?? 0)%")
+        if run.phase == .done {
+            VStack(alignment: .leading, spacing: 12) {
+                progress.font(.subheadline.bold()).foregroundStyle(Color.pitchMuted)
+                if let set { set.font(.subheadline).foregroundStyle(Color.pitchMuted) }
+                listeningText("Practice complete").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                listeningText("Nothing is saved.").font(.footnote).foregroundStyle(Color.pitchMuted)
+                response
+            }
+            .padding(18).pitchPanel()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("gap-status")
+            .accessibilityFocused($focus)
+            .onChange(of: run.phase, initial: true) { focus = true }
+            controls.button(listeningText("Back to instructions"), "reset", .reset)
+            cue
+        } else {
+            ListeningPrompt(progress: progress, question: question, phase: run.phase,
+                            identifier: "gap-status", detail: set)
+            ForEach(run.choices, id: \.self) { choice in
+                controls.button(name(choice), "gap-\(choice.rawValue)", .answer(choice), secondary: true)
+                    .disabled(run.phase != .ready)
+            }
+            if run.feedback != nil {
+                ListeningFeedbackPanel(identifier: "gap-feedback") { response }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("gap-status")
-        .accessibilityFocused($focus)
-        .onChange(of: run.phase, initial: true) { focus = true }
+    }
 
-        if run.phase == .done {
-            cue
-            controls.button(listeningText("Back to instructions"), "reset", .reset)
-        } else {
-            if run.phase == .next {
-                controls.button(listeningText("Play next question"), "next", .more)
-            } else {
-                ForEach(run.choices, id: \.self) { choice in
-                    controls.button(name(choice), "gap-\(choice.rawValue)", .answer(choice))
-                        .disabled(run.phase != .ready)
-                }
-                controls.button(Text("\(listeningText("Replay")) · \(run.replays)/\(Run.replayLimit)"),
-                                "replay", .more, secondary: true)
-                    .disabled(!run.canReplay)
+    @ViewBuilder private var response: some View {
+        if let result = run.feedback {
+            let verdict = listeningText(result.correct ? "Correct" : "Incorrect")
+            Text("\(verdict) · \(name(result.target))").font(.headline)
+                .foregroundStyle(result.correct ? Color.pitchPositive : Color.pitchNegative)
+            if !result.correct {
+                Text("\(listeningText("You chose")) · \(name(result.choice))")
             }
-            controls.button(listeningText("Stop practice"), "stop", .stop, secondary: true)
-            listeningText("Output is uncalibrated. Start low and rest if uncomfortable.")
-                .font(.footnote).foregroundStyle(Color.pitchMuted)
+            detail(result.target)
         }
     }
 }

@@ -11,7 +11,11 @@ struct PitchDistanceView: View {
     }
 
     var body: some View {
-        ListeningPage(title: listeningText("Pitch distance practice")) { (controls: ListeningControls<PitchDistance>) in
+        ListeningPage(title: listeningText("Pitch distance practice"),
+                      actions: .init(next: listeningText("Play next question"), stop: listeningText("Stop practice"),
+                                     replay: { run in
+            Text("\(listeningText("Replay")) · \(run.replays)/\(PitchDistance.replayLimit)")
+        })) { (controls: ListeningControls<PitchDistance>) in
             if let run = controls.session.run {
                 GapQuestion(run: run, controls: controls, question: listeningText("Which pair has the wider gap?"),
                             cue: cue, name: name) { target in
