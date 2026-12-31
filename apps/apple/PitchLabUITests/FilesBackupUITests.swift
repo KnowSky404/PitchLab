@@ -91,6 +91,17 @@ final class FilesBackupUITests: XCTestCase {
         let browse = app.buttons["Browse"].firstMatch
         let browseTab = app.tabBars.buttons["Browse"].firstMatch
         XCTAssertTrue(app.descendants(matching: .any)["Cancel"].firstMatch.waitForExistence(timeout: 35))
+        if !pad {
+            // Compact Files can display the previous directory briefly
+            // before restoring Recents. A stale cell is not a selection.
+            // Wait for the actual system picker tab and explicitly browse
+            // local storage before looking up the synthetic file.
+            let pickerBrowse = app.tabBars["DOC.browsingModeTabBar"].buttons["Browse"]
+            if pickerBrowse.waitForExistence(timeout: 5) {
+                if !pickerBrowse.isSelected { pickerBrowse.tap() }
+                XCTAssertTrue(pickerBrowse.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            }
+        }
         if !item.exists && !local.exists && browseTab.exists { browseTab.tap() }
         if !item.exists && !local.exists && browse.isHittable { browse.tap() }
         if !item.exists && local.waitForExistence(timeout: 3) && local.isHittable { local.tap() }
