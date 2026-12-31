@@ -113,6 +113,9 @@ final class FilesBackupUITests: XCTestCase {
         let open = app.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 1) && open.isHittable { open.tap() }
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
+        if !pad {
+            XCTAssertTrue(app.tabBars["DOC.browsingModeTabBar"].waitForNonExistence(timeout: 8))
+        }
         XCTAssertTrue(app.staticTexts[voice ? "voice-new" : "files-new"].waitForExistence(timeout: 10))
     }
 
