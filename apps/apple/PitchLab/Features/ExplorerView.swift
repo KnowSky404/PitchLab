@@ -148,24 +148,33 @@ struct ExplorerView: View {
             if size == .regular {
                 SinePreview(frequency: note.frequency)
             }
-            Button {
+            Group {
                 if player.isPlaying {
-                    player.stop()
+                    playbackButton(note).buttonStyle(PitchPlaybackStopStyle())
                 } else {
-                    player.play(frequency: note.frequency, volume: volume)
+                    playbackButton(note).buttonStyle(PitchActionStyle(solid: true))
                 }
-            } label: {
-                Label(player.isPlaying ? "Stop playback" : "Play note",
-                      systemImage: player.isPlaying ? "stop.fill" : "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 34)
             }
-            .buttonStyle(PitchActionStyle())
             .accessibilityIdentifier(player.isPlaying ? "stop" : "play")
             .padding(.top, 8)
         }
         .padding(20)
         .pitchPanel()
+    }
+
+    private func playbackButton(_ note: Note) -> some View {
+        Button {
+            if player.isPlaying {
+                player.stop()
+            } else {
+                player.play(frequency: note.frequency, volume: volume)
+            }
+        } label: {
+            Label(player.isPlaying ? "Stop playback" : "Play note",
+                  systemImage: player.isPlaying ? "stop.fill" : "play.fill")
+                .font(.headline).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 34)
+        }
     }
 
     private var noteGrid: some View {

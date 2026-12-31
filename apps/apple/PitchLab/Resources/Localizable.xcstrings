@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Use Stop to end microphone monitoring.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击停止即可结束麦克风监听。"
+          }
+        }
+      }
+    },
+    "Live pitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时音高"
+          }
+        }
+      }
+    },
+    "Optional pitch target": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选目标音高"
+          }
+        }
+      }
+    },
     "Score saved in History": {
       "extractionState": "manual",
       "localizations": {
