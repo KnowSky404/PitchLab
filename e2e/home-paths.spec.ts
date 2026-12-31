@@ -329,3 +329,29 @@ test("Home play retires a sound check and stays silent on immediate Back during 
   await expect(button(page, "Start Practice")).toBeEnabled();
   expect(await capture(page)).toMatchObject({ tones: [], mic: 0 });
 });
+
+test("Home play reaches the result in 20 actions and opens its review in 21", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const click = async (name: string) => button(page, name).click();
+  await click("Play practice");
+  for (let i = 0; i < 10; i++) {
+    if (i) await click("Play next");
+    await click("Higher");
+  }
+  await expect(page.locator(".direction-result")).toContainText("Correct 5 / 10");
+  await expect(page.getByText("Results saved", { exact: true })).toBeVisible();
+  await click("Review this round");
+  await expect(page.locator("#round-review tbody tr")).toHaveCount(10);
+  expect((await capture(page)).tones).toHaveLength(20);
+  await click("Practice again");
+  await expect(button(page, "Higher")).toBeEnabled();
+  await expect(page.locator("#round-review")).toHaveCount(0);
+  await click("End session");
+  await page.getByRole("link", { name: "View history", exact: true }).click();
+  const row = page.locator("main .record-row");
+  await expect(row).toHaveCount(2);
+  await expect(row.locator("summary .record-score").filter({ hasText: "50%" })).toHaveCount(1);
+  expect((await capture(page)).tones).toHaveLength(22);
+  expect((await capture(page)).mic).toBe(0);
+});

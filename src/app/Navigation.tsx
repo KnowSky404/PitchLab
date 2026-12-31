@@ -74,7 +74,9 @@ export function usePageReturn() {
       };
       // A returning dashboard or record list rechecks its data before display.
       // Wait for that snapshot, but abandon restoration on new user input.
-      if (path === "/" || path === "/history") pending.current = { key, restore };
+      // The quick start is static, including when the history read fails.
+      if ((path === "/" && saved.source !== "quick") || path === "/history")
+        pending.current = { key, restore };
       else restore();
     }
     const interrupts = ["pointerdown", "keydown", "focusin", "wheel", "touchstart"];

@@ -9,6 +9,7 @@ async function backup(p: Page) {
   await button(p, "导出 JSON").click();
   const data = JSON.parse(await readFile(await (await download).path(), "utf8"));
   expect(data.exportVersion).toBe(1);
+  expect(data.appVersion).toBe("0.5.0-beta.2");
   return data.sessions as Session[];
 }
 test("standard assessment conceals answers and scores all twenty once", async ({ page: p }) => {
@@ -39,6 +40,7 @@ test("standard assessment conceals answers and scores all twenty once", async ({
   await expect(p.locator("tbody tr")).toHaveCount(20);
   await expect(p.locator(".summary")).toContainText("答对 10 / 20");
   const [saved] = await backup(p);
+  expect(saved.appVersion).toBe("0.5.0-beta.2");
   expect(saved.protocol.replay).toBe(false);
   expect(saved.trials).toHaveLength(20);
   expect(
