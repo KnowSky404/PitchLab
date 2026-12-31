@@ -35,8 +35,8 @@ final class VocalTests: XCTestCase {
 
     private func tap(_ id: String) {
         let button = app.buttons[id].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
         reveal(button)
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
         XCTAssertTrue(button.isEnabled, id)
         button.tap()
     }
@@ -162,7 +162,7 @@ final class VocalTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["vocal-result"].exists)
         snapshot("A3PadLandscape")
         XCUIDevice.shared.orientation = .portrait
-        let orientation = NSPredicate { _, _ in app.frame.height > app.frame.width && stop.isHittable }
+        let orientation = NSPredicate { _, _ in self.app.frame.height > self.app.frame.width && stop.isHittable }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: orientation, object: nil)], timeout: 8), .completed)
         XCTAssertFalse(home.exists)
         XCTAssertFalse(app.buttons["vocal-replay"].exists)
