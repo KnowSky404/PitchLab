@@ -87,8 +87,12 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(entry.label.contains(counts), entry.label)
         XCTAssertTrue(entry.label.contains(title), entry.label)
         XCTAssertFalse(entry.label.contains("Hz"))
-        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        // Completed scores precede checkpoints; verify absence at the top.
+        for _ in 0..<3 { app.swipeDown(velocity: .slow) }
         XCTAssertFalse(app.buttons["vocal-history"].firstMatch.exists)
+        reveal(app.buttons["comparison-files"].firstMatch)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
+        reveal(entry, preferUp: false)
         let delete = app.buttons["vocal-attempt-delete"].firstMatch
         for _ in 0..<6 where !delete.isHittable || delete.frame.maxY > app.frame.maxY - 96 {
             app.swipeUp(velocity: .slow)
@@ -218,17 +222,21 @@ final class VocalTests: XCTestCase {
         if checkpoint.frame.maxY > app.frame.maxY - 96 { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(checkpoint.isHittable)
         snapshot("FilterBoth")
+        reveal(app.buttons["comparison-files"].firstMatch)
+        XCTAssertFalse(app.buttons["history-export-csv"].exists)
         choose("history-status-filter", pad ? "已完成" : "Completed")
         reveal(summary)
         summary.tap()
         XCTAssertFalse(checkpoint.exists)
         XCTAssertFalse(app.buttons["vocal-delete"].exists)
-        XCTAssertFalse(app.buttons["vocal-reports"].exists)
         snapshot("FilterCompleted")
+        reveal(app.buttons["comparison-files"].firstMatch)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
         topButton("history-filter-reset")
+        reveal(app.buttons["vocal-reports"].firstMatch)
         XCTAssertTrue(app.buttons["vocal-reports"].waitForExistence(timeout: 5))
-        reveal(checkpoint)
-        reveal(app.buttons["vocal-attempt-delete"].firstMatch)
+        reveal(checkpoint, preferUp: false)
+        reveal(app.buttons["vocal-attempt-delete"].firstMatch, preferUp: false)
     }
 
     func testProgressStopNextRoundOffRelaunchAndDelete() {
@@ -293,6 +301,36 @@ final class VocalTests: XCTestCase {
         XCTAssertFalse(app.buttons["vocal-attempt-delete"].firstMatch.exists)
     }
 
+    func testA4RetainedVocalReportTitleFollowsLanguage() {
+        open("control")
+        start()
+        XCTAssertTrue(app.staticTexts["vocal-result"].waitForExistence(timeout: 12))
+        tap("vocal-save")
+        XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
+        reopenHistory()
+        tap("vocal-reports")
+        let session = app.descendants(matching: .any)["vocal-session"].firstMatch
+        reveal(session)
+        XCTAssertTrue(session.exists)
+        func language(_ chinese: Bool) {
+            tab("settings", "Settings")
+            let choice = app.segmentedControls["language"].buttons[chinese ? "简体中文" : "English"]
+            XCTAssertTrue(choice.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            choice.tap()
+            XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            tab("history", "History")
+            let title = chinese ? "人声训练报告" : "Vocal reports"
+            let heading = pad ? app.staticTexts[title].firstMatch : app.navigationBars[title]
+            XCTAssertTrue(heading.waitForExistence(timeout: 6), title)
+            reveal(session)
+            XCTAssertTrue(session.exists)
+            XCTAssertFalse(app.buttons["vocal-start"].exists)
+            snapshot(chinese ? "A4-Report-ZH" : "A4-Report-EN")
+        }
+        language(true)
+        language(false)
+    }
+
     func testProgressSlowInputRecordsInvalidWithoutFeedback() {
         open("matching", fixture: "trickle")
         tap("vocal-feedback")
@@ -306,7 +344,7 @@ final class VocalTests: XCTestCase {
         checkAttempt("invalid", counts: "0 / 1", title: "Invalid round")
     }
 
-    private func reveal(_ item: XCUIElement) {
+    private func reveal(_ item: XCUIElement, preferUp: Bool = true) {
         func visible() -> Bool {
             guard item.isHittable else { return false }
             let home = primaryTab(app, "home")
@@ -314,8 +352,11 @@ final class VocalTests: XCTestCase {
             return item.frame.midY < bottom - 4
         }
         for _ in 0..<30 where !visible() {
-            if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
-            else { app.swipeUp(velocity: .slow) }
+            if item.exists {
+                if item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            } else if preferUp { app.swipeUp(velocity: .slow) }
+            else { app.swipeDown(velocity: .slow) }
         }
         XCTAssertTrue(visible(), item.identifier)
     }
@@ -770,7 +811,6 @@ final class VocalTests: XCTestCase {
         XCTAssertTrue(rates.isHittable)
         XCTAssertEqual(rates.label.filter { $0.isNumber }, "16000")
         snapshot("LocalSetup")
-        for _ in 0..<5 where !app.buttons["vocal-reports"].isHittable { app.swipeDown() }
         tap("vocal-reports")
         let report = app.descendants(matching: .any)["vocal-session"].firstMatch
         XCTAssertTrue(report.waitForExistence(timeout: 6))
@@ -990,8 +1030,9 @@ final class VocalTests: XCTestCase {
         let empty = app.staticTexts[pad ? "还没有训练记录" : "No sessions yet"]
         XCTAssertTrue(empty.waitForExistence(timeout: 5))
         XCTAssertFalse(row.exists)
-        XCTAssertFalse(app.buttons["vocal-reports"].exists)
         snapshot("HistoryAfterLastDeletion")
+        reveal(app.buttons["comparison-files"].firstMatch)
+        XCTAssertFalse(app.buttons["vocal-reports"].exists)
     }
 
     func testSilenceAndStopDoNotCountAsMiss() {

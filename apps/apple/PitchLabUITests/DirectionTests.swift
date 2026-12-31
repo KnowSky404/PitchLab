@@ -756,11 +756,13 @@ final class DirectionTests: XCTestCase {
         capture("HistoryAssessment")
         if silent {
             let panel = app.buttons["fixed-evidence"].firstMatch
+            for _ in 0..<6 where !panel.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(panel.wait(for: \.isHittable, toEqual: true, timeout: 6))
             panel.tap()
             XCTAssertTrue(app.staticTexts["fixed-empty"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.descendants(matching: .any)["fixed-group"].firstMatch.exists)
             panel.tap()
+            for _ in 0..<6 where !row.isHittable { app.swipeDown(velocity: .slow) }
             XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5))
         }
         row.tap()

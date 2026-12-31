@@ -349,6 +349,7 @@ final class FilesBackupUITests: XCTestCase {
             app.terminate()
             app.launch()
             tab("history", "History")
+            reach(app.buttons["vocal-imports"].firstMatch)
             XCTAssertFalse(app.buttons["vocal-reports"].exists)
             tap("vocal-imports")
             XCTAssertTrue(app.staticTexts["voice-provenance"].waitForExistence(timeout: 8))

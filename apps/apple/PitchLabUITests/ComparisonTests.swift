@@ -92,6 +92,7 @@ final class ComparisonTests: XCTestCase {
         @MainActor func enter() {
             tab(app, id: "history", title: "History")
             let link = app.buttons["comparison-files"].firstMatch
+            reach(link, app)
             XCTAssertTrue(link.waitForExistence(timeout: 8))
             link.tap()
             authorize(app)
