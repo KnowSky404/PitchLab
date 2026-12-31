@@ -55,73 +55,16 @@ struct SettingsView: View {
                     .pitchRow()
             }
             DirectionPracticeSettings()
-            HistorySettings()
             Section {
                 NavigationLink {
-                    ManualSyncView()
+                    DataAndPrivacySettingsView()
                 } label: {
-                    Label("Manual sync", systemImage: "arrow.triangle.2.circlepath")
+                    Label("Data and privacy", systemImage: "lock.shield")
                 }
-                .accessibilityIdentifier("manual-sync")
+                .accessibilityIdentifier("data-privacy")
                 .pitchRow()
-                NavigationLink {
-                    ManualSyncView(scope: .exchange)
-                } label: {
-                    Label("Exchange with Web", systemImage: "arrow.left.arrow.right")
-                }
-                .accessibilityIdentifier("direction-exchange")
-                .pitchRow()
-                DirectionFileExport()
-                NavigationLink {
-                    DirectionImportView()
-                } label: {
-                    Label {
-                        Text("Import Pitch Direction", tableName: "DirectionImport")
-                    } icon: {
-                        Image(systemName: "square.and.arrow.down")
-                    }
-                }
-                .accessibilityIdentifier("direction-file-import")
-                .pitchRow()
-                NavigationLink {
-                    WebFileInspectionView()
-                } label: {
-                    Label {
-                        Text("Check Web file", tableName: "WebInspection")
-                    } icon: {
-                        Image(systemName: "doc.text.magnifyingglass")
-                    }
-                }
-                .accessibilityIdentifier("web-file-check")
-                .pitchRow()
-                NavigationLink {
-                    WebRestoreView()
-                } label: {
-                    Label {
-                        Text("Restore Web rounds", tableName: "WebRestore")
-                    } icon: {
-                        Image(systemName: "tray.and.arrow.down")
-                    }
-                }
-                .accessibilityIdentifier("web-restore")
-                .pitchRow()
-                NavigationLink {
-                    AppleBackupFilesView()
-                } label: {
-                    Label {
-                        Text("Apple score backups", tableName: "AppleBackupFiles")
-                    } icon: { Image(systemName: "doc.badge.clock") }
-                }
-                .accessibilityIdentifier("apple-backups")
-                .pitchRow()
-                NavigationLink {
-                    FilesBackupView()
-                } label: {
-                    Label { Text("Backup and restore", tableName: "FilesBackup") }
-                        icon: { Image(systemName: "externaldrive") }
-                }
-                .accessibilityIdentifier("files-backups")
-                .pitchRow()
+            } footer: {
+                Text("Pitch Monitor and vocal exercises use the microphone only after Start. Audio is never saved or sent.")
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
@@ -136,8 +79,6 @@ struct SettingsView: View {
                 .pitchRow()
             } header: {
                 Text("About PitchLab")
-            } footer: {
-                Text("Pitch Monitor and vocal exercises use the microphone only after Start. Audio is never saved or sent.")
             }
         }
         .pitchListPage()
