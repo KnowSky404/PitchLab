@@ -57,7 +57,7 @@ function DeletePreview({
     const outside = (event: Event) => {
       if (!event.composedPath().includes(panel)) cancelPreview(token);
     };
-    const escape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !cancelPreview(token)) return;
       event.preventDefault();
       trigger.focus({ preventScroll: true });
@@ -67,14 +67,14 @@ function DeletePreview({
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("focusin", outside, true);
     document.addEventListener("click", outside, true);
-    document.addEventListener("keydown", escape, true);
+    document.addEventListener("keydown", onEscape, true);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place);
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside, true);
       document.removeEventListener("click", outside, true);
-      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("keydown", onEscape, true);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place);
     };
