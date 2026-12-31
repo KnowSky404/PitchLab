@@ -141,7 +141,10 @@ struct SettingsView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle("Settings")
+        // Navigation bars can retain a resolved LocalizedStringKey across
+        // locale changes. Resolve the title from the same language preference
+        // as the content, without rebuilding the navigation stack.
+        .navigationTitle(Text(verbatim: String(localized: "Settings", locale: Locale(identifier: language))))
     }
 }
 

@@ -409,6 +409,69 @@ final class PracticeTests: XCTestCase {
         XCTAssertEqual(note.label, preservedNote)
     }
 
+    func testA3LanguageRoundTripPreservesNavigation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        launchExplorer(app)
+        defer { app.terminate() }
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        func tab(_ id: String) {
+            let item = primaryTab(app, id)
+            XCTAssertTrue(item.wait(for: \.isHittable, toEqual: true, timeout: 5), id)
+            item.tap()
+        }
+        func language(_ chinese: Bool) {
+            let label = chinese ? "简体中文" : "English"
+            let choice = app.segmentedControls["language"].buttons[label]
+            XCTAssertTrue(choice.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            if !choice.isSelected { choice.tap() }
+            XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.navigationBars[chinese ? "设置" : "Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts[chinese ? "语言" : "Language"].waitForExistence(timeout: 5))
+            for (id, title) in [("home", chinese ? "首页" : "Home"),
+                                ("training", chinese ? "训练" : "Training"),
+                                ("history", chinese ? "记录" : "History"),
+                                ("settings", chinese ? "设置" : "Settings")] {
+                XCTAssertTrue(primaryTab(app, id).wait(for: \.label, toEqual: title, timeout: 5), id)
+            }
+            capture(chinese ? "A3-Language-Chinese" : "A3-Language-English")
+        }
+        tab("settings")
+        language(true)
+        tab("home")
+        let today = pad ? app.staticTexts["今天"].firstMatch : app.navigationBars["今天"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        tab("training")
+        let explorer = app.buttons["explorer"]
+        for _ in 0..<10 where !explorer.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(explorer.isHittable)
+        explorer.tap()
+        let note = app.staticTexts["selected-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        app.buttons["note-62"].tap()
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertFalse(app.buttons["stop"].exists)
+        tab("settings")
+        language(false)
+        tab("home")
+        let englishToday = pad ? app.staticTexts["Today"].firstMatch : app.navigationBars["Today"]
+        XCTAssertTrue(englishToday.waitForExistence(timeout: 5))
+        tab("history")
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        tab("training")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertFalse(app.buttons["stop"].exists)
+        tab("settings")
+        language(true)
+        tab("history")
+        XCTAssertTrue(app.navigationBars["记录"].waitForExistence(timeout: 5))
+        tab("training")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.label, "D4")
+        XCTAssertFalse(app.buttons["stop"].exists)
+    }
+
     func testPractice() {
         continueAfterFailure = false
         let app = XCUIApplication()
