@@ -32,11 +32,96 @@ function identity(row: Attempt) {
   return `${describe(row)} · ${l.id} ${row.attemptId}`;
 }
 
+function DeletePreview({
+  action,
+  trigger,
+}: {
+  action: ReturnType<typeof useLocalAction>;
+  trigger: HTMLButtonElement;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { stage, cancelPreview } = action;
+  const token = stage.type === "prompt" ? stage.token : undefined;
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel || !token) return;
+    const place = () => {
+      const anchor = trigger.getBoundingClientRect();
+      const above = anchor.top - panel.offsetHeight - 8;
+      const bottom = innerHeight - panel.offsetHeight - 8;
+      panel.style.top = `${Math.max(8, Math.min(bottom, above >= 8 ? above : anchor.bottom + 8))}px`;
+      panel.style.left = `${Math.max(8, Math.min(innerWidth - panel.offsetWidth - 8, anchor.right - panel.offsetWidth))}px`;
+    };
+    // Keep the panel non-modal. Safari pointer activation and clicks on
+    // blank areas can blur Cancel without supplying a relatedTarget.
+    const outside = (event: Event) => {
+      if (event.composedPath().includes(panel) || !cancelPreview(token)) return;
+      // Let the browser move focus first. A blank click leaves it on the body,
+      // but a new control or a replacement preview owns its own focus.
+      requestAnimationFrame(() => {
+        const focused = document.activeElement;
+        if (
+          trigger.isConnected &&
+          !document.hidden &&
+          (focused === document.body || (!panel.isConnected && panel.contains(focused)))
+        ) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !cancelPreview(token)) return;
+      event.preventDefault();
+      trigger.focus({ preventScroll: true });
+    };
+    place();
+    panel.querySelector("button")?.focus({ preventScroll: true });
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    document.addEventListener("click", outside, true);
+    document.addEventListener("keydown", onEscape, true);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("keydown", onEscape, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+    };
+  }, [trigger, token, cancelPreview]);
+  if (stage.type !== "prompt") return null;
+  function dismiss() {
+    if (token && cancelPreview(token)) trigger.focus({ preventScroll: true });
+  }
+  return (
+    <dialog
+      className="panel delete-preview"
+      open
+      ref={dialog}
+      aria-labelledby="delete-title"
+      aria-describedby="delete-scope"
+    >
+      <h2 id="delete-title">{stage.intent.title}</h2>
+      <p id="delete-scope">{stage.intent.detail}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={dismiss}>
+          {l.cancel}
+        </Button>
+        <Button variant="danger" onClick={action.confirm}>
+          {stage.intent.title}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
 function Access({ action }: { action: ReturnType<typeof useLocalAction> }) {
   const { stage } = action;
   const prompt = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (stage.type === "prompt") prompt.current?.focus();
+    if (stage.type === "prompt" && !stage.intent.trigger) prompt.current?.focus();
   }, [stage]);
   return (
     <>
@@ -50,7 +135,10 @@ function Access({ action }: { action: ReturnType<typeof useLocalAction> }) {
         {l.permission}
       </label>
       {stage.type === "busy" && <p role="status">{l.wait}</p>}
-      {stage.type === "prompt" && (
+      {stage.type === "prompt" && stage.intent.trigger && (
+        <DeletePreview trigger={stage.intent.trigger} action={action} />
+      )}
+      {stage.type === "prompt" && !stage.intent.trigger && (
         <div className="panel stack wrap-anywhere">
           <p role="status" tabIndex={-1} ref={prompt}>
             {stage.intent.detail}
@@ -179,6 +267,7 @@ function Records() {
   }, []);
   const action = useLocalAction(clear);
   const idle = action.stage.type === "idle";
+  const deleting = action.stage.type === "prompt" && !!action.stage.intent.trigger;
   function read() {
     void action.run(async (signal) => {
       const current = await comparisonStore.review(signal);
@@ -229,8 +318,8 @@ function Records() {
       </Link>
       <section className="panel stack wrap-anywhere">
         <Access action={action} />
-        {idle && (
-          <Button disabled={!action.allowed} onClick={read}>
+        {(idle || deleting) && (
+          <Button disabled={!idle || !action.allowed} onClick={read}>
             {l.open}
           </Button>
         )}
@@ -279,9 +368,10 @@ function Records() {
             </label>
             <Button
               variant="danger"
-              disabled={!idle || !review.attempts.length}
-              onClick={() =>
+              disabled={(!idle && !deleting) || !review.attempts.length}
+              onClick={(event) =>
                 action.prompt({
+                  trigger: event.currentTarget,
                   title: l.confirmClear,
                   detail: `${l.every} ${l.count} ${review.attempts.length} → 0`,
                   execute: review.clearReviewed,
@@ -361,12 +451,13 @@ function Records() {
                     {l.selected}
                   </label>
                   <Button
-                    variant="outline"
-                    disabled={!idle}
-                    onClick={() =>
+                    variant="danger"
+                    disabled={!idle && !deleting}
+                    onClick={(event) =>
                       action.prompt({
+                        trigger: event.currentTarget,
                         title: l.confirmRemove,
-                        detail: identity(row),
+                        detail: `${l.one} ${identity(row)}`,
                         execute: (signal) => review.deleteReviewed(id, signal),
                         success: l.done,
                       })

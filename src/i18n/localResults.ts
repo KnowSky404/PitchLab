@@ -56,6 +56,10 @@ export const local = {
   duplicates: tr("相同记录", "Identical"),
   restore: tr("确认恢复", "Confirm restore"),
   remove: tr("删除此组", "Delete block"),
+  one: tr(
+    "仅删除以下一组本机音高与振幅记录。此操作不可撤销。",
+    "Only this local comparison block will be deleted. This cannot be undone.",
+  ),
   confirmRemove: tr("确认删除此组", "Confirm delete"),
   clear: tr("清空全部音高与振幅记录", "Clear all comparison records"),
   confirmClear: tr("确认全部清空", "Confirm clear all"),

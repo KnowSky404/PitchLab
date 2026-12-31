@@ -161,10 +161,7 @@ export function Direction() {
       <h1>{t("音高辨别")}</h1>
       {!session || !p ? (
         <section className="panel stack setup">
-          <div>
-            <h2>{t("第二个音更高还是更低？")}</h2>
-            <p>{t("先调低音量。声音更响，音高不一定更高。只听高低，无需猜音名。")}</p>
-          </div>
+          <h2>{tr("第二个音更高还是更低？", "Second tone: higher or lower?")}</h2>
           <div className="toggle">
             {(["practice", "assessment"] as const).map((m) => (
               <button
@@ -202,13 +199,6 @@ export function Direction() {
                 </output>
               )}
             </div>
-            <p id="gap-guide" className="mt-2">
-              {mode === "practice"
-                ? t(
-                    "音分越少，两个音越接近。十二平均律中，100 音分是一个半音。可先试 1200 音分（一个八度）。",
-                  )
-                : t("音分越少，两个音越接近。")}
-            </p>
           </div>
           <fieldset
             className="levels min-w-0"
@@ -222,6 +212,7 @@ export function Direction() {
             ))}
           </fieldset>
           <small>
+            {tr("先调低音量。", "Start quietly. ")}
             {t("当前音量")} {settings.volume}
             {t("%。切到后台、离开页面或更改音量将中止本组训练。")}
           </small>
@@ -230,6 +221,16 @@ export function Direction() {
             {t("开始")}
             {modes[mode]}
           </Button>
+          <div className="direction-guide">
+            <p>{t("声音更响，音高不一定更高。只听高低，无需猜音名。")}</p>
+            <p id="gap-guide" className="mt-2">
+              {mode === "practice"
+                ? t(
+                    "音分越少，两个音越接近。十二平均律中，100 音分是一个半音。可先试 1200 音分（一个八度）。",
+                  )
+                : t("音分越少，两个音越接近。")}
+            </p>
+          </div>
         </section>
       ) : phase === "finished" ? (
         <section className="panel stack direction-result">

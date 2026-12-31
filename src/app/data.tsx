@@ -497,7 +497,7 @@ export function Provider({ children }: { children: ReactNode }) {
         </div>
       )}
       {warning && dismissed !== directionSave && (
-        <div role="alert">
+        <div role="alert" className="direction-warning">
           {t("音高辨别 ·")} {warning}{" "}
           <button type="button" className="text-link" onClick={store.dismissDirectionWarning}>
             {t("关闭提示")}
