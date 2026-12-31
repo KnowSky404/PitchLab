@@ -1885,3 +1885,30 @@ main:has([data-stage="focus"]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.voice .capture-heading {
+  gap: 14px;
+}
+.capture-heading > :where(h2) {
+  flex: 1 1 10rem;
+  font-size: 1.2rem;
+}
+.capture-heading > :where(.btn) {
+  color: var(--bad);
+  border-color: currentColor;
+}
+.voice .capture-policy {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--ink);
+}
+.voice label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+.voice .voiceFields :is(input, select) {
+  border-color: var(--muted);
+}
