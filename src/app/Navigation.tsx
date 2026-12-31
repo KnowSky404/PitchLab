@@ -43,7 +43,7 @@ export function usePageReturn() {
   );
   const navigate = useNavigate();
   const { historyWarning } = useData();
-  const pending = useRef<(() => void) | null>(null);
+  const pending = useRef<{ key: string; restore: () => void } | null>(null);
   const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
   useLayoutEffect(() => {
     const prior = history.scrollRestoration;
@@ -71,7 +71,7 @@ export function usePageReturn() {
       };
       // A returning dashboard or record list rechecks its data before display.
       // Wait for that snapshot, but abandon restoration on new user input.
-      if (path === "/" || path === "/history") pending.current = restore;
+      if (path === "/" || path === "/history") pending.current = { key, restore };
       else restore();
     }
     const interrupts = ["pointerdown", "keydown", "focusin", "wheel", "touchstart"];
@@ -99,9 +99,9 @@ export function usePageReturn() {
   }, [action, key, path]);
   useLayoutEffect(() => {
     if (historyWarning === "unverified") pending.current = null;
-    if (!pending.current || historyWarning) return;
+    if (pending.current?.key !== key || historyWarning) return;
     // Allow the provider's layout effect to start the return-time read.
-    const frame = requestAnimationFrame(() => pending.current?.());
+    const frame = requestAnimationFrame(() => pending.current?.restore());
     return () => cancelAnimationFrame(frame);
   }, [key, historyWarning]);
   const fallback = path === "/comparisons" ? "/history" : moduleTitles[path] ? "/train" : null;
