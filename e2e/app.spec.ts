@@ -204,6 +204,7 @@ test("changing volume stops measurement and stores the reason", async ({ page: p
   await p.goto("/direction");
   await button(p, "开始练习").click();
   await button(p, "音量").click();
+  await expect(p.getByRole("slider")).toHaveAccessibleDescription(/中止正在进行的训练/);
   await p.getByRole("slider").press("ArrowRight");
   await button(p, "完成").click();
   await expect(p.getByText("练习已中止")).toBeVisible();
@@ -219,9 +220,20 @@ test("quota rejection surfaces a warning and does not fabricate history", async 
       throw new DOMException("full", "QuotaExceededError");
     };
   });
+  await p.setViewportSize({ width: 375, height: 812 });
   await p.goto("/direction");
+  const header = p.locator("header");
+  await expect(header).toBeVisible();
+  const original = await header.boundingBox();
   await button(p, "开始练习").click();
+  await expect(button(p, "更高")).toBeEnabled();
   await expect(p.getByRole("alert")).toContainText("空间不足");
+  expect(await header.boundingBox()).toEqual(original);
+  const answer = await button(p, "更高").boundingBox();
+  await button(p, "关闭提示").click();
+  await expect(p.getByRole("alert")).toHaveCount(0);
+  expect(await button(p, "更高").boundingBox()).toEqual(answer);
+  expect(await header.boundingBox()).toEqual(original);
   await p.getByText("训练记录", { exact: true }).click();
   await expect(p.getByText("暂无训练记录")).toBeVisible();
 });

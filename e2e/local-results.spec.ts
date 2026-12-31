@@ -269,3 +269,40 @@ test("mixed writer versions round-trip exactly and invalid additions leave them 
     expect((await download(page, "all")).attempts).toEqual(rows);
   }
 });
+
+test("delete and clear previews preserve position, scope and cancel focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, 0);
+  await restore(page, 2, 0);
+  await open(page, 2);
+  await page.getByRole("combobox", { name: "Session mode" }).selectOption("assessment");
+  const row = page.getByRole("article");
+  await row.getByRole("checkbox").check();
+  for (const clear of [false, true]) {
+    const trigger = button(page, clear ? "Clear all comparison records" : "Delete block");
+    await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const position = () => trigger.evaluate((el) => [scrollY, el.getBoundingClientRect().top]);
+    const initial = await position();
+    const stable = async () => {
+      const now = await position();
+      for (const [i, value] of now.entries())
+        expect(Math.abs(value - initial[i])).toBeLessThanOrEqual(1);
+    };
+    await trigger.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("cannot be undone");
+    await expect(dialog).toContainText(clear ? "Local total 2 → 0" : pitch.attemptId);
+    if (clear) await expect(dialog).toContainText("hidden by filters");
+    else await expect(dialog).not.toContainText(gain.attemptId);
+    const cancel = button(page, "Cancel this action");
+    await expect(cancel).toBeFocused();
+    await stable();
+    if (clear) await cancel.click();
+    else await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await stable();
+    await expect(row.getByRole("checkbox")).toBeChecked();
+  }
+  expect((await download(page, "all")).attempts).toEqual([pitch, gain]);
+});

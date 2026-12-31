@@ -65,13 +65,12 @@ const catalog = {
   "音分）": " cents)",
   "Hz · 频率越高，音越高。": "Hz · Higher frequencies sound higher.",
   "第二个音更高还是更低？": "Is the second tone higher or lower?",
-  "先调低音量。声音更响，音高不一定更高。只听高低，无需猜音名。":
-    "Start at low volume. A louder tone can be lower in pitch. No need to name the notes.",
+  "声音更响，音高不一定更高。只听高低，无需猜音名。":
+    "A louder tone can be lower in pitch. No need to name the notes.",
   模式: " mode",
   "共 20 题，每题只能听一次。全部答完后统一显示结果。":
     "20 trials. Listen once per pair. Results appear at the end.",
-  "共 10 题，可重播，每题作答后立即查看答案。":
-    "10 trials. Replay each pair and get immediate feedback.",
+  "共 10 题，可重播，每题作答后立即查看答案。": "10 trials · Replay and instant feedback.",
   选择音高差: "Choose an interval",
   "音分越少，两个音越接近。": "Fewer cents mean closer pitches.",
   "音分越少，两个音越接近。十二平均律中，100 音分是一个半音。可先试 1200 音分（一个八度）。":
@@ -79,7 +78,7 @@ const catalog = {
   音分: "cents",
   当前音量: "Volume",
   "%。切到后台、离开页面或更改音量将中止本组训练。":
-    "%. Leaving, switching tabs or changing volume ends this session.",
+    "%. Leaving, changing tabs or volume ends the session.",
   开始: "Start ",
   关闭提示: "Dismiss notice",
   训练结果已保存: "Results saved",

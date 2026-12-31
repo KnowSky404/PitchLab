@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { local } from "../i18n/localResults";
 
 type Intent = {
+  trigger?: HTMLButtonElement;
   title: string;
   detail: string;
   execute: (signal: AbortSignal) => Promise<unknown>;
@@ -93,14 +94,15 @@ export function useLocalAction(clear: () => void) {
     if (!permission.current || document.hidden || active.current) return;
     const token = new AbortController();
     active.current = token;
-    show("");
+    // Preserve the trigger position while a destructive preview floats above the list.
+    if (!intent.trigger) show("");
     setStage({ type: "prompt", intent, token });
   }
   function cancel() {
     active.current?.abort();
     active.current = null;
     setStage({ type: "idle" });
-    show("");
+    if (stage.type !== "prompt" || !stage.intent.trigger) show("");
   }
   // Bind the handler to the exact preview, consume before awaiting the transaction.
   async function confirm() {

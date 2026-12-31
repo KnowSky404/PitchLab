@@ -32,11 +32,76 @@ function identity(row: Attempt) {
   return `${describe(row)} · ${l.id} ${row.attemptId}`;
 }
 
+function DeletePreview({
+  action,
+  trigger,
+}: {
+  action: ReturnType<typeof useLocalAction>;
+  trigger: HTMLButtonElement;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { stage, cancel } = action;
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    const place = () => {
+      const anchor = trigger.getBoundingClientRect();
+      const above = anchor.top - panel.offsetHeight - 8;
+      const bottom = innerHeight - panel.offsetHeight - 8;
+      panel.style.top = `${Math.max(8, Math.min(bottom, above >= 8 ? above : anchor.bottom + 8))}px`;
+      panel.style.left = `${Math.max(8, Math.min(innerWidth - panel.offsetWidth - 8, anchor.right - panel.offsetWidth))}px`;
+    };
+    place();
+    panel.querySelector("button")?.focus({ preventScroll: true });
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+    };
+  }, [trigger]);
+  if (stage.type !== "prompt") return null;
+  function dismiss() {
+    cancel();
+    trigger.focus({ preventScroll: true });
+  }
+  return (
+    <dialog
+      className="panel delete-preview"
+      open
+      ref={dialog}
+      aria-labelledby="delete-title"
+      aria-describedby="delete-scope"
+      onBlur={(event) => {
+        // Non-modal so selecting another filter or revoking access is still possible.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) cancel();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          dismiss();
+        }
+      }}
+    >
+      <h2 id="delete-title">{stage.intent.title}</h2>
+      <p id="delete-scope">{stage.intent.detail}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={dismiss}>
+          {l.cancel}
+        </Button>
+        <Button variant="danger" onClick={action.confirm}>
+          {stage.intent.title}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
 function Access({ action }: { action: ReturnType<typeof useLocalAction> }) {
   const { stage } = action;
   const prompt = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (stage.type === "prompt") prompt.current?.focus();
+    if (stage.type === "prompt" && !stage.intent.trigger) prompt.current?.focus();
   }, [stage]);
   return (
     <>
@@ -50,7 +115,10 @@ function Access({ action }: { action: ReturnType<typeof useLocalAction> }) {
         {l.permission}
       </label>
       {stage.type === "busy" && <p role="status">{l.wait}</p>}
-      {stage.type === "prompt" && (
+      {stage.type === "prompt" && stage.intent.trigger && (
+        <DeletePreview trigger={stage.intent.trigger} action={action} />
+      )}
+      {stage.type === "prompt" && !stage.intent.trigger && (
         <div className="panel stack wrap-anywhere">
           <p role="status" tabIndex={-1} ref={prompt}>
             {stage.intent.detail}
@@ -179,6 +247,7 @@ function Records() {
   }, []);
   const action = useLocalAction(clear);
   const idle = action.stage.type === "idle";
+  const deleting = action.stage.type === "prompt" && !!action.stage.intent.trigger;
   function read() {
     void action.run(async (signal) => {
       const current = await comparisonStore.review(signal);
@@ -229,8 +298,8 @@ function Records() {
       </Link>
       <section className="panel stack wrap-anywhere">
         <Access action={action} />
-        {idle && (
-          <Button disabled={!action.allowed} onClick={read}>
+        {(idle || deleting) && (
+          <Button disabled={!idle || !action.allowed} onClick={read}>
             {l.open}
           </Button>
         )}
@@ -279,9 +348,10 @@ function Records() {
             </label>
             <Button
               variant="danger"
-              disabled={!idle || !review.attempts.length}
-              onClick={() =>
+              disabled={(!idle && !deleting) || !review.attempts.length}
+              onClick={(event) =>
                 action.prompt({
+                  trigger: event.currentTarget,
                   title: l.confirmClear,
                   detail: `${l.every} ${l.count} ${review.attempts.length} → 0`,
                   execute: review.clearReviewed,
@@ -361,12 +431,13 @@ function Records() {
                     {l.selected}
                   </label>
                   <Button
-                    variant="outline"
-                    disabled={!idle}
-                    onClick={() =>
+                    variant="danger"
+                    disabled={!idle && !deleting}
+                    onClick={(event) =>
                       action.prompt({
+                        trigger: event.currentTarget,
                         title: l.confirmRemove,
-                        detail: identity(row),
+                        detail: `${l.one} ${identity(row)}`,
                         execute: (signal) => review.deleteReviewed(id, signal),
                         success: l.done,
                       })
