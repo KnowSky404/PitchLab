@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { local } from "../i18n/localResults";
 
 type Intent = {
+  trigger?: HTMLButtonElement;
   title: string;
   detail: string;
   execute: (signal: AbortSignal) => Promise<unknown>;
@@ -93,9 +94,18 @@ export function useLocalAction(clear: () => void) {
     if (!permission.current || document.hidden || active.current) return;
     const token = new AbortController();
     active.current = token;
-    show("");
+    // Preserve the trigger position while a destructive preview floats above the list.
+    if (!intent.trigger) show("");
     setStage({ type: "prompt", intent, token });
   }
+  // A document event from a retired preview must never abort a newer prompt or write.
+  const cancelPreview = useCallback((token: AbortController) => {
+    if (active.current !== token) return false;
+    active.current = null;
+    token.abort();
+    setStage({ type: "idle" });
+    return true;
+  }, []);
   function cancel() {
     active.current?.abort();
     active.current = null;
@@ -128,5 +138,18 @@ export function useLocalAction(clear: () => void) {
       if (active.current === write) revoke(local.invalid, true);
     }
   }
-  return { allowed, stage, message, error, consent, run, prompt, confirm, cancel, show, revoke };
+  return {
+    allowed,
+    stage,
+    message,
+    error,
+    consent,
+    run,
+    prompt,
+    confirm,
+    cancel,
+    show,
+    revoke,
+    cancelPreview,
+  };
 }

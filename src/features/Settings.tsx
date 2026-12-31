@@ -1,7 +1,7 @@
 import { local } from "../i18n/localResults";
 import { Sync } from "./Sync";
 import { t, tr, locale } from "../i18n/locale";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Volume2, Trash2, Download } from "lucide-react";
 import { Button } from "../components/Button";
 import { useData } from "../app/data";
@@ -12,19 +12,26 @@ import { audioError } from "../i18n/zh";
 import { settingsSchema } from "../storage/schema";
 export function Volume() {
   const { settings, configure } = useData();
+  const hint = useId();
   return (
-    <label className="volume">
-      {t("主音量")} {settings.volume}%
-      <input
-        type="range"
-        min={1}
-        max={100}
-        value={settings.volume}
-        onChange={(e) => {
-          configure({ volume: e.target.valueAsNumber });
-        }}
-      />
-    </label>
+    <>
+      <small id={hint}>
+        {tr("调整音量会中止正在进行的训练。", "Changing volume ends the active session.")}
+      </small>
+      <label className="volume">
+        {t("主音量")} {settings.volume}%
+        <input
+          aria-describedby={hint}
+          type="range"
+          min={1}
+          max={100}
+          value={settings.volume}
+          onChange={(e) => {
+            configure({ volume: e.target.valueAsNumber });
+          }}
+        />
+      </label>
+    </>
   );
 }
 export function Settings() {
