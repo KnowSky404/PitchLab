@@ -14,10 +14,11 @@ final class VocalTests: XCTestCase {
     }
 
     private func open(_ module: String, fixture: String = "tone", chinese: Bool = false,
-                      systemAppearance: Bool = false) {
+                      systemAppearance: Bool = false, large: Bool = false) {
         continueAfterFailure = false
         app.launchArguments = ["-language", chinese ? "zh-Hans" : "en"]
-        if systemAppearance { app.launchArguments += ["-appearance", "system"] }
+        app.launchArguments += ["-appearance", systemAppearance ? "system" : chinese ? "dark" : "light"]
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = fixture
         app.launch()
@@ -34,9 +35,9 @@ final class VocalTests: XCTestCase {
 
     private func tap(_ id: String) {
         let button = app.buttons[id].firstMatch
-        for _ in 0..<3 where !button.isHittable { app.swipeUp() }
         XCTAssertTrue(button.waitForExistence(timeout: 5))
-        XCTAssertTrue(button.isHittable)
+        reveal(button)
+        XCTAssertTrue(button.isEnabled, id)
         button.tap()
     }
 
@@ -47,7 +48,7 @@ final class VocalTests: XCTestCase {
 
     private func target() {
         let field = app.textFields["vocal-frequency"]
-        for _ in 0..<3 where !field.isHittable { app.swipeUp() }
+        reveal(field)
         field.tap()
         field.typeText("440")
         XCTAssertEqual(field.value as? String, "440")
@@ -64,10 +65,7 @@ final class VocalTests: XCTestCase {
 
     private func progressConsent(enable: Bool = true) {
         let toggle = app.switches["vocal-keep-progress"].firstMatch
-        for _ in 0..<8 where !toggle.isHittable || toggle.frame.maxY > app.frame.maxY - 95 {
-            app.swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(toggle.isHittable)
+        reveal(toggle)
         XCTAssertEqual(toggle.value as? String, "0")
         guard enable else { return }
         toggle.switches.firstMatch.tap()
@@ -97,6 +95,85 @@ final class VocalTests: XCTestCase {
         }
         XCTAssertTrue(delete.isHittable)
         snapshot("Checkpoint-" + status)
+    }
+
+    func testA3VocalFocusStopAndPermissionDenial() {
+        open("control", fixture: "trickle")
+        let home = primaryTab(app, "home")
+        start()
+        let stop = app.buttons["vocal-stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        snapshot("A3ControlFocus")
+        stop.tap()
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["vocal-save"].exists)
+
+        app.terminate()
+        open("control", fixture: "deny")
+        start()
+        XCTAssertTrue(app.staticTexts["Microphone access was denied. You can change it in Settings."].waitForExistence(timeout: 5))
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["vocal-save"].exists)
+        snapshot("A3PermissionDenied")
+    }
+
+    func testA3LargestTextVocalStop() {
+        open("control", fixture: "trickle", chinese: true, large: true)
+        let home = primaryTab(app, "home")
+        start()
+        let stop = app.buttons["vocal-stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertFalse(stop.label.isEmpty)
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        snapshot("A3LargestTextStop")
+        stop.tap()
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+    }
+
+    func testA3IPadVocalRotationRetainsFocus() throws {
+        try XCTSkipUnless(pad, "iPad rotation only")
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        open("matching")
+        tap("vocal-feedback")
+        app.buttons["Unassisted assessment"].firstMatch.tap()
+        target()
+        let home = primaryTab(app, "home")
+        start()
+        let stop = app.buttons["vocal-stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.isHittable)
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.buttons["vocal-replay"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        snapshot("A3PadLandscape")
+        XCUIDevice.shared.orientation = .portrait
+        let orientation = NSPredicate { _, _ in app.frame.height > app.frame.width && stop.isHittable }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: orientation, object: nil)], timeout: 8), .completed)
+        XCTAssertFalse(home.exists)
+        XCTAssertFalse(app.buttons["vocal-replay"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["vocal-live"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        snapshot("A3PadPortrait")
+        stop.tap()
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(app.staticTexts["vocal-result"].exists)
+        XCTAssertFalse(app.buttons["vocal-save"].exists)
     }
 
     func testHistoryFiltersSeparateCompletedAndAbandonedControl() {
@@ -230,8 +307,17 @@ final class VocalTests: XCTestCase {
     }
 
     private func reveal(_ item: XCUIElement) {
-        for _ in 0..<10 where !item.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(item.isHittable)
+        func visible() -> Bool {
+            guard item.isHittable else { return false }
+            let home = primaryTab(app, "home")
+            let bottom = home.exists && home.frame.midY > app.frame.midY ? home.frame.minY : app.frame.maxY
+            return item.frame.midY < bottom - 4
+        }
+        for _ in 0..<30 where !visible() {
+            if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(visible(), item.identifier)
     }
 
     private func saveWithConditions(reusing: Bool) {
