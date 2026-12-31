@@ -27,7 +27,7 @@ final class VocalTests: XCTestCase {
     }
 
     private func tab(_ id: String, _ name: String) {
-        let item = pad ? app.buttons[id] : app.tabBars.buttons[name]
+        let item = primaryTab(app, id)
         XCTAssertTrue(item.waitForExistence(timeout: 10))
         item.tap()
     }

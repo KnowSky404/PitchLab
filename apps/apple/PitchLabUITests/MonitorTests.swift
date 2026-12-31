@@ -12,13 +12,15 @@ final class MonitorTests: XCTestCase {
         app.launch()
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         func tab(_ id: String, label: String) -> XCUIElement {
-            pad ? app.buttons[id] : app.tabBars.buttons[label]
+            primaryTab(app, id)
         }
         let training = tab("training", label: "Training")
         XCTAssertTrue(training.waitForExistence(timeout: 10))
         training.tap()
         let entry = app.buttons["monitor"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        for _ in 0..<10 where !entry.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(entry.isHittable)
         entry.tap()
         let start = app.buttons["monitor-start"]
         let reading = app.descendants(matching: .any)["monitor-nearest-note"].firstMatch
@@ -27,7 +29,11 @@ final class MonitorTests: XCTestCase {
         if pad {
             let title = app.staticTexts["monitor-heading"]
             XCTAssertTrue(title.waitForExistence(timeout: 5))
-            XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+            if training.frame.midY < app.frame.midY {
+                XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+            } else {
+                XCTAssertLessThanOrEqual(title.frame.maxY, training.frame.minY)
+            }
         }
         XCTAssertFalse(reading.exists)
         let picker = app.buttons["monitor-note-picker"]
@@ -64,7 +70,11 @@ final class MonitorTests: XCTestCase {
             // heading and persistent stop button are visible together.
             app.swipeDown()
             let title = app.staticTexts["monitor-heading"]
-            XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+            if training.frame.midY < app.frame.midY {
+                XCTAssertGreaterThanOrEqual(title.frame.minY, training.frame.maxY)
+            } else {
+                XCTAssertLessThanOrEqual(title.frame.maxY, training.frame.minY)
+            }
             XCTAssertTrue(app.buttons["monitor-stop"].isHittable)
         }
         capture("Target")
@@ -97,11 +107,13 @@ final class MonitorTests: XCTestCase {
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
         app.launchEnvironment["PITCHLAB_SYNTHETIC_MONITOR"] = "deny"
         app.launch()
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let training = pad ? app.buttons["training"] : app.tabBars.buttons["训练"]
+        let training = primaryTab(app, "training")
         XCTAssertTrue(training.waitForExistence(timeout: 10))
         training.tap()
-        app.buttons["monitor"].tap()
+        let entry = app.buttons["monitor"]
+        for _ in 0..<10 where !entry.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(entry.isHittable)
+        entry.tap()
         XCTAssertTrue(app.staticTexts["monitor-synthetic"].waitForExistence(timeout: 5))
         app.buttons["monitor-start"].tap()
         let status = app.staticTexts["monitor-status"]

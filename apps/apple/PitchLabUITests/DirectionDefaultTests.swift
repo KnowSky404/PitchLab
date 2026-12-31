@@ -10,7 +10,6 @@ final class DirectionDefaultTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         let session = UUID().uuidString
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = session
         app.launchArguments = ["-language", english ? "en" : "zh-Hans", "--pitchlab-silent-direction=" + session]
         defer { app.terminate() }
@@ -25,7 +24,7 @@ final class DirectionDefaultTests: XCTestCase {
         }
 
         func tab(_ id: String, _ label: String) {
-            let button = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            let button = primaryTab(app, id)
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             button.tap()
         }

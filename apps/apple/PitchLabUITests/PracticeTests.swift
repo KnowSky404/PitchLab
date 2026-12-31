@@ -14,15 +14,19 @@ final class PracticeTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-language", "en"]
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = UUID().uuidString
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         func section(_ id: String, _ label: String) {
-            let item = pad ? app.buttons[id] : app.tabBars.buttons[label]
+            let item = primaryTab(app, id)
             XCTAssertTrue(item.waitForExistence(timeout: 8))
             item.tap()
         }
         func showExplorer() {
             section("training", "Training")
-            if app.buttons["explorer"].isHittable { app.buttons["explorer"].tap() }
+            if !app.staticTexts["selected-note"].exists {
+                let explorer = app.buttons["explorer"]
+                for _ in 0..<10 where !explorer.isHittable { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(explorer.isHittable)
+                explorer.tap()
+            }
             XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
         }
         let toggle = app.switches["show-solfege"]
@@ -62,7 +66,6 @@ final class PracticeTests: XCTestCase {
     #if DEBUG && targetEnvironment(simulator)
     func testSilentExplorerStartingNotes() {
         continueAfterFailure = false
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         for language in ["en", "zh-Hans"] {
             let app = XCUIApplication()
             let session = UUID().uuidString
@@ -75,12 +78,11 @@ final class PracticeTests: XCTestCase {
                 return XCTFail("Missing silent playback marker")
             }
             func open(_ tab: String, _ label: String, _ id: String) {
-                let topTabs = pad && !app.tabBars.firstMatch.exists
-                let section = topTabs ? app.buttons[tab] : app.tabBars.buttons[label]
+                let section = primaryTab(app, tab)
                 XCTAssertTrue(section.waitForExistence(timeout: 5))
                 section.tap()
                 let button = app.buttons[id]
-                for _ in 0..<3 where !button.isHittable { app.swipeUp() }
+                for _ in 0..<10 where !button.isHittable { app.swipeUp(velocity: .slow) }
                 XCTAssertTrue(button.isHittable)
                 button.tap()
             }
@@ -240,7 +242,7 @@ final class PracticeTests: XCTestCase {
             let inline = app.navigationBars[title]
             // Compact iPad windows retain keyboard support but show the system tab bar.
             if pad && !app.tabBars.firstMatch.exists {
-                let home = app.buttons["home"]
+                let home = primaryTab(app, "home")
                 XCTAssertTrue(home.waitForExistence(timeout: 5))
                 XCTAssertTrue(heading.waitForExistence(timeout: 5))
                 XCTAssertEqual(heading.label, title)
@@ -328,14 +330,14 @@ final class PracticeTests: XCTestCase {
         app.typeKey("j", modifierFlags: .shift)
         XCTAssertEqual(note.label, "B4")
 
-        let settings = app.buttons["settings"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.isHittable)
         settings.tap()
         XCTAssertFalse(control.isHittable)
         app.typeKey("a", modifierFlags: [])
         XCTAssertFalse(note.isHittable)
 
-        app.buttons["home"].tap()
+        primaryTab(app, "home").tap()
         if open.isHittable { open.tap() }
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         let preservedNote = note.label
@@ -347,9 +349,8 @@ final class PracticeTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         launchExplorer(app)
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
         func section(_ id: String, _ label: String) {
-            let item = pad ? app.descendants(matching: .any)[id].firstMatch : app.tabBars.buttons[label]
+            let item = primaryTab(app, id)
             XCTAssertTrue(item.waitForExistence(timeout: 5))
             item.tap()
         }
@@ -366,6 +367,8 @@ final class PracticeTests: XCTestCase {
         section("training", "训练")
         XCTAssertTrue(app.buttons["explorer"].waitForExistence(timeout: 5))
         capture("Training")
+        for _ in 0..<10 where !app.buttons["explorer"].isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.buttons["explorer"].isHittable)
         app.buttons["explorer"].tap()
         XCTAssertTrue(app.staticTexts["selected-note"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["selected-note"].label, "C4")

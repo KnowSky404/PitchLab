@@ -29,7 +29,7 @@ final class DirectionAttemptUITests: XCTestCase {
     }
 
     private func history() {
-        let tab = pad ? app.descendants(matching: .any)["history"].firstMatch : app.tabBars.buttons["记录"]
+        let tab = primaryTab(app, "history")
         XCTAssertTrue(tab.waitForExistence(timeout: 6))
         tab.tap()
     }

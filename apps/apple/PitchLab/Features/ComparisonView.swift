@@ -2,16 +2,23 @@ import PitchLabCore
 import SwiftUI
 
 struct ComparisonLink: View {
+    var directory = false
+
     var body: some View {
         NavigationLink {
             ComparisonView()
         } label: {
-            Label {
-                Text("Pitch and amplitude", tableName: "Comparison")
-            } icon: {
-                Image(systemName: "waveform.path")
+            if directory {
+                TrainingRow(title: Text("Pitch and amplitude", tableName: "Comparison"),
+                            hint: Text("Comparison exercises · separate records"), symbol: "waveform.path")
+            } else {
+                Label {
+                    Text("Pitch and amplitude", tableName: "Comparison")
+                } icon: {
+                    Image(systemName: "waveform.path")
+                }
+                .frame(minHeight: 44)
             }
-            .frame(minHeight: 44)
         }
         .accessibilityIdentifier("comparison")
     }

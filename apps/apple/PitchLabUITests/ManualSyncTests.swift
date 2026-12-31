@@ -21,7 +21,7 @@ final class ManualSyncTests: XCTestCase {
         app.launchArguments = ["-language", pad ? "en" : "zh-Hans"]
         app.launch()
         func section(_ name: String, _ chinese: String) {
-            let button = pad ? app.descendants(matching: .any)[name].firstMatch : app.tabBars.buttons[chinese]
+            let button = primaryTab(app, name)
             XCTAssertTrue(button.waitForExistence(timeout: 15))
             button.tap()
         }
@@ -138,7 +138,7 @@ final class ManualSyncTests: XCTestCase {
         app.launchEnvironment["PITCHLAB_MANUAL_FIXTURE"] = "1"
         app.launch()
         func section(_ name: String, _ chinese: String) {
-            let button = pad ? app.descendants(matching: .any)[name].firstMatch : app.tabBars.buttons[chinese]
+            let button = primaryTab(app, name)
             XCTAssertTrue(button.waitForExistence(timeout: 15))
             button.tap()
         }

@@ -29,12 +29,16 @@ final class DirectionTitleTests: XCTestCase {
             let heading = app.staticTexts[id]
             let inline = app.navigationBars[title]
             if topTabs {
-                let button = app.buttons[tab]
+                let button = primaryTab(app, tab)
                 XCTAssertTrue(heading.waitForExistence(timeout: 8))
                 XCTAssertTrue(button.isHittable)
                 XCTAssertEqual(heading.label, title)
                 XCTAssertFalse(inline.exists)
-                XCTAssertGreaterThanOrEqual(heading.frame.minY, button.frame.maxY)
+                if button.frame.midY < app.frame.midY {
+                    XCTAssertGreaterThanOrEqual(heading.frame.minY, button.frame.maxY)
+                } else {
+                    XCTAssertLessThanOrEqual(heading.frame.maxY, button.frame.minY)
+                }
                 XCTAssertTrue(app.frame.contains(heading.frame))
             } else {
                 XCTAssertTrue(inline.waitForExistence(timeout: 8))
@@ -47,7 +51,7 @@ final class DirectionTitleTests: XCTestCase {
         }
         open("home-direction")
         verify("direction-heading", english ? "Pitch Direction" : "音高辨别", "home", "DirectionTitle")
-        let settings = topTabs ? app.buttons["settings"] : app.tabBars.buttons[english ? "Settings" : "设置"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.isHittable)
         settings.tap()
         open("direction-file-import")

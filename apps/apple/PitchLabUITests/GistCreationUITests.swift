@@ -25,7 +25,7 @@ final class GistCreationUITests: XCTestCase {
             XCTAssertTrue(button.isHittable)
             button.tap()
         }
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons["设置"]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
         tap("manual-sync")

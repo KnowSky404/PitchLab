@@ -8,29 +8,28 @@ struct PitchPracticeLinks: View {
         NavigationLink {
             AdaptivePracticeView()
         } label: {
-            Label { listeningText("Adaptive pitch practice") } icon: { Image(systemName: "arrow.up.and.down") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Adaptive pitch practice"), hint: Text("Adjust the interval as you practice · unscored"), symbol: "slider.horizontal.3")
         }
         .accessibilityIdentifier("adaptive")
+        Divider().overlay(Color.pitchRule)
         NavigationLink {
             GuidedNotesView()
         } label: {
-            Label { listeningText("Guided note identification") } icon: { Image(systemName: "music.note.list") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Guided note identification"), hint: Text("Identify notes using a reference tone"), symbol: "music.note")
         }
         .accessibilityIdentifier("guided")
+        Divider().overlay(Color.pitchRule)
         NavigationLink {
             PitchDistanceView()
         } label: {
-            Label { listeningText("Pitch distance practice") } icon: { Image(systemName: "arrow.up.and.down.square") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Pitch distance practice"), hint: Text("Compare the distance between tones"), symbol: "arrow.left.and.right")
         }
         .accessibilityIdentifier("distance")
+        Divider().overlay(Color.pitchRule)
         NavigationLink {
             IntervalPracticeView()
         } label: {
-            Label { listeningText("Interval practice") } icon: { Image(systemName: "music.note") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Interval practice"), hint: Text("Identify an interval by listening"), symbol: "music.note.list")
         }
         .accessibilityIdentifier("intervals")
     }
@@ -41,15 +40,14 @@ struct RhythmPracticeLinks: View {
         NavigationLink {
             RhythmPracticeView(kind: .beat)
         } label: {
-            Label { listeningText("Beat practice") } icon: { Image(systemName: "metronome") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Beat practice"), hint: Text("Judge whether the fifth beat is early or late"), symbol: "metronome")
         }
         .accessibilityIdentifier("beat")
+        Divider().overlay(Color.pitchRule)
         NavigationLink {
             RhythmPracticeView(kind: .patterns)
         } label: {
-            Label { listeningText("Rhythm patterns") } icon: { Image(systemName: "waveform") }
-                .frame(minHeight: 44)
+            TrainingRow(title: listeningText("Rhythm patterns"), hint: Text("Compare two rhythm patterns"), symbol: "waveform")
         }
         .accessibilityIdentifier("patterns")
     }

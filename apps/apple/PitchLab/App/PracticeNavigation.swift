@@ -38,15 +38,15 @@ private enum SectionID: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .home: "house"
-        case .training: "music.note.list"
+        case .training: "headphones"
         case .history: "clock"
         case .settings: "gearshape"
         }
     }
 
-    @MainActor @ViewBuilder var content: some View {
+    @MainActor @ViewBuilder func content(openHistory: @escaping () -> Void) -> some View {
         switch self {
-        case .home: HomeView()
+        case .home: HomeView(openHistory: openHistory)
         case .training: TrainingView()
         case .history: HistoryView()
         case .settings: SettingsView()
@@ -61,97 +61,117 @@ struct PracticeNavigation: View {
     @AppStorage("language") private var language = "zh-Hans"
 
     private var usesTopTabs: Bool {
+        // The system's horizontal size class reflects split-view and window
+        // width. Compact iPad and iPhone keep the platform's bottom tabs.
         UIDevice.current.userInterfaceIdiom == .pad && size == .regular
     }
 
     var body: some View {
-        // The same tab roots remain present when the window changes size.
-        TabView(selection: $selection) {
-            ForEach(SectionID.allCases) { section in
-                Tab(section.title, systemImage: section.symbol, value: section) {
-                    NavigationStack { section.content }
+        VStack(spacing: 0) {
+            if usesTopTabs { SectionCapsule(selection: $selection) }
+            // Keep TabView and each NavigationStack at a stable identity as
+            // the size class, language and appearance change.
+            TabView(selection: $selection) {
+                ForEach(SectionID.allCases) { section in
+                    Tab(value: section) {
+                        NavigationStack {
+                            section.content(openHistory: { selection = .history })
+                        }
                         .toolbarVisibility(usesTopTabs ? .hidden : .visible, for: .tabBar)
+                    } label: {
+                        // Use the public Label style as an icon-first request.
+                        // The native tab system can retain the localized title,
+                        // especially for accessibility, without private UIKit APIs.
+                        Label(section.title, systemImage: section.symbol)
+                            .labelStyle(.iconOnly)
+                            .accessibilityLabel(Text(section.title))
+                    }
                 }
             }
+            .tabViewStyle(.tabBarOnly)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .tabViewStyle(.tabBarOnly)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if usesTopTabs {
-                TopTabCapsule(selection: $selection)
-            }
-        }
+        .background(Color.pitchPage.ignoresSafeArea())
         .preferredColorScheme(appearance.scheme)
         .environment(\.locale, Locale(identifier: language))
-        .id(language)
     }
 }
 
-private struct TopTabCapsule: View {
+private struct SectionCapsule: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var type
     @Binding var selection: SectionID
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            buttons
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 16)
-            ScrollView(.horizontal) {
-                buttons
-                    .padding(.horizontal, 16)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
+        capsule
+            .frame(maxWidth: type.isAccessibilitySize ? 660 : 350)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("primary-navigation")
     }
 
-    @ViewBuilder private var buttons: some View {
-        if #available(iOS 26.0, *), !reduceTransparency {
-            // Only one glass surface: selection remains a color/shape inside it.
-            tabButtons(glass: true)
-                .glassEffect(.regular.tint(.pitch.opacity(0.13)).interactive(), in: .capsule)
-                // Keep ink/color variations behind the system glass even at
-                // scroll rest; the top inset otherwise samples a flat page.
-                .background {
-                    Capsule()
-                        .fill(.linearGradient(
-                            colors: [Color.pitch.opacity(0.20), .clear, Color.pitch.opacity(0.09)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
+    @ViewBuilder private var capsule: some View {
+        if #available(iOS 26.0, *), !reduceTransparency, !type.isAccessibilitySize {
+            buttons.glassEffect(.regular, in: .capsule)
         } else {
-            tabButtons(glass: false)
+            buttons
                 .background(Color.pitchSurface, in: Capsule())
                 .overlay { Capsule().strokeBorder(Color.pitchRule, lineWidth: 1).allowsHitTesting(false) }
         }
     }
 
-    private func tabButtons(glass: Bool) -> some View {
+    private var buttons: some View {
         HStack(spacing: 4) {
             ForEach(SectionID.allCases) { section in
                 let selected = selection == section
                 Button {
                     selection = section
                 } label: {
-                    Text(section.title)
-                        .font(.subheadline.weight(selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Color.pitch : Color.pitchInk)
-                        .padding(.horizontal, 18)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background {
-                            if selected {
-                                Capsule().fill(glass ? Color.pitch.opacity(0.13) : Color.pitchSelection)
-                            }
+                    VStack(spacing: 3) {
+                        Image(systemName: section.symbol)
+                            .font(.system(size: 22, weight: selected ? .semibold : .medium))
+                            .accessibilityHidden(true)
+                        if type.isAccessibilitySize {
+                            Text(section.title)
+                                .font(.caption.weight(.medium))
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .contentShape(Capsule())
+                    }
+                    .foregroundStyle(selected ? Color.pitch : Color.pitchInk)
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 48)
+                    .padding(.vertical, type.isAccessibilitySize ? 4 : 0)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CapsuleTabStyle(selected: selected))
+                .accessibilityLabel(Text(section.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier(section.rawValue)
             }
         }
-        .padding(4)
+        .padding(5)
+    }
+}
+
+private struct CapsuleTabStyle: ButtonStyle {
+    let selected: Bool
+    @Environment(\.isFocused) private var focused
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                if selected || configuration.isPressed {
+                    Capsule().fill(Color.pitchSelection)
+                }
+            }
+            .overlay {
+                if focused || selected {
+                    Capsule().strokeBorder(Color.pitch, lineWidth: focused ? 2 : 1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

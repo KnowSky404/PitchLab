@@ -24,9 +24,8 @@ final class SettingsReferenceTests: XCTestCase {
         guard marker.waitForExistence(timeout: 10) else {
             return XCTFail("Silent output unavailable. No playback requested.")
         }
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons["Settings"]
-        let home = pad ? app.buttons["home"] : app.tabBars.buttons["Home"]
+        let settings = primaryTab(app, "settings")
+        let home = primaryTab(app, "home")
         let play = app.buttons["settings-play-a4"]
         let stop = app.buttons["settings-stop-a4"]
         let failure = app.descendants(matching: .any)["settings-a4-error"].firstMatch
@@ -85,8 +84,7 @@ final class SettingsReferenceTests: XCTestCase {
             return
         }
 
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let settings = pad ? app.buttons["settings"] : app.tabBars.buttons[tab]
+        let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         let play = app.buttons["settings-play-a4"]
