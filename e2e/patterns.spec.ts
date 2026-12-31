@@ -174,12 +174,12 @@ test("stop during either pause discards all voices and switching exercises start
   }
   await begin(page).click();
   await expect.poll(async () => (await capture(page)).tones.length).toBe(16);
-  await open(page, "Home");
+  await open(page, "Exit to Home");
   await openTrain(page);
   await open(page, "Beat practice");
   await begin(page).click();
   await expect(button(page, "Early")).toBeEnabled();
-  await open(page, "Home");
+  await open(page, "Exit to Home");
   await openTrain(page);
   await open(page, "Rhythm patterns");
   await expect(begin(page)).toBeEnabled();

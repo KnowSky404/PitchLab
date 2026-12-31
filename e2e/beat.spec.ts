@@ -6,7 +6,7 @@ import { quickBack } from "./quickBack";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const begin = (page: Page) => page.getByRole("button", { name: /Start and play/ });
-const overview = (page: Page) => page.getByRole("link", { name: "Home", exact: true });
+const overview = (page: Page) => page.getByRole("link", { name: "Exit to Home", exact: true });
 
 test.beforeEach(async ({ page }) => muteAndObserve(page));
 
@@ -265,4 +265,26 @@ test("Chinese mobile practice preserves keyboard control and visible feedback", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await button(page, "停止练习").click();
   await expect(page.locator("main")).toContainText("未作答题数 · 7");
+});
+
+test("repeating a finished practice starts one new block with a fresh replay budget", async ({
+  page,
+}) => {
+  await page.goto("/beat");
+  await begin(page).click();
+  for (let i = 0; i < 8; i++) {
+    if (i) await button(page, "Play next").dblclick({ delay: 60 });
+    const early = button(page, "Early");
+    if (i === 7) await early.dblclick({ delay: 60 });
+    else await early.click();
+  }
+  const again = button(page, "Practice again");
+  await expect(again).toBeEnabled();
+  expect((await capture(page)).tones).toHaveLength(40);
+  await again.dblclick({ delay: 60 });
+  await expect(button(page, "Late")).toBeEnabled();
+  await expect(button(page, "Replay · 0/2")).toBeEnabled();
+  await expect(page.locator("main")).toContainText("1 / 8");
+  expect((await capture(page)).tones).toHaveLength(45);
+  await button(page, "Stop practice").click();
 });

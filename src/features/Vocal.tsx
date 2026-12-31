@@ -42,6 +42,10 @@ function comfortable(points: Point[]) {
   if (voiced.length < 14 || voiced[voiced.length - 1] / voiced[0] > 2 ** (45 / 1200)) return null;
   return voiced[7] >= 65 && voiced[7] <= 1000 ? voiced[7].toFixed(2) : null;
 }
+// One focus handoff per mounted heading, never on subsequent frames or saves.
+function focusIfVacant(heading: HTMLHeadingElement | null) {
+  if (document.hasFocus() && document.activeElement === document.body) heading?.focus();
+}
 function Lab({ kind }: { kind: keyof typeof modules }) {
   const { settings, save, sessions } = useData();
   const previous = sessions.find((s) => s.module !== "direction" && s.status === "completed");
@@ -131,7 +135,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
   };
   const candidate = comfortable(live?.points ?? []);
   function start() {
-    if (run.current || !valid) return;
+    if (document.hidden || run.current || !valid) return;
     window.scrollTo(0, 0);
     setResult(undefined);
     replay(false);
@@ -159,7 +163,7 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
     void session.start(meta);
   }
   return (
-    <div className="narrow stack voice">
+    <div className="narrow stack voice" data-stage={busy ? "focus" : result ? "result" : "setup"}>
       <h1>{modules[kind]}</h1>
       {phase === "error" && (
         <p role="alert">
@@ -171,10 +175,20 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
       )}
       {result && (
         <section className="panel stack">
-          <h2>
+          <h2 tabIndex={-1} ref={focusIfVacant}>
             {t("已完成")} · {vocalTitle(result)}
           </h2>
           <Results s={result} />
+          <small aria-live="polite">
+            {sessions.some(
+              (row) => row.sessionId === result.sessionId && row.status === "completed",
+            )
+              ? t("训练结果已保存")
+              : tr(
+                  "尚未在本机记录中确认本组结果。",
+                  "This result has not been verified in local history.",
+                )}
+          </small>
         </section>
       )}
       <section className="panel stack">
@@ -393,21 +407,33 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                 </label>
               </>
             )}
-            <small>
+            <small id="capture-policy">
+              {monitor
+                ? tr(
+                    "自由监测，不计分。只有点击保存才会记住舒适起点。",
+                    "Free monitoring, no score. Only Save remembers your anchor.",
+                  )
+                : tr("训练记录自动保存在本机。", "Training records are saved locally.")}
+              {matching && (
+                <>
+                  {" "}
+                  {tr("先调低音量。", "Start quietly.")} {t("主音量")} {settings.volume}%
+                </>
+              )}{" "}
               {tr(
                 "声音仅在本机分析，不录音。离开、切至后台或更改音量将停止采集。",
                 "Local analysis only. No audio recording. Leaving, backgrounding or changing volume stops capture.",
               )}
             </small>
-            <Button disabled={!valid} onClick={start}>
+            <Button disabled={!valid} onClick={start} aria-describedby="capture-policy">
               <Mic />
               {tr("开启麦克风", "Start microphone")}
             </Button>
           </>
         ) : (
           <>
-            <div className="line flex-wrap">
-              <h2 role="status">
+            <div className="line flex-wrap capture-heading">
+              <h2 tabIndex={-1} ref={focusIfVacant} role="status">
                 {phase === "request"
                   ? tr("等待麦克风权限…", "Waiting for microphone…")
                   : phase === "reference"
@@ -422,6 +448,12 @@ function Lab({ kind }: { kind: keyof typeof modules }) {
                 {t("停止")}
               </Button>
             </div>
+            <small className="capture-policy">
+              {tr(
+                "仅在本机分析，停止后释放麦克风。",
+                "Local analysis only. Stop to release the microphone.",
+              )}
+            </small>
             {live && (
               <Live
                 {...live}

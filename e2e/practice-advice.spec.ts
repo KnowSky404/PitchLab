@@ -384,7 +384,10 @@ for (const newer of ["pending", "failed", "published"]) {
     await expect(page.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
     if (newer === "failed") await failRefresh(page);
     const resume = newer === "pending" ? await holdRead(page, "readonly", "newer") : undefined;
-    await link(page, "Records").click();
+    // Back directly to the originating Records entry, skipping Train. A second
+    // navigation would dismiss the failed abandon refresh before this assertion.
+    await page.evaluate(() => history.go(-2));
+    await expect(page).toHaveURL("/history");
     if (resume) await expect(page.locator("body")).toHaveAttribute("data-newer", "yes");
     else if (newer === "failed") await expect(page.getByRole("alert")).toContainText(/reload/i);
     else await expect(page.locator("main details")).toHaveCount(2);

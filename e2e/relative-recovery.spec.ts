@@ -64,7 +64,7 @@ test("immediate Back retires all four voices and requires a new gesture", async 
   await begin(page).click();
   await expect.poll(async () => (await capture(page)).tones.length).toBe(4);
   await expect(button(page, "First pair")).toBeDisabled();
-  await quickBack(page.getByRole("link", { name: "Home", exact: true }), "/", "/distance");
+  await quickBack(page.getByRole("link", { name: "Exit to Home", exact: true }), "/", "/distance");
   await expect(begin(page)).toBeEnabled();
   expect(
     await page.evaluate(() => (window as unknown as { retired: Set<OscillatorNode> }).retired.size),

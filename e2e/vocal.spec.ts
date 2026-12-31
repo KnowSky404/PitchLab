@@ -41,6 +41,8 @@ test("monitor is opt-in, saves only a comfortable anchor and releases input", as
   await start(p);
   await expect(p.getByText(/A3 · 220/)).toBeVisible();
   await p.getByRole("button", { name: /保存舒适起点/ }).click();
+  await expect(p.getByRole("navigation")).toHaveCount(0);
+  await p.getByRole("link", { name: "退出到首页" }).click();
   await openTrain(p);
   await p.getByRole("link", { name: "单音匹配" }).first().click();
   await released(p);
@@ -73,7 +75,9 @@ test("denial, late grant and cancellation", async ({ page: p }) => {
     });
   });
   await start(p);
+  await expect(p.getByRole("navigation")).toHaveCount(0);
   await p.getByRole("button", { name: "停止", exact: true }).click();
+  await expect(p.getByRole("navigation")).toBeVisible();
   await p.evaluate(() => Reflect.get(window, "give")());
   await expect.poll(() => p.evaluate(() => "ended" in window)).toBe(true);
 });
@@ -87,6 +91,7 @@ test("steady control completes, saves trace, handles suspension and background",
   await start(p);
   await expect(p.getByRole("heading", { name: /1 · 达标/ })).toBeVisible({ timeout: 12000 });
   await released(p);
+  await expect(p.getByText("训练结果已保存")).toBeVisible();
   await start(p);
   await expect(p.getByText(/A3 · 220/)).toBeVisible();
   await p.evaluate(() => Reflect.get(window, "context").suspend());

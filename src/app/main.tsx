@@ -157,6 +157,9 @@ function App() {
         <div className="wrap bar flex items-center justify-between">
           <div className="flex items-center gap-2">
             {back}
+            <Link to="/" className="focus-home" aria-label={tr("退出到首页", "Exit to Home")}>
+              {tr("退出", "Exit")}
+            </Link>
             <Link to="/" className="brand flex items-center gap-3" aria-label="PitchLab">
               <img width="36" height="36" alt="" src="/logo.svg" />
               <span>PitchLab</span>
