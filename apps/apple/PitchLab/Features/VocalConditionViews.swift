@@ -43,6 +43,7 @@ struct VocalConditionEditor: View {
         })) {
             Text("Include training conditions", tableName: "VocalConditions")
         }
+        .frame(minHeight: 44)
         .accessibilityIdentifier("vocal-conditions-consent")
         if let current = draft {
             Text("Saved only with this local summary. Excluded from reports and sync. Avoid personal details. Use one line per field, up to 150 UTF-16 units.", tableName: "VocalConditions")

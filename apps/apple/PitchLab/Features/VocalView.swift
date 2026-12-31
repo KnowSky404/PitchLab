@@ -29,11 +29,15 @@ struct VocalView: View {
     @Environment(VocalHistory.self) private var history
     @Environment(HistoryStore.self) private var records
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(PracticeFocus.self) private var focus: PracticeFocus?
     @Environment(\.scenePhase) private var scene
     @AppStorage("volume") private var volume = 0.35
     @AppStorage("monitorAnchorHz") private var anchor = 0.0
     @State private var source = MonitorSource()
     @State private var visible = false
+    @State private var focusID = UUID()
     @State private var motion = VocalControl.Motion.up
     @State private var setup = MatchingSetup()
     @State private var practice: VocalPractice?
@@ -50,6 +54,8 @@ struct VocalView: View {
         [.monitoring, .awaitingPermission, .ready].contains(source.monitor.phase)
     }
 
+    private var pinsControls: Bool { active && height != .compact && !type.isAccessibilitySize }
+
     private var exercise: VocalRound.Exercise? {
         matching ? setup.exercise(anchor: anchor) : .control(motion)
     }
@@ -61,17 +67,21 @@ struct VocalView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if topTabs {
+                    if topTabs && !active {
                         Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
                     }
                     if MonitorSource.usesSyntheticFixture {
                         Text("Simulation • Microphone not used")
+                            .font(.footnote).foregroundStyle(Color.pitchMuted)
                             .accessibilityIdentifier("vocal-synthetic")
                     }
-                    if active, let practice {
-                        response(practice)
+                    if active {
+                        if let practice { response(practice) }
+                        if !pinsControls { replayControl }
                     } else {
                         if let practice, let summary = VocalSummary(practice) {
+                            Text("Round result", tableName: "VocalFeedback").font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
                             let configured = summary.includingSetup(from: practice)
                             VocalSummaryView(summary: summary, current: practice)
                             if history.failed {
@@ -82,6 +92,8 @@ struct VocalView: View {
                                 Label("Saved on this device", systemImage: "checkmark")
                                     .accessibilityIdentifier("vocal-saved")
                             } else {
+                                Text("Save this round", tableName: "VocalFeedback").font(.headline)
+                                    .accessibilityAddTraits(.isHeader)
                                 let revision = choiceRevision
                                 let draft = conditions
                                 let authorizedSetup = setupConsent
@@ -96,6 +108,7 @@ struct VocalView: View {
                                     )) {
                                         Text("Include this round’s setup", tableName: "VocalFeedback")
                                     }
+                                    .frame(minHeight: 44)
                                     .accessibilityIdentifier("vocal-setup-consent")
                                     Text("Stores the app volume, input sample rate and target settings locally, including any pitch list. Excluded from reports and sync.", tableName: "VocalFeedback")
                                         .font(.footnote).foregroundStyle(Color.pitchMuted)
@@ -120,6 +133,7 @@ struct VocalView: View {
                                     )) {
                                         Text("Keep indicators without pitch traces", tableName: "VocalFeedback")
                                     }
+                                    .frame(minHeight: 44)
                                     .accessibilityIdentifier("vocal-indicators-consent")
                                     Group {
                                         if matching {
@@ -138,6 +152,8 @@ struct VocalView: View {
                                         save(summary, from: practice, withTraces: true)
                                     } label: {
                                         Text("Save summary and traces on this device", tableName: "VocalFeedback")
+                                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                                            .frame(maxWidth: .infinity, minHeight: 34)
                                     }
                                     .buttonStyle(PitchActionStyle(role: .secondary))
                                     .disabled(draft?.values.valid == false)
@@ -147,13 +163,17 @@ struct VocalView: View {
                                     guard revision == choiceRevision, draft == conditions, authorizedSetup == setupConsent else { return }
                                     save(summary, from: practice, withTraces: false)
                                 } label: {
-                                    if practice.traceOffer {
-                                        Text("Save without traces", tableName: "VocalFeedback")
-                                    } else {
-                                        Text("Save summary on this device")
+                                    Group {
+                                        if practice.traceOffer {
+                                            Text("Save without traces", tableName: "VocalFeedback")
+                                        } else {
+                                            Text("Save summary on this device")
+                                        }
                                     }
+                                    .font(.headline).fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, minHeight: 34)
                                 }
-                                .buttonStyle(PitchActionStyle(role: .secondary))
+                                .buttonStyle(PitchActionStyle(solid: true))
                                 .disabled(draft?.values.valid == false)
                                 .accessibilityIdentifier("vocal-save")
                                 if retrySaveID == summary.id {
@@ -164,6 +184,9 @@ struct VocalView: View {
                                 Text("Keeps the latest 50 saved vocal summaries on this device only.")
                                     .font(.footnote).foregroundStyle(Color.pitchMuted)
                             }
+                            Divider().overlay(Color.pitchRule)
+                            Text("Next exercise", tableName: "VocalFeedback").font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
                         }
                         setupControls
                     }
@@ -177,18 +200,34 @@ struct VocalView: View {
             }
             .onChange(of: active) { proxy.scrollTo("vocal-top", anchor: .top) }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsControls {
+                VStack(spacing: 0) {
+                    Divider().overlay(Color.pitchRule)
+                    focusActions(stacked: type >= .xxLarge)
+                        .padding(.horizontal, 20).padding(.vertical, 10)
+                        .frame(maxWidth: 680).frame(maxWidth: .infinity)
+                }
+                .background(Color.pitchSurface)
+            }
+        }
         .pitchPage()
-        .navigationTitle(topTabs ? Text(verbatim: "") : Text(title))
+        .navigationTitle(topTabs && !active ? Text(verbatim: "") : Text(title))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(active)
         .scrollDismissesKeyboard(.immediately)
         .toolbar {
-            if active {
+            // A microphone needs an immediately reachable stop even at
+            // maximum Dynamic Type or compact height. Keep the native
+            // toolbar escape here; no duplicate inline Stop is created.
+            if active && !pinsControls {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Stop microphone", systemImage: "stop.circle.fill", role: .destructive) { source.stop() }
                         .labelStyle(.iconOnly)
+                        .foregroundStyle(Color.pitchNegative)
                         .accessibilityIdentifier("vocal-stop")
                 }
-            } else if editing != nil {
+            } else if !active && editing != nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { editing = nil }
                         .accessibilityIdentifier("vocal-done")
@@ -198,10 +237,13 @@ struct VocalView: View {
         .onAppear {
             visible = true
             source.setForeground(scene == .active)
+            updateFocus()
         }
+        .onChange(of: active) { updateFocus() }
         .onDisappear {
             clearChoices()
             visible = false
+            focus?.release(focusID)
             source.setForeground(false)
         }
         .onChange(of: scene) {
@@ -209,6 +251,11 @@ struct VocalView: View {
             source.setForeground(visible && scene == .active)
         }
         .onChange(of: volume) { if active { source.stop() } }
+    }
+
+    private func updateFocus() {
+        if visible && active { focus?.acquire(focusID) }
+        else { focus?.release(focusID) }
     }
 
     private func clearChoices() {
@@ -261,6 +308,8 @@ struct VocalView: View {
         }
         Text("Start uses the microphone for on-device pitch analysis. Audio is never saved or sent.", tableName: "VocalFeedback")
             .font(.subheadline).foregroundStyle(Color.pitchMuted)
+        Text("Optional local data", tableName: "VocalFeedback")
+            .font(.headline).accessibilityAddTraits(.isHeader)
         Toggle(isOn: Binding(
             get: { prepareTraces },
             set: { [revision = choiceRevision] enabled in
@@ -270,6 +319,7 @@ struct VocalView: View {
         )) {
             Text("Keep pitch traces for this round", tableName: "VocalFeedback")
         }
+        .frame(minHeight: 44)
         .accessibilityIdentifier("vocal-trace-consent")
         Text("Keeps pitch and timing in memory until you leave or start again. Choose separately after finishing to save on this device.", tableName: "VocalFeedback")
             .font(.footnote).foregroundStyle(Color.pitchMuted)
@@ -282,6 +332,7 @@ struct VocalView: View {
         )) {
             Text("Keep progress if this exercise ends early", tableName: "Attempts")
         }
+        .frame(minHeight: 44)
         .accessibilityIdentifier("vocal-keep-progress")
         if keepProgress {
             Text("This session only. Save an ID, start time, exercise, status, stage, elapsed time and counts on this device. No pitch, audio, scores, sync or export. Delete in History. Limit 32.", tableName: "Attempts")
@@ -301,7 +352,7 @@ struct VocalView: View {
         if source.audioRestorationFailed {
             Text("Microphone stopped, but the audio session could not be fully restored.")
         }
-        Button("Start exercise") {
+        Button {
             guard visible, scene == .active, !active, let exercise else { return }
             editing = nil
             let session = VocalPractice(exercise: exercise, volume: volume, retainDerivedTraces: prepareTraces,
@@ -309,37 +360,82 @@ struct VocalView: View {
             clearChoices()
             practice = session
             source.start(player: player, exercise: session)
+        } label: {
+            Text("Start exercise").font(.headline).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(PitchActionStyle())
+        .buttonStyle(PitchActionStyle(solid: true))
         .disabled(!visible || scene != .active || exercise == nil)
         .accessibilityIdentifier("vocal-start")
     }
 
+    /// The capture owner and trial clock remain in VocalPractice/MonitorSource.
+    /// These controls render only the actions already offered by that owner.
+    private func focusActions(stacked: Bool) -> some View {
+        let arrangement = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+        return arrangement {
+            Button(role: .destructive) { source.stop() } label: {
+                Label("Stop microphone", systemImage: "stop.circle.fill")
+                    .font(.headline).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.pitchNegative)
+            .accessibilityIdentifier("vocal-stop")
+            if let practice, practice.phase == .responding, practice.canReplay {
+                replayControl
+            } else if !stacked {
+                Color.clear.frame(height: 50).frame(maxWidth: .infinity).accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder private var replayControl: some View {
+        if let practice, practice.phase == .responding, practice.canReplay {
+            Button { source.replay() } label: {
+                Text("Replay once and restart").font(.headline).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(PitchActionStyle(role: .secondary, solid: true))
+            .accessibilityIdentifier("vocal-replay")
+        }
+    }
+
     @ViewBuilder private func response(_ session: VocalPractice) -> some View {
         Text("Trial \(session.trial) of \(session.count)")
-            .font(.headline)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.pitchMuted)
             .accessibilityIdentifier("vocal-trial")
-        switch session.phase {
-        case .ready:
-            Text("Waiting for microphone permission…")
-        case .reference, .guarding:
-            Label("Listen to the reference", systemImage: "headphones")
-        case .responding:
-            Text(cue(session)).font(.title2.bold()).accessibilityIdentifier("vocal-respond")
-            ProgressView(value: session.elapsedMs, total: 5_000) {
-                Text("\(session.elapsedMs / 1000, format: .number.precision(.fractionLength(1))) s")
-                    .monospacedDigit()
+        VStack(spacing: 12) {
+            switch session.phase {
+            case .ready:
+                Image(systemName: "mic").font(.title2)
+                    .foregroundStyle(Color.pitch).accessibilityHidden(true)
+                Text("Waiting for microphone permission…")
+                    .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            case .reference, .guarding:
+                Image(systemName: "headphones").font(.title2)
+                    .foregroundStyle(Color.pitch).accessibilityHidden(true)
+                Text("Listen to the reference")
+                    .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            case .responding:
+                Image(systemName: "mic.fill").font(.title2)
+                    .foregroundStyle(Color.pitch).accessibilityHidden(true)
+                Text(cue(session)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("vocal-respond")
+                ProgressView(value: session.elapsedMs, total: 5_000) {
+                    Text("\(session.elapsedMs / 1000, format: .number.precision(.fractionLength(1))) s")
+                        .monospacedDigit()
+                }
+            case .cancelled, .finished:
+                EmptyView()
             }
-            if session.canReplay {
-                Button("Replay once and restart") { source.replay() }
-                    .buttonStyle(PitchActionStyle(role: .secondary))
-                    .accessibilityIdentifier("vocal-replay")
-            }
-            if session.displayLive {
-                guidance(session)
-            }
-        case .cancelled, .finished:
-            EmptyView()
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(18).pitchPanel()
+        if session.displayLive {
+            guidance(session)
         }
     }
 
