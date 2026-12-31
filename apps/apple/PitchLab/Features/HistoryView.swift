@@ -11,6 +11,7 @@ struct HistoryView: View {
     @State private var assessmentAttempts: AttemptList? = AttemptList()
     @State private var attempts: AttemptList? = AttemptList()
     @State private var selection = HistorySelection()
+    @State private var filtersExpanded = false
     @State private var exportDocument: HistoryReportDocument?
     @State private var presentingExporter = false
     @State private var showingExportError = false
@@ -19,6 +20,10 @@ struct HistoryView: View {
         var value = calendar
         value.timeZone = timeZone
         return value
+    }
+
+    private var syncStatusNeedsAttention: Bool {
+        history.status != .local && (history.status != .reconciled || !history.usingCloudArchive)
     }
 
     var body: some View {
@@ -45,13 +50,12 @@ struct HistoryView: View {
             )
         }
         List {
-            ComparisonFilesLink().pitchRow()
             if history.storageError {
                 Label("Local history could not be read or saved.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.pitchNegative)
                     .pitchRow()
             }
-            if history.supported { HistoryStatus().pitchRow() }
+            if history.supported && syncStatusNeedsAttention { HistoryStatus().pitchRow() }
             if history.exchangeError {
                 Label("Shared records could not be verified.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.pitchNegative)
@@ -69,45 +73,22 @@ struct HistoryView: View {
             if history.vocalArchiveFailed {
                 Text("Restored vocal summaries cannot be verified. Keep the original backup.", tableName: "VocalFiles")
                     .foregroundStyle(Color.pitchNegative).pitchRow()
-            } else if history.hasRestoredVocal && !selection.isActive {
-                NavigationLink { RestoredVocalView() } label: {
-                    Label { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
-                        icon: { Image(systemName: "externaldrive") }
-                }.accessibilityIdentifier("vocal-imports").pitchRow()
             }
-            if hasFiles && !selection.isActive {
-                NavigationLink {
-                    ImportedFilesView()
-                } label: {
-                    Label { Text("Imported Apple rounds", tableName: "FilesBackup") }
-                        icon: { Image(systemName: "externaldrive") }
-                }
-                .accessibilityIdentifier("files-library").pitchRow()
+            if vocals.failed {
+                VocalHistorySection(filtered: selection.isActive ? voice : nil)
+                    .id(selection.isActive)
             }
-            if hasRestored && !selection.isActive {
-                NavigationLink {
-                    WebRestoreView()
-                } label: {
-                    Label {
-                        Text("Restored Web rounds on this device", tableName: "WebRestore")
-                    } icon: {
-                        Image(systemName: "internaldrive")
-                    }
-                }
-                .accessibilityIdentifier("restored-history")
-                .pitchRow()
+            if vocalAttempts == nil {
+                VocalAttemptSection(rows: $vocalAttempts, filtered: selection.isActive ? unfinishedVoice : nil)
             }
-            if !saved.isEmpty && !selection.isActive {
-                NavigationLink {
-                    VocalReportsView()
-                } label: {
-                    Label("Vocal reports", systemImage: "chart.bar.doc.horizontal")
-                }
-                .accessibilityIdentifier("vocal-reports")
-                .pitchRow()
+            if attempts == nil {
+                AttemptSection(mode: .practice, list: $attempts, filtered: selection.isActive ? practices : nil)
+            }
+            if assessmentAttempts == nil {
+                AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
             if hasRecords || selection.isActive {
-                HistoryFilters(selection: $selection, protocols: availableProtocols(exchangeEntries, hasApple: hasApple))
+                HistoryFilters(selection: $selection, expanded: $filtersExpanded, protocols: availableProtocols(exchangeEntries, hasApple: hasApple))
             }
             if selection.isInvalid(in: localCalendar) {
                 Label("The start date must be on or before the end date.", systemImage: "exclamationmark.circle")
@@ -128,8 +109,36 @@ struct HistoryView: View {
                     .font(.footnote).foregroundStyle(Color.pitchMuted)
                     .pitchRow()
             }
-            if native.contains(where: { $0.mode == .assessment }) {
-                FixedEvidenceView(filter: .device(selection), calendar: localCalendar)
+            if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
+                !hasFiles && !hasRestored && !history.hasRestoredVocal && !history.restoreError && !vocals.failed && !selection.isActive &&
+                !history.storageError && !history.exchangeError {
+                ContentUnavailableView {
+                    Label("No sessions yet", systemImage: "clock")
+                } description: {
+                    Text("Finish a Pitch Direction round to see your results here.")
+                        .foregroundStyle(Color.pitchMuted)
+                } actions: {
+                    NavigationLink("Practice Pitch Direction") { DirectionView() }
+                        .buttonStyle(PitchActionStyle(role: .secondary))
+                        .controlSize(.large)
+                }
+                .listRowBackground(Color.clear)
+            } else if !native.isEmpty {
+                Section("Pitch Direction · Apple app history") {
+                    ForEach(native) { entry in
+                        NavigationLink {
+                            HistoryDetailView(source: .native(entry.id))
+                        } label: {
+                            HistoryRow(entry: entry)
+                        }
+                        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
+                        .pitchRow()
+                    }
+                }
+            }
+            if !vocals.failed {
+                VocalHistorySection(filtered: selection.isActive ? voice : nil)
+                    .id(selection.isActive)
             }
             if !shared.isEmpty {
                 Section("Shared Pitch Direction") {
@@ -160,48 +169,65 @@ struct HistoryView: View {
                     }
                 }
             }
-            VocalHistorySection(filtered: selection.isActive ? voice : nil)
-                .id(selection.isActive)
-            if unfinishedVoice?.isEmpty != true {
+            if vocalAttempts != nil && unfinishedVoice?.isEmpty != true {
                 VocalAttemptSection(rows: $vocalAttempts, filtered: selection.isActive ? unfinishedVoice : nil)
             }
-            if practices?.isEmpty != true {
+            if attempts != nil && practices?.isEmpty != true {
                 AttemptSection(mode: .practice, list: $attempts, filtered: selection.isActive ? practices : nil)
             }
-            if assessments?.isEmpty != true {
+            if assessmentAttempts != nil && assessments?.isEmpty != true {
                 AttemptSection(mode: .assessment, list: $assessmentAttempts, filtered: selection.isActive ? assessments : nil)
             }
-            if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
-                !hasFiles && !hasRestored && !history.hasRestoredVocal && !history.restoreError && !vocals.failed && !selection.isActive &&
-                !history.storageError && !history.exchangeError {
-                ContentUnavailableView {
-                    Label("No sessions yet", systemImage: "clock")
-                } description: {
-                    Text("Finish a Pitch Direction round to see your results here.")
-                        .foregroundStyle(Color.pitchMuted)
-                } actions: {
-                    NavigationLink("Practice Pitch Direction") { DirectionView() }
-                        .buttonStyle(PitchActionStyle(role: .secondary))
-                        .controlSize(.large)
-                }
-                .listRowBackground(Color.clear)
-            } else if !native.isEmpty {
-                Section("Pitch Direction") {
-                    ForEach(native) { entry in
-                        NavigationLink {
-                            HistoryDetailView(source: .native(entry.id))
-                        } label: {
-                            HistoryRow(entry: entry)
-                        }
-                        .accessibilityIdentifier("history-\(entry.mode.rawValue)")
-                        .pitchRow()
-                    }
-                }
+            if native.contains(where: { $0.mode == .assessment }) {
+                FixedEvidenceView(filter: .device(selection), calendar: localCalendar)
             }
             if history.hasReportScores(selection, in: localCalendar) {
                 HistoryExport(selection: selection, calendar: localCalendar) { format in
                     prepareExport(format, in: localCalendar)
                 }
+            }
+            Section("More records and tools") {
+                ComparisonFilesLink().pitchRow()
+                if !history.vocalArchiveFailed && history.hasRestoredVocal && !selection.isActive {
+                    NavigationLink { RestoredVocalView() } label: {
+                        Label { Text("Restored Apple vocal summaries", tableName: "LocalClear") }
+                            icon: { Image(systemName: "externaldrive") }
+                    }.accessibilityIdentifier("vocal-imports").pitchRow()
+                }
+                if hasFiles && !selection.isActive {
+                    NavigationLink {
+                        ImportedFilesView()
+                    } label: {
+                        Label { Text("Imported Apple rounds", tableName: "FilesBackup") }
+                            icon: { Image(systemName: "externaldrive") }
+                    }
+                    .accessibilityIdentifier("files-library").pitchRow()
+                }
+                if hasRestored && !selection.isActive {
+                    NavigationLink {
+                        WebRestoreView()
+                    } label: {
+                        Label {
+                            Text("Restored Web rounds on this device", tableName: "WebRestore")
+                        } icon: {
+                            Image(systemName: "internaldrive")
+                        }
+                    }
+                    .accessibilityIdentifier("restored-history")
+                    .pitchRow()
+                }
+                if !saved.isEmpty && !selection.isActive {
+                    NavigationLink {
+                        VocalReportsView()
+                    } label: {
+                        Label("Vocal reports", systemImage: "chart.bar.doc.horizontal")
+                    }
+                    .accessibilityIdentifier("vocal-reports")
+                    .pitchRow()
+                }
+            }
+            if history.supported && !syncStatusNeedsAttention {
+                Section("Training history") { HistoryStatus().pitchRow() }
             }
         }
         .pitchListPage()
