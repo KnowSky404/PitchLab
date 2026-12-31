@@ -98,11 +98,19 @@ export function useLocalAction(clear: () => void) {
     if (!intent.trigger) show("");
     setStage({ type: "prompt", intent, token });
   }
+  // A document event from a retired preview must never abort a newer prompt or write.
+  const cancelPreview = useCallback((token: AbortController) => {
+    if (active.current !== token) return false;
+    active.current = null;
+    token.abort();
+    setStage({ type: "idle" });
+    return true;
+  }, []);
   function cancel() {
     active.current?.abort();
     active.current = null;
     setStage({ type: "idle" });
-    if (stage.type !== "prompt" || !stage.intent.trigger) show("");
+    show("");
   }
   // Bind the handler to the exact preview, consume before awaiting the transaction.
   async function confirm() {
@@ -130,5 +138,18 @@ export function useLocalAction(clear: () => void) {
       if (active.current === write) revoke(local.invalid, true);
     }
   }
-  return { allowed, stage, message, error, consent, run, prompt, confirm, cancel, show, revoke };
+  return {
+    allowed,
+    stage,
+    message,
+    error,
+    consent,
+    run,
+    prompt,
+    confirm,
+    cancel,
+    show,
+    revoke,
+    cancelPreview,
+  };
 }

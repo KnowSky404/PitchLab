@@ -132,36 +132,46 @@ for (const assessment of [false, true]) {
 }
 
 for (const en of [false, true]) {
-  test(`short direction viewport leaves Start and Next above navigation (${en ? "en" : "zh"})`, async ({
-    page,
-  }) => {
-    await muteAndObserve(page);
-    if (!en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "zh-CN"));
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto("/direction?level=25");
-    // Simulate a bottom inset in addition to the bar at normal text size.
-    await page.addStyleTag({ content: "nav {padding-bottom:42px}" });
-    const reach = async (name: string) => {
-      const button = page.getByRole("button", { name, exact: true });
-      await expect(button).toBeEnabled();
-      expect(
-        await button.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          const bar = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
-          return (
-            scrollY === 0 &&
-            r.top >= 0 &&
-            r.bottom <= bar &&
-            el.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
-          );
-        }),
-      ).toBe(true);
-      return button;
-    };
-    await (await reach(en ? "Start Practice" : "开始练习")).click();
-    await (await reach(en ? "Higher" : "更高")).click();
-    await (await reach(en ? "Play next" : "播放下一题")).click();
-    await expect(page.getByRole("button", { name: en ? "Lower" : "更低" })).toBeEnabled();
-    expect((await capture(page)).tones).toHaveLength(4);
-  });
+  for (const assessment of [false, true]) {
+    test(`short direction viewport leaves Start and Next above navigation (${en ? "en" : "zh"}, ${assessment ? "assessment" : "practice"})`, async ({
+      page,
+    }) => {
+      await muteAndObserve(page);
+      if (!en) await page.addInitScript(() => localStorage.setItem("pitchlab.language", "zh-CN"));
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("/direction?level=25");
+      // Simulate a bottom inset in addition to the bar at normal text size.
+      await page.addStyleTag({ content: "nav {padding-bottom:42px}" });
+      const reach = async (name: string) => {
+        const button = page.getByRole("button", { name, exact: true });
+        await expect(button).toBeEnabled();
+        expect(
+          await button.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const bar = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
+            return (
+              scrollY === 0 &&
+              r.top >= 0 &&
+              r.bottom <= bar &&
+              el.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
+            );
+          }),
+        ).toBe(true);
+        return button;
+      };
+      if (assessment) await (await reach(en ? "Assessment mode" : "测评模式")).click();
+      const start = assessment
+        ? en
+          ? "Start Assessment"
+          : "开始测评"
+        : en
+          ? "Start Practice"
+          : "开始练习";
+      await (await reach(start)).click();
+      await (await reach(en ? "Higher" : "更高")).click();
+      await (await reach(en ? "Play next" : "播放下一题")).click();
+      await expect(page.getByRole("button", { name: en ? "Lower" : "更低" })).toBeEnabled();
+      expect((await capture(page)).tones).toHaveLength(4);
+    });
+  }
 }

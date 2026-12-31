@@ -40,10 +40,11 @@ function DeletePreview({
   trigger: HTMLButtonElement;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { stage, cancel } = action;
+  const { stage, cancelPreview } = action;
+  const token = stage.type === "prompt" ? stage.token : undefined;
   useLayoutEffect(() => {
     const panel = dialog.current;
-    if (!panel) return;
+    if (!panel || !token) return;
     const place = () => {
       const anchor = trigger.getBoundingClientRect();
       const above = anchor.top - panel.offsetHeight - 8;
@@ -51,19 +52,36 @@ function DeletePreview({
       panel.style.top = `${Math.max(8, Math.min(bottom, above >= 8 ? above : anchor.bottom + 8))}px`;
       panel.style.left = `${Math.max(8, Math.min(innerWidth - panel.offsetWidth - 8, anchor.right - panel.offsetWidth))}px`;
     };
+    // Keep the panel non-modal. Safari pointer activation and clicks on
+    // blank areas can blur Cancel without supplying a relatedTarget.
+    const outside = (event: Event) => {
+      if (!event.composedPath().includes(panel)) cancelPreview(token);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !cancelPreview(token)) return;
+      event.preventDefault();
+      trigger.focus({ preventScroll: true });
+    };
     place();
     panel.querySelector("button")?.focus({ preventScroll: true });
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    document.addEventListener("click", outside, true);
+    document.addEventListener("keydown", escape, true);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place);
     return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("keydown", escape, true);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place);
     };
-  }, [trigger]);
+  }, [trigger, token, cancelPreview]);
   if (stage.type !== "prompt") return null;
   function dismiss() {
-    cancel();
-    trigger.focus({ preventScroll: true });
+    if (token && cancelPreview(token)) trigger.focus({ preventScroll: true });
   }
   return (
     <dialog
@@ -72,16 +90,6 @@ function DeletePreview({
       ref={dialog}
       aria-labelledby="delete-title"
       aria-describedby="delete-scope"
-      onBlur={(event) => {
-        // Non-modal so selecting another filter or revoking access is still possible.
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) cancel();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          dismiss();
-        }
-      }}
     >
       <h2 id="delete-title">{stage.intent.title}</h2>
       <p id="delete-scope">{stage.intent.detail}</p>

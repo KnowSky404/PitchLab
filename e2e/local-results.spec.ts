@@ -306,3 +306,38 @@ test("delete and clear previews preserve position, scope and cancel focus", asyn
   }
   expect((await download(page, "all")).attempts).toEqual([pitch, gain]);
 });
+
+test("outside pointer, body Escape and a second destructive target retire the old preview", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, 0);
+  await restore(page, 2, 0);
+  await open(page, 2);
+  const block = page
+    .getByRole("article")
+    .filter({ hasText: gain.attemptId })
+    .getByRole("button", { name: "Delete block" });
+  const clear = button(page, "Clear all comparison records");
+  const dialog = page.getByRole("dialog");
+  await block.click();
+  await expect(dialog).toContainText(gain.attemptId);
+  await page.mouse.click(2, 10);
+  await expect(dialog).toHaveCount(0);
+  await block.click();
+  await button(page, "Cancel this action").blur();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(block).toBeFocused();
+  await block.click();
+  await expect(dialog).toContainText(gain.attemptId);
+  await clear.click();
+  await expect(dialog).toContainText("Local total 2 → 0");
+  await expect(button(page, "Confirm delete")).toHaveCount(0);
+  await block.click();
+  await expect(dialog).toContainText(gain.attemptId);
+  await expect(button(page, "Confirm clear all")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect((await download(page, "all")).attempts).toEqual([pitch, gain]);
+});
