@@ -135,3 +135,21 @@ test("record filters survive Back but local comparison permission never does", a
   await expect(from).toHaveValue("");
   expect(await capture(page)).toMatchObject({ tones: [], mic: 0, writes: [] });
 });
+
+test("return to the visible home link after brand or active exit", async ({ page }) => {
+  await page.goto("/train");
+  const brand = page.locator("header .brand");
+  await brand.press("Enter");
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(brand).toBeFocused();
+  await page.locator('main a[href="/direction"]').press("Enter");
+  await page.getByRole("button", { name: "Start Practice" }).press("Enter");
+  await page.getByRole("link", { name: "Exit to Home" }).press("Enter");
+  await expect(page).toHaveURL("/");
+  const count = (await capture(page)).tones.length;
+  await page.goBack();
+  await expect(brand).toBeFocused();
+  await expect(page.locator(".setup")).toBeVisible();
+  expect((await capture(page)).tones.length).toBe(count);
+});

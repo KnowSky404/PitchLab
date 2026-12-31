@@ -116,6 +116,7 @@ for (const task of ["pitch", "gain"]) {
       await permission.check();
       await preview.click();
       await expect(confirm).toBeVisible();
+      await expect(page.getByRole("button", { name: /Repeat block/ })).toBeDisabled();
       const detail = await main.getByText(/Local total 0 → 1/).innerText();
       await button(page, "Cancel this action").click();
       await expect(confirm).toHaveCount(0);
@@ -260,4 +261,32 @@ test("a late unlock after timeout cannot start an assessment", async ({ page }) 
   expect((await snapshot(page)).tones).toEqual([]);
   await expect(begin(page)).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Wilson");
+});
+
+test("comparison repeat confirms discard and requires fresh local permission", async ({ page }) => {
+  await setup(page);
+  const permission = page.getByRole("checkbox", { name: /Allow access/ });
+  const repeat = page.getByRole("button", { name: /Repeat block/ });
+  const finish = async () => {
+    for (let i = 0; i < 12; i++) {
+      if (i) await button(page, "Play next").click();
+      await button(page, "Higher").click();
+    }
+    await expect(page.locator("main")).toContainText("95% Wilson");
+    await expect(permission).not.toBeChecked();
+  };
+  await begin(page).click();
+  await finish();
+  await permission.check();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await repeat.click();
+  await expect(permission).toBeChecked();
+  expect((await snapshot(page)).tones).toHaveLength(24);
+  page.once("dialog", (dialog) => dialog.accept());
+  await repeat.click();
+  await expect(permission).toHaveCount(0);
+  await finish();
+  const log = await snapshot(page);
+  expect(log.tones).toHaveLength(48);
+  expect(log.dbs).not.toContain("pitchlab-exercises");
 });

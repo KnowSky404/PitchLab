@@ -19,6 +19,18 @@ async function fits(page: Page, width: number) {
   ).toEqual([]);
 }
 
+async function hit(control: Locator) {
+  await expect(control).toBeFocused();
+  expect(
+    await control.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.top + 2, r.y + r.height / 2, r.bottom - 2].every((y) =>
+        el.contains(document.elementFromPoint(r.x + r.width / 2, y)),
+      );
+    }),
+  ).toBe(true);
+}
+
 async function center(control: Locator) {
   return control.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -63,7 +75,11 @@ for (const path of ["adaptive", "notes", "distance", "intervals", "compare", "be
     await page.setViewportSize({ width: 160, height: 360 });
     await fits(page, 160);
     await traverse(page);
-    await expect(next).toBeFocused();
+    await hit(next);
+    await traverse(page);
+    await hit(page.locator(".turn-actions .ghost"));
+    await traverse(page, "backward");
+    await hit(next);
     await page.keyboard.press("Enter");
     await expect(answer).toBeDisabled();
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -89,7 +105,8 @@ for (const mode of ["Practice", "Assessment"]) {
     await button(`Start ${mode}`).click();
     for (let i = 0; i < count; i++) {
       if (i) await button("Play next").click();
-      await button("Higher").click();
+      if (i === count - 1) await button("Higher").dblclick({ delay: 60 });
+      else await button("Higher").click();
     }
     await expect(page.getByRole("navigation")).toBeVisible();
     await expect(page.locator(".direction-result")).toContainText("25 cents");
@@ -97,7 +114,7 @@ for (const mode of ["Practice", "Assessment"]) {
     await expect(page.locator("#round-review tbody tr")).toHaveCount(count);
     const before = await capture(page);
     expect(before.tones.length).toBe(count * 2);
-    await button(count === 10 ? "Practice again" : "Repeat assessment").press("Enter");
+    await button(count === 10 ? "Practice again" : "Repeat assessment").dblclick({ delay: 60 });
     await expect(button("Higher")).toBeEnabled();
     await expect(page.locator("#round-review")).toHaveCount(0);
     await expect(page.locator("main")).toContainText(`Trial 1 / ${count} trials`);
@@ -107,5 +124,22 @@ for (const mode of ["Practice", "Assessment"]) {
     await button("End session").click();
     await expect(button("Review this round")).toHaveCount(0);
     await expect(page.getByRole("navigation")).toBeVisible();
+  });
+}
+
+for (const width of [160, 320]) {
+  test(`keyboard replay keeps choices reachable at ${width}px`, async ({ page }) => {
+    await muteAndObserve(page);
+    await page.setViewportSize({ width, height: 360 });
+    await page.goto("/distance");
+    await page.getByRole("button", { name: /Start and play/ }).press("Enter");
+    const first = page.getByRole("button", { name: "First pair" });
+    await expect(first).toBeEnabled();
+    const replay = page.getByRole("button", { name: /Replay/ });
+    await replay.press("Enter");
+    await expect(first).toBeEnabled();
+    await traverse(page);
+    await hit(first);
+    expect((await capture(page)).tones).toHaveLength(8);
   });
 }

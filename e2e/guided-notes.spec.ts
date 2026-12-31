@@ -121,6 +121,13 @@ test("three-note assessment has neutral transitions, one listen and only final r
     expect(after.tones.filter((x) => Math.abs(x - hz(midi)) < 1e-9)).toHaveLength(8);
   await main.locator("summary").click();
   await expect(main.locator("li")).toHaveCount(24);
+  await button(page, "Repeat assessment").dblclick({ delay: 60 });
+  await expect(first).toBeEnabled();
+  await expect(main).toContainText("1 / 24");
+  expect(await main.ariaSnapshot()).not.toMatch(forbidden);
+  await expect(main).not.toContainText(/Replay|Preview/);
+  expect((await capture(page)).tones).toHaveLength(50);
+  await button(page, "Stop block").click();
 });
 
 test("stop, background, volume, suspended output and route exit discard incomplete work", async ({
