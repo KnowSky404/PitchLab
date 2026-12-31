@@ -93,7 +93,7 @@ struct ExplorerView: View {
             .frame(maxWidth: .infinity)
         }
         .pitchPage()
-        .navigationTitle(usesTopTabs ? Text(verbatim: "") : Text("Tone Explorer"))
+        .pitchNavigationTitle("Tone Explorer", visible: !usesTopTabs)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { visible = true }
         .onDisappear {

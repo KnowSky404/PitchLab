@@ -463,6 +463,9 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
         tab("training")
         XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let englishExplorer = pad ? app.staticTexts["explorer-heading"] : app.navigationBars["Tone Explorer"]
+        XCTAssertTrue(englishExplorer.waitForExistence(timeout: 5))
+        if pad { XCTAssertEqual(englishExplorer.label, "Tone Explorer") }
         XCTAssertEqual(note.label, "D4")
         XCTAssertFalse(app.buttons["stop"].exists)
         tab("settings")
@@ -471,6 +474,9 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["记录"].waitForExistence(timeout: 5))
         tab("training")
         XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let chineseExplorer = pad ? app.staticTexts["explorer-heading"] : app.navigationBars["音符探索"]
+        XCTAssertTrue(chineseExplorer.waitForExistence(timeout: 5))
+        if pad { XCTAssertEqual(chineseExplorer.label, "音符探索") }
         XCTAssertEqual(note.label, "D4")
         XCTAssertFalse(app.buttons["stop"].exists)
         app.navigationBars.buttons.firstMatch.tap()

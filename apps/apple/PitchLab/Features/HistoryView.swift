@@ -205,7 +205,7 @@ struct HistoryView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle("History")
+        .pitchNavigationTitle("History")
         .onAppear {
             history.refresh()
             refreshAttempts()

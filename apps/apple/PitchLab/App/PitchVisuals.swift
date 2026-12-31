@@ -1,6 +1,26 @@
 import SwiftUI
 
+/// The navigation bar bridges to UIKit and can hold a previously resolved
+/// SwiftUI localized title across app-language changes. Resolve the title
+/// from the same language resource as the current locale without replacing
+/// the NavigationStack or the state of its retained screens.
+private struct PitchNavigationTitle: ViewModifier {
+    @Environment(\.locale) private var locale
+    let title: String.LocalizationValue
+    let visible: Bool
+
+    func body(content: Content) -> some View {
+        let strings = Bundle.main.url(forResource: locale.identifier, withExtension: "lproj")
+            .flatMap(Bundle.init(url:)) ?? .main
+        content.navigationTitle(Text(verbatim: visible ? String(localized: title, bundle: strings) : ""))
+    }
+}
+
 extension View {
+    func pitchNavigationTitle(_ title: String.LocalizationValue, visible: Bool = true) -> some View {
+        modifier(PitchNavigationTitle(title: title, visible: visible))
+    }
+
     func pitchPage() -> some View {
         self
             .foregroundStyle(Color.pitchInk)
