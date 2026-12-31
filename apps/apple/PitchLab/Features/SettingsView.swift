@@ -141,7 +141,7 @@ struct SettingsView: View {
             }
         }
         .pitchListPage()
-        .navigationTitle("Settings")
+        .pitchNavigationTitle("Settings")
     }
 }
 

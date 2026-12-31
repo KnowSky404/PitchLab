@@ -30,9 +30,17 @@ struct MonitorView: View {
         .toolbar {
             if isStartingOrActive {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Stop microphone", systemImage: "stop.circle.fill", role: .destructive) { capture.stop() }
-                        .labelStyle(.iconOnly)
-                        .accessibilityIdentifier("monitor-stop")
+                    Button(role: .destructive) { capture.stop() } label: {
+                        if usesTopTabs {
+                            Label("Stop microphone", systemImage: "stop.circle.fill")
+                                .labelStyle(.titleAndIcon)
+                        } else {
+                            Label("Stop microphone", systemImage: "stop.circle.fill")
+                                .labelStyle(.iconOnly)
+                        }
+                    }
+                    .tint(Color.pitchNegative)
+                    .accessibilityIdentifier("monitor-stop")
                 }
             }
             ToolbarItemGroup(placement: .keyboard) {
@@ -88,57 +96,62 @@ struct MonitorView: View {
                 }
                 if MonitorSource.usesSyntheticFixture {
                     Text("Simulation • Microphone not used")
+                        .font(.footnote).foregroundStyle(Color.pitchMuted)
                         .accessibilityIdentifier("monitor-synthetic")
                 }
                 if capture.permissionPaused {
                     Text("Permission paused setup. Tap Start again to continue.")
                         .foregroundStyle(Color.pitchMuted)
                 }
-                Text(status).accessibilityIdentifier("monitor-status")
+                Text(status).font(.headline)
+                    .foregroundStyle(capture.monitor.phase == .denied || capture.monitor.phase == .interrupted
+                                     ? Color.pitchNegative : Color.pitchInk)
+                    .accessibilityIdentifier("monitor-status")
+                if isStartingOrActive {
+                    Text("Use Stop to end microphone monitoring.")
+                        .font(.footnote).foregroundStyle(Color.pitchMuted)
+                }
                 if capture.audioRestorationFailed {
                     Text("Microphone stopped, but the audio session could not be fully restored.")
                         .foregroundStyle(Color.pitchMuted)
                         .accessibilityIdentifier("monitor-audio-restoration")
                 }
                 if !isStartingOrActive {
-                    Button("Start microphone") { capture.start(player: player) }
-                        .buttonStyle(PitchActionStyle())
-                        .disabled(!visible || scene != .active || invalidTarget)
-                        .accessibilityIdentifier("monitor-start")
+                    Button { capture.start(player: player) } label: {
+                        Label("Start microphone", systemImage: "mic.fill")
+                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(PitchActionStyle(solid: true))
+                    .disabled(!visible || scene != .active || invalidTarget)
+                    .accessibilityIdentifier("monitor-start")
                 }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pitchPanel()
 
             if capture.monitor.phase == .monitoring {
                 VStack(alignment: .leading, spacing: 12) {
+                    Text("Live pitch").font(.headline).accessibilityAddTraits(.isHeader)
                     if let reading = capture.monitor.current {
-                        LabeledContent("Estimated pitch") {
-                            Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz")
-                                .monospacedDigit()
-                        }
-                        LabeledContent("Nearest note", value: reading.note.name)
+                        PitchMetricRow(title: "Estimated pitch",
+                                       value: Text("\(reading.frequencyHz, format: .number.precision(.fractionLength(1))) Hz"))
+                        PitchMetricRow(title: "Nearest note", value: Text(verbatim: reading.note.name))
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text("Nearest note"))
                             .accessibilityValue(Text(verbatim: reading.note.name))
                             .accessibilityIdentifier("monitor-nearest-note")
-                        LabeledContent("Pitch confidence") {
-                            Text(reading.confidence, format: .percent.precision(.fractionLength(0)))
-                                .monospacedDigit()
-                        }
-                        LabeledContent("Nearest-note error") {
-                            Text("\(reading.nearestErrorCents, format: .number.precision(.fractionLength(1))) cents")
-                                .monospacedDigit()
-                        }
+                        PitchMetricRow(title: "Pitch confidence",
+                                       value: Text(reading.confidence, format: .percent.precision(.fractionLength(0))))
+                        PitchMetricRow(title: "Nearest-note error",
+                                       value: Text("\(reading.nearestErrorCents, format: .number.precision(.fractionLength(1))) cents"))
                         guidance
                         if let error = reading.targetErrorCents {
-                            LabeledContent("Target error") {
-                                Text("\(error, format: .number.precision(.fractionLength(1))) cents")
-                                    .monospacedDigit()
-                            }
+                            PitchMetricRow(title: "Target error", value: Text("\(error, format: .number.precision(.fractionLength(1))) cents"))
                         } else if let start = capture.monitor.trace.lazy.compactMap(\.frequencyHz).first,
                                 let delta = try? Pitch.cents(actual: reading.frequencyHz, target: start) {
-                            LabeledContent("From first pitch") {
-                                Text("\(delta, format: .number.precision(.fractionLength(1))) cents")
-                            }
+                            PitchMetricRow(title: "From first pitch", value: Text("\(delta, format: .number.precision(.fractionLength(1))) cents"))
                         }
                     } else {
                         Text("No reliable pitch yet").foregroundStyle(Color.pitchMuted)
@@ -164,6 +177,7 @@ struct MonitorView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
+                Text("Optional pitch target").font(.headline).accessibilityAddTraits(.isHeader)
                 Text("Choose a note").font(.subheadline)
                 Picker("Choose a note", selection: noteSelection) {
                     Text("Custom").tag("")
@@ -174,8 +188,9 @@ struct MonitorView: View {
                 }
                 .pickerStyle(.menu)
                 .controlSize(.large)
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("monitor-note-picker")
-                field.textFieldStyle(.roundedBorder)
+                field.textFieldStyle(.roundedBorder).frame(minHeight: 44)
                 if invalidTarget { Text("Enter a target between 65 and 1000 Hz.").foregroundStyle(Color.pitchMuted) }
                 Text("Tolerance (cents)").font(.subheadline)
                 Picker("Tolerance (cents)", selection: $tolerance) {
@@ -186,6 +201,7 @@ struct MonitorView: View {
                 .pickerStyle(.menu)
                 .controlSize(.large)
                 .disabled(capture.monitor.targetHz == nil)
+                .frame(minHeight: 44)
                 if (65...1000).contains(anchor) {
                     Button("Use saved anchor: \(anchor, format: .number.precision(.fractionLength(2))) Hz") {
                         target = String(anchor)
@@ -199,6 +215,7 @@ struct MonitorView: View {
                         capture.setTarget(nil)
                     }
                     .controlSize(.large)
+                    .frame(minHeight: 44)
                     .accessibilityIdentifier("monitor-forget")
                 }
             }
@@ -296,10 +313,18 @@ struct MonitorTrace<Sample: PitchPlotSample>: View {
             }
             plot(reference: reference, span: span, origin: origin)
                 .frame(height: 96)
-            HStack {
-                Text("\(origin / 1000, format: .number.precision(.fractionLength(1))) s")
-                Spacer()
-                Text("\(origin / 1000 + 5, format: .number.precision(.fractionLength(1))) s")
+            let start = Text("\(origin / 1000, format: .number.precision(.fractionLength(1))) s")
+            let end = Text("\(origin / 1000 + 5, format: .number.precision(.fractionLength(1))) s")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    start.fixedSize(horizontal: true, vertical: false)
+                    Spacer()
+                    end.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    start
+                    end
+                }
             }
             .monospacedDigit()
             if let low = voiced.min(), let high = voiced.max() {
