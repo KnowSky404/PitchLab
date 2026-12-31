@@ -559,35 +559,71 @@ test("Home opens the latest completed assessment beyond the three most recent se
   await silent(page);
 });
 
-test("a filtered disclosure follows its row on Back and cannot revive a deleted selection", async ({
-  page,
-  context,
-}) => {
-  await seed(page, [round(1, 10, 700, 35, "assessment")]);
-  await page.setViewportSize({ width: 320, height: 568 });
-  await link(page, "Records").click();
-  const protocol = page.getByRole("combobox", { name: "Protocol" });
-  await protocol.selectOption("pitch-direction");
-  await page.locator("summary").press("Enter");
-  await expect(page.locator("details[open] tbody tr")).toHaveCount(20);
-  await link(page, "Settings").click();
-  await page.goBack();
-  await expect(protocol).toHaveValue("pitch-direction");
-  await expect(page.locator("details[open] tbody tr")).toHaveCount(20);
-  await page.setViewportSize({ width: 160, height: 420 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(160);
-  await link(page, "Settings").click();
-  const other = await context.newPage();
-  await other.goto("/history");
-  await other.locator("summary").click();
-  other.once("dialog", (d) => d.accept());
-  await other.getByRole("button", { name: "Delete session", exact: true }).click();
-  await expect(other.locator("summary")).toHaveCount(0);
-  await page.goBack();
-  await expect(protocol).toHaveValue("pitch-direction");
-  await expect(protocol.locator("option:checked")).toContainText("No records");
-  await expect(page.locator("details")).toHaveCount(0);
-  await link(page, "Home").click();
-  await expect(page.getByRole("button", { name: "Review assessment" })).toHaveCount(0);
-  await silent(page);
-});
+for (const notifications of [true, false]) {
+  test(`filtered disclosures on Back after deletion (notifications ${notifications})`, async ({
+    page,
+    context,
+  }) => {
+    if (!notifications)
+      await context.addInitScript(() =>
+        Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
+      );
+    await seed(page, [round(1, 10, 700, 35, "assessment")]);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await link(page, "Records").click();
+    const protocol = page.getByRole("combobox", { name: "Protocol" });
+    await protocol.selectOption("pitch-direction");
+    await page.locator("summary").press("Enter");
+    await expect(page.locator("details[open] tbody tr")).toHaveCount(20);
+    await link(page, "Settings").click();
+    await page.goBack();
+    await expect(protocol).toHaveValue("pitch-direction");
+    await expect(page.locator("details[open] tbody tr")).toHaveCount(20);
+    await page.setViewportSize({ width: 160, height: 420 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(160);
+    await link(page, "Settings").click();
+    const other = await context.newPage();
+    await other.goto("/history");
+    await other.locator("summary").click();
+    other.once("dialog", (d) => d.accept());
+    await other.getByRole("button", { name: "Delete session", exact: true }).click();
+    await expect(other.locator("summary")).toHaveCount(0);
+    await page.goBack();
+    await expect(protocol).toHaveValue("pitch-direction");
+    if (notifications) await expect(page.getByText(/History could not be verified/)).toBeVisible();
+    await expect(protocol.locator("option:checked")).toContainText(
+      notifications ? "Unverified" : "No records",
+    );
+    await expect(page.locator("details")).toHaveCount(0);
+    await link(page, "Home").click();
+    await expect(page.getByRole("button", { name: "Review assessment" })).toHaveCount(0);
+    await silent(page);
+  });
+}
+
+for (const move of [true, false]) {
+  test(`return from suggested interval waits for verified Home without stealing focus (move ${move})`, async ({
+    page,
+  }) => {
+    await seed(page, [round(1, 9)]);
+    const suggestion = advice(page).getByRole("link");
+    await suggestion.press("Enter");
+    await expect(page).toHaveURL(/direction\?level=/);
+    const resume = await holdRead(page, "readonly");
+    await page.goBack();
+    await expect(page.locator("body")).toHaveAttribute("data-held", "yes");
+    await expect(suggestion).toHaveCount(0);
+    const volume = page.getByRole("button", { name: "Volume", exact: true });
+    if (move) await volume.focus();
+    await resume();
+    await expect(suggestion).toBeVisible();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await expect(move ? volume : suggestion).toBeFocused();
+    await silent(page);
+  });
+}
