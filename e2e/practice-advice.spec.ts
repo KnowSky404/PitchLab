@@ -384,6 +384,7 @@ for (const newer of ["pending", "failed", "published"]) {
     await expect(page.getByRole("button", { name: "Higher", exact: true })).toBeEnabled();
     if (newer === "failed") await failRefresh(page);
     const resume = newer === "pending" ? await holdRead(page, "readonly", "newer") : undefined;
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await link(page, "Records").click();
     if (resume) await expect(page.locator("body")).toHaveAttribute("data-newer", "yes");
     else if (newer === "failed") await expect(page.getByRole("alert")).toContainText(/reload/i);

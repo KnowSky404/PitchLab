@@ -1,3 +1,4 @@
+import { ListeningTurn } from "./ListeningTurn";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { useData } from "../app/data";
@@ -15,7 +16,7 @@ import {
 } from "../domain/training/guidedNotes";
 import type { Mode } from "../domain/training/protocol";
 import { guided as c } from "../i18n/guidedNotes";
-import { t } from "../i18n/locale";
+import { t, tr } from "../i18n/locale";
 import { useGuidedNotes } from "./useGuidedNotes";
 
 const name = (midi: number) => note(midi).name;
@@ -91,30 +92,34 @@ export default function GuidedNotes() {
   const [mode, switchMode] = useState<Mode>("practice");
   const { screen, play, choose, stop } = useGuidedNotes(volume);
   const previewButton = useRef<HTMLButtonElement | null>(null);
-  const status = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = screen.kind === "block" ? screen.round.phase : screen.kind;
   const section = screen.kind === "block" ? (phase === "done" ? "done" : "active") : "setup";
   useLayoutEffect(() => {
-    if (section === "setup" && (!document.hasFocus() || document.activeElement?.closest("header")))
-      return;
-    if (section) heading.current?.focus();
+    if (!document.hasFocus() || document.activeElement?.closest("header")) return;
+    if (section !== "active") heading.current?.focus();
   }, [section]);
   useLayoutEffect(() => {
     if (phase === "setup" && previewButton.current) {
       if (document.activeElement === document.body) previewButton.current.focus();
       previewButton.current = null;
     }
-    if ((phase === "ready" || phase === "next") && document.activeElement === document.body)
-      status.current?.focus();
   }, [phase]);
   if (screen.kind === "block") {
     const r = screen.round;
     const next = phase === "next";
     const done = phase === "done";
     const last = r.mode === "practice" ? feedback(r) : null;
+    const response = last && (
+      <>
+        <strong>{last.target === last.choice ? t("回答正确") : t("回答错误")}</strong>
+        <p>
+          {c.target} {name(last.target)} · {c.choice} {name(last.choice)}
+        </p>
+      </>
+    );
     return (
-      <div className="stack narrow [&_button]:scroll-mb-24">
+      <div className="stack narrow" data-stage={done ? "result" : "focus"}>
         <h1 ref={heading} tabIndex={-1}>
           {done ? c.report : c.question}
         </h1>
@@ -123,70 +128,38 @@ export default function GuidedNotes() {
             {t("参考音辨音")} v{r.version} · {modeLabel(r.mode)} · {c.reference} · {setLabel(r.set)}{" "}
             · {t("主音量")} {r.volume}%
           </strong>
-          <div role="status" tabIndex={-1} ref={status}>
-            {!done && (
-              <h2>
-                {r.answers.length + Number(!next)} / {r.pairs.length}
-              </h2>
-            )}
-            {last ? (
-              <>
-                <strong>{last.target === last.choice ? t("回答正确") : t("回答错误")}</strong>
-                <p>
-                  {c.target} {name(last.target)} · {c.choice} {name(last.choice)}
-                </p>
-              </>
-            ) : (
-              !done && (
-                <p>
-                  {next
-                    ? t("答案已提交，准备下一题")
-                    : phase === "ready"
-                      ? t("播放完毕，请选择答案")
-                      : t("正在播放，请仔细听…")}
-                </p>
-              )
-            )}
-          </div>
           {done ? (
             <>
+              {response && <div role="status">{response}</div>}
               <Report round={r} />
-              <Button onClick={stop}>{c.reset}</Button>
-            </>
-          ) : next ? (
-            <Button onClick={() => play(r.set, "more")}>{t("播放下一题")}</Button>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-3">
-                {choices(r.set).map((midi) => (
-                  <Button
-                    key={midi}
-                    className="min-h-16 flex-1 text-xl"
-                    disabled={phase !== "ready"}
-                    onClick={() => choose(midi)}
-                  >
-                    {name(midi)}
-                  </Button>
-                ))}
-              </div>
-              {r.mode === "practice" && (
-                <Button
-                  variant="outline"
-                  disabled={phase !== "ready" || r.replays >= replayLimit}
-                  onClick={() => play(r.set, "more")}
-                >
-                  {t("重播")} · {r.replays}/{replayLimit}
-                </Button>
-              )}
-            </>
-          )}
-          {!done && (
-            <>
-              <Button variant="ghost" onClick={stop}>
-                {c.stop}
+              <small>{c.scope}</small>
+              <Button onClick={() => play(r.set, r.mode)}>
+                {r.mode === "practice"
+                  ? tr("再练一组", "Practice again")
+                  : tr("再次测评", "Repeat assessment")}
               </Button>
-              <small>{c.safety}</small>
+              <Button variant="outline" onClick={stop}>
+                {c.reset}
+              </Button>
             </>
+          ) : (
+            <ListeningTurn
+              conditions={
+                <>
+                  {r.answers.length + Number(!next)} / {r.pairs.length}
+                </>
+              }
+              ready={phase === "ready"}
+              options={choices(r.set)}
+              label={name}
+              choose={choose}
+              feedback={next && (response || t("答案已提交，准备下一题"))}
+              replay={r.mode === "practice" ? { count: r.replays, limit: replayLimit } : undefined}
+              play={() => play(r.set, "more")}
+              stop={stop}
+              stopLabel={c.stop}
+              safety={c.safety}
+            />
           )}
         </section>
       </div>
@@ -194,7 +167,7 @@ export default function GuidedNotes() {
   }
   const busy = screen.kind === "preview";
   return (
-    <div className="narrow stack [&_button]:scroll-mb-24">
+    <div data-stage="setup" className="narrow stack [&_button]:scroll-mb-24">
       <div>
         <h1 ref={heading} tabIndex={-1}>
           {t("参考音辨音")}

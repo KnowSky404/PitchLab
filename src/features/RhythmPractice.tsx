@@ -1,3 +1,4 @@
+import { ListeningTurn, PracticeAgain } from "./ListeningTurn";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button } from "../components/Button";
 import { useData } from "../app/data";
@@ -30,15 +31,16 @@ export function RhythmPractice<B extends RhythmBlock, C extends string>({
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
   useLayoutEffect(() => {
-    // A late setup must leave focus on a control the learner has already reached.
-    if (phase === "setup" && !document.hasFocus()) return;
-    if (phase === "done" || phase === "playing" || document.activeElement === document.body)
+    if (
+      (phase === "setup" || phase === "done") &&
+      document.hasFocus() &&
+      !document.activeElement?.closest("header")
+    )
       status.current?.focus();
   }, [phase]);
-
   if (screen.kind === "setup")
     return (
-      <div className="narrow stack">
+      <div data-stage="setup" className="narrow stack">
         <h1>{title}</h1>
         <section className="panel stack">
           <div role="status" ref={status} tabIndex={-1}>
@@ -69,67 +71,50 @@ export function RhythmPractice<B extends RhythmBlock, C extends string>({
   const ready = phase === "ready";
   const done = phase === "done";
   const result = feedback(block);
+  const conditions = (
+    <>
+      {t("练习")} v{block.version} · {block.index + 1} / {block.prompts.length} · {bpm} BPM ·{" "}
+      {t("主音量")} {block.volume}%
+    </>
+  );
+  const explanation = result && (
+    <>
+      <h2>
+        {result.correct ? t("回答正确") : t("回答错误")} · {c[result.choice]}
+      </h2>
+      {result.explanation}
+    </>
+  );
   return (
-    <div className="narrow stack [&_button]:scroll-mb-24">
+    <div className="narrow stack" data-stage={done ? "result" : "focus"}>
       <h1>{done ? rhythm.finished : c.question}</h1>
       <section className="panel stack">
-        <div ref={status} role="status" tabIndex={-1}>
-          <small>
-            {t("练习")} v{block.version} · {block.index + 1} / {block.prompts.length} · {bpm} BPM ·{" "}
-            {t("主音量")} {block.volume}%
-          </small>
-          {result ? (
-            <>
-              <h2>
-                {result.correct ? t("回答正确") : t("回答错误")} · {c[result.choice]}
-              </h2>
-              {result.explanation}
-            </>
-          ) : (
-            <p>{ready ? t("播放完毕，请选择答案") : t("正在播放，请仔细听…")}</p>
-          )}
-        </div>
         {done ? (
           <>
+            <div role="status" ref={status} tabIndex={-1}>
+              <small>{conditions}</small>
+              {explanation}
+            </div>
             <p>{c.caveat}</p>
-            <Button onClick={stop}>{rhythm.back}</Button>
+            <PracticeAgain play={play} />
+            <Button variant="outline" onClick={stop}>
+              {rhythm.back}
+            </Button>
           </>
         ) : (
-          <>
-            {result ? (
-              <Button onClick={play}>{t("播放下一题")}</Button>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-3">
-                  {choices.map((choice) => (
-                    <Button
-                      key={choice}
-                      className="min-h-16 flex-1"
-                      disabled={!ready}
-                      onKeyDown={(event) => {
-                        if (event.repeat && (event.key === "Enter" || event.key === " "))
-                          event.preventDefault();
-                      }}
-                      onClick={() => choose(choice)}
-                    >
-                      {c[choice]}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  disabled={!ready || block.replays >= replayLimit}
-                  onClick={play}
-                >
-                  {t("重播")} · {block.replays}/{replayLimit}
-                </Button>
-              </>
-            )}
-            <Button variant="ghost" onClick={stop}>
-              {rhythm.stop}
-            </Button>
-            <small>{rhythm.safety}</small>
-          </>
+          <ListeningTurn
+            conditions={conditions}
+            ready={ready}
+            options={choices}
+            label={(choice) => c[choice]}
+            choose={choose}
+            feedback={explanation}
+            replay={{ count: block.replays, limit: replayLimit }}
+            play={play}
+            stop={stop}
+            stopLabel={rhythm.stop}
+            safety={rhythm.safety}
+          />
         )}
       </section>
     </div>

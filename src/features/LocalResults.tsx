@@ -4,7 +4,7 @@ import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import { wilson } from "../domain/training/evidence";
 import { differences } from "../domain/training/comparison";
-import { t } from "../i18n/locale";
+import { t, tr } from "../i18n/locale";
 import { compare } from "../i18n/comparison";
 import { local as l } from "../i18n/localResults";
 import {
@@ -154,7 +154,17 @@ function Access({ action }: { action: ReturnType<typeof useLocalAction> }) {
   );
 }
 const noop = () => {};
-export function LocalSave({ snapshot, reset }: { snapshot?: Attempt; reset: () => void }) {
+export function LocalSave({
+  snapshot,
+  reset,
+  repeat,
+  nextVolume,
+}: {
+  snapshot?: Attempt;
+  reset: () => void;
+  repeat: () => void;
+  nextVolume: number;
+}) {
   const action = useLocalAction(noop);
   function preview(row: Attempt) {
     void action.run(async (signal) => {
@@ -208,6 +218,22 @@ export function LocalSave({ snapshot, reset }: { snapshot?: Attempt; reset: () =
         <p role="alert">{l.unavailable}</p>
       )}
       <LocalLink />
+      <Button
+        disabled={action.stage.type !== "idle"}
+        onClick={() => {
+          if (
+            window.confirm(
+              tr(
+                "开始新一组并放弃当前屏幕上的结果？本机已存记录不受影响。",
+                "Play another block and discard the on-screen result? Stored records will remain.",
+              ),
+            )
+          )
+            repeat();
+        }}
+      >
+        {tr("再来一组", "Repeat block")} · {t("主音量")} {nextVolume}%
+      </Button>
       <Button
         variant="outline"
         onClick={() => {

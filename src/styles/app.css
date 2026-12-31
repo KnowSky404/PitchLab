@@ -1782,3 +1782,106 @@ main:has([data-stage="focus"]) {
     padding: 6px;
   }
 }
+
+.turn-info {
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.turn-info :where(small) {
+  margin-bottom: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.turn-info > :where(div) {
+  color: var(--purple);
+}
+.answer-slots,
+.turn-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.answer-slots.stacked {
+  grid-auto-flow: row;
+}
+.answer-slots > :is(.btn, span) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: 10px 6px;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  color: var(--purple);
+  font-size: 1.1rem;
+}
+.answer-slots > :is(.btn:disabled, span) {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--bg);
+  border-color: var(--rule);
+}
+.turn-feedback {
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 16px;
+  line-height: 1.5;
+}
+.turn-feedback :is(p, small) {
+  line-height: 1.45;
+  color: var(--ink);
+}
+.turn-feedback :where(h2) {
+  font-size: 1.125rem;
+}
+.turn-feedback :where(svg) {
+  max-width: 360px;
+  margin-inline: auto;
+}
+.turn-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.turn-actions > .ghost {
+  grid-area: 1 / 1;
+}
+.turn-actions > :where(.btn) {
+  padding-inline: 4px;
+}
+@media (max-width: 480px) {
+  .turn-feedback {
+    padding: 10px;
+    font-size: 0.93rem;
+  }
+  .turn-feedback :where(h2) {
+    font-size: 1rem;
+  }
+  .turn-actions,
+  .answer-slots {
+    gap: 8px;
+  }
+  .turn-actions > :where(.btn) {
+    font-size: 0.9rem;
+  }
+  .answer-slots > :is(.btn, span) {
+    font-size: 1rem;
+    min-height: 50px;
+  }
+}
+@media (max-width: 307px) {
+  .turn-actions,
+  .answer-slots {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+  [data-stage] :is(fieldset, label, input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-stage] .toggle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

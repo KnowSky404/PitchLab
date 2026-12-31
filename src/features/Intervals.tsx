@@ -1,3 +1,4 @@
+import { ListeningTurn, PracticeAgain } from "./ListeningTurn";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
@@ -39,19 +40,16 @@ export default function Intervals() {
   const status = useRef<HTMLDivElement>(null);
   const phase = screen.kind === "setup" ? "setup" : screen.block.phase;
   useLayoutEffect(() => {
-    if (phase === "setup" && (!document.hasFocus() || document.activeElement?.closest("header")))
-      return;
     if (
-      phase === "setup" ||
-      phase === "playing" ||
-      phase === "done" ||
-      document.activeElement === document.body
+      (phase === "setup" || phase === "done") &&
+      document.hasFocus() &&
+      !document.activeElement?.closest("header")
     )
       status.current?.focus();
   }, [phase]);
   if (screen.kind === "setup")
     return (
-      <div className="narrow stack [&_button]:scroll-mb-24">
+      <div data-stage="setup" className="narrow stack [&_button]:scroll-mb-24">
         <h1>{t("音程辨认练习")}</h1>
         <section className="panel stack">
           <div role="status" tabIndex={-1} ref={status}>
@@ -112,73 +110,59 @@ export default function Intervals() {
   const result = rules.feedback(block);
   const ready = phase === "ready";
   const done = phase === "done";
+  const conditions = (
+    <>
+      {t("练习")} v{block.version} · {c[size]} · {block.index + 1} / {block.prompts.length} ·{" "}
+      {t("主音量")} {block.volume}%
+    </>
+  );
+  const explanation = result && (
+    <>
+      <h2>
+        {result.correct ? t("回答正确") : t("回答错误")} · {c[result.target]}
+      </h2>
+      <p>
+        {result.semitones} {c.steps} · {result.semitones * 100} {t("音分")}
+      </p>
+      {!result.correct && (
+        <p>
+          {c.picked} · {c[result.choice]}
+        </p>
+      )}
+      <Diagram semitones={result.semitones} />
+    </>
+  );
   return (
-    <div className="narrow stack [&_button]:scroll-mb-24">
+    <div className="narrow stack" data-stage={done ? "result" : "focus"}>
       <h1>{done ? common.finished : c.question}</h1>
       <section className="panel stack">
-        <div role="status" ref={status} tabIndex={-1}>
-          <small>
-            {t("练习")} v{block.version} · {c[size]} · {block.index + 1} / {block.prompts.length} ·{" "}
-            {t("主音量")} {block.volume}%
-          </small>
-          {result ? (
-            <>
-              <h2>
-                {result.correct ? t("回答正确") : t("回答错误")} · {c[result.target]}
-              </h2>
-              <p>
-                {result.semitones} {c.steps} · {result.semitones * 100} {t("音分")}
-              </p>
-              {!result.correct && (
-                <p>
-                  {c.picked} · {c[result.choice]}
-                </p>
-              )}
-              <Diagram semitones={result.semitones} />
-            </>
-          ) : (
-            <p>{ready ? t("播放完毕，请选择答案") : t("正在播放，请仔细听…")}</p>
-          )}
-        </div>
         {done ? (
           <>
+            <div role="status" ref={status} tabIndex={-1}>
+              <small>{conditions}</small>
+              {explanation}
+            </div>
             <p>{c.cue}</p>
-            <Button onClick={stop}>{common.back}</Button>
+            <PracticeAgain play={play} />
+            <Button variant="outline" onClick={stop}>
+              {common.back}
+            </Button>
           </>
         ) : (
-          <>
-            {result ? (
-              <Button onClick={play}>{t("播放下一题")}</Button>
-            ) : (
-              <>
-                <div className="grid gap-3">
-                  {block.choices.map((key) => (
-                    <Button
-                      key={key}
-                      disabled={!ready}
-                      onKeyDown={(e) => {
-                        if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
-                      }}
-                      onClick={() => choose(key)}
-                    >
-                      {c[key]} · {steps[key]} {c.steps}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  disabled={!ready || block.replays >= replayLimit}
-                  onClick={play}
-                >
-                  {t("重播")} · {block.replays}/{replayLimit}
-                </Button>
-              </>
-            )}
-            <Button variant="ghost" onClick={stop}>
-              {common.stop}
-            </Button>
-            <small>{common.safety}</small>
-          </>
+          <ListeningTurn
+            stacked
+            conditions={conditions}
+            ready={ready}
+            options={block.choices}
+            label={(choice) => `${c[choice]} · ${steps[choice]} ${c.steps}`}
+            choose={choose}
+            feedback={explanation}
+            replay={{ count: block.replays, limit: replayLimit }}
+            play={play}
+            stop={stop}
+            stopLabel={common.stop}
+            safety={common.safety}
+          />
         )}
       </section>
     </div>

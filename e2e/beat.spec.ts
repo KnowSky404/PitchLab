@@ -6,7 +6,7 @@ import { quickBack } from "./quickBack";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const begin = (page: Page) => page.getByRole("button", { name: /Start and play/ });
-const overview = (page: Page) => page.getByRole("link", { name: "Home", exact: true });
+const overview = (page: Page) => page.getByRole("link", { name: "Exit to Home", exact: true });
 
 test.beforeEach(async ({ page }) => muteAndObserve(page));
 

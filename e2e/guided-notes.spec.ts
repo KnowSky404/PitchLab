@@ -152,7 +152,7 @@ test("stop, background, volume, suspended output and route exit discard incomple
       );
     }
     if (cause === "route") {
-      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await page.getByRole("link", { name: "Exit to Home", exact: true }).click();
       await openTrain(page);
       await page.getByRole("link", { name: "Guided note identification" }).click();
     } else await expect(main).toContainText(`Unanswered · ${cause === "hidden" ? 7 : 8}`);
@@ -239,7 +239,7 @@ test("immediate Back cancels pending unlock even if the destination had no time 
   await page.goto("/notes");
   await start(page).click();
   await expect(button(page, "E4")).toBeDisabled();
-  await quickBack(page.getByRole("link", { name: "Home", exact: true }), "/", "/notes");
+  await quickBack(page.getByRole("link", { name: "Exit to Home", exact: true }), "/", "/notes");
   await page.evaluate(() => (window as unknown as { release: () => void }).release());
   await expect(start(page)).toBeEnabled();
   expect((await capture(page)).tones).toEqual([]);

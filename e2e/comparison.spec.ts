@@ -181,6 +181,7 @@ test("interruptions retire the block even between pairs and while awaiting a cho
         await page.getByRole("slider").press("ArrowRight");
         await button(page, "Volume").click();
       } else if (cause === "navigation") {
+        await page.getByRole("link", { name: "Exit to Home" }).click();
         await openTrain(page);
         await page.getByRole("link", { name: "Tone Explorer" }).click();
         await page.getByRole("link", { name: "Try pitch and amplitude" }).click();
