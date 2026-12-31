@@ -55,7 +55,19 @@ function DeletePreview({
     // Keep the panel non-modal. Safari pointer activation and clicks on
     // blank areas can blur Cancel without supplying a relatedTarget.
     const outside = (event: Event) => {
-      if (!event.composedPath().includes(panel)) cancelPreview(token);
+      if (event.composedPath().includes(panel) || !cancelPreview(token)) return;
+      // Let the browser move focus first. A blank click leaves it on the body,
+      // but a new control or a replacement preview owns its own focus.
+      requestAnimationFrame(() => {
+        const focused = document.activeElement;
+        if (
+          trigger.isConnected &&
+          !document.hidden &&
+          (focused === document.body || (!panel.isConnected && panel.contains(focused)))
+        ) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !cancelPreview(token)) return;

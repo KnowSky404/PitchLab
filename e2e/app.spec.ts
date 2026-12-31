@@ -214,29 +214,55 @@ test("changing volume stops measurement and stores the reason", async ({ page: p
   expect(s.volume).toBe(35);
   expect(s.volumeChange?.to).toBe(36);
 });
-test("quota rejection surfaces a warning and does not fabricate history", async ({ page: p }) => {
-  await p.addInitScript(() => {
-    IDBObjectStore.prototype.put = () => {
-      throw new DOMException("full", "QuotaExceededError");
-    };
-  });
-  await p.setViewportSize({ width: 375, height: 812 });
-  await p.goto("/direction");
-  const header = p.locator("header");
-  await expect(header).toBeVisible();
-  const original = await header.boundingBox();
-  await button(p, "开始练习").click();
-  await expect(button(p, "更高")).toBeEnabled();
-  await expect(p.getByRole("alert")).toContainText("空间不足");
-  expect(await header.boundingBox()).toEqual(original);
-  const answer = await button(p, "更高").boundingBox();
-  await button(p, "关闭提示").click();
-  await expect(p.getByRole("alert")).toHaveCount(0);
-  expect(await button(p, "更高").boundingBox()).toEqual(answer);
-  expect(await header.boundingBox()).toEqual(original);
-  await p.getByText("训练记录", { exact: true }).click();
-  await expect(p.getByText("暂无训练记录")).toBeVisible();
-});
+for (const width of [320, 375]) {
+  for (const assessment of [false, true]) {
+    test(`quota rejection keeps answer and Next reachable without fabricating history (${width}, ${assessment ? "assessment" : "practice"})`, async ({
+      page: p,
+    }) => {
+      await p.addInitScript(() => {
+        IDBObjectStore.prototype.put = () => {
+          throw new DOMException("full", "QuotaExceededError");
+        };
+      });
+      await p.setViewportSize({ width, height: width === 320 ? 568 : 812 });
+      await p.goto("/direction");
+      const header = p.locator("header");
+      await expect(header).toBeVisible();
+      const original = await header.boundingBox();
+      if (assessment) await button(p, "测评模式").click();
+      await button(p, assessment ? "开始测评" : "开始练习").click();
+      const warning = p.getByRole("alert");
+      const reachable = async (name: string) => {
+        const control = button(p, name);
+        await expect(control).toBeEnabled();
+        await expect(warning).toContainText("空间不足");
+        await expect(warning).toBeVisible();
+        expect(await header.boundingBox()).toEqual(original);
+        expect(
+          await control.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) =>
+              el.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+            );
+          }),
+        ).toBe(true);
+        return control;
+      };
+      await reachable("更低");
+      await (await reachable("更高")).click();
+      await (await reachable("播放下一题")).click();
+      await expect(p.getByText(assessment ? "第 2 / 20 题" : "第 2 / 10 题")).toBeVisible();
+      const higher = await reachable("更高");
+      const answer = await higher.boundingBox();
+      await button(p, "关闭提示").click();
+      await expect(warning).toHaveCount(0);
+      expect(await higher.boundingBox()).toEqual(answer);
+      expect(await header.boundingBox()).toEqual(original);
+      await p.getByText("训练记录", { exact: true }).click();
+      await expect(p.getByText("暂无训练记录")).toBeVisible();
+    });
+  }
+}
 test("English preference persists across routes and mobile widths", async ({ page: p }) => {
   await p.goto("/settings");
   await p.getByLabel(/Language/).selectOption("en");

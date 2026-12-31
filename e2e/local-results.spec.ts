@@ -324,6 +324,13 @@ test("outside pointer, body Escape and a second destructive target retire the ol
   await expect(dialog).toContainText(gain.attemptId);
   await page.mouse.click(2, 10);
   await expect(dialog).toHaveCount(0);
+  await expect(block).toBeFocused();
+  await block.click();
+  const mode = page.getByRole("combobox", { name: "Session mode" });
+  await mode.focus();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await expect(mode).toBeFocused();
   await block.click();
   await button(page, "Cancel this action").blur();
   await page.keyboard.press("Escape");
