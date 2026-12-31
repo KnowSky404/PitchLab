@@ -10,9 +10,9 @@ final class ComparisonTests: XCTestCase {
         let app = XCUIApplication()
         let id = UUID().uuidString
         app.launchEnvironment["PITCHLAB_TEST_HISTORY"] = id
-        app.launchArguments = ["-language", language, "-volume", "0.35", "--pitchlab-silent-direction=" + id,
+        app.launchArguments = ["-language", language, "-appearance", language == "zh-Hans" ? "dark" : "light", "-volume", "0.35", "--pitchlab-silent-direction=" + id,
                                "--pitchlab-silent-comparison=" + id]
-        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         if hold { app.launchArguments.append("--pitchlab-wait-for-stop=" + id) }
         app.launch()
         guard app.staticTexts["silent-direction-" + id].waitForExistence(timeout: 10) else {
@@ -29,10 +29,20 @@ final class ComparisonTests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, up: Bool = true) {
-        for _ in 0..<10 where !element.isHittable {
-            if up { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        func visible() -> Bool {
+            guard element.isHittable else { return false }
+            let home = primaryTab(app, "home")
+            let bottom = home.exists && home.frame.midY > app.frame.midY ? home.frame.minY : app.frame.maxY
+            return element.frame.midY < bottom - 4
         }
-        XCTAssertTrue(element.isHittable)
+        for _ in 0..<30 where !visible() {
+            if element.exists {
+                if element.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            } else if up { app.swipeUp(velocity: .slow) }
+            else { app.swipeDown(velocity: .slow) }
+        }
+        XCTAssertTrue(visible(), element.identifier)
     }
 
     private func capture(_ name: String) {
@@ -44,11 +54,7 @@ final class ComparisonTests: XCTestCase {
 
 
     private func reach(_ item: XCUIElement, _ app: XCUIApplication) {
-        for _ in 0..<10 where !item.isHittable {
-            if item.exists && item.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
-            else { app.swipeUp(velocity: .slow) }
-        }
-        XCTAssertTrue(item.isHittable, item.identifier)
+        reveal(item, in: app)
     }
 
     private func action(_ id: String, _ app: XCUIApplication) {
@@ -177,6 +183,130 @@ final class ComparisonTests: XCTestCase {
         XCTAssertTrue(app.buttons["compare-start"].waitForExistence(timeout: 8))
     }
 
+    func testA2ComparisonFocusGeometryAndStop() throws {
+        for assessment in [false, true] {
+            let app = try launch("en")
+            let home = primaryTab(app, "home")
+            open(app)
+            if assessment {
+                let gain = app.buttons["compare-gain"]
+                reveal(gain, in: app)
+                gain.tap()
+                let mode = app.buttons["compare-assessment"]
+                reveal(mode, in: app)
+                mode.tap()
+            }
+            let start = app.buttons["compare-start"]
+            reveal(start, in: app)
+            capture(assessment ? "A2-assessment-setup" : "A2-practice-setup")
+            start.tap()
+            let answer = app.buttons["compare-first"]
+            let other = app.buttons["compare-second"]
+            let result = app.staticTexts["compare-result"]
+            let progress = app.descendants(matching: .any)["compare-progress"].firstMatch
+            let feedback = app.descendants(matching: .any)["compare-feedback-1"].firstMatch
+            XCTAssertTrue(answer.wait(for: \.isEnabled, toEqual: true, timeout: 8))
+            XCTAssertTrue(answer.isHittable)
+            XCTAssertGreaterThanOrEqual(answer.frame.height, 44)
+            XCTAssertFalse(home.exists)
+            XCTAssertFalse(feedback.exists)
+            XCTAssertFalse(result.exists)
+            XCTAssertTrue(progress.label.contains(assessment ? "1 / 24" : "1 / 12"))
+            XCTAssertEqual(app.buttons["compare-replay"].exists, !assessment)
+            let before = answer.frame
+            let beforeOther = other.frame
+            capture(assessment ? "A2-assessment-ready" : "A2-practice-ready")
+            answer.doubleTap()
+            let next = app.buttons["compare-next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            XCTAssertTrue(next.isHittable)
+            XCTAssertTrue(answer.exists)
+            XCTAssertFalse(answer.isEnabled)
+            XCTAssertTrue(other.exists)
+            XCTAssertFalse(other.isEnabled)
+            XCTAssertEqual(answer.frame.midY, before.midY, accuracy: 8)
+            XCTAssertEqual(other.frame.midY, beforeOther.midY, accuracy: 8)
+            XCTAssertEqual(feedback.exists, !assessment)
+            XCTAssertFalse(home.exists)
+            XCTAssertFalse(result.exists)
+            XCTAssertFalse(progress.label.contains("Correct"))
+            XCTAssertFalse(progress.label.contains("Incorrect"))
+            XCTAssertTrue(progress.label.contains(assessment ? "1 / 24" : "1 / 12"))
+            capture(assessment ? "A2-assessment-submitted" : "A2-practice-feedback")
+            let stop = app.buttons["compare-stop"]
+            reveal(stop, in: app)
+            stop.tap()
+            let missing = app.staticTexts["compare-missing"]
+            XCTAssertTrue(missing.waitForExistence(timeout: 5))
+            XCTAssertTrue(missing.label.contains(assessment ? "23" : "11"))
+            XCTAssertTrue(home.waitForExistence(timeout: 5))
+            XCTAssertFalse(answer.exists)
+            XCTAssertFalse(feedback.exists)
+            XCTAssertFalse(result.exists)
+            XCTAssertFalse(app.buttons["records-read"].exists)
+            app.terminate()
+        }
+    }
+
+    func testA2ComparisonIPadRotation() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad rotation only")
+        let original = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = original }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = try launch("en")
+        defer { app.terminate() }
+        open(app)
+        let start = app.buttons["compare-start"]
+        reveal(start, in: app)
+        start.tap()
+        let answer = app.buttons["compare-first"]
+        let other = app.buttons["compare-second"]
+        let replay = app.buttons["compare-replay"]
+        let next = app.buttons["compare-next"]
+        let progress = app.descendants(matching: .any)["compare-progress"].firstMatch
+        let home = primaryTab(app, "home")
+        XCTAssertTrue(answer.wait(for: \.isEnabled, toEqual: true, timeout: 8))
+        XCTAssertTrue(progress.label.contains("1 / 12"))
+        XCTAssertTrue(replay.label.contains("0/32"))
+        XCTAssertFalse(home.exists)
+        capture("A2-pad-landscape")
+        func rotate(_ orientation: UIDeviceOrientation, portrait: Bool, target: XCUIElement) {
+            XCUIDevice.shared.orientation = orientation
+            let predicate = NSPredicate { _, _ in
+                (portrait ? app.frame.height > app.frame.width : app.frame.width > app.frame.height)
+                    && target.isHittable
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: 8), .completed)
+            var old = target.frame
+            for _ in 0..<8 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                let frame = target.frame
+                if old == frame { break }
+                old = frame
+            }
+        }
+        rotate(.portrait, portrait: true, target: answer)
+        XCTAssertTrue(answer.isEnabled)
+        XCTAssertTrue(other.isEnabled)
+        XCTAssertTrue(progress.label.contains("1 / 12"))
+        XCTAssertTrue(replay.label.contains("0/32"))
+        XCTAssertFalse(home.exists)
+        capture("A2-pad-portrait")
+        answer.tap()
+        let feedback = app.descendants(matching: .any)["compare-feedback-1"].firstMatch
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5))
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        rotate(.landscapeLeft, portrait: false, target: next)
+        XCTAssertFalse(answer.isEnabled)
+        XCTAssertTrue(feedback.exists)
+        XCTAssertTrue(progress.label.contains("1 / 12"))
+        XCTAssertFalse(home.exists)
+        capture("A2-pad-feedback")
+        app.buttons["compare-stop"].tap()
+        XCTAssertTrue(app.staticTexts["compare-missing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(home.waitForExistence(timeout: 5))
+    }
+
     func testPitchPracticeFromTraining() throws {
         let app = try launch("zh-Hans")
         tab(app, id: "training", title: "训练")
@@ -237,6 +367,7 @@ final class ComparisonTests: XCTestCase {
         app.buttons["compare-assessment"].tap()
         XCTAssertFalse(app.buttons["compare-difference"].exists)
         capture("GainSetup")
+        reveal(app.buttons["compare-start"], in: app)
         app.buttons["compare-start"].tap()
         let answer = app.buttons["compare-first"]
         let next = app.buttons["compare-next"]
