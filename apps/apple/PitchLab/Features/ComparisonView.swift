@@ -29,15 +29,21 @@ private struct ComparisonView: View {
     @Environment(TonePlayer.self) private var player
     @Environment(\.scenePhase) private var scene
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(PracticeFocus.self) private var focus: PracticeFocus?
     @Environment(\.dynamicTypeSize) private var type
     @AppStorage("volume") private var volume = 0.35
     @State private var session = ComparisonSession()
     @State private var visible = false
+    @State private var focusID = UUID()
     private var gain: Bool { (session.round?.exercise ?? session.exercise) == .gain }
     private var mode: Round.Mode { session.round?.mode ?? session.mode }
     @AccessibilityFocusState private var focused: Bool
+    @AccessibilityFocusState private var feedbackFocused: Bool
 
     private var usesTopTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
+    private var activeRound: Bool { session.round != nil && session.round?.phase != .done }
+    private var pinsControls: Bool { activeRound && height != .compact && !type.isAccessibilitySize }
     private var title: Text { copy("Pitch and amplitude") }
     private var task: Text { gain ? copy("Digital amplitude") : copy("Pitch with varying gain") }
     private var question: Text {
@@ -59,12 +65,14 @@ private struct ComparisonView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if usesTopTabs { title.font(.title.bold()).accessibilityAddTraits(.isHeader) }
+                if usesTopTabs && !activeRound { title.font(.title.bold()).accessibilityAddTraits(.isHeader) }
                 if let round = session.round {
                     if let report = round.report {
                         result(round, report)
                     } else {
                         active(round)
+                        if !pinsControls { focusActions(round, stacked: true) }
+                        warning.font(.footnote).foregroundStyle(Color.pitchMuted)
                     }
                 } else {
                     setup
@@ -75,17 +83,36 @@ private struct ComparisonView: View {
             .frame(maxWidth: .infinity)
         }
         .id(session.round?.phase == .done ? 2 : session.round == nil ? 0 : 1)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsControls, let round = session.round {
+                VStack(spacing: 0) {
+                    Divider().overlay(Color.pitchRule)
+                    focusActions(round, stacked: type >= .xxLarge)
+                        .padding(.horizontal, 20).padding(.vertical, 10)
+                        .frame(maxWidth: 620).frame(maxWidth: .infinity)
+                }
+                .background(Color.pitchSurface)
+            }
+        }
         .pitchPage()
-        .navigationTitle(usesTopTabs ? Text(verbatim: "") : title)
+        .navigationTitle(usesTopTabs && !activeRound ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { visible = true; refresh() }
+        .navigationBarBackButtonHidden(activeRound)
+        .onAppear { visible = true; refresh(); updateFocus() }
+        .onChange(of: activeRound) { updateFocus() }
         .onChange(of: scene) { refresh() }
         .onChange(of: volume) { refresh() }
-        .onChange(of: session.revision) { focused = true }
+        .onChange(of: session.revision) { if !activeRound { focused = true } }
         .onDisappear {
             visible = false
+            focus?.release(focusID)
             session.leave()
         }
+    }
+
+    private func updateFocus() {
+        if visible && activeRound { focus?.acquire(focusID) }
+        else { focus?.release(focusID) }
     }
 
     private func refresh() {
@@ -100,14 +127,15 @@ private struct ComparisonView: View {
             refresh()
             session.send(action, from: token)
         } label: {
-            text.font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+            text.font(.headline).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(PitchActionStyle(role: primary ? .primary : .secondary))
+        .buttonStyle(PitchActionStyle(role: primary ? .primary : .secondary, solid: true))
         .accessibilityIdentifier("compare-" + id)
     }
 
     private var layout: AnyLayout {
-        type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        type.isAccessibilitySize || type >= .xxLarge ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
     }
 
     private func option(_ label: Text, _ id: String, selected: Bool, action: ComparisonSession.Action) -> some View {
@@ -174,20 +202,24 @@ private struct ComparisonView: View {
             question.font(.title3.bold())
             (mode == .practice ? copy("12 pairs. Replay up to 32 times before answering. Feedback after each answer.")
                                : copy("24 pairs. Listen once per pair. Feedback appears only at the end."))
+            Group {
+                hint
+                limits
+                warning
+                Text("Save only after a complete block. No automatic storage or sync.", tableName: "ComparisonFiles")
+            }
+            .font(.footnote).foregroundStyle(Color.pitchMuted)
             if let percent = session.percent {
                 control(Text("\(copy("Start and play")) · \(percent)%"), "start", .start)
             } else {
                 copy("Check the reference level in Settings.").foregroundStyle(Color.pitchNegative)
             }
-            Text("Save only after a complete block. No automatic storage or sync.", tableName: "ComparisonFiles")
-                .font(.footnote).foregroundStyle(Color.pitchMuted)
         }
         .disabled(busy)
         if busy {
             control(copy("Playing… Stop example"), "stop-demo", .stop, primary: false)
         }
         ComparisonFilesLink().disabled(busy)
-        hint
         VStack(alignment: .leading, spacing: 10) {
             copy("Examples · unscored").font(.headline)
             control(copy("Same A4 · second peak larger"), "demo-gain", .demo(.gain), primary: false)
@@ -197,8 +229,6 @@ private struct ComparisonView: View {
             }
         }
         .disabled(busy)
-        limits.font(.footnote).foregroundStyle(Color.pitchMuted)
-        warning.font(.footnote).foregroundStyle(Color.pitchMuted)
     }
 
     private func choice(_ key: Round.Choice) -> Text {
@@ -217,33 +247,45 @@ private struct ComparisonView: View {
     }
 
     @ViewBuilder private func active(_ round: Round) -> some View {
-        let next = round.phase == .next
-        let number = round.answered + (next ? 0 : 1)
-        question.font(.title2.bold()).accessibilityAddTraits(.isHeader)
-        conditions(round).font(.subheadline).foregroundStyle(Color.pitchMuted)
-        VStack(alignment: .leading, spacing: 16) {
-            let status = round.phase == .playing ? copy("Playing…") : next ? copy("Answered") : copy("Choose your answer")
-            Text("\(number) / \(round.count) · \(status)")
-                .font(.headline).accessibilityFocused($focused)
-                .accessibilityIdentifier("compare-progress")
-            if next {
-                if let response = round.feedback { feedback(response) }
+        let number = round.answered + (round.phase == .next ? 0 : 1)
+        ComparisonPrompt(progress: Text("\(number) / \(round.count) · \(conditions(round))"),
+                         question: question, phase: round.phase, assessment: round.mode == .assessment)
+        layout {
+            control(choice(.first), "first", .answer(.first), primary: false)
+            control(choice(.second), "second", .answer(.second), primary: false)
+        }
+        .disabled(round.phase != .answer)
+        if round.mode == .practice, let response = round.feedback {
+            feedback(response)
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).pitchPanel()
+                .accessibilityFocused($feedbackFocused).onAppear { feedbackFocused = true }
+        }
+    }
+
+    private func focusActions(_ round: Round, stacked: Bool) -> some View {
+        let token = session.revision
+        let arrangement = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+        return arrangement {
+            Button {
+                guard visible, scene == .active else { return }
+                refresh()
+                session.send(.stop, from: token)
+            } label: {
+                copy("Stop block").font(.headline).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.pitchNegative)
+            .accessibilityIdentifier("compare-stop")
+            if round.phase == .next {
                 control(copy("Play next pair"), "next", .more)
-            } else {
-                layout {
-                    control(choice(.first), "first", .answer(.first))
-                    control(choice(.second), "second", .answer(.second))
-                }
-                .disabled(round.phase != .answer)
-                if round.mode == .practice {
-                    control(Text("\(copy("Replay")) · \(round.replays)/32"), "replay", .more, primary: false)
-                        .disabled(!round.canReplay)
-                }
+            } else if round.mode == .practice {
+                control(Text("\(copy("Replay")) · \(round.replays)/32"), "replay", .more, primary: false)
+                    .disabled(!round.canReplay)
+            } else if !stacked {
+                Color.clear.frame(height: 50).frame(maxWidth: .infinity).accessibilityHidden(true)
             }
         }
-        .padding(18).pitchPanel()
-        control(copy("Stop block"), "stop", .stop, primary: false)
-        warning.foregroundStyle(Color.pitchMuted)
     }
 
     private func feedback(_ response: Round.Response, reviewing: Bool = false) -> some View {
@@ -251,6 +293,7 @@ private struct ComparisonView: View {
         let hz = FloatingPointFormatStyle<Double>().precision(.fractionLength(2))
         return VStack(alignment: .leading, spacing: 6) {
             Text("\(response.number) · \(response.correct ? copy("Correct") : copy("Incorrect"))").font(.headline)
+                .foregroundStyle(response.correct ? Color.pitchPositive : Color.pitchNegative)
             if reviewing {
                 let responseTitle = Text("Your answer", tableName: "ComparisonFiles")
                 Text("\(responseTitle) · \(choice(response.choice)) · \(response.ms, format: hz) ms")
@@ -279,25 +322,36 @@ private struct ComparisonView: View {
         }
     }
 
+    private func statistic(_ row: Round.Statistic, index: Int) -> some View {
+        let pct = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(1))
+        return VStack(alignment: .leading, spacing: 6) {
+            label(row.group).font(.headline)
+            Text("\(row.correct)/\(row.count) · \(row.accuracy, format: pct) · \(row.low, format: pct)–\(row.high, format: pct)")
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("compare-stat-\(index)")
+    }
+
     @ViewBuilder private func result(_ round: Round, _ report: [Round.Statistic]) -> some View {
         copy("Block results").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("compare-result").accessibilityFocused($focused)
         conditions(round).font(.headline)
-        if let last = round.feedback { feedback(last).padding(16).pitchPanel() }
         copy("Correct / trials · accuracy · 95% Wilson limits. Descriptive only, assuming independent trials with constant accuracy.")
             .font(.subheadline).foregroundStyle(Color.pitchMuted)
-        let pct = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(1))
-        ForEach(report.indices, id: \.self) { index in
-            let row = report[index]
-            VStack(alignment: .leading, spacing: 6) {
-                label(row.group).font(.headline)
-                Text("\(row.correct)/\(row.count) · \(row.accuracy, format: pct) · \(row.low, format: pct)–\(row.high, format: pct)")
-                    .monospacedDigit()
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("compare-stat-\(index)")
-            Divider()
+        if let overall = report.first {
+            statistic(overall, index: 0)
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).pitchPanel()
         }
+        limits.font(.footnote).foregroundStyle(Color.pitchMuted)
+        if let row = session.snapshot {
+            ComparisonPanel(result: row).id(row.id)
+                .padding(16).pitchPanel()
+        } else {
+            Text("Record unavailable. You can still review this result.", tableName: "ComparisonFiles")
+        }
+        control(copy("Back to setup"), "reset", .reset, primary: false)
+        if let last = round.feedback { feedback(last).padding(16).pitchPanel() }
         DisclosureGroup {
             ForEach(round.completed ?? [], id: \.number) { response in
                 feedback(response, reviewing: true).padding(.vertical, 8)
@@ -307,13 +361,49 @@ private struct ComparisonView: View {
             copy("Review pairs").frame(minHeight: 44)
                 .accessibilityIdentifier("compare-review")
         }
-        hint
-        limits
-        if let row = session.snapshot {
-            ComparisonPanel(result: row).id(row.id)
-        } else {
-            Text("Record unavailable. You can still review this result.", tableName: "ComparisonFiles")
+        ForEach(report.indices.dropFirst(), id: \.self) { index in
+            statistic(report[index], index: index)
+            Divider()
         }
-        control(copy("Back to setup"), "reset", .reset)
+        hint
+    }
+}
+
+/// Presentation follows the comparison protocol's own phase. The assessment
+/// progress never receives actual answer or accuracy data from the round.
+private struct ComparisonPrompt: View {
+    let progress: Text
+    let question: Text
+    let phase: ComparisonRound.Phase
+    let assessment: Bool
+    @AccessibilityFocusState private var focused: Bool
+
+    private func copy(_ key: LocalizedStringKey) -> Text { Text(key, tableName: "Comparison") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            progress.font(.subheadline.weight(.semibold)).foregroundStyle(Color.pitchMuted)
+            VStack(spacing: 10) {
+                Image(systemName: "headphones").font(.title2)
+                    .foregroundStyle(Color.pitch).accessibilityHidden(true)
+                ZStack {
+                    copy("Playing…").hidden().accessibilityHidden(true)
+                    copy("Answered").hidden().accessibilityHidden(true)
+                    copy("Choose your answer").hidden().accessibilityHidden(true)
+                    copy(phase == .playing ? "Playing…" : phase == .next ? "Answered" : "Choose your answer")
+                }
+                .font(.subheadline.weight(.medium)).foregroundStyle(Color.pitchMuted)
+                question.font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(18).pitchPanel()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("compare-progress")
+        .accessibilityFocused($focused)
+        .onChange(of: phase, initial: true) {
+            if phase != .next || assessment { focused = true }
+        }
     }
 }
