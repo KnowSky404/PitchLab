@@ -14,7 +14,7 @@ Use four icon-first destinations in this order. Provide localized names, selecte
 
 | Destination and native symbol | Canonical contents and existing Web addresses |
 | --- | --- |
-| 首页 Home · `house` | Today `/`, one primary exercise, unscored pause where supported, up to three recent records |
+| 首页 Home · `house` | Today `/`, Direction as primary, unscored pause where supported, up to three recent records, latest assessment access and compact Apple daily A4/A5 shortcut |
 | 训练 Train · `headphones` | Listening — Direction `/direction`, adaptive `/adaptive`, reference notes `/notes`, relative distance `/distance`, intervals `/intervals`, pitch and digital amplitude comparisons `/compare` |
 | Train | Voice — pitch control `/control`, pitch matching `/matching` |
 | Train | Rhythm — beat `/beat`, pattern comparison `/patterns` |
