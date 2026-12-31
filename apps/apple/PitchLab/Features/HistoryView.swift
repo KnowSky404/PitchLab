@@ -296,10 +296,25 @@ private struct HistoryRow: View {
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(entry.mode == .practice ? "Practice" : "Assessment")
-                    Text(verbatim: "· \(entry.level)")
-                    Text("cents")
+                // Keep the mode whole before falling back to a second
+                // line; three independently compressed text views formerly
+                // hyphenated "Assessment" even at normal phone sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Text(entry.mode == .practice ? "Practice" : "Assessment")
+                        Text(verbatim: "· \(entry.level)")
+                        Text("cents")
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.mode == .practice ? "Practice" : "Assessment")
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 6) {
+                            Text(verbatim: "\(entry.level)")
+                            Text("cents")
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .font(.headline)
                 Text(entry.completedAt, format: .dateTime.year().month().day().hour().minute())
