@@ -63,7 +63,7 @@ export function usePageReturn() {
         cancel();
         const link = Array.from(
           document.querySelectorAll<HTMLAnchorElement>(`${saved.source} a`),
-        ).find((el) => el.pathname + el.search === saved.href);
+        ).find((el) => el.pathname + el.search === saved.href && el.getClientRects().length > 0);
         if (!link) return;
         window.scrollTo(0, saved.y);
         link.focus({ preventScroll: true });

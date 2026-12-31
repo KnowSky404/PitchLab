@@ -148,7 +148,10 @@ for (const en of [false, true]) {
         expect(
           await button.evaluate((el) => {
             const r = el.getBoundingClientRect();
-            const bar = document.querySelector("nav")?.getBoundingClientRect().top ?? 0;
+            const nav = document.querySelector("nav");
+            const bar = nav?.getClientRects().length
+              ? nav.getBoundingClientRect().top
+              : innerHeight - 42;
             return (
               scrollY === 0 &&
               r.top >= 0 &&
@@ -168,7 +171,17 @@ for (const en of [false, true]) {
           ? "Start Practice"
           : "开始练习";
       await (await reach(start)).click();
-      await (await reach(en ? "Higher" : "更高")).click();
+      await expect(page.getByRole("navigation")).toHaveCount(0);
+      const higher = await reach(en ? "Higher" : "更高");
+      const position = () =>
+        higher.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return r.y + r.height / 2;
+        });
+      const y = await position();
+      await higher.click();
+      await expect(higher).toBeDisabled();
+      expect(Math.abs((await position()) - y)).toBeLessThanOrEqual(8);
       await (await reach(en ? "Play next" : "播放下一题")).click();
       await expect(page.getByRole("button", { name: en ? "Lower" : "更低" })).toBeEnabled();
       expect((await capture(page)).tones).toHaveLength(4);

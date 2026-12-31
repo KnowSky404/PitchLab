@@ -94,7 +94,7 @@ test("interruption at any stage drops partial feedback and leaves a fresh start"
       await button(page, "Volume").click();
     }
     if (cause === "route") {
-      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await page.getByRole("link", { name: "Exit to Home", exact: true }).click();
       await openTrain(page);
       await page.getByRole("link", { name: "Pitch distance practice" }).click();
     } else

@@ -72,9 +72,9 @@ export function useListeningPractice<B extends Block, C>(rules: Rules<B, C>, vol
     if (screen !== live.current || document.hidden) return;
     let token: Screen<B> = screen;
     try {
-      if (screen.kind === "practice" && !observer.current?.running()) return reset(true);
-      const block =
-        screen.kind === "setup" ? rules.start(volume, word) : rules.playMore(screen.block);
+      const fresh = screen.kind === "setup" || screen.block.phase === "done";
+      if (!fresh && !observer.current?.running()) return reset(true);
+      const block = fresh ? rules.start(volume, word) : rules.playMore(screen.block);
       token = { kind: "practice", block };
       show(token);
       const outcome = await audio.playSchedule(

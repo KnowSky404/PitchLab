@@ -152,7 +152,7 @@ test("interruptions revoke playing, answer and feedback states without a result"
           (window as unknown as { suspendAudio: () => Promise<void> }).suspendAudio(),
         );
       else {
-        await page.getByRole("link", { name: "Home", exact: true }).click();
+        await page.getByRole("link", { name: "Exit to Home", exact: true }).click();
         await openTrain(page);
         await page.getByRole("link", { name: "Adaptive pitch practice" }).click();
       }

@@ -1,3 +1,4 @@
+import { ListeningTurn } from "./ListeningTurn";
 import { LocalSave } from "./LocalResults";
 import { LocalLink } from "./LocalLink";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -98,32 +99,19 @@ export function Comparison() {
   const heading = useRef<HTMLHeadingElement>(null);
   const section =
     state.kind === "block" ? (state.round.phase === "done" ? "done" : "active") : "setup";
-  const previous = useRef(section);
   useLayoutEffect(() => {
-    // On a slow first visit the user may already be adjusting the header volume.
-    if (
-      previous.current !== section ||
-      (document.hasFocus() && document.activeElement === document.body)
-    )
+    if (section !== "active" && document.hasFocus() && !document.activeElement?.closest("header"))
       heading.current?.focus();
-    previous.current = section;
   }, [section]);
-  const status = useRef<HTMLDivElement>(null);
-  const phase = state.kind === "block" ? state.round.phase : null;
-  useLayoutEffect(() => {
-    if ((phase === "answer" || phase === "next") && document.activeElement === document.body)
-      status.current?.focus();
-  }, [phase]);
   const hint = gain ? c.gainHint : c.pitchHint;
   if (state.kind === "block") {
     const r = state.round;
     const i = r.answers.length;
     const choices = gain ? c.gainChoices : c.pitchChoices;
     const ready = r.phase === "answer";
-    const playing = r.phase === "playing";
     const next = r.phase === "next";
     return (
-      <div className="stack narrow">
+      <div className="stack narrow" data-stage={section === "done" ? "result" : "focus"}>
         <h1 ref={heading} tabIndex={-1}>
           {section === "done" ? c.result : gain ? c.question : t("第二个音更高还是更低？")}
         </h1>
@@ -138,40 +126,34 @@ export function Comparison() {
               <Report round={r} />
               <p>{hint}</p>
               <p>{c.limits}</p>
-              <LocalSave key={volume} snapshot={state.snapshot} reset={reset} />
+              <LocalSave
+                key={volume}
+                snapshot={state.snapshot}
+                reset={reset}
+                repeat={() => begin(r.task, r.mode)}
+                nextVolume={volume}
+              />
             </>
           ) : (
-            <>
-              <div role="status" tabIndex={-1} ref={status}>
-                <h2>
-                  {next ? i : i + 1} / {r.pairs.length} {playing && c.listening}
-                </h2>
-                {next && mode === "practice" && feedback(r, i - 1)}
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {next ? (
-                  <Button onClick={more}>{t("播放下一题")}</Button>
-                ) : (
-                  <>
-                    <Button disabled={!ready} onClick={() => choose(0)}>
-                      {choices[0]}
-                    </Button>
-                    <Button disabled={!ready} onClick={() => choose(1)}>
-                      {choices[1]}
-                    </Button>
-                    {mode === "practice" && (
-                      <Button variant="outline" disabled={!ready || r.replays >= 32} onClick={more}>
-                        {t("重播")} · {r.replays}/32
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
-              <Button variant="ghost" onClick={stop}>
-                {c.stop}
-              </Button>
-              <small>{c.warning}</small>
-            </>
+            <ListeningTurn
+              conditions={
+                <>
+                  {next ? i : i + 1} / {r.pairs.length}
+                </>
+              }
+              ready={ready}
+              options={[0, 1] as const}
+              label={(choice) => choices[choice]}
+              choose={choose}
+              feedback={
+                next && (mode === "practice" ? feedback(r, i - 1) : t("答案已提交，准备下一题"))
+              }
+              replay={mode === "practice" ? { count: r.replays, limit: 32 } : undefined}
+              play={more}
+              stop={stop}
+              stopLabel={c.stop}
+              safety={c.warning}
+            />
           )}
         </section>
       </div>
@@ -179,7 +161,7 @@ export function Comparison() {
   }
   const busy = state.kind === "demo";
   return (
-    <div className="stack narrow">
+    <div className="stack narrow" data-stage="setup">
       <h1 ref={heading} tabIndex={-1}>
         {c.title}
       </h1>

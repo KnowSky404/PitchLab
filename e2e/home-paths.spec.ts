@@ -53,6 +53,7 @@ test("two keyboard activations start practice with the learner’s saved interva
   await button(page, "Start Practice").press("Enter");
   await expect(button(page, "Higher")).toBeEnabled();
   expect((await capture(page)).tones).toHaveLength(2);
+  await page.getByRole("link", { name: "Exit to Home" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.reload();
   await expect(page.getByLabel("Practice goal")).toHaveValue("90");

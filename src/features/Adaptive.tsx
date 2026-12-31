@@ -1,3 +1,4 @@
+import { ListeningTurn, PracticeAgain } from "./ListeningTurn";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useData } from "../app/data";
@@ -82,9 +83,10 @@ function usePractice(volume: number) {
 
   async function play() {
     if (document.hidden || screen !== live.current) return;
-    if (screen.phase !== "intro" && (screen.phase !== "feedback" || screen.run.stop)) return;
-    if (screen.phase === "feedback" && !watch.current?.running()) return exit(c.error);
-    const run = screen.phase === "intro" ? initial : screen.run;
+    if (screen.phase !== "intro" && screen.phase !== "feedback") return;
+    const fresh = screen.phase === "intro" || screen.run.stop !== null;
+    if (!fresh && !watch.current?.running()) return exit(c.error);
+    const run = fresh ? initial : screen.run;
     let pending: Screen;
     try {
       pending = { phase: "playing", volume, run, pair: stimulus(differences[run.index], random) };
@@ -146,13 +148,66 @@ export default function Adaptive() {
   const feedback = screen.phase === "feedback";
   const done = feedback && screen.run.stop !== null;
   const next = feedback ? suggestion(screen.run) : null;
+  const conditions = !intro && (
+    <>
+      {c.progress} {screen.run.count + Number(!feedback)} / {practiceLimit} · {t("主音量")} {volume}
+      %
+    </>
+  );
+  const explanation = feedback && (
+    <>
+      {" "}
+      <h2>{screen.hit ? t("回答正确") : t("回答错误")}</h2>
+      <p>
+        {t("第二个音")}
+        {screen.answer === "higher" ? t("更高") : t("更低")} · {screen.gap} {t("音分")}
+      </p>
+      {screen.run.stop === "boundary" ? (
+        <strong>{c.limit}</strong>
+      ) : next !== null ? (
+        <>
+          <h3>{c.finished}</h3>
+          <p>
+            {c.suggestion} · {next} {t("音分")}
+          </p>
+        </>
+      ) : (
+        <>
+          {screen.blocked ? <p>{c.blocked}</p> : screen.run.streak && <p>{c.held}</p>}
+          <strong>
+            {c.next} · {differences[screen.run.index]} {t("音分")}
+          </strong>
+        </>
+      )}
+    </>
+  );
+  if (!intro && !done)
+    return (
+      <div className="narrow stack" data-stage="focus">
+        <h1>{t("第二个音更高还是更低？")}</h1>
+        <section className="panel stack">
+          <ListeningTurn
+            conditions={conditions}
+            ready={phase === "ready"}
+            options={["higher", "lower"] as const}
+            label={(choice) => (choice === "higher" ? t("更高") : t("更低"))}
+            choose={respond}
+            feedback={explanation}
+            play={play}
+            stop={() => exit(c.stopped)}
+            stopLabel={c.stop}
+          />
+        </section>
+      </div>
+    );
   return (
-    <div className="narrow stack">
+    <div className="narrow stack" data-stage={intro ? "setup" : "result"}>
       <h1>{t("自适应音高练习")}</h1>
       <section className="panel stack">
         <div tabIndex={-1} ref={status} role="status">
           {intro ? (
             <>
+              {" "}
               {screen.notice && <strong>{screen.notice}</strong>}
               <h2>{t("第二个音更高还是更低？")}</h2>
               <p>{c.intro}</p>
@@ -164,82 +219,22 @@ export default function Adaptive() {
             </>
           ) : (
             <>
-              <small>
-                {c.progress} {screen.run.count + Number(!feedback)} / {practiceLimit} ·{" "}
-                {t("主音量")} {volume}%
-              </small>
-              {feedback ? (
-                <>
-                  <h2>{screen.hit ? t("回答正确") : t("回答错误")}</h2>
-                  <p>
-                    {t("第二个音")}
-                    {screen.answer === "higher" ? t("更高") : t("更低")} · {screen.gap} {t("音分")}
-                  </p>
-                  {screen.run.stop === "boundary" ? (
-                    <strong>{c.limit}</strong>
-                  ) : next !== null ? (
-                    <>
-                      <h3>{c.finished}</h3>
-                      <p>
-                        {c.suggestion} · {next} {t("音分")}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      {screen.blocked ? <p>{c.blocked}</p> : screen.run.streak && <p>{c.held}</p>}
-                      <strong>
-                        {c.next} · {differences[screen.run.index]} {t("音分")}
-                      </strong>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <h2>{t("第二个音更高还是更低？")}</h2>
-                  <p>
-                    {phase === "playing" ? t("正在播放，请仔细听…") : t("播放完毕，请选择答案")}
-                  </p>
-                </>
-              )}
+              <small>{conditions}</small>
+              {explanation}
             </>
           )}
         </div>
-        {(intro || done) && (
-          <>
-            <p>{c.caveat}</p>
-            <small>{c.sound}</small>
-          </>
-        )}
+        <p>{c.caveat}</p>
+        <small>{c.sound}</small>
         {intro ? (
           <Button onClick={play}>
             {c.start} · {t("主音量")} {volume}%
           </Button>
-        ) : done ? (
-          <Button onClick={() => exit()}>{c.back}</Button>
         ) : (
           <>
-            {feedback ? (
-              <Button onClick={play}>{t("播放下一题")}</Button>
-            ) : (
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  className="flex-1"
-                  disabled={phase !== "ready"}
-                  onClick={() => respond("higher")}
-                >
-                  {t("更高")}
-                </Button>
-                <Button
-                  className="flex-1"
-                  disabled={phase !== "ready"}
-                  onClick={() => respond("lower")}
-                >
-                  {t("更低")}
-                </Button>
-              </div>
-            )}
-            <Button variant="ghost" onClick={() => exit(c.stopped)}>
-              {c.stop}
+            {screen.run.stop !== "boundary" && <PracticeAgain play={play} />}
+            <Button variant="outline" onClick={() => exit()}>
+              {c.back}
             </Button>
           </>
         )}

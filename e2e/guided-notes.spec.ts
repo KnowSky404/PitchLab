@@ -121,6 +121,13 @@ test("three-note assessment has neutral transitions, one listen and only final r
     expect(after.tones.filter((x) => Math.abs(x - hz(midi)) < 1e-9)).toHaveLength(8);
   await main.locator("summary").click();
   await expect(main.locator("li")).toHaveCount(24);
+  await button(page, "Repeat assessment").dblclick({ delay: 60 });
+  await expect(first).toBeEnabled();
+  await expect(main).toContainText("1 / 24");
+  expect(await main.ariaSnapshot()).not.toMatch(forbidden);
+  await expect(main).not.toContainText(/Replay|Preview/);
+  expect((await capture(page)).tones).toHaveLength(50);
+  await button(page, "Stop block").click();
 });
 
 test("stop, background, volume, suspended output and route exit discard incomplete work", async ({
@@ -152,7 +159,7 @@ test("stop, background, volume, suspended output and route exit discard incomple
       );
     }
     if (cause === "route") {
-      await page.getByRole("link", { name: "Home", exact: true }).click();
+      await page.getByRole("link", { name: "Exit to Home", exact: true }).click();
       await openTrain(page);
       await page.getByRole("link", { name: "Guided note identification" }).click();
     } else await expect(main).toContainText(`Unanswered · ${cause === "hidden" ? 7 : 8}`);
@@ -239,7 +246,7 @@ test("immediate Back cancels pending unlock even if the destination had no time 
   await page.goto("/notes");
   await start(page).click();
   await expect(button(page, "E4")).toBeDisabled();
-  await quickBack(page.getByRole("link", { name: "Home", exact: true }), "/", "/notes");
+  await quickBack(page.getByRole("link", { name: "Exit to Home", exact: true }), "/", "/notes");
   await page.evaluate(() => (window as unknown as { release: () => void }).release());
   await expect(start(page)).toBeEnabled();
   expect((await capture(page)).tones).toEqual([]);

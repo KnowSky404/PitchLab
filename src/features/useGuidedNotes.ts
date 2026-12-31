@@ -79,7 +79,15 @@ export function useGuidedNotes(volume: number) {
         if (!watcher.current?.running()) return reset(true);
         pending = { kind: "block", round: playMore(screen.round) };
       } else {
-        if (screen.kind !== "setup") return;
+        if (
+          screen.kind !== "setup" &&
+          !(
+            screen.kind === "block" &&
+            screen.round.phase === "done" &&
+            action === screen.round.mode
+          )
+        )
+          return;
         pending =
           typeof action === "number"
             ? { kind: "preview", pitch: action, volume }
