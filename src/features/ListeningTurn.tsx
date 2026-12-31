@@ -91,7 +91,13 @@ export function ListeningTurn<C extends string | number>({
               key="replay"
               variant="outline"
               disabled={!ready || replay.count >= replay.limit}
-              onClick={play}
+              onClick={(event) => {
+                // Replay stays mounted but becomes disabled. Hand off before the
+                // browser drops focus and resumes Tab after the answer row.
+                if (event.detail === 0 || document.activeElement === event.currentTarget)
+                  status.current?.focus({ preventScroll: true });
+                play();
+              }}
             >
               {t("重播")} · {replay.count}/{replay.limit}
             </Button>
