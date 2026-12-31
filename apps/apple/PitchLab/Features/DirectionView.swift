@@ -3,6 +3,9 @@ import SwiftUI
 
 struct DirectionView: View {
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(PracticeFocus.self) private var focus: PracticeFocus?
+    @State private var focusID = UUID()
     @Environment(HistoryStore.self) private var history
     @State private var playback = PracticePlayback()
     @State private var saved = false
@@ -40,14 +43,29 @@ struct DirectionView: View {
     private var topTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad && width == .regular }
     private var title: Text { Text("Pitch Direction") }
 
+    private var activeRound: Bool {
+        guard let round, round.phase != .completed, round.phase != .ended,
+              !(round.mode == .assessment && round.phase == .interrupted) else { return false }
+        return previous == 0 || previous + round.answered < round.trialCount
+    }
+
+    // Avoid a tall fixed footer on compact-height or accessibility layouts.
+    // In these cases all actions remain in the same scroll hierarchy.
+    private var pinsControls: Bool { activeRound && height != .compact && !type.isAccessibilitySize }
+
+    private func updateFocus() {
+        if visible && activeRound { focus?.acquire(focusID) }
+        else { focus?.release(focusID) }
+    }
+
     init(practiceLevel: Int? = nil) {
         _setupState = State(initialValue: DirectionSetup(selection: practiceLevel))
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                if topTabs {
+            VStack(alignment: .leading, spacing: 16) {
+                if topTabs && !activeRound {
                     title.font(.title.bold()).accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("direction-heading")
                 }
@@ -80,20 +98,42 @@ struct DirectionView: View {
                     setup
                 }
             }
-            .padding(22)
+            .padding(20)
             .frame(maxWidth: 660)
             .frame(maxWidth: .infinity)
         }
         .scrollPosition($scroll)
-        .onChange(of: previous == 0 && round?.practiceFinishDirection != nil) { _, finished in
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsControls, let round {
+                VStack(spacing: 0) {
+                    Divider().overlay(Color.pitchRule)
+                    focusControls(round)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: 660)
+                        .frame(maxWidth: .infinity)
+                }
+                .background(Color.pitchSurface)
+            }
+        }
+        .onChange(of: activeRound) { _, active in
+            updateFocus()
+            if active {
+                scroll.scrollTo(edge: .top)
+            } else if visible && scene == .active {
+                scroll.scrollTo(edge: .top)
+            }
+        }
+        .onChange(of: previous == 0 && round?.phase == .completed) { _, finished in
             guard finished, visible, scene == .active else { return }
             scroll.scrollTo(edge: .top)
             completionFocused = true
         }
         .pitchPage()
-        .navigationTitle(topTabs ? Text(verbatim: "") : title)
+        .navigationTitle(topTabs && !activeRound ? Text(verbatim: "") : title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { visible = true; loadPause() }
+        .navigationBarBackButtonHidden(activeRound)
+        .onAppear { visible = true; loadPause(); updateFocus() }
         .alert(Text("Save your place?", tableName: "PracticePause"), isPresented: $confirmPause) {
             Button { pause() } label: { Text("Save and leave", tableName: "PracticePause") }
                 .accessibilityIdentifier("pause-save")
@@ -108,6 +148,7 @@ struct DirectionView: View {
         }
         .onDisappear {
             visible = false
+            focus?.release(focusID)
             playback.revoke()
             resetConsent()
             endRound()
@@ -135,9 +176,15 @@ struct DirectionView: View {
     private var setup: some View {
         Group {
             Text("Is the second tone higher or lower?")
-                .font(.title.bold())
+                .font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text("Turn down your device volume first. Compare pitch, not loudness. Stop if uncomfortable.")
-                .foregroundStyle(Color.pitchMuted)
+                .font(.subheadline).foregroundStyle(Color.pitchMuted)
+            LabeledContent("Reference volume") {
+                Text(volume, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+            }
+            .font(.subheadline)
+            .accessibilityIdentifier("setup-volume")
             Picker("Mode", selection: $setupState.mode) {
                 Text("Practice").tag(DirectionMode.practice)
                 Text("Assessment").tag(DirectionMode.assessment)
@@ -187,8 +234,9 @@ struct DirectionView: View {
                 Text("Couldn’t prepare this round. Choose a different interval.")
                     .foregroundStyle(Color.pitchNegative)
             }
-            primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
-                    icon: "play.fill", id: "start-round", action: start)
+            if history.answerScope != nil || history.allowsAttempt {
+                Text("Optional storage").font(.headline).accessibilityAddTraits(.isHeader)
+            }
             if let scope = history.answerScope {
                 answerPermission(scope: scope, mode: setupState.mode, consent: consentID)
             }
@@ -213,6 +261,8 @@ struct DirectionView: View {
                 Text("Only completed rounds are added to History.")
                     .font(.footnote).foregroundStyle(Color.pitchMuted)
             }
+            primary(setupState.mode == .practice ? "Start practice" : "Start assessment",
+                    icon: "play.fill", id: "start-round", action: start)
         }
     }
 
@@ -253,71 +303,70 @@ struct DirectionView: View {
 
     @ViewBuilder
     private func trial(_ session: DirectionRound) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             HStack {
                 conditions(session)
                 Spacer()
                 Text(verbatim: "\(previous + session.index) / \(session.trialCount)")
-                    .monospacedDigit()
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
                     .accessibilityIdentifier("trial-number")
             }
             ProgressView(value: Double(previous + session.answered), total: Double(session.trialCount))
                 .accessibilityLabel("Answers submitted")
         }
-        VStack(spacing: 16) {
+        VStack(spacing: 10) {
             Image(systemName: "headphones")
-                .font(.largeTitle).foregroundStyle(Color.pitch)
+                .font(.title2).foregroundStyle(Color.pitch)
                 .accessibilityHidden(true)
+            // Stable status slot; hidden neutral text has no answer data and
+            // never appears in the accessibility tree. Changes do not move
+            // the prompt/answers after a response.
+            ZStack {
+                Text("Playback interrupted. Replay the same pair to continue.")
+                    .hidden().accessibilityHidden(true)
+                switch session.phase {
+                case .playing:
+                    Text("Listening… Wait for both tones.")
+                        .accessibilityIdentifier("playing-pair")
+                case .waiting:
+                    Text("Choose your answer.")
+                        .accessibilityIdentifier("awaiting-answer")
+                case .answered:
+                    Text("Answer submitted.")
+                        .accessibilityIdentifier("submitted")
+                case .interrupted:
+                    Text("Playback interrupted. Replay the same pair to continue.")
+                        .accessibilityIdentifier("pair-interrupted")
+                default:
+                    EmptyView()
+                }
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.pitchMuted)
             Text("Is the second tone higher or lower?")
                 .font(.title2.bold())
-            switch session.phase {
-            case .playing:
-                Text("Listening… Wait for both tones.")
-                    .accessibilityIdentifier("playing-pair")
-            case .waiting:
-                Text("Choose your answer.")
-                    .accessibilityIdentifier("awaiting-answer")
-            case .answered:
-                Text("Answer submitted.")
-                    .accessibilityIdentifier("submitted")
-            case .interrupted:
-                Text("Playback interrupted. Replay the same pair to continue.")
-                    .accessibilityIdentifier("pair-interrupted")
-            default:
-                EmptyView()
-            }
+                .accessibilityAddTraits(.isHeader)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(24)
+        .padding(20)
         .pitchPanel()
-
-        if session.phase == .answered {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            choice(.higher)
+            choice(.lower)
+        }
+        .disabled(session.phase != .waiting)
+        if session.phase == .answered && session.mode == .practice {
             feedback(session)
-            primary("Play next pair", icon: "play.fill", id: "next-pair") {
-                guard round?.phase == .answered else { return }
-                guard previous + session.answered < session.trialCount else { return }
-                round?.next()
-                play()
-            }
-        } else {
-            let layout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 12))
-                : AnyLayout(HStackLayout(spacing: 12))
-            layout {
-                choice(.higher)
-                choice(.lower)
-            }
-            .disabled(session.phase != .waiting)
-            if session.phase == .playing {
-                Button(action: { interrupt() }) {
-                    Label("Stop playback", systemImage: "stop.fill")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityIdentifier("stop-pair")
-            } else if session.canPlay {
-                primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair") { play() }
-            }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .pitchPanel()
+        }
+        if !pinsControls {
+            focusControls(session)
         }
         if session.mode == .practice, session.phase == .answered, paused == nil {
             Button { confirmPause = true } label: {
@@ -325,12 +374,46 @@ struct DirectionView: View {
             }
             .accessibilityIdentifier("pause-practice")
         }
-        Button(action: { endRound(cancellingPlayback: true) }) {
-            Text("End round")
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.rect)
+    }
+
+    private func focusControls(_ session: DirectionRound) -> some View {
+        let layout = type.isAccessibilitySize || height == .compact
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Button(action: { endRound(cancellingPlayback: true) }) {
+                Text("End round")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.pitchNegative)
+            .accessibilityIdentifier("end-round")
+            if session.phase == .answered {
+                primary("Play next pair", icon: "play.fill", id: "next-pair") {
+                    guard round?.phase == .answered else { return }
+                    guard previous + session.answered < session.trialCount else { return }
+                    round?.next()
+                    play()
+                }
+            } else if session.phase == .playing {
+                Button(action: { interrupt() }) {
+                    Label("Stop playback", systemImage: "stop.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(PitchActionStyle(role: .secondary))
+                .accessibilityIdentifier("stop-pair")
+            } else if session.canPlay {
+                primary("Replay this pair", icon: "arrow.counterclockwise", id: "replay-pair") { play() }
+            } else {
+                // Preserve a stable footer footprint without a misleading
+                // disabled Replay/Next affordance during an assessment.
+                Color.clear.frame(height: 50).frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+            }
         }
-        .accessibilityIdentifier("end-round")
     }
 
     private func choice(_ response: DirectionAnswer) -> some View {
@@ -403,6 +486,8 @@ struct DirectionView: View {
                         .accessibilityIdentifier("practice-complete")
                 } else {
                     Text("Round complete").font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($completionFocused)
                 }
                 Text(verbatim: "\(result.correct) / \(result.answered)")
                     .font(.largeTitle.bold().monospacedDigit())
@@ -412,6 +497,16 @@ struct DirectionView: View {
             .frame(maxWidth: .infinity)
             .padding(24)
             .pitchPanel()
+            if saved {
+                Label("Score saved in History", systemImage: "checkmark.circle")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.pitchPositive)
+                    .accessibilityIdentifier("history-save-success")
+            } else {
+                Text("Could not save this round on this device.")
+                    .foregroundStyle(Color.pitchNegative)
+                    .accessibilityIdentifier("history-save-error")
+            }
             LabeledContent("Accuracy") {
                 Text(result.accuracy, format: .percent.precision(.fractionLength(0)))
                     .foregroundStyle(Color.pitchInk)
@@ -440,11 +535,7 @@ struct DirectionView: View {
                     .font(.footnote)
                     .accessibilityIdentifier(savedAnswers ? "answers-saved" : "answers-unavailable")
             }
-            if !saved {
-                Text("Could not save this round on this device.")
-                    .foregroundStyle(Color.pitchNegative)
-                    .accessibilityIdentifier("history-save-error")
-            }
+            resetButton
             if session.mode == .practice {
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
@@ -482,7 +573,7 @@ struct DirectionView: View {
             LabeledContent("Answers submitted", value: String(session.answered))
             LabeledContent("Unanswered", value: String(session.omissions))
         }
-        resetButton
+        if previous > 0 || session.result == nil { resetButton }
     }
 
     private var resetButton: some View {
@@ -573,7 +664,7 @@ struct DirectionView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
-        .buttonStyle(PitchActionStyle())
+        .buttonStyle(PitchActionStyle(solid: true))
         .accessibilityIdentifier(id)
     }
 
