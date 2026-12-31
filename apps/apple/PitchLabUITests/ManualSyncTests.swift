@@ -26,6 +26,7 @@ final class ManualSyncTests: XCTestCase {
             button.tap()
         }
         section("settings", "设置")
+        openDataPrivacy(app)
         let exchange = app.buttons["direction-exchange"]
         for _ in 0..<3 where !exchange.isHittable { app.swipeUp() }
         XCTAssertTrue(exchange.isHittable)
@@ -148,6 +149,7 @@ final class ManualSyncTests: XCTestCase {
             button.tap()
         }
         section("settings", "设置")
+        openDataPrivacy(app)
         // History and appearance settings can push this lazy Form row offscreen.
         let manual = app.buttons["manual-sync"].firstMatch
         for _ in 0..<3 where !manual.isHittable { app.swipeUp() }

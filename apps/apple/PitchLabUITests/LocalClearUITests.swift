@@ -11,6 +11,7 @@ final class LocalClearUITests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
+        openDataPrivacy(app)
         tap(screen)
     }
 

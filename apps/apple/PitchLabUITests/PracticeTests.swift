@@ -558,8 +558,9 @@ final class PracticeTests: XCTestCase {
         capture("HistoryEmpty")
         section("settings", "设置")
         XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 5))
-        // Settings is a lazy List. Reach the status before checking the build,
-        // then return to the language control instead of relying on offscreen rows.
+        // Data/privacy is a secondary form. Verify the build status there,
+        // then navigate back to the original language controls.
+        openDataPrivacy(app)
         let offline = app.descendants(matching: .any)["offline-history"].firstMatch
         let english = app.buttons["English"]
         for _ in 0..<6 where !offline.isHittable { app.swipeUp(velocity: .slow) }
@@ -567,6 +568,8 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(offline.isHittable)
         XCTAssertFalse(app.descendants(matching: .any)["local-history"].firstMatch.exists)
         capture("OfflineHistory")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !english.isHittable { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(english.isHittable)
         capture("Settings")

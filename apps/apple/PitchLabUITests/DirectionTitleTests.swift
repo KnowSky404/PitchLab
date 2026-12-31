@@ -54,6 +54,7 @@ final class DirectionTitleTests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.isHittable)
         settings.tap()
+        openDataPrivacy(app)
         open("direction-file-import")
         verify("direction-import-heading", english ? "Import Pitch Direction" : "导入音高辨别记录", "settings", "ImportTitle")
     }
