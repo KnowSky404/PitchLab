@@ -472,6 +472,7 @@ final class VocalTests: XCTestCase {
         tap("vocal-save")
         XCTAssertTrue(app.descendants(matching: .any)["vocal-saved"].firstMatch.waitForExistence(timeout: 5))
         tab("settings", "Settings")
+        openDataPrivacy(app)
         func press(_ id: String) {
             let button = app.buttons[id].firstMatch
             for _ in 0..<10 where !button.exists || !button.isHittable { app.swipeUp(velocity: .slow) }

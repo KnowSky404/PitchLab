@@ -364,7 +364,8 @@ final class DirectionTests: XCTestCase {
         func settings() {
             let tab = primaryTab(app, "settings")
             tab.tap()
-            for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
+            openDataPrivacy(app)
+            for _ in 0..<8 where !clear.isHittable { app.swipeUp() }
             XCTAssertTrue(clear.isHittable)
         }
 

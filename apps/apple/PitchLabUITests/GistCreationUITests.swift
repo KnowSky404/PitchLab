@@ -28,6 +28,7 @@ final class GistCreationUITests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
+        openDataPrivacy(app)
         tap("manual-sync")
         guard item("simulated-provider").waitForExistence(timeout: 10) else {
             return XCTFail("Simulated transport is unavailable. No provider request attempted.")

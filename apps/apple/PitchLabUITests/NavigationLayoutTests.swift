@@ -249,11 +249,13 @@ final class NavigationLayoutTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No sessions yet"].waitForExistence(timeout: 5))
         capture("DesignHistory")
         select("settings", "Settings")
+        capture("DesignSettings")
+        openDataPrivacy(app)
         let manual = app.buttons["manual-sync"].firstMatch
         for _ in 0..<3 where !manual.isHittable { app.swipeUp() }
         XCTAssertTrue(manual.waitForExistence(timeout: 5))
         XCTAssertTrue(manual.isHittable)
-        capture("DesignSettings")
+        capture("DesignDataPrivacy")
         if pad {
             app.swipeUp()
             let tabs = ["home", "training", "history", "settings"].map { primaryTab(app, $0) }

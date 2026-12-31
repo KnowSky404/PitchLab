@@ -43,6 +43,7 @@ final class FilesBackupUITests: XCTestCase {
         if systemAppearance { app.launchArguments += ["-appearance", "system"] }
         app.launch()
         tab("settings", "Settings")
+        openDataPrivacy(app)
         tap("files-backups")
         XCTAssertTrue(app.buttons["files-select"].waitForExistence(timeout: 8))
     }
@@ -255,6 +256,7 @@ final class FilesBackupUITests: XCTestCase {
             app.launchArguments = ["-language", pad ? "zh-Hans" : "en", "-appearance", "system"]
             app.launch()
             tab("settings", "Settings")
+            openDataPrivacy(app)
             tap("clear-training")
         }
         func check(_ id: String, _ value: String) {
@@ -358,6 +360,7 @@ final class FilesBackupUITests: XCTestCase {
         app.terminate()
         app.launch()
         tab("settings", "Settings")
+        openDataPrivacy(app)
         tap("clear-training")
         tap("clear-restored-voice-control")
         XCTAssertTrue(app.staticTexts["clear-selection"].waitForExistence(timeout: 5))

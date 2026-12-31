@@ -13,6 +13,7 @@ final class WebInspectionTests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
+        openDataPrivacy(app)
         func tap(_ id: String) {
             let button = app.buttons[id].firstMatch
             for _ in 0..<4 where !button.isHittable { app.swipeUp() }

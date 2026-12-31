@@ -151,6 +151,7 @@ final class PracticeGoalTests: XCTestCase {
         XCTAssertTrue(choice.waitForNonExistence(timeout: 5))
         XCTAssertTrue(picker.label.contains("80%"))
         capture("GoalSetting")
+        openDataPrivacy(app)
         let sync = app.buttons["manual-sync"]
         for _ in 0..<5 where !sync.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(sync.isHittable)

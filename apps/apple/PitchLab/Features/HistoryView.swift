@@ -312,14 +312,6 @@ struct HistorySettings: View {
                 }
             }
             HistoryStatus().pitchRow()
-            NavigationLink {
-                LocalClearView()
-            } label: {
-                Label { Text("Clear local training data", tableName: "LocalClear") }
-                icon: { Image(systemName: "trash") }
-            }
-            .accessibilityIdentifier("clear-training")
-            .pitchRow()
         } header: {
             Text("Training history")
         } footer: {

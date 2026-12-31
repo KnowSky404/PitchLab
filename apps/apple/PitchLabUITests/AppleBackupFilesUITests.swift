@@ -21,6 +21,7 @@ final class AppleBackupFilesUITests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
+        openDataPrivacy(app)
         tap("apple-backups")
         XCTAssertTrue(app.buttons["apple-file-choose"].waitForExistence(timeout: 6))
     }

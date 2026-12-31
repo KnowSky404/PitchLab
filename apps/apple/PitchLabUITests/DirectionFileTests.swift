@@ -18,6 +18,7 @@ final class DirectionFileTests: XCTestCase {
             let button = primaryTab(app, "settings")
             XCTAssertTrue(button.waitForExistence(timeout: 15))
             button.tap()
+            openDataPrivacy(app)
         }
         func tap(_ id: String) {
             let button = app.buttons[id].firstMatch
