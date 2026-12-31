@@ -442,6 +442,8 @@ final class PracticeTests: XCTestCase {
         let today = pad ? app.staticTexts["今天"].firstMatch : app.navigationBars["今天"]
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         tab("training")
+        let trainingTitle = pad ? app.staticTexts["训练"].firstMatch : app.navigationBars["训练"]
+        XCTAssertTrue(trainingTitle.waitForExistence(timeout: 5))
         let explorer = app.buttons["explorer"]
         for _ in 0..<10 where !explorer.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(explorer.isHittable)
@@ -450,6 +452,7 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         app.buttons["note-62"].tap()
         XCTAssertEqual(note.label, "D4")
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["stop"].exists)
         tab("settings")
         language(false)
@@ -470,6 +473,8 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         XCTAssertEqual(note.label, "D4")
         XCTAssertFalse(app.buttons["stop"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(trainingTitle.waitForExistence(timeout: 5))
     }
 
     func testPractice() {

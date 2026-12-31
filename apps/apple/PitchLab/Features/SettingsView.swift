@@ -6,6 +6,15 @@ struct SettingsView: View {
     @AppStorage("solfege") private var showSolfege = true
     @AppStorage("volume") private var volume = 0.35
 
+    // UIKit navigation titles otherwise resolve using the system language.
+    // This is the same explicit resource selection used by Explorer keyboard
+    // labels and exported reports; preserve the existing navigation identity.
+    private var localizedTitle: String {
+        let strings = Bundle.main.url(forResource: language, withExtension: "lproj")
+            .flatMap(Bundle.init(url:)) ?? .main
+        return String(localized: "Settings", bundle: strings)
+    }
+
     var body: some View {
         Form {
             Section("Language") {
@@ -141,10 +150,7 @@ struct SettingsView: View {
             }
         }
         .pitchListPage()
-        // Navigation bars can retain a resolved LocalizedStringKey across
-        // locale changes. Resolve the title from the same language preference
-        // as the content, without rebuilding the navigation stack.
-        .navigationTitle(Text(verbatim: String(localized: "Settings", locale: Locale(identifier: language))))
+        .navigationTitle(Text(verbatim: localizedTitle))
     }
 }
 
