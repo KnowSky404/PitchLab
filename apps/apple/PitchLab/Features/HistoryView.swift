@@ -111,7 +111,7 @@ struct HistoryView: View {
             }
             if vocalAttempts != nil && attempts != nil && assessmentAttempts != nil && !hasRecords &&
                 !hasFiles && !hasRestored && !history.hasRestoredVocal && !history.restoreError && !vocals.failed && !selection.isActive &&
-                !history.storageError && !history.exchangeError {
+                !history.storageError && !history.exchangeError && !history.filesError && !history.vocalArchiveFailed {
                 ContentUnavailableView {
                     Label("No sessions yet", systemImage: "clock")
                 } description: {

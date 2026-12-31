@@ -331,6 +331,8 @@ final class VocalTests: XCTestCase {
             XCTAssertTrue(app.navigationBars[chinese ? "设置" : "Settings"].waitForExistence(timeout: 5))
             XCTAssertTrue(primaryTab(app, "history").wait(for: \.label, toEqual: chinese ? "记录" : "History", timeout: 5))
             tab("history", "History")
+            reveal(session)
+            XCTAssertTrue(session.label.contains(chinese ? "向上滑音" : "Glide up"))
             let title = chinese ? "人声训练报告" : "Vocal reports"
             let heading = pad ? app.staticTexts[title].firstMatch : app.navigationBars[title]
             XCTAssertTrue(heading.waitForExistence(timeout: 6), title)
