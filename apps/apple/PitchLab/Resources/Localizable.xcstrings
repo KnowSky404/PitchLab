@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Score saved in History": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分数已保存到记录"
+          }
+        }
+      }
+    },
+    "Reference volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考音量"
+          }
+        }
+      }
+    },
+    "Optional storage": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选数据保存"
+          }
+        }
+      }
+    },
     "Try first · 10 questions": {
       "extractionState": "manual",
       "localizations": {
