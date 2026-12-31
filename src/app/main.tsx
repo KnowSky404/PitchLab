@@ -17,7 +17,7 @@ import { Navigation, usePageReturn } from "./Navigation";
 import { Dashboard } from "../features/Dashboard";
 import { Direction } from "../features/Direction";
 import { Explorer } from "../features/Explorer";
-import { History, emptyFilters } from "../features/History";
+import { History, useHistoryView } from "../features/History";
 import { Settings, Volume } from "../features/Settings";
 import { Provider, useData } from "./data";
 import { audio } from "../audio/engine";
@@ -128,7 +128,7 @@ const extraTitles: Record<string, string> = {
 };
 function App() {
   const { path: pathname, back } = usePageReturn();
-  const [filters, setFilters] = useState(emptyFilters);
+  const historyView = useHistoryView();
   const volumeButton = useRef<HTMLButtonElement>(null);
   const { settings } = useData();
   useEffect(() => stopPlaybackWhenLeaving(document, window, () => audio.stop()), []);
@@ -201,7 +201,7 @@ function App() {
           <Route path="/monitor" element={<Monitor />} />
           <Route path="/control" element={<Control />} />
           <Route path="/matching" element={<Matching />} />
-          <Route path="/history" element={<History filters={filters} setFilters={setFilters} />} />
+          <Route path="/history" element={<History {...historyView} />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/comparisons" element={<ComparisonPage records />} />
           <Route

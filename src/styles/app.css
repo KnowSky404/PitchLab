@@ -1566,3 +1566,15 @@ nav a:focus-visible .nav-label {
     display: none;
   }
 }
+.review-assessment {
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stats > div > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  scroll-margin-block: 12px;
+}

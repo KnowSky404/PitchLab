@@ -1,3 +1,4 @@
+import { type Ref, type ToggleEvent, useEffect, useState } from "react";
 import { LocalLink } from "./LocalLink";
 import { local } from "../i18n/localResults";
 import { AssessmentEvidence } from "./AssessmentEvidence";
@@ -43,7 +44,20 @@ export function Summary({ s }: { s: Session }) {
     </div>
   );
 }
-export function Records({ rows }: { rows: TrainingRecord[] }) {
+type Expansion = {
+  open: ReadonlySet<string>;
+  toggle: (id: string, expanded: boolean) => void;
+};
+
+export function Records({
+  rows,
+  target,
+  expansion,
+}: {
+  rows: TrainingRecord[];
+  target?: { sessionId: string; ref: Ref<HTMLDetailsElement> };
+  expansion?: Expansion;
+}) {
   const { remove } = useData();
   if (!rows.length)
     return (
@@ -53,9 +67,17 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
       </div>
     );
   return rows.map((s) => {
+    const disclosure = {
+      ref: target?.sessionId === s.sessionId ? target.ref : undefined,
+      open: expansion?.open.has(s.sessionId),
+      onToggle: (event: ToggleEvent<HTMLDetailsElement>) => {
+        const details = event.currentTarget;
+        if (details.isConnected) expansion?.toggle(s.sessionId, details.open);
+      },
+    };
     if (s.module !== "direction")
       return (
-        <details key={s.sessionId}>
+        <details key={s.sessionId} {...disclosure}>
           <summary>
             <span>
               <strong>{vocalTitle(s)}</strong>
@@ -77,7 +99,7 @@ export function Records({ rows }: { rows: TrainingRecord[] }) {
     const p = s.protocol;
     const limited = progressOnly(s);
     return (
-      <details key={s.sessionId}>
+      <details key={s.sessionId} {...disclosure}>
         <summary>
           <span>
             <strong>
@@ -221,8 +243,8 @@ export function Trends({ rows }: { rows: Session[] }) {
     </section>
   );
 }
-// Only filter values survive in-app navigation. Recompute rows from the current store.
-export const emptyFilters = {
+// Keep only filters and expanded row IDs in memory. Never cache a record snapshot.
+const emptyFilters = {
   module: "",
   mode: "",
   level: "",
@@ -232,16 +254,35 @@ export const emptyFilters = {
   status: "",
   id: "",
 };
-type Filters = typeof emptyFilters;
-export function History({
-  filters,
-  setFilters,
-}: {
-  filters: Filters;
-  setFilters: (value: Filters) => void;
-}) {
+export function useHistoryView() {
+  const [filters, setFilters] = useState(emptyFilters);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const { sessions, historyWarning } = useData();
+  useEffect(() => {
+    if (!open.size || historyWarning === "pending") return;
+    const available = new Set(sessions.map((s) => s.sessionId));
+    const keep = [...open].filter((id) => available.has(id));
+    if (keep.length !== open.size) setOpen(new Set(keep));
+  }, [sessions, historyWarning, open]);
+  const expansion: Expansion = {
+    open,
+    toggle(id, expanded) {
+      setOpen((previous) => {
+        if (previous.has(id) === expanded) return previous;
+        const next = new Set(previous);
+        if (expanded) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    },
+  };
+  return { filters, setFilters, expansion };
+}
+
+export function History({ filters, setFilters, expansion }: ReturnType<typeof useHistoryView>) {
   const { sessions: all, download, exchanged, exchangeError, historyWarning } = useData();
   const { module, mode, level, date, end, policy, status, id } = filters;
+  const protocols = new Set(all.map((s) => s.protocol.protocolId));
   const { kind, rows } = historySelection(
     all,
     date,
@@ -362,7 +403,12 @@ export function History({
             onChange={(e) => setFilters({ ...filters, id: e.target.value })}
           >
             <option value="">{tr("全部协议", "All protocols")}</option>
-            {Array.from(new Set(all.map((s) => s.protocol.protocolId))).map((k) => (
+            {id && !protocols.has(id) && (
+              <option value={id}>
+                {id} · {historyWarning ? tr("待核实", "Unverified") : tr("无记录", "No records")}
+              </option>
+            )}
+            {Array.from(protocols).map((k) => (
               <option key={k} value={k}>
                 {k} v1
               </option>
@@ -385,7 +431,7 @@ export function History({
         ) : kind === "empty" && exchanged?.length ? (
           <p>{tr("暂无匹配的 Web 训练记录。", "No matching Web sessions.")}</p>
         ) : !invalidDate ? (
-          <Records rows={rows} />
+          <Records rows={rows} expansion={expansion} />
         ) : null}
       </section>
       {exchangeError && (

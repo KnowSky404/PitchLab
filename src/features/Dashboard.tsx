@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { t, tr, locale } from "../i18n/locale";
 import { roundedSeconds } from "../i18n/zh";
 import {
@@ -110,6 +111,9 @@ function TrainingData() {
   const sessions = all.filter((s) => s.module === "direction");
   const complete = sessions.filter((s) => s.status === "completed");
   const recent = all.find((s) => s.status === "completed" && s.protocol.mode === "assessment");
+  const latest = useRef<HTMLDetailsElement>(null);
+  const recentRows = all.slice(0, 3);
+  const target = recent ? { sessionId: recent.sessionId, ref: latest } : undefined;
   const recommendation = recommend(complete, settings.target);
   const advice = (
     <PracticeAdvice
@@ -188,6 +192,22 @@ function TrainingData() {
                 </span>
               )}
             </strong>
+            {recent && (
+              <button
+                type="button"
+                className="text-link review-assessment"
+                onClick={() => {
+                  const details = latest.current;
+                  if (!details) return;
+                  details.open = true;
+                  const summary = details.querySelector("summary");
+                  summary?.focus({ preventScroll: true });
+                  summary?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {tr("查看测评", "Review assessment")}
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -199,13 +219,19 @@ function TrainingData() {
               {t("查看全部")} <ArrowRight />
             </Link>
           </div>
-          <Records rows={all.slice(0, 3)} />
+          <Records rows={recentRows} target={target} />
         </section>
         {advice}
       </div>
+      {recent && !recentRows.includes(recent) && (
+        <section className="panel">
+          <h2>{tr("最近一次完整测评", "Latest completed assessment")}</h2>
+          <Records rows={[recent]} target={target} />
+        </section>
+      )}
       <Trends rows={sessions} />
       <VocalTrends rows={all} overview />
-      {last && !all.slice(0, 3).includes(last) && (
+      {last && !recentRows.includes(last) && (
         <section className="panel">
           <h2>{t("最近练习")}</h2>
           <Records rows={practice.slice(0, 2)} />
