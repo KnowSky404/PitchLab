@@ -203,3 +203,157 @@ for (const name of [
     expect((await capture(page)).writes).toEqual(["pitchlab"]);
   });
 }
+
+const reviewedFormats = [
+  "Session JSON",
+  "Selected JSON",
+  "Sessions CSV",
+  "Trials CSV",
+  "Analysis report (.md)",
+] as const;
+
+type DuringVerification =
+  "open" | "close" | "reopen" | "filter" | "restore-filter" | "leave" | "pagehide" | "invalidate";
+
+// Keep the real verification transaction alive across a render. Do not replace
+// its result, release a retired request, or change the application's clocks.
+async function pendingExport(page: Page, action: DuringVerification, name: string) {
+  await page.evaluate(
+    ({ action, name }) => {
+      const details = document.querySelector<HTMLDetailsElement>("main details");
+      if (!details?.open) throw Error("Missing open record");
+      const target = Array.from(document.querySelectorAll("main button")).find(
+        (el) => el.textContent?.trim() === name,
+      );
+      if (!(target instanceof HTMLButtonElement)) throw Error("Missing export action");
+      const root = document.documentElement;
+      root.dataset.exports = "0";
+      const download = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download) root.dataset.exports = String(Number(root.dataset.exports) + 1);
+        download.call(this);
+      };
+      const read = IDBObjectStore.prototype.getAll;
+      IDBObjectStore.prototype.getAll = function (...args) {
+        const request = read.apply(this, args);
+        if (this.name !== "sessions" || this.transaction.mode !== "readonly") return request;
+        IDBObjectStore.prototype.getAll = read;
+        this.transaction.addEventListener("complete", () => {
+          requestAnimationFrame(() => {
+            root.dataset.checked = "yes";
+          });
+        });
+        request.addEventListener("success", () => {
+          let hold = true;
+          const keepAlive = () => {
+            if (hold) this.count().onsuccess = keepAlive;
+          };
+          keepAlive();
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              hold = false;
+            }),
+          );
+          // A second activation must not supersede the first or start another download.
+          target.click();
+          if (action === "open") details.dispatchEvent(new Event("toggle"));
+          if (action === "close" || action === "reopen") {
+            details.open = false;
+            if (action === "reopen") details.open = true;
+          }
+          if (action === "filter" || action === "restore-filter") {
+            const mode = document.querySelectorAll("main .filters select")[1] as HTMLSelectElement;
+            // Both rows are assessments. The selected meaning changes without changing their IDs.
+            for (const value of action === "filter" ? ["assessment"] : ["assessment", ""]) {
+              mode.value = value;
+              mode.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }
+          if (action === "leave") {
+            const link = document.querySelector<HTMLAnchorElement>("a.brand");
+            if (!link) throw Error("Missing home link");
+            link.click();
+          }
+          if (action === "pagehide") window.dispatchEvent(new PageTransitionEvent("pagehide"));
+          if (action === "invalidate")
+            window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        });
+        return request;
+      };
+    },
+    { action, name },
+  );
+}
+
+for (const name of reviewedFormats) {
+  test(`reviewed download survives the delayed opening toggle exactly once: ${name}`, async ({
+    page,
+  }) => {
+    await seed(page);
+    await page.reload();
+    const summary = page.locator("summary").first();
+    // Delay only React's observation of the opening event. The native row
+    // really opens, and the keyboard gesture and export use the production path.
+    await summary.evaluate((el) => {
+      const details = el.closest("details");
+      if (!details) throw Error("Missing disclosure");
+      details.addEventListener(
+        "toggle",
+        (e) => {
+          e.stopImmediatePropagation();
+          details.dataset.deferred = "yes";
+        },
+        { capture: true, once: true },
+      );
+    });
+    await summary.click();
+    await expect(page.locator("details[open]").first()).toHaveAttribute("data-deferred", "yes");
+    await pendingExport(page, "open", name);
+    const files: string[] = [];
+    page.on("download", (f) => files.push(f.suggestedFilename()));
+    const file = await contents(page, name);
+    await expect(page.locator("html")).toHaveAttribute("data-checked", "yes");
+    await expect(page.locator("html")).toHaveAttribute("data-exports", "1");
+    expect(files).toHaveLength(1);
+    if (name.endsWith("JSON"))
+      expect(JSON.parse(file).sessions).toEqual(
+        name === "Session JSON" ? [removed] : [removed, remaining],
+      );
+    else if (name.endsWith("CSV")) {
+      expect(file).toContain(removed.sessionId);
+      expect(file).toContain(remaining.sessionId);
+    } else expect(file).toContain("2 / 40 / 0");
+    expect((await capture(page)).writes).toEqual([]);
+  });
+}
+
+for (const action of [
+  "close",
+  "reopen",
+  "filter",
+  "restore-filter",
+  "leave",
+  "pagehide",
+  "invalidate",
+] as const) {
+  test(`pending reviewed download is retired on ${action}`, async ({ page }) => {
+    await seed(page);
+    const files: string[] = [];
+    page.on("download", (f) => files.push(f.suggestedFilename()));
+    const name = action === "filter" ? "Selected JSON" : "Session JSON";
+    await pendingExport(page, action, name);
+    await button(page, name).press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("data-checked", "yes");
+    if (action === "leave") await expect(page.locator(".dashboard")).toBeVisible();
+    if (action === "invalidate") await expect(derived(page)).toHaveCount(0);
+    if (action === "close") await expect(page.locator("details[open]")).toHaveCount(0);
+    if (action === "reopen") await expect(page.locator("details[open]")).toHaveCount(1);
+    if (action === "restore-filter")
+      await expect(page.locator(".filters select").nth(1)).toHaveValue("");
+    if (action === "filter")
+      await expect(page.locator(".filters select").nth(1)).toHaveValue("assessment");
+    await expect(page.locator("html")).toHaveAttribute("data-exports", "0");
+    expect(files).toEqual([]);
+    expect((await capture(page)).writes).toEqual([]);
+  });
+}

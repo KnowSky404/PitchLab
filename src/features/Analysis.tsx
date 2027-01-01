@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
+import { useLocation } from "react-router";
+import { equivalent } from "../storage/exchange";
 import { useData } from "../app/data";
 import { Button } from "../components/Button";
 import type { TrainingRecord } from "../storage/schema";
@@ -27,29 +29,69 @@ function download(content: string, extension: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-// A delayed verification only authorizes the selection still on screen.
-function useReviewedDownload() {
-  const { historyWarning, verifyHistory } = useData();
-  const active = useRef<symbol | undefined>(undefined);
+// Only an unchanged, mounted selection may use the result of the database check.
+// History rebuilds its arrays on every disclosure toggle, including the async
+// acknowledgement of the very row whose export the user just activated.
+function useReviewedDownload(rows: TrainingRecord[], revision: number) {
+  const { historyWarning, verifyHistory, skipped } = useData();
+  const { key } = useLocation();
+  const selection = { rows, skipped, revision, key };
+  const active = useRef<typeof selection | undefined>(undefined);
   useLayoutEffect(() => {
-    return () => {
+    if (active.current && (historyWarning || !equivalent(active.current, selection, true))) {
       active.current = undefined;
-    };
+    }
   });
-  return async (content: () => string, name: string) => {
+  useLayoutEffect(
+    () => () => {
+      active.current = undefined;
+    },
+    [],
+  );
+  return async (content: () => string, name: string, button?: HTMLButtonElement) => {
     if (historyWarning || active.current) return;
-    const token = Symbol();
+    const details = button?.closest("details");
+    if (button && (!button.isConnected || !details?.open)) return;
+
+    const token = { ...selection };
     active.current = token;
-    const verified = await verifyHistory();
-    if (active.current !== token) return;
-    active.current = undefined;
-    if (verified) download(content(), name);
+    // Native toggle events can coalesce. Catch close/reopen even when the final
+    // state is open, but ignore React writing the already-present open attribute.
+    const retire = (changes: MutationRecord[]) => {
+      if (
+        active.current === token &&
+        (!details?.open || changes.some((c) => c.oldValue === null))
+      ) {
+        active.current = undefined;
+      }
+    };
+    const observer = details && new MutationObserver(retire);
+    if (details && observer) {
+      observer.observe(details, {
+        attributes: true,
+        attributeFilter: ["open"],
+        attributeOldValue: true,
+      });
+    }
+    try {
+      const verified = await verifyHistory();
+      if (observer) retire(observer.takeRecords());
+      if (!verified || active.current !== token) return;
+      if (button && (!button.isConnected || button.closest("details") !== details)) return;
+      download(content(), name);
+    } finally {
+      observer?.disconnect();
+      if (active.current === token) active.current = undefined;
+    }
   };
 }
-export function SingleExport({ row }: { row: TrainingRecord }) {
-  const save = useReviewedDownload();
+export function SingleExport({ row, revision = 0 }: { row: TrainingRecord; revision?: number }) {
+  const save = useReviewedDownload([row], revision);
   return (
-    <Button variant="outline" onClick={() => save(() => exportJSON([row]), "session.json")}>
+    <Button
+      variant="outline"
+      onClick={(event) => save(() => exportJSON([row]), "session.json", event.currentTarget)}
+    >
       {tr("本次 JSON", "Session JSON")}
     </Button>
   );
@@ -129,9 +171,9 @@ function HistoryImport() {
     </>
   );
 }
-export function Export({ rows }: { rows: TrainingRecord[] }) {
+export function Export({ rows, revision }: { rows: TrainingRecord[]; revision: number }) {
   const { skipped, historyWarning } = useData();
-  const save = useReviewedDownload();
+  const save = useReviewedDownload(rows, revision);
   const disabled = !!historyWarning || !rows.length;
   return (
     <div className="exports">
