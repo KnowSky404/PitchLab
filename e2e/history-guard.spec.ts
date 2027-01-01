@@ -314,14 +314,28 @@ for (const name of reviewedFormats) {
     const file = await contents(page, name);
     await expect(page.locator("html")).toHaveAttribute("data-checked", "yes");
     await expect(page.locator("html")).toHaveAttribute("data-exports", "1");
-    expect(files).toHaveLength(1);
+    const expected = {
+      "Session JSON": "session.json",
+      "Selected JSON": "selection.json",
+      "Sessions CSV": "sessions.csv",
+      "Trials CSV": "trials.csv",
+      "Analysis report (.md)": "report.md",
+    };
+    expect(files).toEqual([`pitchlab-${expected[name]}`]);
     if (name.endsWith("JSON"))
       expect(JSON.parse(file).sessions).toEqual(
         name === "Session JSON" ? [removed] : [removed, remaining],
       );
     else if (name.endsWith("CSV")) {
-      expect(file).toContain(removed.sessionId);
-      expect(file).toContain(remaining.sessionId);
+      const [header, ...lines] = file.split("\r\n");
+      const trials = name === "Trials CSV";
+      expect(header.split(",")).toContain(trials ? "trialId" : "durationMs");
+      expect(lines).toHaveLength(trials ? 40 : 2);
+      for (const row of [removed, remaining]) {
+        expect(lines.filter((line) => line.startsWith(`"${row.sessionId}",`))).toHaveLength(
+          trials ? 20 : 1,
+        );
+      }
     } else expect(file).toContain("2 / 40 / 0");
     expect((await capture(page)).writes).toEqual([]);
   });
