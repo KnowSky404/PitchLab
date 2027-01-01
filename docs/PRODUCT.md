@@ -12,6 +12,8 @@ Build an accessible music practice tool for pitch discrimination, note learning 
 
 ## Web training flow
 
+Home offers a deliberate Play practice action for ten Direction trials with the saved practice interval. It discloses local saving, volume and interruption conditions. Training setup opens silently for interval or mode changes. Show up to three recent records and keep the latest completed assessment accessible even when older. Keep earlier practice evidence in the tip and Records. Separate full Web backup, filtered export, shared archive and local comparison operations. Settings groups appearance and language, audio, practice defaults, data and privacy, manual sync and About.
+
 During an active round the global destinations give way to Back, Exit to Home and volume. A module keeps its own Stop or Cancel action. Browser Back and Forward never resume an exercise. Selecting a module, opening its report or retrying a failed page load cannot start audio or request a microphone. Voice setup shows the capture and storage policy before activation. Stop remains available while waiting for permission.
 
 After completing Direction, review the current in-memory round even if local saving failed. The detail includes timing and the trial table. Repeat keeps the mode and interval and shows any changed volume before starting. Comparison results require discard confirmation before starting another block and fresh permission for any local record action. Practice-only blocks retain their own replay limits, stopping rules and restrictions on scoring and saving.

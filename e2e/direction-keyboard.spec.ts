@@ -103,11 +103,18 @@ for (const assessment of [false, true]) {
       await expect(button("Higher")).toBeEnabled();
       await traverse(page);
       await expect(button("Higher")).toBeFocused();
+      const answerCenter = () =>
+        button("Higher").evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return scrollY + r.y + r.height / 2;
+        });
+      const before = await answerCenter();
       await page.keyboard.down("Enter");
       const notice = assessment
         ? page.getByText("Answer recorded. Ready for the next pair.")
         : page.getByRole("status");
       await expect(notice).toBeFocused();
+      expect(Math.abs((await answerCenter()) - before)).toBeLessThanOrEqual(8);
       await page.keyboard.down("Enter");
       await page.keyboard.up("Enter");
       await expect(notice).toBeFocused();

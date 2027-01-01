@@ -79,7 +79,7 @@ test("advice uses exactly the matching scores and re-evaluates them against the 
   await expect(panel.locator("dd")).toHaveText(["9/10 Below goal", "10/10 Goal met"]);
   await expect(panel).toContainText("At least 10 correct out of 10");
   await expect(panel.getByRole("link")).toHaveAttribute("href", "/direction?level=200");
-  await link(page, "Start training").click();
+  await link(page, "Training setup").click();
   await expect(page.getByRole("button", { name: "25 cents", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -630,3 +630,40 @@ for (const move of [true, false]) {
     await silent(page);
   });
 }
+
+test("three recent assessments leave earlier practice in advice and Records without duplicate rows", async ({
+  page,
+}) => {
+  await seed(page, [
+    round(1, 10),
+    round(2, 17, 700, 35, "assessment"),
+    round(3, 19, 700, 35, "assessment"),
+    round(4, 20, 700, 35, "assessment"),
+  ]);
+  await expect(advice(page)).toContainText("10/10");
+  await expect(page.locator("main .record-row")).toHaveCount(3);
+  for (const view of ["Home", "Records"]) {
+    if (view === "Records") await link(page, "View all").click();
+    const scores = page.locator(".record-row summary .record-score");
+    await expect(scores).toHaveCount(view === "Home" ? 3 : 4);
+    for (const width of [375, 320, 160]) {
+      await page.setViewportSize({ width, height: 568 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect(
+        await scores.evaluateAll((els) =>
+          els.every((el) => {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            return (
+              r.getClientRects().length === 1 && el.getBoundingClientRect().right <= innerWidth
+            );
+          }),
+        ),
+      ).toBe(true);
+    }
+  }
+  await page.getByRole("combobox", { name: "Mode", exact: true }).selectOption("practice");
+  await expect(page.locator(".record-row summary")).toHaveCount(1);
+  await expect(page.locator(".record-row summary")).toContainText("100%");
+  await silent(page);
+});

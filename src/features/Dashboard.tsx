@@ -65,7 +65,7 @@ function Wave() {
     </svg>
   );
 }
-export function Dashboard() {
+export function Dashboard({ quickStart }: { quickStart: (keyboard: boolean) => void }) {
   const { settings } = useData();
   return (
     <div className="dashboard">
@@ -82,7 +82,7 @@ export function Dashboard() {
 
           <h2>{t("音高辨别")}</h2>
           <p>{t("听两个音，判断第二个音更高还是更低。")}</p>
-          <div className="conditions">
+          <div id="practice-conditions" className="conditions">
             <span>{tr("10 题", "10 trials")}</span>
             <span>
               {settings.difficulty} {t("音分")}
@@ -91,12 +91,32 @@ export function Dashboard() {
               {t("音量")} {settings.volume}%
             </span>
           </div>
-          <Button asChild>
-            <Link to="/direction">
-              <Play fill="currentColor" />
-              {t("开始训练")}
+          <small id="practice-note">
+            {tr(
+              "练习自动存于本机。请先调低音量，离开、切换标签或调音量会结束本组。",
+              "Practice saves locally. Start quietly. Leaving, switching tabs or changing volume ends the round.",
+            )}
+          </small>
+          <div className="practice-actions">
+            <Button
+              type="button"
+              data-quick-start=""
+              aria-describedby="practice-conditions practice-note"
+              onKeyDown={(event) => {
+                if (event.repeat && (event.key === "Enter" || event.key === " "))
+                  event.preventDefault();
+              }}
+              onClick={(event) => {
+                if (event.detail < 2) quickStart(event.detail === 0);
+              }}
+            >
+              <Play aria-hidden="true" fill="currentColor" />
+              {tr("开始并播放", "Play practice")}
+            </Button>
+            <Link className="text-link" to="/direction">
+              {tr("模式与难度", "Training setup")} <ArrowRight aria-hidden="true" />
             </Link>
-          </Button>
+          </div>
         </section>
         <SoundCheck volume={settings.volume} />
       </div>
@@ -136,7 +156,6 @@ function TrainingData() {
         {advice}
       </>
     );
-  const { practice, last } = recommendation;
   const totalMs = all.reduce((sum, s) => sum + s.durationMs, 0);
   const seconds = roundedSeconds(totalMs);
   return (
@@ -179,7 +198,7 @@ function TrainingData() {
           <div>
             {t("最近测评")}
             <strong>
-              {recent ? sessionPercent(recent) : "—"}{" "}
+              <b className="record-score">{recent ? sessionPercent(recent) : "—"}</b>{" "}
               {recent && recent.module !== "direction" && (
                 <span>
                   {modules[recent.module]} · {recent.summary.successful}/{recent.summary.measurable}
@@ -231,12 +250,6 @@ function TrainingData() {
       )}
       <Trends rows={sessions} />
       <VocalTrends rows={all} overview />
-      {last && !recentRows.includes(last) && (
-        <section className="panel">
-          <h2>{t("最近练习")}</h2>
-          <Records rows={practice.slice(0, 2)} />
-        </section>
-      )}
     </>
   );
 }

@@ -153,6 +153,8 @@ for (const feedback of ["guided", "delayed", "unassisted"])
     await p.getByRole("button", { name: "导出 JSON", exact: true }).click();
     const json = JSON.parse(await readFile(await (await pending).path(), "utf8"));
     expect(json.exportVersion).toBe(2);
+    expect(json.appVersion).toBe("0.5.0-beta.2");
+    expect(json.sessions[0].appVersion).toBe("0.5.0-beta.2");
     await p.getByLabel("模块").selectOption("control");
     await expect(p.getByText("没有符合当前筛选的训练记录。")).toBeVisible();
     await p.getByLabel("模块").selectOption("matching");

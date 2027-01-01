@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { openTrain } from "./navigation";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -164,6 +165,11 @@ for (const task of ["pitch", "gain"]) {
       await button(page, "Read local records").click();
       await expect(main.getByRole("article")).toContainText(`${n / 2}/${n} · 50.0%`);
       await expect(main.getByRole("article")).toContainText(practice ? "Practice" : "Assessment");
+      const download = page.waitForEvent("download");
+      await button(page, "Export all JSON").click();
+      const backup = JSON.parse(await readFile(await (await download).path(), "utf8"));
+      expect(backup.attempts).toHaveLength(1);
+      expect(backup.attempts[0].appVersion).toBe("0.5.0-beta.2");
     });
   }
 }

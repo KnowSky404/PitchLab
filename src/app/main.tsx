@@ -9,8 +9,17 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router";
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { Volume2 } from "lucide-react";
 import { Train, trainTitle, moduleTitles } from "../features/Train";
 import { Navigation, usePageReturn } from "./Navigation";
@@ -129,6 +138,15 @@ const extraTitles: Record<string, string> = {
 function App() {
   const { path: pathname, back } = usePageReturn();
   const historyView = useHistoryView();
+  const navigate = useNavigate();
+  const practice = useRef<((keyboard: boolean) => void) | null>(null);
+  function quickStart(keyboard: boolean) {
+    if (document.hidden || pathname !== "/") return;
+    // Keep unlock in this gesture. Mount first so routing retires any sound check.
+    // No playback intent survives in history, a URL, or a later effect.
+    flushSync(() => navigate("/direction"));
+    practice.current?.(keyboard);
+  }
   const volumeButton = useRef<HTMLButtonElement>(null);
   const { settings } = useData();
   useEffect(() => stopPlaybackWhenLeaving(document, window, () => audio.stop()), []);
@@ -197,9 +215,9 @@ function App() {
       </header>
       <main className="wrap">
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Dashboard quickStart={quickStart} />} />
           <Route path="/train" element={<Train />} />
-          <Route path="/direction" element={<Direction />} />
+          <Route path="/direction" element={<Direction quickStart={practice} />} />
           <Route path="/explorer" element={<Explorer />} />
           <Route path="/monitor" element={<Monitor />} />
           <Route path="/control" element={<Control />} />

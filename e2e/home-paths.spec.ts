@@ -5,7 +5,7 @@ import { capture, muteAndObserve } from "./mutedListening";
 import { quickBack } from "./quickBack";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const start = (page: Page) => page.getByRole("link", { name: "Start training", exact: true });
+const start = (page: Page) => page.getByRole("link", { name: "Training setup", exact: true });
 const status = (page: Page) =>
   page.getByRole("region", { name: "Sound check" }).getByRole("status");
 
@@ -197,7 +197,7 @@ for (const en of [true, false]) {
     for (const width of [320, 160]) {
       await page.setViewportSize({ width, height: 360 });
       await page
-        .getByRole("link", { name: en ? "Start training" : "开始训练", exact: true })
+        .getByRole("link", { name: en ? "Training setup" : "模式与难度", exact: true })
         .focus();
       for (const group of [".sound-check button", ".catalog a"]) {
         if (group === ".catalog a") {
@@ -239,3 +239,119 @@ for (const en of [true, false]) {
     }
   });
 }
+
+for (const keyboard of [false, true]) {
+  test(`explicit Home play starts one saved-default round and never resumes (keyboard ${keyboard})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/settings");
+    await page.getByLabel("Default interval").selectOption("25");
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    const quick = button(page, "Play practice");
+    await expect(quick).toHaveAccessibleDescription(
+      /10 trials.*25 cents.*35%.*saves locally.*ends the round/,
+    );
+    expect((await capture(page)).tones).toHaveLength(0);
+    expect(
+      await quick.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + 2, r.bottom - 2].every((y) =>
+          el.contains(document.elementFromPoint(r.x + r.width / 2, y)),
+        );
+      }),
+    ).toBe(true);
+    if (keyboard) await quick.press("Enter");
+    else await quick.dblclick({ delay: 60 });
+    await expect(page).toHaveURL("/direction");
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    const higher = button(page, "Higher");
+    await expect(higher).toBeEnabled();
+    await expect(page.locator("main")).toContainText("Practice · 25 cents");
+    if (keyboard) {
+      await traverse(page);
+      await expect(higher).toBeFocused();
+    }
+    const log = await capture(page);
+    expect(log.tones).toHaveLength(2);
+    expect(Math.abs(1200 * Math.log2(log.tones[1] / log.tones[0]))).toBeCloseTo(25, 5);
+    await page.goBack();
+    await expect(quick).toBeFocused();
+    await page.goForward();
+    await expect(button(page, "Start Practice")).toBeEnabled();
+    expect((await capture(page)).tones).toEqual(log.tones);
+    await page.reload();
+    await expect(button(page, "Start Practice")).toBeEnabled();
+    expect(await capture(page)).toMatchObject({ tones: [], mic: 0, writes: [] });
+  });
+}
+
+test("Home play retires a sound check and stays silent on immediate Back during unlock", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      override get state(): AudioContextState {
+        return "suspended";
+      }
+      override resume() {
+        return new Promise<void>((resolve) =>
+          window.addEventListener(
+            "unlock-test",
+            () => {
+              Object.defineProperty(this, "state", { value: "running" });
+              resolve();
+            },
+            { once: true },
+          ),
+        );
+      }
+    };
+  });
+  await page.goto("/");
+  await button(page, "Play rising").click();
+  await expect(button(page, "Stop")).toBeVisible();
+  const quick = button(page, "Play practice");
+  expect(
+    await quick.evaluate(async (el) => {
+      const pop = new Promise<string>((r) =>
+        window.addEventListener("popstate", () => r(location.pathname), { once: true }),
+      );
+      (el as HTMLButtonElement).click();
+      const path = location.pathname;
+      history.back();
+      return [path, await pop];
+    }),
+  ).toEqual(["/direction", "/"]);
+  await expect(quick).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event("unlock-test")));
+  await page.goForward();
+  await expect(button(page, "Start Practice")).toBeEnabled();
+  expect(await capture(page)).toMatchObject({ tones: [], mic: 0 });
+});
+
+test("Home play reaches the result in 20 actions and opens its review in 21", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const click = async (name: string) => button(page, name).click();
+  await click("Play practice");
+  for (let i = 0; i < 10; i++) {
+    if (i) await click("Play next");
+    await click("Higher");
+  }
+  await expect(page.locator(".direction-result")).toContainText("Correct 5 / 10");
+  await expect(page.getByText("Results saved", { exact: true })).toBeVisible();
+  await click("Review this round");
+  await expect(page.locator("#round-review tbody tr")).toHaveCount(10);
+  expect((await capture(page)).tones).toHaveLength(20);
+  await click("Practice again");
+  await expect(button(page, "Higher")).toBeEnabled();
+  await expect(page.locator("#round-review")).toHaveCount(0);
+  await click("End session");
+  await page.getByRole("link", { name: "View history", exact: true }).click();
+  const row = page.locator("main .record-row");
+  await expect(row).toHaveCount(2);
+  await expect(row.locator("summary .record-score").filter({ hasText: "50%" })).toHaveCount(1);
+  expect((await capture(page)).tones).toHaveLength(22);
+  expect((await capture(page)).mic).toBe(0);
+});

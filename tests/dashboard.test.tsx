@@ -61,7 +61,11 @@ async function dashboard(sessions: TrainingRecord[], target = defaults.target) {
   const { Dashboard } = await import("../src/features/Dashboard");
   return renderToStaticMarkup(
     <MemoryRouter>
-      <Dashboard />
+      <Dashboard
+        quickStart={() => {
+          throw Error("Rendering must be silent");
+        }}
+      />
     </MemoryRouter>,
   );
 }

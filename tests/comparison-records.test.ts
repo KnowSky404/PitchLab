@@ -182,6 +182,7 @@ test("both protocols retain exact legacy and bounded prerelease versions without
     "9999.9999.9999-dev.9999",
     "0.0.0-alpha.0",
     "0.5.0-beta.1",
+    "0.5.0-beta.2",
     "1.2.3-rc.42",
     "9999.9999.9999-alpha.9999",
   ];

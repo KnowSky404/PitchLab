@@ -153,3 +153,27 @@ test("return to the visible home link after brand or active exit", async ({ page
   await expect(page.locator(".setup")).toBeVisible();
   expect((await capture(page)).tones.length).toBe(count);
 });
+
+test("Settings retains the existing controls, scoped comparison access and writer identity", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  for (const title of [
+    "Appearance and language",
+    "Audio",
+    "Data and privacy",
+    "Manual sync",
+    "About",
+  ]) {
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("main")).toContainText("PitchLab Web · 0.5.0-beta.2");
+  const local = page.locator('main a[href="/comparisons"]');
+  await local.press("Enter");
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await page.goBack();
+  await expect(local).toBeFocused();
+  await expect(page.getByLabel("Default interval")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export JSON", exact: true })).toBeVisible();
+  expect(await capture(page)).toMatchObject({ tones: [], mic: 0, writes: [] });
+});
