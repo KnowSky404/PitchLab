@@ -63,7 +63,7 @@ struct MonitorView: View {
                 capture.setTarget(nil)
             }
         }
-        .navigationTitle(usesTopTabs ? Text(verbatim: "") : Text("Pitch Monitor"))
+        .pitchNavigationTitle("Pitch Monitor", visible: !usesTopTabs)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             visible = true

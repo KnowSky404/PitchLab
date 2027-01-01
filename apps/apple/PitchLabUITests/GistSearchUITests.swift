@@ -18,6 +18,7 @@ final class GistSearchUITests: XCTestCase {
         let settings = primaryTab(app, "settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 12))
         settings.tap()
+        openDataPrivacy(app)
         tap(app.buttons["manual-sync"])
         XCTAssertTrue(app.descendants(matching: .any)["simulated-provider"].firstMatch.waitForExistence(timeout: 8))
         let find = app.buttons["gist-search"]
