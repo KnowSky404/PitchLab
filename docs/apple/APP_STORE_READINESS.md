@@ -19,6 +19,8 @@ The [privacy manifest](../../apps/apple/PitchLab/Resources/PrivacyInfo.xcprivacy
 - File timestamps (`C617.1`) cover file metadata checks inside the app container. Practice recovery and local archive operations use `fstat` and `fstatat` to check files and detect changes.
 - File timestamps (`3B52.1`) cover documents the user selects in Files. [DirectionFileInput](../../apps/apple/PitchLab/ManualSync/DirectionFileInput.swift) compares file identity, size and timestamps during import, inspection and restore. Those timestamps stay on the device.
 
+The manifest explicitly declares an empty `NSPrivacyCollectedDataTypes` array and no tracking. PitchLab has no developer analytics, hosted data collection or third-party SDKs. The optional private CloudKit adapter stores consented scores in the learner’s private iCloud database; Files, Gist and WebDAV are explicit transfers to learner-selected destinations, not collection by PitchLab. Review the actual destination and disclosures separately; no claim is made that all data remains on-device when these transfers are enabled. Xcode Organizer reported a missing collected-data array on the prior local candidate, so require an error-free generated privacy report from the exact signed distribution archive.
+
 Check the packaged manifest against the [API list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) and the actual executable again after export. These declarations do not settle the App Store Connect privacy questionnaire.
 
 References: [Apple required-reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
