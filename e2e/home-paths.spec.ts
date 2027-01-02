@@ -101,7 +101,7 @@ test("rising and falling examples need gestures, finish in order and stay outsid
   expect((await capture(page)).tones).toHaveLength(6);
 });
 
-test("stop, background, route exit and volume change retire each example", async ({ page }) => {
+test("stop, background and route exit retire each example", async ({ page }) => {
   await page.goto("/");
   const play = button(page, "Play rising");
   await play.press("Space");
@@ -130,13 +130,131 @@ test("stop, background, route exit and volume change retire each example", async
   await page.goBack();
   await expect(status(page)).toBeEmpty();
   expect(await capture(page)).toMatchObject({ retired: first + 6, writes: [], mic: 0 });
-  await play.click();
-  await button(page, "Volume").click();
-  await page.getByRole("slider").press("ArrowLeft");
-  await expect(status(page)).toHaveText("Playback stopped.");
-  const log = await capture(page);
-  expect(log.retired).toBe(log.tones.length);
 });
+
+type ExampleWindow = Window & {
+  capture: Awaited<ReturnType<typeof capture>>;
+  audioNow: () => number;
+  example: {
+    starts: number[];
+    ends: number[];
+    disposals: number[];
+    inputs: { at: number; ended: number; retired: number; value: number }[];
+    stores: string[][];
+  };
+};
+
+for (const during of [true, false]) {
+  test(`volume change ${during ? "stops a playing example" : "preserves a naturally completed example"}`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await button(page, "Volume").press("Enter");
+    const slider = page.getByRole("slider");
+    await expect(slider).toHaveValue("35");
+    await slider.evaluate((element, during) => {
+      const range = element as HTMLInputElement;
+      const w = window as unknown as ExampleWindow;
+      const log: ExampleWindow["example"] = {
+        starts: [],
+        ends: [],
+        disposals: [],
+        inputs: [],
+        stores: [],
+      };
+      w.example = log;
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...args) {
+        const tx = transaction.apply(this, args);
+        if (tx.mode === "readwrite") log.stores.push([...tx.objectStoreNames]);
+        return tx;
+      };
+      range.addEventListener(
+        "input",
+        () => {
+          log.inputs.push({
+            at: w.audioNow(),
+            ended: w.capture.ended,
+            retired: w.capture.retired,
+            value: range.valueAsNumber,
+          });
+        },
+        true,
+      );
+
+      // Observe real starts and ends. Issue the active input in-page at first onset
+      // so opening the popover or a driver round trip cannot consume the example.
+      function adjust() {
+        if (w.audioNow() < log.starts[0]) {
+          requestAnimationFrame(adjust);
+          return;
+        }
+        range.stepDown();
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const create = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () {
+        const osc = create.call(this);
+        const start = osc.start.bind(osc);
+        osc.start = (when = 0) => {
+          start(when);
+          log.starts.push(when);
+          if (during && log.starts.length === 2) requestAnimationFrame(adjust);
+        };
+        const stop = osc.stop.bind(osc);
+        osc.stop = (when) => {
+          stop(when);
+          if (when === undefined) log.disposals.push(w.audioNow());
+        };
+        osc.addEventListener("ended", () => log.ends.push(w.audioNow()));
+        return osc;
+      };
+    }, during);
+    await button(page, "Play rising").press("Enter");
+    const completed = "Rising means the second tone is higher.";
+    if (!during) {
+      await expect(status(page)).toHaveText(completed);
+      await slider.press("ArrowLeft");
+    }
+    await expect(slider).toHaveValue("34");
+    await expect(slider.locator("..")).toContainText("34%");
+    const expected = during ? "Playback stopped." : completed;
+    await expect(status(page)).toHaveText(expected);
+    // A cancelled second voice must not restart or overwrite the result later.
+    await page.waitForFunction(() => {
+      const w = window as unknown as ExampleWindow;
+      return w.audioNow() > w.capture.stops[1];
+    });
+    await expect(status(page)).toHaveText(expected);
+    const observed = await page.evaluate(() => (window as unknown as ExampleWindow).example);
+    const audio = await capture(page);
+    console.log(
+      "Sound check (audio clock s)",
+      page.context().browser()?.browserType().name(),
+      JSON.stringify({ ...observed, stops: audio.stops }),
+    );
+    expect(audio).toMatchObject({ tones: [220, 440], retired: 2, mic: 0, writes: ["pitchlab"] });
+    expect(observed.disposals).toHaveLength(2);
+    expect(observed.stores).toEqual([["settings"]]);
+    expect(observed.starts).toEqual(audio.onsets);
+    expect(audio.stops).toHaveLength(2);
+    expect(observed.inputs).toHaveLength(1);
+    const [input] = observed.inputs;
+    expect(input.value).toBe(34);
+    if (during) {
+      expect(input.at).toBeGreaterThanOrEqual(observed.starts[0]);
+      expect(input.at).toBeLessThan(audio.stops[0]);
+      expect(input).toMatchObject({ ended: 0, retired: 0 });
+      expect(observed.disposals[0]).toBeGreaterThanOrEqual(input.at);
+      expect(observed.disposals[1]).toBeLessThan(observed.starts[1]);
+    } else {
+      expect(observed.ends).toHaveLength(2);
+      expect(input.at).toBeGreaterThanOrEqual(audio.stops[1]);
+      expect(input.at).toBeGreaterThanOrEqual(observed.ends[1]);
+      expect(input).toMatchObject({ ended: 2, retired: 2 });
+    }
+  });
+}
 
 test("immediate Back while unlocking cannot start a late example", async ({ page }) => {
   await page.addInitScript(() => {

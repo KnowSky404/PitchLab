@@ -17,6 +17,7 @@ import { levels } from "../domain/training/protocol";
 import { answers, duration, modes, percent, reasons, statuses, timestamp } from "../i18n/zh";
 
 import { progressOnly } from "../storage/analysis";
+import { equivalent } from "../storage/exchange";
 import { historySelection } from "./historySelection";
 
 export function ResponseTiming({ s }: { s: Session }) {
@@ -113,6 +114,7 @@ export function TrialDetails({ s }: { s: Session }) {
 }
 
 type Expansion = {
+  revision: number;
   open: ReadonlySet<string>;
   toggle: (id: string, expanded: boolean) => void;
 };
@@ -159,7 +161,7 @@ export function Records({
             <ChevronDown size={18} />
           </summary>
           <Results s={s} />
-          <SingleExport row={s} />{" "}
+          <SingleExport row={s} revision={expansion?.revision} />{" "}
           <Button variant="danger" onClick={() => remove(s.sessionId)}>
             <Trash2 />
             {t("删除记录")}
@@ -215,7 +217,7 @@ export function Records({
             <TrialDetails s={s} />
           </>
         )}
-        <SingleExport row={s} />{" "}
+        <SingleExport row={s} revision={expansion?.revision} />{" "}
         <Button variant="danger" onClick={() => remove(s.sessionId)}>
           <Trash2 />
           {t("删除记录")}
@@ -275,7 +277,16 @@ const emptyFilters = {
   id: "",
 };
 export function useHistoryView() {
-  const [filters, setFilters] = useState(emptyFilters);
+  // A filter change retires a pending download even when the same rows match
+  // or two batched changes restore the original values.
+  const [{ filters, revision }, update] = useState({ filters: emptyFilters, revision: 0 });
+  function setFilters(next: typeof emptyFilters) {
+    update((previous) =>
+      equivalent(previous.filters, next, true)
+        ? previous
+        : { filters: next, revision: previous.revision + 1 },
+    );
+  }
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const { sessions, historyWarning } = useData();
   useEffect(() => {
@@ -285,6 +296,7 @@ export function useHistoryView() {
     if (keep.length !== open.size) setOpen(new Set(keep));
   }, [sessions, historyWarning, open]);
   const expansion: Expansion = {
+    revision,
     open,
     toggle(id, expanded) {
       setOpen((previous) => {
@@ -474,7 +486,7 @@ export function History({ filters, setFilters, expansion }: ReturnType<typeof us
             {tr("起始日期不能晚于结束日期。", "From date must not be after To date.")}
           </p>
         )}
-        <Export rows={rows} />
+        <Export rows={rows} revision={expansion.revision} />
         {historyWarning ? null : kind === "no-match" ? (
           <p className="empty" role="status">
             {tr("没有符合当前筛选的训练记录。", "No sessions match the selected filters.")}
